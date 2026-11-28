@@ -15,13 +15,14 @@ void main() {
 }
 `;
 
-export const GLSL_PASS_A_MAIN = /* glsl */ `
+/**
+ * What pass A and its elevation side planes share, held once (they were two hand-kept copies): the tissue table, the
+ * backscatter and specular echo of a classified sample, the beam geometry of the fragment, the classification, and the
+ * incidence and slice weights. Inserted as text into both programs, so each compiles exactly the code it did.
+ */
+const GLSL_PASS_A_SHARED = /* glsl */ `
 uniform vec4 uTissue[20]; // reflect, specular, attenuation, grain per tissue id
 uniform float uElevK;     // elevation plane: -1 / 0 / +1 (slice-thickness passes)
-layout(location = 0) out vec4 outA; // backscatter σ, attenNp, lungFlag, inBody (1 thorax, 2 heart: decision 312)
-layout(location = 1) out vec4 outB; // structure/255, tissue/255, extra, LV segment code/255 (decision 152)
-layout(location = 2) out vec4 outC; // specular echo, scatterer phasor re, im, grain coefficient (0–1)
-layout(location = 3) out vec4 outD; // scatterer phasor of the second compounding look re, im, 0, 0
 
 float heteroDb(int t) {
   if (t == T_MYO) return HETERO_DB_MYO;
@@ -30,10 +31,10 @@ float heteroDb(int t) {
   return 0.0;
 }
 
-// incoherent backscatter σ and coherent interface echo of a classified sample, before attenuation
 /** A grain field above its threshold, 0–1 (decision 145). */
 float grainAbove(float g) { return g > GRAIN_THRESHOLD ? (g - GRAIN_THRESHOLD) / (1.0 - GRAIN_THRESHOLD) : 0.0; }
 
+// incoherent backscatter σ and coherent interface echo of a classified sample, before attenuation
 void acoustic(int tissue, int structure, float sdf, float extra, float nd, float ndP, float ndM, vec3 m, vec3 dirH, vec3 dirHP, vec3 dirHM, float transmural, float sc, out float sigma, out float specular) {
   vec4 props = uTissue[tissue];
   sigma = props.x;
@@ -79,8 +80,10 @@ void acoustic(int tissue, int structure, float sdf, float extra, float nd, float
     }
   }
 }
+`;
 
-void main() {
+/** The fragment's beam geometry and the classification of its sample, opening the main of both pass A programs. */
+const GLSL_PASS_A_CLASSIFY = /* glsl */ `
   int si = int(gl_FragCoord.x);
   int li = int(gl_FragCoord.y);
   float dr = DEPTH / SAMPLES;
@@ -120,14 +123,13 @@ void main() {
 #endif
     if (!inHeart) { float heartDist = s.sdf; inBody = classifyThorax(pT, s, heartDist); }
   }
-  if (!inBody) {
-    outA = vec4(0.0);
-    outB = vec4(0.0);
-    outC = vec4(0.0);
-    outD = vec4(0.0);
-    return;
-  }
-  vec4 props = uTissue[s.tissue];
+`;
+
+/**
+ * The sample's incidence on the beam (and on the compounding look's two steered beams), its backscatter σ and specular
+ * echo, and the share of the slice a leaflet or a cord fills: what both pass A programs form once the sample is in the body.
+ */
+const GLSL_PASS_A_ECHO = /* glsl */ `
   float nd = abs(inHeart ? dot(s.n, dirH) : dot(s.n, dirT));
   if (s.tissue == T_CHORDAE) nd = cordAlignment(nd);
   float ndP = nd, ndM = nd;
@@ -138,8 +140,7 @@ void main() {
   }
   float sigma, specular;
   acoustic(s.tissue, s.structure, s.sdf, s.extra, nd, ndP, ndM, s.m, dirH, dirHP, dirHM, s.transmural, sc, sigma, specular);
-  // complex scatterer phasor anchored in tissue coordinates (moves with the tissue); across the plane its lattice cell is
-  // the slice thickness (decision 99), as in the CPU renderer
+  // the plane's normal in the sample's frame: the slice thickness runs along it (decision 99)
   vec3 nrm = inHeart ? vec3(dot(bN, ex), dot(bN, ey), dot(bN, ez)) : bN;
   // a leaflet is a membrane thinner than the slice: it reads by the fraction of the slice it fills (decision 147)
   if (s.tissue == T_VALVE) {
@@ -153,6 +154,27 @@ void main() {
     sigma *= wc;
     specular *= wc;
   }
+`;
+
+export const GLSL_PASS_A_MAIN = /* glsl */ `${GLSL_PASS_A_SHARED}
+layout(location = 0) out vec4 outA; // backscatter σ, attenNp, lungFlag, inBody (1 thorax, 2 heart: decision 312)
+layout(location = 1) out vec4 outB; // structure/255, tissue/255, extra, LV segment code/255 (decision 152)
+layout(location = 2) out vec4 outC; // specular echo, scatterer phasor re, im, grain coefficient (0–1)
+layout(location = 3) out vec4 outD; // scatterer phasor of the second compounding look re, im, 0, 0
+
+void main() {
+${GLSL_PASS_A_CLASSIFY}
+  if (!inBody) {
+    outA = vec4(0.0);
+    outB = vec4(0.0);
+    outC = vec4(0.0);
+    outD = vec4(0.0);
+    return;
+  }
+  vec4 props = uTissue[s.tissue];
+${GLSL_PASS_A_ECHO}
+  // complex scatterer phasor anchored in tissue coordinates (moves with the tissue); across the plane its lattice cell is
+  // the slice thickness (decision 99), as in the CPU renderer
 #ifdef SCATTER_FIELD
   // point scatterers of the sample's neighbourhood on the probe's axes in the material frame (decision 354), on the
   // central plane only (the side planes give σ and the specular echo); one look, so the second stays empty. Flowing
@@ -210,132 +232,20 @@ void main() {
  * backscatter σ + specular echo only, skipping all scatterer phasor/grain noise lookups and second-look
  * computations. Writes a single RGBA16F target (sigma, specular, lungFlag, inBody).
  */
-export const GLSL_PASS_A_SIDE_MAIN = /* glsl */ `
-uniform vec4 uTissue[20];
-uniform float uElevK;
+export const GLSL_PASS_A_SIDE_MAIN = /* glsl */ `${GLSL_PASS_A_SHARED}
 layout(location = 0) out vec4 outSide; // sigma, specular, lungFlag, inBody
 
-float heteroDb(int t) {
-  if (t == T_MYO) return HETERO_DB_MYO;
-  if (t == T_LIVER) return HETERO_DB_LIVER;
-  if (t == T_MUSCLE) return HETERO_DB_MUSCLE;
-  return 0.0;
-}
-
-void acousticSide(int tissue, int structure, float sdf, float extra, float nd, float ndP, float ndM, vec3 m, vec3 dirH, vec3 dirHP, vec3 dirHM, float transmural, float sc, out float sigma, out float specular) {
-  vec4 props = uTissue[tissue];
-  sigma = props.x;
-  if (tissue == T_BLOOD && HARM > 0.5) sigma *= BLOOD_HARMONIC_SIGMA;
-  if (tissue == T_MYO) {
-    if ((structure >= S_LV_SEPT && structure <= S_LV_APEX) || structure == S_RV_WALL) {
-      float rr = length(m.xy);
-      float trm = transmural >= 0.0 ? transmural : 0.5;
-      float dphi = rr > MYO_ANISO_RADIAL_EPS ? dot(dirH.xy, vec2(-m.y, m.x)) / rr : 0.0;
-      float gMyo = myoHelixGain(dphi, dirH.z, trm);
-      if (sc > 0.0) {
-        float dphiP = rr > MYO_ANISO_RADIAL_EPS ? dot(dirHP.xy, vec2(-m.y, m.x)) / rr : 0.0;
-        float dphiM = rr > MYO_ANISO_RADIAL_EPS ? dot(dirHM.xy, vec2(-m.y, m.x)) / rr : 0.0;
-        gMyo = 0.5 * gMyo + 0.25 * myoHelixGain(dphiP, dirHP.z, trm) + 0.25 * myoHelixGain(dphiM, dirHM.z, trm);
-      }
-      sigma *= gMyo;
-      if (structure != S_RV_WALL) sigma *= MYO_IB;
-    } else if (structure == S_PAP || structure == S_RV_PAP) {
-      float gPap = papillaryFibreGain(dirH.z);
-      if (sc > 0.0) gPap = 0.5 * gPap + 0.25 * papillaryFibreGain(dirHP.z) + 0.25 * papillaryFibreGain(dirHM.z);
-      sigma *= gPap;
-      if (structure == S_PAP) sigma *= MYO_IB;
-    } else if (structure != S_LA_WALL && structure != S_RA_WALL && structure != S_IAS) {
-      float nd2 = sc > 0.0 ? 0.5 * nd * nd + 0.25 * ndP * ndP + 0.25 * ndM * ndM : nd * nd;
-      sigma *= MYO_ANISO_FLOOR + (1.0 - MYO_ANISO_FLOOR) * nd2;
-    }
-  }
-  float het = heteroDb(tissue);
-  if (het > 0.0) sigma *= pow(10.0, ((lat(m * HETERO_FREQ + HETERO_OFFSET, 2) - 0.5) * het) / 20.0);
-  if (extra > 0.0) sigma += extra * CALCIUM_GAIN * (CALCIUM_BASE + CALCIUM_AMP * lat(m * CALCIUM_FREQ + CALCIUM_OFFSET, 1));
-  specular = 0.0;
-  if (props.y > 0.0) {
-    float dr = DEPTH / SAMPLES;
-    float sScale = props.y * SPECULAR_GAIN * (HARM > 0.5 ? SPECULAR_HARMONIC : 1.0);
-    float absSdf = abs(sdf);
-    float sp0 = sScale * interfaceEcho(absSdf, nd, dr);
-    if (sc > 0.0) {
-      float spP = sScale * interfaceEcho(absSdf, ndP, dr);
-      float spM = sScale * interfaceEcho(absSdf, ndM, dr);
-      specular = 0.5 * sp0 + 0.25 * spP + 0.25 * spM;
-    } else {
-      specular = sp0;
-    }
-  }
-}
-
 void main() {
-  int si = int(gl_FragCoord.x);
-  int li = int(gl_FragCoord.y);
-  float dr = DEPTH / SAMPLES;
-  float ct = P(LINE_TRIG_BASE + 2 * li), sn = P(LINE_TRIG_BASE + 2 * li + 1);
-  vec3 bF = vec3(B_FX, B_FY, B_FZ), bL = vec3(B_LX, B_LY, B_LZ), bN = vec3(B_NX, B_NY, B_NZ);
-  vec3 dirT = bF * ct + bL * sn;
-  vec3 perpT = -bF * sn + bL * ct;
-  vec3 ex = vec3(HF_EXX, HF_EXY, HF_EXZ), ey = vec3(HF_EYX, HF_EYY, HF_EYZ), ez = vec3(HF_EZX, HF_EZY, HF_EZZ);
-  vec3 dirH = vec3(dot(dirT, ex), dot(dirT, ey), dot(dirT, ez));
-  vec3 perpH = vec3(dot(perpT, ex), dot(perpT, ey), dot(perpT, ez));
-  float sc = SPATIAL_COMP;
-  float scAlpha = sc * 0.24434609527920614;
-  float scCos = cos(scAlpha), scSin = sin(scAlpha);
-  vec3 dirTP = dirT * scCos + perpT * scSin;
-  vec3 dirTM = dirT * scCos - perpT * scSin;
-  vec3 dirHP = dirH * scCos + perpH * scSin;
-  vec3 dirHM = dirH * scCos - perpH * scSin;
-  float r = (float(si) + 0.5) * dr;
-  float e = sliceHalfWidthCm(r);
-  vec3 pT = vec3(B_OX, B_OY, B_OZ) + dirT * r + bN * (ELEV_OFFSET + uElevK * e);
-  vec3 hfO = vec3(HF_OX, HF_OY, HF_OZ);
-  vec3 pH = vec3(dot(pT - hfO, ex), dot(pT - hfO, ey), dot(pT - hfO, ez));
-  Sample s;
-  s.segment = 0;
-  s.transmural = -1.0;
-  bool inHeart = false;
-  bool inBody = true;
-  if (isAnteriorLung(pT)) {
-    s.tissue = T_LUNG; s.structure = S_LUNG; s.sdf = -1.0; s.n = vec3(0.0, 0.0, 1.0); s.m = pT; s.extra = 0.0;
-  } else {
-#ifdef VOLUME_HEART
-    inHeart = classifyVolumeHeart(pH, s);
-#else
-    inHeart = classifyHeart(pH, s);
-#endif
-    if (!inHeart) { float heartDist = s.sdf; inBody = classifyThorax(pT, s, heartDist); }
-  }
+${GLSL_PASS_A_CLASSIFY}
   if (!inBody) {
     outSide = vec4(0.0);
     return;
   }
-  float lungFlag = s.tissue == T_LUNG ? 1.0 : 0.0;
-  if (lungFlag > 0.5) {
+  if (s.tissue == T_LUNG) {
     outSide = vec4(0.0, 0.0, 1.0, 1.0);
     return;
   }
-  float nd = abs(inHeart ? dot(s.n, dirH) : dot(s.n, dirT));
-  if (s.tissue == T_CHORDAE) nd = cordAlignment(nd);
-  float ndP = nd, ndM = nd;
-  if (sc > 0.0) {
-    ndP = abs(inHeart ? dot(s.n, dirHP) : dot(s.n, dirTP));
-    ndM = abs(inHeart ? dot(s.n, dirHM) : dot(s.n, dirTM));
-    if (s.tissue == T_CHORDAE) { ndP = cordAlignment(ndP); ndM = cordAlignment(ndM); }
-  }
-  float sigma, specular;
-  acousticSide(s.tissue, s.structure, s.sdf, s.extra, nd, ndP, ndM, s.m, dirH, dirHP, dirHM, s.transmural, sc, sigma, specular);
-  vec3 nrm = inHeart ? vec3(dot(bN, ex), dot(bN, ey), dot(bN, ez)) : bN;
-  if (s.tissue == T_VALVE) {
-    float wm = membraneWeight(dot(s.n, nrm), e);
-    sigma *= wm;
-    specular *= wm;
-  }
-  if (s.tissue == T_CHORDAE) {
-    float wc = cordWeight(dot(s.n, nrm), e);
-    sigma *= wc;
-    specular *= wc;
-  }
+${GLSL_PASS_A_ECHO}
   outSide = vec4(sigma, specular, 0.0, inHeart ? 2.0 : 1.0);
 }
 `;
