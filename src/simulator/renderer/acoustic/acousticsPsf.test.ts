@@ -256,4 +256,52 @@ test('two-regime Kirchhoff/Beckmann interfaceEcho eliminates sub-sample Moiré a
   assert.ok((physFund.sideLobe ?? 0) > (physThi.sideLobe ?? 0));
 });
 
+test('finite-aperture lung-curtain penumbra softens transmission and echoes across the pleural edge', () => {
+  const diffCase = loadCaseById('normal-difficult-window');
+  const { heart, thorax, tables } = buildCaseModels(diffCase, REST_PATIENT);
+  const hp = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const renderer = new ProceduralSliceRenderer();
+  const spec = polarSpecFor(DEFAULT_ACQUISITION, 'medium');
+  const beam = beamFrameFromPose(
+    poseFromControl(thorax, { u: 8.6, v: -3.2, rotationDeg: 105, tiltDeg: -15, rockDeg: 0, pressure: 0.8 }),
+    1,
+  );
+  const out = allocPolarFrame(spec);
+  const phys = scenePhysicsFor(diffCase, DEFAULT_ACQUISITION);
+  renderer.render({ heart, heartPose: hp, thorax, physics: phys }, beam, spec, 0, out);
+
+  // Locate a depth row crossing a clear tissue → lung boundary
+  let foundBoundary = false;
+  let sumNearEdgeTr = 0;
+  let sumInteriorTr = 0;
+  let countEdges = 0;
+  for (let si = Math.round(spec.samples * 0.45); si < Math.round(spec.samples * 0.85); si++) {
+    for (let li = 8; li < spec.lines - 8; li++) {
+      const tCur = out.tissue[li * spec.samples + si];
+      const tNext = out.tissue[(li + 1) * spec.samples + si];
+      if (tCur !== Tissue.Lung && tCur !== Tissue.None && tNext === Tissue.Lung) {
+        // Check a few clear non-lung lines further away from the lung margin
+        let allClear = true;
+        for (let k = 1; k <= 6; k++) {
+          const tk = out.tissue[(li - k) * spec.samples + si];
+          if (tk === Tissue.Lung || tk === Tissue.None) {
+            allClear = false;
+            break;
+          }
+        }
+        if (!allClear) continue;
+        foundBoundary = true;
+        sumNearEdgeTr += out.transmission[li * spec.samples + si]!;
+        sumInteriorTr += out.transmission[(li - 6) * spec.samples + si]!;
+        countEdges++;
+      }
+    }
+  }
+  assert.ok(foundBoundary && countEdges > 10, `expected lung-margin boundary samples, got ${countEdges}`);
+  assert.ok(
+    sumNearEdgeTr / countEdges < (sumInteriorTr / countEdges) * 0.85,
+    `partial-aperture shadowing should reduce transmission beside the lung margin (${(sumNearEdgeTr / countEdges).toFixed(4)} vs ${(sumInteriorTr / countEdges).toFixed(4)})`,
+  );
+});
+
 

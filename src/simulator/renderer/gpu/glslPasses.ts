@@ -250,6 +250,18 @@ ${GLSL_PASS_A_ECHO}
 }
 `;
 
+/** Shared beam attenuation half-window in lines for Pass P and Pass B (mirrors beamMarch.ts beamWindowHalfLines). */
+const GLSL_BEAM_WINDOW_FN = /* glsl */ `
+int beamWindowHalfLines(float r, float dTheta) {
+  const int kMax = int(BEAM_ATTEN_MAX_LINES);
+  int baseK = min(kMax, min(int(floor(BEAM_ATTEN_MAX_HALF_ANGLE_RAD / dTheta + 0.5)),
+                            int(floor(beamHalfWidthCm(r, FOCUS) / max(BEAM_ATTEN_MIN_ARC_CM, r * dTheta) + 0.5))));
+  return SPATIAL_COMP > 0.0
+    ? min(kMax, int(floor(float(baseK) * (1.0 + 0.55 * SPATIAL_COMP) + 0.5)))
+    : baseK;
+}
+`;
+
 export const GLSL_PASS_B_MAIN = /* glsl */ `
 uniform sampler2D uPassA;
 uniform sampler2D uPassB;
@@ -261,7 +273,7 @@ uniform sampler2D uPassD;   // pass A attachment D: the second look's phasor
 layout(location = 0) out vec4 outSig;   // complex signal of the first look re, transmission, im, 1
 layout(location = 1) out vec4 outIds;   // structure/255, tissue/255, extra, LV segment code/255
 layout(location = 2) out vec4 outSig2;  // complex signal of the second look re, im, 0, 1
-
+${GLSL_BEAM_WINDOW_FN}
 
 // O(1) lung entry lookup using pass L's precomputed lungEntryK (exact match to linear scan)
 int lungEntryNear(int lj, int kE, int w) {
@@ -289,6 +301,28 @@ float pleuralCoherenceAt(int li, int kE, float dr) {
   return pleuralCoherence(pleuralIncidenceCos(dEntry * dr, span * rE * (SECTOR / LINES)));
 }
 
+float lungEntryTransmission(int lineIdx, int entryK, float lineDrop) {
+  for (int k = entryK - 1; k >= 0; k--) {
+    vec4 ap = texelFetch(uPassA, ivec2(k, lineIdx), 0);
+    if (ap.w >= 0.5) return max(TRANSMISSION_FLOOR, lineDrop * ap.y);
+  }
+  return lineDrop;
+}
+
+float pleuraReflect(int li, float r, float entryT, float coh, float steerG) {
+  return steerG * entryT * (PLEURA_BASE + PLEURA_AMP * lat(vec3(float(li) * PLEURA_LINE_FREQ, r * PLEURA_DEPTH_FREQ, PLEURA_Z), 0)) * (PLEURA_DIFFUSE_FLOOR + (1.0 - PLEURA_DIFFUSE_FLOOR) * coh);
+}
+
+vec4 reverbPhasors(int li, float r) {
+  float px2 = float(li) * REVERB_PHASOR_LINE_FREQ, pr = r * SCATTER_FREQ;
+  vec3 rp = vec3(px2, pr, REVERB_PHASOR_RE_A_Z);
+  float zr2 = (lat(rp, 0) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_RE_B, 1) - 1.0) * PHASOR_NORM;
+  float zi2 = (lat(vec3(px2, pr, 0.0) + REVERB_PHASOR_IM_A, 2) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_IM_B, 0) - 1.0) * PHASOR_NORM;
+  float zr3 = (lat(rp + LOOK_SHIFT_1, 0) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_RE_B + LOOK_SHIFT_1, 1) - 1.0) * PHASOR_NORM;
+  float zi3 = (lat(vec3(px2, pr, 0.0) + REVERB_PHASOR_IM_A + LOOK_SHIFT_1, 2) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_IM_B + LOOK_SHIFT_1, 0) - 1.0) * PHASOR_NORM;
+  return vec4(zr2, zi2, zr3, zi3);
+}
+
 // the chest wall's reverberation at depth r on line li, times the clutter level (decisions 238, 258, 270)
 float chestWallClutter(int li, float r) {
   float cm = 0.0;
@@ -311,6 +345,7 @@ void main() {
   int li = int(gl_FragCoord.y);
   float dr = DEPTH / SAMPLES;
   float drop = P(LINE_DROP_BASE + li);
+  float steerG = steeringGain(P(LINE_TRIG_BASE + 2 * li + 1), STEER_K_TX, STEER_K_RX);
   vec4 dL = texelFetch(uDead, ivec2(si, li), 0);
   vec4 a = texelFetch(uPassA, ivec2(si, li), 0);
   vec4 b = texelFetch(uPassB, ivec2(si, li), 0);
@@ -325,14 +360,7 @@ void main() {
   float lungEntryT = drop;
   float clutterWall = -1.0;
   if (dead) {
-    // Find last body-tissue sample immediately before lungEntryK (typically k = lungEntryK - 1)
-    for (int k = lungEntryK - 1; k >= 0; k--) {
-      vec4 ap = texelFetch(uPassA, ivec2(k, li), 0);
-      if (ap.w >= 0.5) {
-        lungEntryT = max(TRANSMISSION_FLOOR, drop * ap.y);
-        break;
-      }
-    }
+    lungEntryT = lungEntryTransmission(li, lungEntryK, drop);
     if (CLUTTER > 0.0) {
       float st = drop;
       for (int k = 0; k < 1024; k++) {
@@ -349,13 +377,7 @@ void main() {
       transmission = max(TRANSMISSION_FLOOR, drop * a.y);
     } else {
       // Outside body or on pleural entry sample: grab last body sample before si
-      for (int k = si - 1; k >= 0; k--) {
-        vec4 ap = texelFetch(uPassA, ivec2(k, li), 0);
-        if (ap.w >= 0.5) {
-          transmission = max(TRANSMISSION_FLOOR, drop * ap.y);
-          break;
-        }
-      }
+      transmission = lungEntryTransmission(li, si, drop);
     }
     if (CLUTTER > 0.0 && a.w > 0.5 && a.z < 0.5) {
       float st = drop;
@@ -371,23 +393,17 @@ void main() {
   }
   if (dead) {
     float n = REVERB_MOD_BASE + REVERB_MOD_AMP * lat(vec3(float(li) * REVERB_MOD_LINE_FREQ, r * REVERB_MOD_DEPTH_FREQ, REVERB_MOD_Z), 2);
-    float amp = pleuralReverberation(r, lungEntryR, lungEntryT, n, pleuralCoherenceAt(li, lungEntryK, dr), F_ATTEN);
+    // a.y holds lungShare from pass P (aperture fraction hitting lung)
+    float amp = a.y * steerG * pleuralReverberation(r, lungEntryR, lungEntryT, n, pleuralCoherenceAt(li, lungEntryK, dr), F_ATTEN);
     // decision 270: the chest wall's reverberation over the lung, with the soft-tissue loss of its depth capped at the pleura,
     // or past the heart's surface what it had there (decision 312)
     if (CLUTTER > 0.0) {
       float softR = exp(-ATTEN_NP_PER_DB * SOFT_TISSUE_ATTEN_DB * F_ATTEN * r);
       amp += chestWallClutter(li, r) * (clutterWall < 0.0 ? min(softR, lungEntryT) : drop * softR * clutterWall);
     }
-    // reverberation energy is incoherent: a phasor tied to the line and the depth
-    float px2 = float(li) * REVERB_PHASOR_LINE_FREQ, pr = r * SCATTER_FREQ;
-    // one phasor per compounding look (decision 145)
-    vec3 rp = vec3(px2, pr, REVERB_PHASOR_RE_A_Z);
-    float zr2 = (lat(rp, 0) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_RE_B, 1) - 1.0) * PHASOR_NORM;
-    float zi2 = (lat(vec3(px2, pr, 0.0) + REVERB_PHASOR_IM_A, 2) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_IM_B, 0) - 1.0) * PHASOR_NORM;
-    float zr3 = (lat(rp + LOOK_SHIFT_1, 0) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_RE_B + LOOK_SHIFT_1, 1) - 1.0) * PHASOR_NORM;
-    float zi3 = (lat(vec3(px2, pr, 0.0) + REVERB_PHASOR_IM_A + LOOK_SHIFT_1, 2) + lat(vec3(px2, pr * SCATTER_FREQ_RATIO, 0.0) + REVERB_PHASOR_IM_B + LOOK_SHIFT_1, 0) - 1.0) * PHASOR_NORM;
-    outSig = vec4(amp * zr2, 0.0, amp * zi2, 1.0);
-    outSig2 = vec4(amp * zr3, amp * zi3, 0.0, 1.0);
+    vec4 zp = reverbPhasors(li, r);
+    outSig = vec4(amp * zp.x, 0.0, amp * zp.y, 1.0);
+    outSig2 = vec4(amp * zp.z, amp * zp.w, 0.0, 1.0);
     outIds = vec4(float(S_LUNG) / 255.0, float(T_LUNG) / 255.0, 0.0, 0.0);
     return;
   }
@@ -398,9 +414,9 @@ void main() {
     return;
   }
   if (a.z > 0.5) {
-    // the pleural line itself: a strong coherent reflector, the same in every look
+    // the pleural line itself: a strong coherent reflector, the same in every look (a.z - 1.0 holds lungShare from pass P)
     float coh = pleuralCoherenceAt(li, si, dr);
-    float pl = transmission * (PLEURA_BASE + PLEURA_AMP * lat(vec3(float(li) * PLEURA_LINE_FREQ, r * PLEURA_DEPTH_FREQ, PLEURA_Z), 0)) * (PLEURA_DIFFUSE_FLOOR + (1.0 - PLEURA_DIFFUSE_FLOOR) * coh);
+    float pl = (a.z - 1.0) * pleuraReflect(li, r, transmission, coh, steerG);
     outSig = vec4(pl, transmission, 0.0, 1.0);
     outSig2 = vec4(pl, 0.0, 0.0, 1.0);
     outIds = b;
@@ -461,7 +477,7 @@ void main() {
   }
   // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
   // elements' directivity as the line is steered (acoustics.ts steeringGain)
-  float fg = focusingGain(r, FOCUS) * steeringGain(P(LINE_TRIG_BASE + 2 * li + 1), STEER_K_TX, STEER_K_RX);
+  float fg = focusingGain(r, FOCUS) * steerG;
   sigma *= fg;
   specular *= fg;
   // short-range axial micro-reverberation (layer ringdown / comet-tail) behind strong specular & calcific reflectors
@@ -504,8 +520,55 @@ void main() {
     sRe2 += cm * (lat(vec3(cc.x + CLUTTER_RE_A_X, cc.y, cc.z) + LOOK_SHIFT_1, 0) + lat(vec3(cc.x * SCATTER_FREQ_RATIO, cc.y, cc.z * SCATTER_FREQ_RATIO) + vec3(CLUTTER_RE_B, 0.0) + LOOK_SHIFT_1, 1) - 1.0) * PHASOR_NORM;
     sIm2 += cm * (lat(cc + CLUTTER_IM_A + LOOK_SHIFT_1, 2) + lat(vec3(cc.x * SCATTER_FREQ_RATIO, cc.y, cc.z * SCATTER_FREQ_RATIO) + CLUTTER_IM_B + LOOK_SHIFT_1, 0) - 1.0) * PHASOR_NORM;
   }
-  outSig = vec4(sRe * transmission, transmission, sIm * transmission, 1.0);
-  outSig2 = vec4(sRe2 * transmission, sIm2 * transmission, 0.0, 1.0);
+  float sigRe1 = sRe * transmission;
+  float sigIm1 = sIm * transmission;
+  float sigRe2 = sRe2 * transmission;
+  float sigIm2 = sIm2 * transmission;
+  // Partial-aperture pleural haze on non-lung body lines whose beam window straddles a lung margin (a.z = -lungShare)
+  float lungShare = max(0.0, -a.z);
+  if (lungShare > 1e-4) {
+    int K = beamWindowHalfLines(r, SECTOR / LINES);
+    int lastLine = int(LINES) - 1;
+    int qLung = -1;
+    int qEntryK = -1;
+    for (int step = 1; step <= int(BEAM_ATTEN_MAX_LINES); step++) {
+      if (step > K) break;
+      int ql = li - step;
+      if (ql >= 0) {
+        vec4 dq = texelFetch(uDead, ivec2(si, ql), 0);
+        vec4 aq = texelFetch(uPassA, ivec2(si, ql), 0);
+        if (dq.x > 0.5) { qLung = ql; qEntryK = int(floor(dq.z + 0.5)); break; }
+        if (aq.w >= 0.5 && aq.z > 0.5) { qLung = ql; qEntryK = si; break; }
+      }
+      int qr = li + step;
+      if (qr <= lastLine) {
+        vec4 dq = texelFetch(uDead, ivec2(si, qr), 0);
+        vec4 aq = texelFetch(uPassA, ivec2(si, qr), 0);
+        if (dq.x > 0.5) { qLung = qr; qEntryK = int(floor(dq.z + 0.5)); break; }
+        if (aq.w >= 0.5 && aq.z > 0.5) { qLung = qr; qEntryK = si; break; }
+      }
+    }
+    if (qLung >= 0 && qEntryK >= 0 && qEntryK <= si) {
+      float qEntryR = (float(qEntryK) + 0.5) * dr;
+      float qEntryT = lungEntryTransmission(qLung, qEntryK, P(LINE_DROP_BASE + qLung));
+      float qCoh = pleuralCoherenceAt(qLung, qEntryK, dr);
+      if (si == qEntryK) {
+        float pl = lungShare * pleuraReflect(li, r, qEntryT, qCoh, steerG);
+        sigRe1 += pl;
+        sigRe2 += pl;
+      } else {
+        float n = REVERB_MOD_BASE + REVERB_MOD_AMP * lat(vec3(float(li) * REVERB_MOD_LINE_FREQ, r * REVERB_MOD_DEPTH_FREQ, REVERB_MOD_Z), 2);
+        float amp = lungShare * steerG * pleuralReverberation(r, qEntryR, qEntryT, n, qCoh, F_ATTEN);
+        vec4 zp = reverbPhasors(li, r);
+        sigRe1 += amp * zp.x;
+        sigIm1 += amp * zp.y;
+        sigRe2 += amp * zp.z;
+        sigIm2 += amp * zp.w;
+      }
+    }
+  }
+  outSig = vec4(sigRe1, transmission, sigIm1, 1.0);
+  outSig2 = vec4(sigRe2, sigIm2, 0.0, 1.0);
   outIds = b;
 }
 `;
@@ -545,36 +608,49 @@ void main() {
 export const GLSL_PASS_P_MAIN = /* glsl */ `
 uniform sampler2D uPassA;
 uniform sampler2D uDead;   // pass L: samples behind a pleural entry on their own line, which the CPU march never classifies
-layout(location = 0) out vec4 outA;   // σ, beam-averaged transmission (body tissue only), lung flag, in-body flag
+layout(location = 0) out vec4 outA;   // σ, beam-averaged transmission (or lungShare on dead), lung flag (±lungShare encoded), in-body flag
+${GLSL_BEAM_WINDOW_FN}
 
 void main() {
   int si = int(gl_FragCoord.x);
   int li = int(gl_FragCoord.y);
   vec4 a = texelFetch(uPassA, ivec2(si, li), 0);
-  if (a.w < 0.5 || a.z > 0.5 || texelFetch(uDead, ivec2(si, li), 0).x > 0.5) { outA = a; return; }
+  vec4 dSelf = texelFetch(uDead, ivec2(si, li), 0);
+  bool myDead = dSelf.x > 0.5;
+  bool myPleura = !myDead && a.w >= 0.5 && a.z > 0.5;
+  if (!myDead && a.w < 0.5) { outA = a; return; }
   float dr = DEPTH / SAMPLES;
   float r = (float(si) + 0.5) * dr;
   float dTheta = SECTOR / LINES;
   const int kMax = int(BEAM_ATTEN_MAX_LINES);
-  int baseK = min(kMax, min(int(floor(BEAM_ATTEN_MAX_HALF_ANGLE_RAD / dTheta + 0.5)),
-                        int(floor(beamHalfWidthCm(r, FOCUS) / max(BEAM_ATTEN_MIN_ARC_CM, r * dTheta) + 0.5))));
-  int K = SPATIAL_COMP > 0.0
-    ? min(kMax, int(floor(float(baseK) * (1.0 + 0.55 * SPATIAL_COMP) + 0.5)))
-    : baseK;
+  int K = beamWindowHalfLines(r, dTheta);
   int last = int(LINES) - 1;
   float sum = 0.0;
-  float n = 0.0;
+  float nBody = 0.0;
+  float nLung = 0.0;
   for (int j = -kMax; j <= kMax; j++) {
     if (j < -K || j > K) continue;
     int q = li + j;
     if (q < 0 || q > last) continue;
     vec4 b = texelFetch(uPassA, ivec2(si, q), 0);
     vec4 d = texelFetch(uDead, ivec2(si, q), 0);
-    if (b.w < 0.5 || b.z > 0.5 || d.x > 0.5) continue;
-    sum += d.y;
-    n += 1.0;
+    bool qDead = d.x > 0.5;
+    if (!qDead && b.w < 0.5) continue;
+    nBody += 1.0;
+    if (qDead || b.z > 0.5) {
+      nLung += 1.0;
+    } else {
+      sum += d.y;
+    }
   }
-  outA = vec4(a.x, n > 0.0 ? sum / n : texelFetch(uDead, ivec2(si, li), 0).y, a.z, a.w);
+  float lungShare = nBody > 0.0 ? nLung / nBody : ((myDead || myPleura) ? 1.0 : 0.0);
+  if (myDead) {
+    outA = vec4(a.x, lungShare, a.z, a.w);
+  } else if (myPleura) {
+    outA = vec4(a.x, a.y, 1.0 + lungShare, a.w);
+  } else {
+    outA = vec4(a.x, nBody > 0.0 ? sum / nBody : dSelf.y, -lungShare, a.w);
+  }
 }
 `;
 

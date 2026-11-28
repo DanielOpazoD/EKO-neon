@@ -1,4 +1,5 @@
 import type { PolarFrameSpec } from '../types';
+import { Tissue } from '@/simulator/anatomy/tissue';
 import { latticeNoise3 } from '@/core/noise';
 import {
   ATTEN_NP_PER_DB,
@@ -27,13 +28,40 @@ import {
   SCATTER_FREQ,
   SCATTER_FREQ_RATIO,
   SOFT_TISSUE_ATTEN_DB,
+  steeringGain,
   TRANSMISSION_FLOOR,
 } from '../acoustic/acoustics';
-import { chestWallClutter, type LineContext } from './beamMarch';
+import { beamWindowHalfLines, chestWallClutter, type LineContext } from './beamMarch';
 
 const [RRB_X, RRB_Y, RRB_Z] = REVERB_PHASOR_RE_B;
 const [RIA_X, RIA_Y, RIA_Z] = REVERB_PHASOR_IM_A;
 const [RIB_X, RIB_Y, RIB_Z] = REVERB_PHASOR_IM_B;
+
+function pleuraAmplitude(
+  ctx: LineContext,
+  li: number,
+  r: number,
+  entryT: number,
+  coherence: number,
+  steerG: number,
+): number {
+  return (
+    steerG *
+    entryT *
+    (PLEURA_BASE +
+      PLEURA_AMP *
+        latticeNoise3(li * PLEURA_LINE_FREQ, r * PLEURA_DEPTH_FREQ, PLEURA_Z, ctx.latA)) *
+    (PLEURA_DIFFUSE_FLOOR + (1 - PLEURA_DIFFUSE_FLOOR) * coherence)
+  );
+}
+
+function reverbModulation(ctx: LineContext, li: number, r: number): number {
+  return (
+    REVERB_MOD_BASE +
+    REVERB_MOD_AMP *
+      latticeNoise3(li * REVERB_MOD_LINE_FREQ, r * REVERB_MOD_DEPTH_FREQ, REVERB_MOD_Z, ctx.latC)
+  );
+}
 
 /** The pleural line at sample `idx`: coherent, the same in every look; its specular share follows the incidence. */
 export function pleuraEcho(
@@ -46,15 +74,11 @@ export function pleuraEcho(
   looks: number,
   re: Float32Array,
   im: Float32Array,
+  steerG = 1,
 ): void {
   const lk = ctx.line ? ctx.line.kernels : null;
   const nFrame = ctx.spec.lines * ctx.spec.samples;
-  let pleura =
-    entryT *
-    (PLEURA_BASE +
-      PLEURA_AMP *
-        latticeNoise3(li * PLEURA_LINE_FREQ, r * PLEURA_DEPTH_FREQ, PLEURA_Z, ctx.latA)) *
-    (PLEURA_DIFFUSE_FLOOR + (1 - PLEURA_DIFFUSE_FLOOR) * coherence);
+  let pleura = pleuraAmplitude(ctx, li, r, entryT, coherence, steerG);
   if (lk) pleura *= lk.single;
   for (let k = 0; k < looks; k++) {
     re[k * nFrame + idx] = pleura;
@@ -77,18 +101,16 @@ export function lungEcho(
   clutterEntryT: number,
   clutterScale: number,
   clut: { re: Float32Array; im: Float32Array } | null = null,
+  steerG = 1,
 ): void {
   const { latA, latB, latC } = ctx;
   const incAxial = ctx.line ? ctx.line.kernels.incoherentAxial : 1;
   const nFrame = ctx.spec.lines * ctx.spec.samples;
   const R = SCATTER_FREQ_RATIO;
-  const nn =
-    REVERB_MOD_BASE +
-    REVERB_MOD_AMP *
-      latticeNoise3(li * REVERB_MOD_LINE_FREQ, r * REVERB_MOD_DEPTH_FREQ, REVERB_MOD_Z, latC);
+  const nn = reverbModulation(ctx, li, r);
   const softT = Math.exp(-ATTEN_NP_PER_DB * SOFT_TISSUE_ATTEN_DB * ctx.fAtten * r);
   const cm = ctx.clutter > 0 ? chestWallClutter(ctx, li, r) : 0;
-  const pleural = pleuralReverberation(r, entryR, entryT, nn, coherence, ctx.fAtten);
+  const pleural = steerG * pleuralReverberation(r, entryR, entryT, nn, coherence, ctx.fAtten);
   const a = clut ? pleural : pleural + cm * Math.min(softT, clutterEntryT) * clutterScale;
   const px2 = li * REVERB_PHASOR_LINE_FREQ,
     pr = r * SCATTER_FREQ;
@@ -119,7 +141,8 @@ export function lungEcho(
 
 /**
  * The pleura and the reverberations of a frame (decision 221): how square the pleura stands to a line comes from the
- * entries of its neighbours, each taken within PLEURA_SLOPE_WINDOW_CM of its own.
+ * entries of its neighbours, each taken within PLEURA_SLOPE_WINDOW_CM of its own. Records each lung line's coherence
+ * in `lungCoh` so `applyLungMarginPenumbra` can feather partial-aperture lung haze into adjacent heart lines.
  */
 export function drawLungFrame(
   ctx: LineContext,
@@ -131,6 +154,7 @@ export function drawLungFrame(
   tr: Float32Array,
   clutRe: Float32Array,
   clutIm: Float32Array,
+  lungCoh: Float32Array,
 ): void {
   const { dr } = ctx;
   const lines = spec.lines,
@@ -138,6 +162,7 @@ export function drawLungFrame(
   const w = Math.floor(PLEURA_SLOPE_WINDOW_CM / dr + 0.5);
   const dTheta = spec.sectorRad / lines;
   const clut = { re: clutRe, im: clutIm };
+  lungCoh.fill(0);
   for (let li = 0; li < lines; li++) {
     const e = lungEntry[li]!;
     if (e < 0) continue;
@@ -154,8 +179,11 @@ export function drawLungFrame(
     else if (li < lines - 1) dEntry = near(li + 1) - e;
     const rE = (e + 0.5) * dr;
     const coherence = pleuralCoherence(pleuralIncidenceCos(dEntry * dr, span * rE * dTheta));
+    lungCoh[li] = coherence;
+    const sinT = Math.fround(Math.sin(-spec.sectorRad / 2 + (spec.sectorRad * (li + 0.5)) / lines));
+    const steerG = steeringGain(sinT, ctx.steerKTx, ctx.steerKRx);
     const base = li * samples;
-    pleuraEcho(ctx, li, base + e, rE, 1, coherence, looks, re, im);
+    pleuraEcho(ctx, li, base + e, rE, 1, coherence, looks, re, im, steerG);
     const tE = Math.max(tr[base + e]!, TRANSMISSION_FLOOR);
     for (let si = e + 1; si < samples; si++)
       lungEcho(
@@ -172,6 +200,95 @@ export function drawLungFrame(
         tE,
         1 / tE,
         clut,
+        steerG,
       );
+  }
+}
+
+/**
+ * Partial-aperture pleural haze on non-lung body lines whose beam window straddles a lung margin (`lungShare > 0`):
+ * mirrors `GLSL_PASS_B_MAIN` so the lung curtain feathers continuously across the physical beam width instead of
+ * jumping from 0 % to 100 % on a single scanline.
+ */
+export function applyLungMarginPenumbra(
+  ctx: LineContext,
+  spec: PolarFrameSpec,
+  lungEntry: Int32Array,
+  lungCoh: Float32Array,
+  lungShare: Float32Array,
+  ti: Uint8Array,
+  tr: Float32Array,
+  looks: number,
+  re: Float32Array,
+  im: Float32Array,
+): void {
+  const { dr, latA, latB, latC } = ctx;
+  const { lines, samples } = spec;
+  const nFrame = lines * samples;
+  const dTheta = spec.sectorRad / lines;
+  const R = SCATTER_FREQ_RATIO;
+  for (let li = 0; li < lines; li++) {
+    const base = li * samples;
+    let steerG = -1;
+    for (let si = 0; si < samples; si++) {
+      const idx = base + si;
+      const tis = ti[idx]!;
+      if (tis === Tissue.None || tis === Tissue.Lung) continue;
+      const ls = lungShare[idx]!;
+      if (!(ls > 1e-4)) continue;
+      const r = (si + 0.5) * dr;
+      const K = beamWindowHalfLines(r, spec.focusCm, dTheta, ctx.spatialCompound);
+      let qLung = -1;
+      for (let step = 1; step <= K; step++) {
+        const ql = li - step;
+        if (ql >= 0 && ti[ql * samples + si] === Tissue.Lung) {
+          qLung = ql;
+          break;
+        }
+        const qr = li + step;
+        if (qr < lines && ti[qr * samples + si] === Tissue.Lung) {
+          qLung = qr;
+          break;
+        }
+      }
+      if (qLung < 0) continue;
+      const qEntryK = lungEntry[qLung]!;
+      if (qEntryK < 0 || qEntryK > si) continue;
+      if (steerG < 0) {
+        const sinT = Math.fround(
+          Math.sin(-spec.sectorRad / 2 + (spec.sectorRad * (li + 0.5)) / lines),
+        );
+        steerG = steeringGain(sinT, ctx.steerKTx, ctx.steerKRx);
+      }
+      const qEntryR = (qEntryK + 0.5) * dr;
+      const qEntryT = tr[qLung * samples + qEntryK]!;
+      const qCoh = lungCoh[qLung]!;
+      if (si === qEntryK) {
+        const pl = ls * pleuraAmplitude(ctx, li, r, qEntryT, qCoh, steerG);
+        for (let k = 0; k < looks; k++) re[k * nFrame + idx]! += pl;
+      } else {
+        const nn = reverbModulation(ctx, li, r);
+        const amp = ls * steerG * pleuralReverberation(r, qEntryR, qEntryT, nn, qCoh, ctx.fAtten);
+        const px2 = li * REVERB_PHASOR_LINE_FREQ,
+          pr = r * SCATTER_FREQ;
+        for (let k = 0; k < looks; k++) {
+          const sx = LOOK_SHIFT[k]![0],
+            sy = LOOK_SHIFT[k]![1],
+            sz = LOOK_SHIFT[k]![2];
+          const zr =
+            (latticeNoise3(px2 + sx, pr + sy, REVERB_PHASOR_RE_A_Z + sz, latA) +
+              latticeNoise3(px2 + RRB_X + sx, pr * R + RRB_Y + sy, RRB_Z + sz, latB) -
+              1) *
+            PHASOR_NORM;
+          const zi =
+            (latticeNoise3(px2 + RIA_X + sx, pr + RIA_Y + sy, RIA_Z + sz, latC) +
+              latticeNoise3(px2 + RIB_X + sx, pr * R + RIB_Y + sy, RIB_Z + sz, latA) -
+              1) *
+            PHASOR_NORM;
+          re[k * nFrame + idx]! += amp * zr;
+          im[k * nFrame + idx]! += amp * zi;
+        }
+      }
+    }
   }
 }
