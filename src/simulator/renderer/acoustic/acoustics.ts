@@ -347,11 +347,41 @@ export const TRANSMISSION_FLOOR = 1e-4;
 /** Near-field clutter: reverberation in the chest wall under the footprint, incoherent, fixed to the probe. */
 export const CLUTTER_MAX_CM = 4.5;
 export const CLUTTER_DECAY_CM = 0.8;
+export const CLUTTER_ARC_DECAY_CM = 1.8;
+export const CLUTTER_THI_NEAR_SCALE = 0.55;
+export const CLUTTER_FUND_NEAR_SCALE = 1.15;
+export const CLUTTER_ARC_FUND_GAIN = 0.32;
+export const CLUTTER_ARC_THI_GAIN = 0.06;
+export const CLUTTER_ARC_WIDTH = 0.18;
 export const CLUTTER_BASE = 0.15;
 export const CLUTTER_AMP = 0.5;
 export const CLUTTER_MOD_FREQ = 6;
 export const CLUTTER_MOD_LINE_FREQ = 0.7;
 export const CLUTTER_MOD_DEPTH_FREQ = 5;
+
+/**
+ * Near-field chest-wall reverberation envelope (0 < r < CLUTTER_MAX_CM): combines diffuse exponential decay with
+ * concentric multi-layer chest-wall bounce arcs (period ~0.42 × chest wall thickness, fading smoothly to 0 before
+ * CLUTTER_MAX_CM). Tissue Harmonic Imaging (harm > 0.5) suppresses superficial near-field reverberations because
+ * 2nd-harmonic energy builds nonlinearly past the chest wall (Thomas & Rubin, JASE 1998; Szabo §12.4).
+ */
+export function chestWallNearEnvelope(rCm: number, chestWallCm: number, harm: number): number {
+  if (rCm <= 0 || rCm >= CLUTTER_MAX_CM) return 0;
+  const period = Math.max(0.72, Math.min(1.45, 0.42 * chestWallCm));
+  const cyc = rCm / period;
+  const u = Math.abs(cyc - Math.floor(cyc + 0.5));
+  const ramp = Math.max(0, Math.min(1, (rCm - 0.35 * period) / (0.4 * period)));
+  const sRamp = ramp * ramp * (3 - 2 * ramp);
+  const fade = Math.max(0, Math.min(1, (CLUTTER_MAX_CM - rCm) / 0.8));
+  const arc = sRamp * fade * Math.exp(-((u / CLUTTER_ARC_WIDTH) * (u / CLUTTER_ARC_WIDTH)));
+  const isHarm = harm > 0.5;
+  const baseScale = isHarm ? CLUTTER_THI_NEAR_SCALE : CLUTTER_FUND_NEAR_SCALE;
+  const arcGain = isHarm ? CLUTTER_ARC_THI_GAIN : CLUTTER_ARC_FUND_GAIN;
+  return (
+    Math.exp(-rCm / CLUTTER_DECAY_CM) * baseScale +
+    Math.exp(-rCm / CLUTTER_ARC_DECAY_CM) * arcGain * arc
+  );
+}
 /**
  * Diffuse chest-wall clutter amplitude (decision 296). Its incoherent phasors pass through the receive PSF;
  * do not multiply them by a second, coarse image-plane noise envelope. That envelope made stationary
@@ -694,6 +724,12 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   TRANSMISSION_FLOOR,
   CLUTTER_MAX_CM,
   CLUTTER_DECAY_CM,
+  CLUTTER_ARC_DECAY_CM,
+  CLUTTER_THI_NEAR_SCALE,
+  CLUTTER_FUND_NEAR_SCALE,
+  CLUTTER_ARC_FUND_GAIN,
+  CLUTTER_ARC_THI_GAIN,
+  CLUTTER_ARC_WIDTH,
   CLUTTER_BASE,
   CLUTTER_AMP,
   CLUTTER_MOD_FREQ,

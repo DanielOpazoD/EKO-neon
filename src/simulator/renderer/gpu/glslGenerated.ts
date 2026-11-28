@@ -446,6 +446,24 @@ float steeringGain(float sinTheta, float kTx, float kRx) {
   float er = abs(ur) < 1e-6 ? 1.0 : sin(ur) / ur;
   return ob * ob * et * er;
 }
+// src/simulator/renderer/acoustic/acoustics.ts: chestWallNearEnvelope
+float chestWallNearEnvelope(float rCm, float chestWallCm, float harm) {
+  if (rCm <= 0.0 || rCm >= CLUTTER_MAX_CM) {
+    return 0.0;
+  }
+  float period = max(0.72, min(1.45, 0.42 * chestWallCm));
+  float cyc = rCm / period;
+  float u = abs(cyc - floor(cyc + 0.5));
+  float ramp = max(0.0, min(1.0, (rCm - 0.35 * period) / (0.4 * period)));
+  float sRamp = ramp * ramp * (3.0 - 2.0 * ramp);
+  float fade = max(0.0, min(1.0, (CLUTTER_MAX_CM - rCm) / 0.8));
+  float uw = u / CLUTTER_ARC_WIDTH;
+  float arc = sRamp * fade * exp(-(uw * uw));
+  bool isHarm = harm > 0.5;
+  float baseScale = isHarm ? CLUTTER_THI_NEAR_SCALE : CLUTTER_FUND_NEAR_SCALE;
+  float arcGain = isHarm ? CLUTTER_ARC_THI_GAIN : CLUTTER_ARC_FUND_GAIN;
+  return exp(-rCm / CLUTTER_DECAY_CM) * baseScale + exp(-rCm / CLUTTER_ARC_DECAY_CM) * arcGain * arc;
+}
 // src/simulator/renderer/acoustic/acoustics.ts: membraneWeight
 float membraneWeight(float normalDotPlane, float sliceHalfWidthCm) {
   float along = abs(normalDotPlane);

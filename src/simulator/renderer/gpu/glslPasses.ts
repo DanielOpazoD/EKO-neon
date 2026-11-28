@@ -326,8 +326,8 @@ vec4 reverbPhasors(int li, float r) {
 // the chest wall's reverberation at depth r on line li, times the clutter level (decisions 238, 258, 270)
 float chestWallClutter(int li, float r) {
   float cm = 0.0;
-  // near-field clutter: reverberation in the chest wall under the footprint, incoherent, fixed to the probe position
-  if (r < CLUTTER_MAX_CM) cm = exp(-r / CLUTTER_DECAY_CM) * (CLUTTER_BASE + CLUTTER_AMP * lat(vec3(B_OX * CLUTTER_MOD_FREQ + float(li) * CLUTTER_MOD_LINE_FREQ, B_OY * CLUTTER_MOD_FREQ + B_OZ * CLUTTER_MOD_FREQ, r * CLUTTER_MOD_DEPTH_FREQ), 2));
+  // near-field clutter: multi-layer reverberation in the chest wall under the footprint, suppressed in THI
+  if (r < CLUTTER_MAX_CM) cm = chestWallNearEnvelope(r, TH_CHESTWALL, HARM) * (CLUTTER_BASE + CLUTTER_AMP * lat(vec3(B_OX * CLUTTER_MOD_FREQ + float(li) * CLUTTER_MOD_LINE_FREQ, B_OY * CLUTTER_MOD_FREQ + B_OZ * CLUTTER_MOD_FREQ, r * CLUTTER_MOD_DEPTH_FREQ), 2));
   // decision 296: texture comes from the incoherent phasors and receive PSF, not coarse image-plane spots
   cm += CLUTTER_HAZE;
   return cm * CLUTTER;

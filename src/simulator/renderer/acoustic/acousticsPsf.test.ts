@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  chestWallNearEnvelope,
   interfaceEcho,
   interfaceTailSource,
   MYO_ANISO_FLOOR,
@@ -340,6 +341,58 @@ test('sub-frame valve snap speeds peak during rapid opening/closing strokes and 
   assert.ok((midSys.mvSnap ?? 0) < 0.05, `expected quiet coapted MV in mid-systole, got ${midSys.mvSnap}`);
   assert.equal(valveSnapTrail(Tissue.Myocardium, 1, 1), 0);
   assert.ok(valveSnapTrail(Tissue.Valve, 0.8, 1) > 0.15);
+});
+
+test('multi-layer chest-wall near-field reverberation shows concentric bounce arcs and is suppressed by THI', () => {
+  // Zero outside (0, CLUTTER_MAX_CM)
+  assert.equal(chestWallNearEnvelope(0, 3.4, 0), 0);
+  assert.equal(chestWallNearEnvelope(4.6, 3.4, 0), 0);
+  // Concentric bounce peak at r = 2 × period (period = clamp(0.42 * 3.4, 0.72, 1.45) = 1.428 cm → 2.856 cm)
+  const period = 0.42 * 3.4;
+  const peakFund = chestWallNearEnvelope(2 * period, 3.4, 0);
+  const troughFund = chestWallNearEnvelope(1.5 * period, 3.4, 0);
+  const peakThi = chestWallNearEnvelope(2 * period, 3.4, 1);
+  assert.ok(
+    peakFund > troughFund * 1.1,
+    `fundamental bounce peak (${peakFund.toFixed(4)}) should stand above inter-arc trough (${troughFund.toFixed(4)})`,
+  );
+  assert.ok(
+    peakThi < peakFund * 0.45,
+    `THI should strongly suppress near-field chest-wall reverberations (${peakThi.toFixed(4)} vs ${peakFund.toFixed(4)})`,
+  );
+  // Anterior pericardial effusion in tamponade reads cleaner/darker in THI than in fundamental mode
+  const tamp = loadCaseById('pericardial-effusion-tamponade');
+  const { heart, thorax, tables } = buildCaseModels(tamp, REST_PATIENT);
+  const hp = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const renderer = new ProceduralSliceRenderer();
+  const spec = polarSpecFor(DEFAULT_ACQUISITION, 'low');
+  const beam = beamFrameFromPose(
+    poseFromControl(thorax, { u: 4.5, v: 2.0, rotationDeg: -30, tiltDeg: 0, rockDeg: 0, pressure: 0.8 }),
+    1,
+  );
+  const antFluidMean = (harmonics: boolean): number => {
+    const out = allocPolarFrame(spec);
+    const acq = { ...DEFAULT_ACQUISITION, harmonics };
+    renderer.render({ heart, heartPose: hp, thorax, physics: scenePhysicsFor(tamp, acq) }, beam, spec, 0, out);
+    const dr = spec.depthCm / spec.samples;
+    let sum = 0;
+    let cnt = 0;
+    for (let li = 0; li < spec.lines; li++)
+      for (let si = 0; si < spec.samples; si++) {
+        const r = (si + 0.5) * dr;
+        const i = li * spec.samples + si;
+        if (r < 4.0 && out.tissue[i] === Tissue.Fluid) {
+          sum += out.amplitude[i]!;
+          cnt++;
+        }
+      }
+    assert.ok(cnt > 20, `expected anterior effusion samples, got ${cnt}`);
+    return sum / cnt;
+  };
+  assert.ok(
+    antFluidMean(true) < antFluidMean(false) * 0.72,
+    `THI should clear near-field clutter inside anterior pericardial effusion`,
+  );
 });
 
 
