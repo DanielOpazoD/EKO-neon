@@ -254,13 +254,27 @@ export function findDopplerTargetFromPolar(
       };
     }
 
-    // Prefer the pulmonary valve orifice or the immediate RVOT-PA junction (ASE 2025 TAc pulmonar)
+    // Prefer the pulmonary valve orifice biased slightly toward the proximal PA root so the beam
+    // aligns with `paDir` rather than the nearly perpendicular distal RVOT infundibular bend.
     let targetCell: PolarCell | null = null;
     if (pvCells.length >= 2) {
       const pvC = areaCentroid(pvCells)!;
+      const paC = areaCentroid(paCells);
+      let aimX = pvC.x;
+      let aimY = pvC.y;
+      if (paC) {
+        const vx = paC.x - pvC.x;
+        const vy = paC.y - pvC.y;
+        const vl = Math.hypot(vx, vy);
+        if (vl > 0.3) {
+          aimX += (vx / vl) * 0.25;
+          aimY += (vy / vl) * 0.25;
+        }
+      }
+      const candidates = [...pvCells, ...paCells, ...rvotCells];
       let bestD = Infinity;
-      for (const c of pvCells) {
-        const d = Math.hypot(c.x - pvC.x, c.y - pvC.y);
+      for (const c of candidates) {
+        const d = Math.hypot(c.x - aimX, c.y - aimY);
         if (d < bestD) {
           bestD = d;
           targetCell = c;

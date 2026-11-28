@@ -672,6 +672,16 @@ function formatStripSuccess(
       return `TAc pulmonar: ${Math.round(res.atMs)} ms${res.atMs < 105 ? ' (<105 ms sugiere HTP)' : ''}.`;
     case 'tr-vmax':
       return `Vmáx IT: ${Math.abs(res.vmax.velocityMps).toFixed(2)} m/s (ΔP ${res.vmax.peakGradientMmHg.toFixed(0)} mmHg).`;
+    case 'ar-pht': {
+      const phtStr = res.pht ? ` · PHT ${Math.round(res.pht.phtMs)} ms` : '';
+      return `IAo CW: Vmáx ${Math.abs(res.vmax.velocityMps).toFixed(2)} m/s${phtStr}.`;
+    }
+    case 'mitral-pht': {
+      const phtStr = res.pht
+        ? ` · PHT ${Math.round(res.pht.phtMs)} ms · AVM ${res.pht.mvaCm2.toFixed(2)} cm²`
+        : '';
+      return `Mitral CW: E ${Math.abs(res.e.velocityMps).toFixed(2)} m/s · ΔPm ${res.meanGradientMmHg.toFixed(1)} mmHg${phtStr}.`;
+    }
     case 'tapse':
       return `TAPSE: ${res.tapseCm.toFixed(2)} cm.`;
   }

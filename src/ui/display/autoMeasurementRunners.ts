@@ -606,7 +606,7 @@ export async function runAutoStripMeasure(
       ? acquiredMod === 'm-mode' || acquiredMod === 'cmm'
       : target === 'tdi-e-prime' || target === 'rv-s-prime'
         ? acquiredMod === 'tdi'
-        : target === 'tr-vmax'
+        : target === 'tr-vmax' || target === 'ar-pht'
           ? acquiredMod === 'cw'
           : target === 'rvot-at'
             ? acquiredMod === 'pw'
@@ -625,9 +625,13 @@ export async function runAutoStripMeasure(
               ? 'Activa Doppler tisular (TDI) sobre el anillo tricuspídeo lateral para medir S′ VD.'
               : target === 'tr-vmax'
                 ? 'Activa Doppler continuo (CW) sobre la válvula tricúspide para medir Vmax IT.'
-                : target === 'rvot-at'
-                  ? 'Activa Doppler pulsado (PW) en el TSVD / válvula pulmonar para medir el TAc pulmonar.'
-                  : 'Activa Doppler pulsado (PW) sobre las puntas mitrales para medir E / A / TD.',
+                : target === 'ar-pht'
+                  ? 'Activa Doppler continuo (CW) sobre el chorro de IAo (A5C/A3C) para medir Vmax y PHT.'
+                  : target === 'mitral-pht'
+                    ? 'Activa Doppler continuo (CW) sobre el llenado mitral para medir PHT y gradiente medio.'
+                    : target === 'rvot-at'
+                      ? 'Activa Doppler pulsado (PW) en el TSVD / válvula pulmonar para medir el TAc pulmonar.'
+                      : 'Activa Doppler pulsado (PW) sobre las puntas mitrales para medir E / A / TD.',
     };
   }
 
@@ -772,6 +776,58 @@ export async function runAutoStripMeasure(
     pushRecord('tr', 'tr-vmax', 'velocity', vMps, 'm/s', [pt], out.beatIndex, {
       gradientMmHg: out.vmax.peakGradientMmHg,
     });
+    return out;
+  }
+
+  if (out.target === 'ar-pht') {
+    const vPt = { x: strip.x + out.vmax.xPx, y: stripYForValue(out.vmax.velocityMps, strip) };
+    const vMps = Math.abs(out.vmax.velocityMps);
+    pushRecord('arv', 'ar-vmax', 'velocity', vMps, 'm/s', [vPt], out.beatIndex, {
+      gradientMmHg: out.vmax.peakGradientMmHg,
+    });
+    if (out.pht) {
+      const p0 = { x: strip.x + out.pht.peakXPx, y: stripYForValue(out.pht.peakVelocityMps, strip) };
+      const p1 = { x: strip.x + out.pht.slopeXPx, y: stripYForValue(out.pht.slopeVelocityMps, strip) };
+      const dtCalc = computeDecelerationTime(p0, p1, strip);
+      if (dtCalc) {
+        pushRecord(
+          'arp',
+          'ar-pht',
+          'time',
+          dtCalc.dtMs * 0.29,
+          'ms',
+          [p0, p1, dtCalc.intercept],
+          out.beatIndex,
+          { dtMs: dtCalc.dtMs, peakMps: dtCalc.peakMps },
+        );
+      }
+    }
+    return out;
+  }
+
+  if (out.target === 'mitral-pht') {
+    if (out.pht) {
+      const p0 = { x: strip.x + out.pht.peakXPx, y: stripYForValue(out.pht.peakVelocityMps, strip) };
+      const p1 = { x: strip.x + out.pht.slopeXPx, y: stripYForValue(out.pht.slopeVelocityMps, strip) };
+      const dtCalc = computeDecelerationTime(p0, p1, strip);
+      if (dtCalc) {
+        const phtMs = dtCalc.dtMs * 0.29;
+        pushRecord(
+          'mp',
+          'mitral-pht',
+          'time',
+          phtMs,
+          'ms',
+          [p0, p1, dtCalc.intercept],
+          out.beatIndex,
+          {
+            dtMs: dtCalc.dtMs,
+            mvaCm2: 220 / Math.max(1, phtMs),
+            meanGradientMmHg: out.meanGradientMmHg,
+          },
+        );
+      }
+    }
     return out;
   }
 

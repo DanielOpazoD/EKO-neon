@@ -288,7 +288,7 @@ export type SimRequest =
   /** Locate a clinical Doppler/M-mode gate or cursor target from the rendered 2D polar structure map. */
   | { kind: 'autoDopplerTarget'; target: DopplerTargetId }
   /** Automatically locate the newest complete systolic beat on the spectral strip and trace its envelope. */
-  | { kind: 'autoTraceBeat' }
+  | { kind: 'autoTraceBeat'; window?: 'ejection' | 'holosystolic' }
   /** Automatically measure Mitral E/A/TD, TDI e′, TR Vmax, or M-mode TAPSE from the acquired strip. */
   | { kind: 'autoMeasureStrip'; target: AutoStripMeasureTarget }
   /**

@@ -264,7 +264,7 @@ export function sampleFlow(
   tables: BeatTables,
   hp: HeartPose,
   phase: number,
-  x: number,
+  x0: number,
   y: number,
   z: number,
   out: FlowSample,
@@ -279,10 +279,13 @@ export function sampleFlow(
   const aortaEnabled = p.enabled['lvot'] !== false || p.enabled['aortic-valve'] !== false;
   const allowAortaNet = (mask & FLOW_MASK_AORTA_NET) !== 0;
   const allowLvotAv = (mask & FLOW_MASK_LVOT_AV) !== 0;
+  // Aortic arch/descending geometry (`hp.aorta`) already includes `hp.swingX`, matching `classifyHeart`.
   const inAorta =
-    allowAortaNet && sampleAorticNetwork(p.heart, p.thorax, tables, hp, phase, x, y, z, AORTA_TMP);
+    allowAortaNet && sampleAorticNetwork(p.heart, p.thorax, tables, hp, phase, x0, y, z, AORTA_TMP);
   if (inAorta && !aortaEnabled) return;
 
+  // All intracardiac chambers and valves live in the un-swung heart frame (`classifyChambers`: x = x0 - hp.swingX).
+  const x = x0 - hp.swingX;
   const qao = sampleTable(tables.aorticFlowMlps, phase);
   const zAnn = hp.zAnn;
 
@@ -314,13 +317,19 @@ export function sampleFlow(
     zrMv > -FUNNEL_FADE_TO_CM &&
     zrMv < hp.lengthNow - 0.2
   ) {
+    // Rheumatic mitral stenosis ("hockey-stick" anterior leaflet doming) directs the narrowed
+    // candle-flame orifice jet slightly anteriorly into the A4C long-axis plane while LA PISA stays on-annulus.
+    const msDomeShiftY =
+      p.mvAreaCm2 < 2.2
+        ? 0.38 * smoothstep(2.2, 1.3, p.mvAreaCm2) * smoothstep(-0.6, 0.3, zrMv)
+        : 0;
     inflowJet(
       tables,
       tables.mitralFlowMlps,
       phase,
       p.inflowWaveCmps,
       x - p.mvCenter.x,
-      y - p.mvCenter.y,
+      y - (p.mvCenter.y + msDomeShiftY),
       zrMv,
       p.mvR * 1.05,
       p.mvAreaCm2,
@@ -659,13 +668,13 @@ export function sampleFlow(
         dz = z - oz;
       const dzj = -dz; // + into RA, − into RV
       // Physiologic trivial TR (normal hearts, no regurgitant EROA and low PASP/Vmax) stays compact right behind
-      // coaptation so it never paints false mid-RA pathology while keeping full CW peak velocity at the orifice.
+      // coaptation so it never paints false mid-RA pathology while keeping full CW peak velocity across the beam slice.
       const isTraceTr = p.trEroCm2 === null && p.trVmaxMps < 2.6;
       const rVc = p.trEroCm2
         ? Math.sqrt(p.trEroCm2 / Math.PI)
         : isTraceTr
-          ? 0.09
-          : 0.22;
+          ? 0.16
+          : 0.24;
       const r0 = rVc * 1.1;
       const maxReach = isTraceTr ? 1.6 : 4.6;
       const fadeStart = isTraceTr ? 0.7 : 3.4;

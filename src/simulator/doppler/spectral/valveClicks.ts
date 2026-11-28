@@ -68,27 +68,28 @@ export function valveClickSignal(
   const A = heartAnchors(heart);
   const events = valveEventTimes(tables);
   const rr = tables.rrS;
+  const sx = hp.swingX;
   const valves: {
     c: [number, number, number];
     a: [number, number, number];
     r: number;
     times: [number, number];
   }[] = [
-    { c: [A.mvCenter.x, A.mvCenter.y, hp.zAnn], a: [0, 0, 1], r: A.mvR, times: events.mitral },
+    { c: [A.mvCenter.x + sx, A.mvCenter.y, hp.zAnn], a: [0, 0, 1], r: A.mvR, times: events.mitral },
     {
-      c: [A.avCenter.x, A.avCenter.y, A.avCenter.z + hp.zAnn * ROOT_EXCURSION],
+      c: [A.avCenter.x + sx, A.avCenter.y, A.avCenter.z + hp.zAnn * ROOT_EXCURSION],
       a: [A.avAxis.x, A.avAxis.y, A.avAxis.z],
       r: A.avR,
       times: events.aortic,
     },
     {
-      c: [A.tvCenter.x, A.tvCenter.y, A.tvCenter.z + hp.tvZ],
+      c: [A.tvCenter.x + sx, A.tvCenter.y, A.tvCenter.z + hp.tvZ],
       a: [0, 0, 1],
       r: A.tvR,
       times: events.tricuspid,
     },
     {
-      c: [A.rvotB.x, A.rvotB.y, A.rvotB.z],
+      c: [A.rvotB.x + sx, A.rvotB.y, A.rvotB.z + hp.pvZ],
       a: [A.paDir.x, A.paDir.y, A.paDir.z],
       r: A.pvR,
       times: events.pulmonary,
