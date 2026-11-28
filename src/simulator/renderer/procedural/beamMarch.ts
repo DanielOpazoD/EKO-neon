@@ -103,9 +103,25 @@ export function clutterLoss(transmission: number, soft: number, wall: number): n
   return wall < 0 ? Math.min(transmission, soft) : soft * wall;
 }
 
+/** Beam attenuation window half-width (lines) at depth `r`, widened by spatial compounding (mirrors GLSL_BEAM_WINDOW_FN). */
+export function beamWindowHalfLines(
+  r: number,
+  focusCm: number,
+  dTheta: number,
+  spatialCompound = 0,
+): number {
+  const baseK = beamAttenWindowLines(r, focusCm, dTheta);
+  return spatialCompound > 0
+    ? Math.min(BEAM_ATTEN_MAX_LINES, Math.floor(baseK * (1 + 0.55 * spatialCompound) + 0.5))
+    : baseK;
+}
+
 /**
  * The march of the beam (decisions 144 and 299). Each line marches its own pencil, and the transmission a line's echo pays
  * at a depth is the arithmetic mean of those pencil transmissions over the aperture window (O(1) via prefix sums).
+ * Lung lines in the aperture window contribute zero transmission (air reflects ~99.9%), casting a physical penumbra on
+ * adjacent cardiac tissue, while `lungShare` records the lung-covered aperture fraction (0..1) so pleural echoes and
+ * reverberation taper smoothly across the beam width instead of ending on a one-line step.
  */
 export function beamMarch(
   re: Float32Array,
@@ -125,6 +141,7 @@ export function beamMarch(
     fAtten: number;
   } | null = null,
   spatialCompound = 0,
+  lungShare: Float32Array | null = null,
 ): void {
   const { lines, samples } = spec;
   const n = lines * samples;
@@ -142,37 +159,41 @@ export function beamMarch(
       if (t < TRANSMISSION_FLOOR) t = TRANSMISSION_FLOOR;
     }
   }
-  // 2. the window mean of the pencils at each depth, over the body-tissue samples, replaces them in place
-  const count = new Int32Array(lines + 1);
+  // 2. the window mean of the pencils at each depth over all in-body lines (lung lines contribute 0 transmission)
+  const countBody = new Int32Array(lines + 1);
+  const countLung = new Int32Array(lines + 1);
+  if (lungShare) lungShare.fill(0);
   for (let si = 0; si < samples; si++) {
     const r = (si + 0.5) * dr;
-    const baseK = beamAttenWindowLines(r, spec.focusCm, dTheta);
-    const K =
-      spatialCompound > 0
-        ? Math.min(BEAM_ATTEN_MAX_LINES, Math.floor(baseK * (1 + 0.55 * spatialCompound) + 0.5))
-        : baseK;
+    const K = beamWindowHalfLines(r, spec.focusCm, dTheta, spatialCompound);
     let acc = 0;
-    let cnt = 0;
+    let bodyCnt = 0;
+    let lungCnt = 0;
     prefix[si] = 0;
-    count[0] = 0;
+    countBody[0] = 0;
+    countLung[0] = 0;
     for (let li = 0; li < lines; li++) {
       const i = li * samples + si;
       const t = ti[i]!;
-      if (t !== Tissue.None && t !== Tissue.Lung) {
-        acc += tr[i]!;
-        cnt++;
+      if (t !== Tissue.None) {
+        bodyCnt++;
+        if (t === Tissue.Lung) lungCnt++;
+        else acc += tr[i]!;
       }
       prefix[(li + 1) * samples + si] = acc;
-      count[li + 1] = cnt;
+      countBody[li + 1] = bodyCnt;
+      countLung[li + 1] = lungCnt;
     }
     for (let li = 0; li < lines; li++) {
       const i = li * samples + si;
       const t = ti[i]!;
-      if (t === Tissue.None || t === Tissue.Lung) continue;
+      if (t === Tissue.None) continue;
       const a = Math.max(0, li - K),
         b = Math.min(lines, li + K + 1);
-      const m = count[b]! - count[a]!;
-      if (m > 0) tr[i] = (prefix[b * samples + si]! - prefix[a * samples + si]!) / m;
+      const nBody = countBody[b]! - countBody[a]!;
+      const nLung = countLung[b]! - countLung[a]!;
+      if (lungShare) lungShare[i] = nBody > 0 ? nLung / nBody : t === Tissue.Lung ? 1 : 0;
+      if (t !== Tissue.Lung && nBody > 0) tr[i] = (prefix[b * samples + si]! - prefix[a * samples + si]!) / nBody;
     }
   }
   // 3. the line's own contact, and the echoes scaled
@@ -205,11 +226,12 @@ export function beamMarch(
           );
           loss = wall < 0 ? Math.min(softR, lungScale) : drop * softR * wall;
         }
+        const scale = lungScale * (lungShare ? lungShare[i]! : 1);
         for (let k = 0; k < looks; k++) {
           re[k * n + i] =
-            re[k * n + i]! * lungScale + (clutter ? clutter.re[k * n + i]! * loss : 0);
+            re[k * n + i]! * scale + (clutter ? clutter.re[k * n + i]! * loss : 0);
           im[k * n + i] =
-            im[k * n + i]! * lungScale + (clutter ? clutter.im[k * n + i]! * loss : 0);
+            im[k * n + i]! * scale + (clutter ? clutter.im[k * n + i]! * loss : 0);
         }
         continue;
       }

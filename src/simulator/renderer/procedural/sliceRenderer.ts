@@ -93,7 +93,7 @@ import {
   torsoToHeartDir,
   type LineContext,
 } from './beamMarch';
-import { drawLungFrame, lungEcho, pleuraEcho } from './lungEcho';
+import { applyLungMarginPenumbra, drawLungFrame, lungEcho, pleuraEcho } from './lungEcho';
 import { MmodeLineBuffers, synthesizeMmodeLine } from './mmodeScatter';
 
 export { beamMarch, clutterLoss };
@@ -159,6 +159,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
   private heartFlag = new Uint8Array(0);
   /** cos θ of each frame line (float, as packed for the GPU): the steered aperture's foreshortening. */
   private lineCos: Float32Array = new Float32Array(0);
+  private lungShare = new Float32Array(0);
+  private lungCoh = new Float32Array(0);
   /** Sample of each frame line where it enters lung, −1 where it does not (decision 221). */
   private lungEntry = new Int32Array(0);
   private mmode = new MmodeLineBuffers();
@@ -207,12 +209,16 @@ export class ProceduralSliceRenderer implements RendererBackend {
       this.clutRe = new Float32Array(n * looks);
       this.clutIm = new Float32Array(n * looks);
       this.heartFlag = new Uint8Array(n);
+      this.lungShare = new Float32Array(n);
     }
     this.clutRe.fill(0);
     this.clutIm.fill(0);
     this.heartFlag.fill(0);
     const ctx = this.prepare(scene, beam, spec);
-    if (this.lungEntry.length !== spec.lines) this.lungEntry = new Int32Array(spec.lines);
+    if (this.lungEntry.length !== spec.lines) {
+      this.lungEntry = new Int32Array(spec.lines);
+      this.lungCoh = new Float32Array(spec.lines);
+    }
     this.lungEntry.fill(-1);
     for (let li = 0; li < spec.lines; li++) {
       const theta = -spec.sectorRad / 2 + (spec.sectorRad * (li + 0.5)) / spec.lines;
@@ -243,6 +249,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
       out.transmission,
       this.clutRe,
       this.clutIm,
+      this.lungCoh,
     );
     const kernels = this.kernels(scene, spec);
     // the march of the beam, not of the pencil line (decision 144): the echoes scaled by its transmission
@@ -259,6 +266,19 @@ export class ProceduralSliceRenderer implements RendererBackend {
       looks,
       { re: this.clutRe, im: this.clutIm, heart: this.heartFlag, fAtten: ctx.fAtten },
       ctx.spatialCompound,
+      this.lungShare,
+    );
+    applyLungMarginPenumbra(
+      ctx,
+      spec,
+      this.lungEntry,
+      this.lungCoh,
+      this.lungShare,
+      out.tissue,
+      out.transmission,
+      looks,
+      this.re,
+      this.im,
     );
     // the looks are detected one by one and their envelopes averaged (compounding, decision 145)
     out.amplitude.fill(0);
@@ -594,7 +614,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
       const idx = base + si;
       if (dead) {
         // an M-mode line: its pleura faces the beam (a frame's lines wait for their neighbours, decision 221)
-        lungEcho(ctx, li, idx, r, lungEntryR, lungEntryT, 1, looks, re, im, lungEntryT, 1);
+        lungEcho(ctx, li, idx, r, lungEntryR, lungEntryT, 1, looks, re, im, lungEntryT, 1, null, steer);
         st[idx] = Structure.Lung;
         tr[idx] = 0;
         ti[idx] = Tissue.Lung;
@@ -651,7 +671,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
           }
           break;
         }
-        pleuraEcho(ctx, li, idx, r, lungEntryT, 1, looks, re, im);
+        pleuraEcho(ctx, li, idx, r, lungEntryT, 1, looks, re, im, steer);
         dead = true;
         continue;
       }
