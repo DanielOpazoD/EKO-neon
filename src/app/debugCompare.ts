@@ -3,7 +3,7 @@ import { computeHeartPose, type HeartModel } from '@/simulator/anatomy/heartMode
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import type { PatientState } from '@/simulator/anatomy/thoraxModel';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
-import { scenePhysicsFor } from '@/simulator/renderer/scenePhysics';
+import { caseArtifactLevels, consoleArtifacts, scenePhysicsFor } from '@/simulator/renderer/scenePhysics';
 import { ProceduralSliceRenderer } from '@/simulator/renderer/procedural/sliceRenderer';
 import {
   createWebgl2Renderer,
@@ -418,6 +418,7 @@ export function compareImageChain(
   };
   const { gpu, reason } = acquireSharedGpu();
   if (!gpu) return { ...result, error: reason };
+  const caseArt = consoleArtifacts(caseArtifactLevels(c));
   const refState = createConsoleState(c.seed);
   const mixState = createConsoleState(c.seed);
   const fFloat = allocPolarFrame(spec);
@@ -430,7 +431,7 @@ export function compareImageChain(
     const scene = sceneAt(ph);
     gpu.render(scene, beam, spec, ph, fFloat); // the float envelope both CPU consoles read
     const tc = performance.now();
-    applyConsole(fFloat, settings, refState, dispRef);
+    applyConsole(fFloat, settings, refState, dispRef, caseArt);
     result.cpuConsoleMs = performance.now() - tc;
     if (path === 'gpu') {
       const tg = performance.now();
@@ -441,14 +442,14 @@ export function compareImageChain(
         ph,
         fGpu,
         undefined,
-        { settings, state: mixState },
+        { settings, state: mixState, mirror: caseArt.mirror },
         dispMix,
       );
       result.gpuDisplayMs = performance.now() - tg;
       dispGpu.set(dispMix);
     } else {
       if (mixState.gpuHistory) gpu.restoreCpuHistory(mixState, spec);
-      applyConsole(fFloat, settings, mixState, dispMix);
+      applyConsole(fFloat, settings, mixState, dispMix, caseArt);
     }
     result.framePaths.push(path);
     let sum = 0,

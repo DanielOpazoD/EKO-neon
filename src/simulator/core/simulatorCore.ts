@@ -922,7 +922,6 @@ export class SimulatorCore {
     const frame = this.frame!;
     const display = this.display!;
     if (
-      this.artifacts.mirror <= 0 &&
       this.backend.renderDisplay?.(
         scene,
         beam,
@@ -930,7 +929,7 @@ export class SimulatorCore {
         phase,
         frame,
         hints,
-        { settings, state: this.consoleState, needSegments },
+        { settings, state: this.consoleState, needSegments, mirror: this.artifacts.mirror },
         display,
       ) === true
     ) {

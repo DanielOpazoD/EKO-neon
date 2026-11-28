@@ -12,7 +12,17 @@ import type { AcquisitionSettings, PolarFrameSpec } from '../types';
 /** Texture unit used only to upload data, never sampled. */
 export const UPLOAD_UNIT = 9;
 
-export const LOG_UNIFORMS = ['uEnv', 'uComp', 'uNoise', 'uDynRange'] as const;
+export const LOG_UNIFORMS = [
+  'uEnv',
+  'uComp',
+  'uNoise',
+  'uIds',
+  'uSamples',
+  'uDepthCm',
+  'uDynRange',
+  'uMirror',
+  'uHarm',
+] as const;
 export const CONSOLE_UNIFORMS = [
   'uLog',
   'uEnv',

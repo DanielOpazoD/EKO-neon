@@ -4,6 +4,16 @@ import {
   LOG_FLOOR,
   LOG_KNEE_SPAN,
   LOG_KNEE_START,
+  MIRROR_ART_GAIN,
+  MIRROR_BASE_LEVEL,
+  MIRROR_DECAY_BASE_CM,
+  MIRROR_DIAPH_LOOK_CM,
+  MIRROR_MAX_RANGE_CM,
+  MIRROR_MIN_DEPTH_CM,
+  MIRROR_PERI_BASE_SHARE,
+  MIRROR_REFL_HI,
+  MIRROR_REFL_LO,
+  MIRROR_THI_FACTOR,
   NOISE_MAGNITUDE_BINS,
   NOISE_PHASE_BINS,
   NOISE_RMS,
@@ -11,6 +21,7 @@ import {
   REF_DB,
   S_CURVE_MIX,
 } from '../postprocess/consolePipeline';
+import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { colorMapDefinesGlsl, colorMapGlsl } from '../postprocess/colorMap';
 import { sriDefinesGlsl } from '../postprocess/sriFilter';
 import { tintMapGlsl } from '../postprocess/tintMap';
@@ -118,7 +129,7 @@ void main() {
 }
 `;
 
-/** Console pass 1: detection with receiver noise + depth/TGC amplification + log compression → 0..1 (evaluated once). */
+/** Console pass 1: physical mirror-image echo + detection with receiver noise + depth/TGC amplification + log compression → 0..1. */
 export const GLSL_LOG_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
@@ -126,12 +137,38 @@ precision highp sampler2D;
 uniform sampler2D uEnv;    // pass D: envelope amplitude (r), transmission (g)
 uniform sampler2D uComp;   // console amplification per sample (r), one row
 uniform sampler2D uNoise;  // receiver noise passes: re (r), im (b)
+uniform sampler2D uIds;    // pass B ids: structure / 255 (r), tissue / 255 (g)
+uniform int uSamples;
+uniform float uDepthCm;
 uniform float uDynRange;   // dB
+uniform float uMirror;     // case/lab mirror artifact boost 0..1
+uniform float uHarm;       // 1.0 harmonics, 0.0 fundamental
 layout(location = 0) out vec4 outLog;
 #define REF_DB ${glslFloat(REF_DB)}
 #define LOG_FLOOR ${glslFloat(LOG_FLOOR)}
 #define LOG_KNEE_START ${glslFloat(LOG_KNEE_START)}
 #define LOG_KNEE_SPAN ${glslFloat(LOG_KNEE_SPAN)}
+#define MIRROR_MIN_DEPTH_CM ${glslFloat(MIRROR_MIN_DEPTH_CM)}
+#define MIRROR_MAX_RANGE_CM ${glslFloat(MIRROR_MAX_RANGE_CM)}
+#define MIRROR_DIAPH_LOOK_CM ${glslFloat(MIRROR_DIAPH_LOOK_CM)}
+#define MIRROR_REFL_LO ${glslFloat(MIRROR_REFL_LO)}
+#define MIRROR_REFL_HI ${glslFloat(MIRROR_REFL_HI)}
+#define MIRROR_BASE_LEVEL ${glslFloat(MIRROR_BASE_LEVEL)}
+#define MIRROR_ART_GAIN ${glslFloat(MIRROR_ART_GAIN)}
+#define MIRROR_THI_FACTOR ${glslFloat(MIRROR_THI_FACTOR)}
+#define MIRROR_DECAY_BASE_CM ${glslFloat(MIRROR_DECAY_BASE_CM)}
+#define MIRROR_PERI_BASE_SHARE ${glslFloat(MIRROR_PERI_BASE_SHARE)}
+#define T_PERI ${Tissue.Pericardium}
+#define T_LUNG ${Tissue.Lung}
+#define S_LV_CAV ${Structure.LvCavity}
+#define S_PAP ${Structure.PapillaryMuscle}
+#define S_EFFUSION ${Structure.PericardialEffusion}
+#define S_IAS ${Structure.InteratrialSeptum}
+#define S_RV_PAP ${Structure.RvPapillary}
+#define S_DIAPH ${Structure.Diaphragm}
+#define S_EPI_FAT ${Structure.EpicardialFat}
+#define S_RAA ${Structure.RaAppendage}
+#define S_AM_CURTAIN ${Structure.AortomitralCurtain}
 
 // src/simulator/renderer/postprocess/consolePipeline.ts: softKneeCompress
 float softKneeCompress(float y) {
@@ -145,13 +182,109 @@ float softKneeCompress(float y) {
   return LOG_KNEE_START + h * t * (m + (3.0 - 2.0 * m) * t + (m - 2.0) * t * t);
 }
 
+// src/simulator/renderer/postprocess/consolePipeline.ts: isCardiacInteriorStructure
+bool isCardiacInteriorStructure(int st) {
+  return (st >= S_LV_CAV && st <= S_PAP) ||
+    st == S_EFFUSION ||
+    (st >= S_IAS && st <= S_RV_PAP) ||
+    st == S_EPI_FAT ||
+    st == S_RAA ||
+    st == S_AM_CURTAIN;
+}
+
+// src/simulator/renderer/postprocess/consolePipeline.ts: mirrorEchoWeight
+float mirrorEchoWeight(float distCm, float localRefl, float mirrorTrans, float isAirMirror, float mirrorArt, float harm) {
+  if (distCm <= 0.0 || distCm >= MIRROR_MAX_RANGE_CM) return 0.0;
+  float r = clamp((localRefl - MIRROR_REFL_LO) / (MIRROR_REFL_HI - MIRROR_REFL_LO), 0.0, 1.0);
+  float sRefl = r * r * (3.0 - 2.0 * r);
+  float t = clamp((mirrorTrans - 0.001) / 0.012, 0.0, 1.0);
+  float sTrans = t * t * (3.0 - 2.0 * t);
+  float art = clamp(mirrorArt, 0.0, 1.0);
+  float harmScale = harm > 0.5 ? MIRROR_THI_FACTOR : 1.0;
+  float base = MIRROR_BASE_LEVEL * harmScale * (isAirMirror > 0.5 ? 1.0 : MIRROR_PERI_BASE_SHARE);
+  float gain = base + MIRROR_ART_GAIN * art;
+  float decayCm = MIRROR_DECAY_BASE_CM + 2.5 * art;
+  float fade = clamp((MIRROR_MAX_RANGE_CM - distCm) / 1.0, 0.0, 1.0);
+  return gain * sRefl * sTrans * fade * exp(-distCm / decayCm);
+}
+
+int mirrorInterfaceAir(int li, int k, int diaphLook) {
+  vec4 idK = texelFetch(uIds, ivec2(k, li), 0);
+  vec4 idNext = texelFetch(uIds, ivec2(k + 1, li), 0);
+  int stK = int(idK.r * 255.0 + 0.5);
+  int tiK = int(idK.g * 255.0 + 0.5);
+  int stNext = int(idNext.r * 255.0 + 0.5);
+  int tiNext = int(idNext.g * 255.0 + 0.5);
+  if (tiK == T_PERI && tiNext != T_PERI && !isCardiacInteriorStructure(stNext)) {
+    return 0;
+  }
+  if (stK == S_DIAPH && stNext != S_DIAPH) {
+    int hi = min(uSamples - 1, k + diaphLook);
+    for (int j = 1; j <= 24; j++) {
+      if (k + j > hi) break;
+      int tiJ = int(texelFetch(uIds, ivec2(k + j, li), 0).g * 255.0 + 0.5);
+      if (tiJ == T_LUNG) return 1;
+    }
+  }
+  if (tiK == T_LUNG) {
+    int tiPrev = int(texelFetch(uIds, ivec2(k - 1, li), 0).g * 255.0 + 0.5);
+    if (tiPrev != T_LUNG) {
+      int lo = max(0, k - diaphLook);
+      for (int j = 1; j <= 24; j++) {
+        if (k - j < lo) break;
+        int stJ = int(texelFetch(uIds, ivec2(k - j, li), 0).r * 255.0 + 0.5);
+        if (stJ == S_DIAPH) return -1;
+      }
+      return 1;
+    }
+  }
+  return -1;
+}
+
 void main() {
   int si = int(gl_FragCoord.x);
   int li = int(gl_FragCoord.y);
   float amp = texelFetch(uEnv, ivec2(si, li), 0).r;
+  float compSi = texelFetch(uComp, ivec2(si, 0), 0).r;
+  float dr = uDepthCm / float(uSamples);
+  int minSi = int(floor(MIRROR_MIN_DEPTH_CM / dr));
+  int stSi = int(texelFetch(uIds, ivec2(si, li), 0).r * 255.0 + 0.5);
+  if (si > minSi && !isCardiacInteriorStructure(stSi)) {
+    int maxSpan = int(ceil(MIRROR_MAX_RANGE_CM / dr));
+    int diaphLook = max(2, int(floor(MIRROR_DIAPH_LOOK_CM / dr + 0.5)));
+    int mirrorK = -1;
+    float mirrorAir = 0.0;
+    for (int step = 1; step <= 256; step++) {
+      if (step > maxSpan) break;
+      int k = si - step;
+      if (k < minSi || k < 1 || k + 1 >= uSamples) break;
+      int mAir = mirrorInterfaceAir(li, k, diaphLook);
+      if (mAir >= 0) {
+        mirrorK = k;
+        mirrorAir = float(mAir);
+        break;
+      }
+    }
+    if (mirrorK >= 0) {
+      int src = 2 * mirrorK - si;
+      if (src >= 0) {
+        vec2 ePrev = texelFetch(uEnv, ivec2(mirrorK - 1, li), 0).rg;
+        vec2 eCur = texelFetch(uEnv, ivec2(mirrorK, li), 0).rg;
+        float eNext = texelFetch(uEnv, ivec2(mirrorK + 1, li), 0).r;
+        float peakAmp = max(ePrev.r, max(eCur.r, eNext));
+        float trK = max(eCur.g, ePrev.g);
+        float localRefl = peakAmp / max(trK, 1e-4);
+        float wMir = mirrorEchoWeight(float(si - mirrorK) * dr, localRefl, trK, mirrorAir, uMirror, uHarm);
+        if (wMir > 0.0) {
+          float compSrc = texelFetch(uComp, ivec2(src, 0), 0).r;
+          amp += texelFetch(uEnv, ivec2(src, li), 0).r * (compSrc / max(1e-6, compSi)) * wMir;
+        }
+      }
+    }
+  }
   vec4 nz = texelFetch(uNoise, ivec2(si, li), 0);
   float x = amp + nz.r;
-  float a = sqrt(x * x + nz.b * nz.b) * texelFetch(uComp, ivec2(si, 0), 0).r;
+  float a = sqrt(x * x + nz.b * nz.b) * compSi;
   float db = 20.0 * log(a + LOG_FLOOR) * 0.4342944819032518 - REF_DB;
   float y = softKneeCompress((db + uDynRange) / uDynRange);
   outLog = vec4(y, 0.0, 0.0, 1.0);

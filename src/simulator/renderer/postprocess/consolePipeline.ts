@@ -1,5 +1,6 @@
 import type { AcquisitionSettings, PolarFrame, PolarFrameSpec } from '../types';
 import { hash3 } from '@/core/random';
+import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import {
   buildNoiseKernels,
   ENVELOPE_NORM,
@@ -66,6 +67,98 @@ export const LOG_FLOOR = 1e-6;
 /** Soft-knee highlight roll-off start (normalized log 0..1) and input span (+16 dB headroom above REF_DB). */
 export const LOG_KNEE_START = 0.8;
 export const LOG_KNEE_SPAN = 0.48;
+
+/**
+ * Physical pericardial / diaphragmatic / pleural mirror-image artifact parameters shared identically
+ * between CPU `applyConsole` and GPU `GLSL_LOG_FRAG` (pre-noise linear envelope domain).
+ */
+export const MIRROR_MIN_DEPTH_CM = 4.5;
+export const MIRROR_MAX_RANGE_CM = 5.5;
+export const MIRROR_DIAPH_LOOK_CM = 0.6;
+export const MIRROR_REFL_LO = 0.2;
+export const MIRROR_REFL_HI = 0.95;
+export const MIRROR_BASE_LEVEL = 0.14;
+export const MIRROR_ART_GAIN = 0.36;
+export const MIRROR_THI_FACTOR = 0.72;
+export const MIRROR_DECAY_BASE_CM = 3.0;
+export const MIRROR_PERI_BASE_SHARE = 0.55;
+
+/** True when `st` lies inside the cardiac chambers/walls/effusion (never overwritten by an anterior pericardial mirror). */
+export function isCardiacInteriorStructure(st: number): boolean {
+  return (
+    (st >= Structure.LvCavity && st <= Structure.PapillaryMuscle) ||
+    st === Structure.PericardialEffusion ||
+    (st >= Structure.InteratrialSeptum && st <= Structure.RvPapillary) ||
+    st === Structure.EpicardialFat ||
+    st === Structure.RaAppendage ||
+    st === Structure.AortomitralCurtain
+  );
+}
+
+/**
+ * Smooth amplitude transfer weight of an acoustic mirror echo appearing `distCm` beyond a specular
+ * boundary (posterior pericardium, diaphragm–lung dome, or deep pleura). Uses intrinsic local
+ * reflectance (`localRefl = amp / transmission`) so mirror strength is depth- and habitus-invariant.
+ */
+export function mirrorEchoWeight(
+  distCm: number,
+  localRefl: number,
+  mirrorTrans: number,
+  isAirMirror: number,
+  mirrorArt: number,
+  harm: number,
+): number {
+  if (distCm <= 0 || distCm >= MIRROR_MAX_RANGE_CM) return 0;
+  const r = Math.max(
+    0,
+    Math.min(1, (localRefl - MIRROR_REFL_LO) / (MIRROR_REFL_HI - MIRROR_REFL_LO)),
+  );
+  const sRefl = r * r * (3 - 2 * r);
+  const t = Math.max(0, Math.min(1, (mirrorTrans - 0.001) / 0.012));
+  const sTrans = t * t * (3 - 2 * t);
+  const art = Math.max(0, Math.min(1, mirrorArt));
+  const harmScale = harm > 0.5 ? MIRROR_THI_FACTOR : 1;
+  const base = MIRROR_BASE_LEVEL * harmScale * (isAirMirror > 0.5 ? 1 : MIRROR_PERI_BASE_SHARE);
+  const gain = base + MIRROR_ART_GAIN * art;
+  const decayCm = MIRROR_DECAY_BASE_CM + 2.5 * art;
+  const fade = Math.max(0, Math.min(1, (MIRROR_MAX_RANGE_CM - distCm) / 1.0));
+  return gain * sRefl * sTrans * fade * Math.exp(-distCm / decayCm);
+}
+
+/**
+ * Returns 1 if sample `k` is an air-backed mirror interface (diaphragm–lung dome or deep pleural entry),
+ * 0 if it is the outer edge of the posterior pericardium, or -1 if it is not a mirror interface.
+ */
+function mirrorInterfaceAir(
+  tissue: Uint8Array,
+  structure: Uint8Array,
+  base: number,
+  k: number,
+  samples: number,
+  diaphLook: number,
+): number {
+  const tiK = tissue[base + k] ?? 0;
+  const stK = structure[base + k] ?? 0;
+  const tiNext = tissue[base + k + 1] ?? 0;
+  const stNext = structure[base + k + 1] ?? 0;
+  if (tiK === Tissue.Pericardium && tiNext !== Tissue.Pericardium && !isCardiacInteriorStructure(stNext)) {
+    return 0;
+  }
+  if (stK === Structure.Diaphragm && stNext !== Structure.Diaphragm) {
+    const hi = Math.min(samples - 1, k + diaphLook);
+    for (let j = k + 1; j <= hi; j++) {
+      if ((tissue[base + j] ?? 0) === Tissue.Lung) return 1;
+    }
+  }
+  if (tiK === Tissue.Lung && (tissue[base + k - 1] ?? 0) !== Tissue.Lung) {
+    const lo = Math.max(0, k - diaphLook);
+    for (let j = k - 1; j >= lo; j--) {
+      if ((structure[base + j] ?? 0) === Structure.Diaphragm) return -1;
+    }
+    return 1;
+  }
+  return -1;
+}
 
 /**
  * C¹-continuous monotonic soft-knee highlight compression on normalized log echo `y = (db + DR) / DR`.
@@ -296,40 +389,87 @@ export function applyConsole(
     tIm = ensure(scratchTmpIm, n);
   const lineCos =
     lines > 1 ? sectorLineCos(lines, frame.spec.sectorRad, ensure(scratchLineCos, lines)) : undefined;
-  a.fill(0);
-  for (let p = 0; p < pulses; p++) {
-    receiverNoise(k, lines, samples, fi + p, state.seed, nRe, nIm, tRe, tIm, lineCos);
-    for (let i = 0; i < n; i++) {
-      const x = (frame.amplitude[i] ?? 0) + nRe[i]!,
-        y = nIm[i]!;
-      a[i]! += Math.sqrt(x * x + y * y);
+  if (line) {
+    a.fill(0);
+    for (let p = 0; p < pulses; p++) {
+      receiverNoise(k, lines, samples, fi + p, state.seed, nRe, nIm, tRe, tIm, lineCos);
+      for (let i = 0; i < n; i++) {
+        const x = (frame.amplitude[i] ?? 0) + nRe[i]!,
+          y = nIm[i]!;
+        a[i]! += Math.sqrt(x * x + y * y);
+      }
     }
-  }
-  for (let si = 0; si < samples; si++) {
-    const g = (compensation[si] ?? 1) / pulses;
-    for (let li = 0; li < lines; li++) a[li * samples + si]! *= g;
-  }
-  // 1b) mirror artifact: beyond the first strong specular interface deeper than 5 cm (pericardium / pleura)
-  // the shallower image is duplicated at mirrored depth, attenuated
-  if (artifacts.mirror > 0) {
-    const minSi = Math.floor(5 / dr);
+    for (let si = 0; si < samples; si++) {
+      const g = (compensation[si] ?? 1) / pulses;
+      for (let li = 0; li < lines; li++) a[li * samples + si]! *= g;
+    }
+  } else {
+    receiverNoise(k, lines, samples, fi, state.seed, nRe, nIm, tRe, tIm, lineCos);
+    // 1b) physical pericardial / diaphragmatic / pleural mirror-image echo (pre-noise, TGC-consistent,
+    // mirrored 1:1 on GPU in GLSL_LOG_FRAG)
+    const minSi = Math.floor(MIRROR_MIN_DEPTH_CM / dr);
+    const maxSpan = Math.ceil(MIRROR_MAX_RANGE_CM / dr);
+    const diaphLook = Math.max(2, Math.floor(MIRROR_DIAPH_LOOK_CM / dr + 0.5));
+    const mirrorArt = artifacts.mirror;
+    const harmFlag = settings.harmonics ? 1 : 0;
     for (let li = 0; li < lines; li++) {
       const base = li * samples;
-      let s0 = -1;
-      for (let si = minSi; si < samples; si++) {
-        const ti = frame.tissue[base + si] ?? 0;
-        if ((ti === 4 || ti === 9) && (frame.amplitude[base + si] ?? 0) > 0.3) {
-          s0 = si;
-          break;
+      let mirrorK = -1;
+      let mirrorAir = 0;
+      let mirrorPeakAmp = 0;
+      let mirrorTr = 0;
+      for (let si = 0; si < samples; si++) {
+        const idx = base + si;
+        const km = si - 1;
+        if (km >= minSi && km >= 1 && km + 1 < samples) {
+          const matchAir = mirrorInterfaceAir(
+            frame.tissue,
+            frame.structure,
+            base,
+            km,
+            samples,
+            diaphLook,
+          );
+          if (matchAir >= 0) {
+            mirrorK = km;
+            mirrorAir = matchAir;
+            mirrorPeakAmp = Math.max(
+              frame.amplitude[base + km - 1] ?? 0,
+              frame.amplitude[base + km] ?? 0,
+              frame.amplitude[base + km + 1] ?? 0,
+            );
+            mirrorTr = Math.max(
+              frame.transmission[base + km] ?? 0,
+              frame.transmission[base + km - 1] ?? 0,
+            );
+          }
         }
-      }
-      if (s0 < 0) continue;
-      const gain = 0.45 * artifacts.mirror;
-      for (let si = s0 + 1; si < samples; si++) {
-        const src = 2 * s0 - si;
-        if (src < 0) break;
-        a[base + si] =
-          (a[base + si] ?? 0) + (a[base + src] ?? 0) * gain * Math.exp(-(si - s0) * dr * 0.12);
+        let ampEff = frame.amplitude[idx] ?? 0;
+        if (
+          mirrorK >= 0 &&
+          si - mirrorK <= maxSpan &&
+          !isCardiacInteriorStructure(frame.structure[idx] ?? 0)
+        ) {
+          const src = 2 * mirrorK - si;
+          if (src >= 0) {
+            const localRefl = mirrorPeakAmp / Math.max(mirrorTr, 1e-4);
+            const wMir = mirrorEchoWeight(
+              (si - mirrorK) * dr,
+              localRefl,
+              mirrorTr,
+              mirrorAir,
+              mirrorArt,
+              harmFlag,
+            );
+            if (wMir > 0) {
+              const compRatio = (compensation[src] ?? 1) / Math.max(1e-6, compensation[si] ?? 1);
+              ampEff += (frame.amplitude[base + src] ?? 0) * compRatio * wMir;
+            }
+          }
+        }
+        const x = ampEff + nRe[idx]!,
+          y = nIm[idx]!;
+        a[idx] = Math.sqrt(x * x + y * y) * (compensation[si] ?? 1);
       }
     }
   }

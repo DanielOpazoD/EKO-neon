@@ -1,12 +1,12 @@
 import { SPEED_OF_SOUND_MPS } from '@/core/units';
 import {
   beamHalfWidthCm,
-  ELEVATION_FOCUS_CM,
   focusingGain,
-  SLICE_HALF_BASE_CM,
-  SLICE_HALF_SLOPE,
+  sliceHalfWidthCm,
 } from '@/simulator/renderer/acoustic/acoustics';
 import { DUPLEX_BMODE_SHARE, pulsedAcquisition } from '@/simulator/renderer/pulseTiming';
+
+export { sliceHalfWidthCm };
 
 /** Reference transmit fundamental (MHz) against which Rayleigh scattering gain is normalised. */
 export const RAYLEIGH_REF_MHZ = 2.5;
@@ -20,11 +20,6 @@ export function rayleighBackscatterGain(frequencyMHz: number, isTissue = false):
   const ratio = Math.max(0.25, frequencyMHz / RAYLEIGH_REF_MHZ);
   if (isTissue) return Math.min(3.0, Math.max(0.35, Math.pow(ratio, 1.4)));
   return Math.min(6.0, Math.max(0.15, Math.pow(ratio, 4)));
-}
-
-/** Elevational slice half-width (cm) at depth rCm around the fixed cylindrical lens elevation focus. */
-export function sliceHalfWidthCm(depthCm: number): number {
-  return SLICE_HALF_BASE_CM + SLICE_HALF_SLOPE * Math.abs(depthCm - ELEVATION_FOCUS_CM);
 }
 
 /**
