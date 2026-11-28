@@ -1,20 +1,15 @@
 import type { CaseDefinition } from '@/cases/schema';
 import { buildCaseModels } from '@/simulator/anatomy/caseModels';
-import { fastAtan2 } from '@/core/noise';
 import {
   computeHeartPose,
-  heartAnchors,
   heartLandmarks,
   type HeartModel,
   type HeartPose,
 } from '@/simulator/anatomy/heartModel';
-import { lvSegmentCode } from '@/simulator/anatomy/lvSegments';
-import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import type { AssetFetcher } from '@/simulator/anatomy/roderoAsset';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import { CardiacClock } from '@/simulator/cardiac-cycle/clock';
 import { cycleStateAt, type BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
-import { respiratoryDepth } from '@/simulator/cardiac-cycle/respiration';
 import type { ColorField } from '@/simulator/doppler/color/colorDoppler';
 import { buildDopplerPerfFrame, isDopplerModality } from '@/simulator/doppler/dopplerPerf';
 import {
@@ -30,7 +25,7 @@ import {
   type BeamFrame,
 } from '@/simulator/probe/pose';
 import { AtlasRenderer, AtlasRenderer as AtlasBackend } from '@/simulator/renderer/atlas/atlasRenderer';
-import { acquisitionFrameRate, cadenceHz, colorFrameTimeS } from '@/simulator/renderer/frameRate';
+import { acquisitionFrameRate, cadenceHz } from '@/simulator/renderer/frameRate';
 import { createWebgl2Renderer, type Webgl2Renderer } from '@/simulator/renderer/gpu/webgl2Renderer';
 import { isSpectralModality, isStripModality } from '@/simulator/renderer/modality';
 import {
@@ -49,7 +44,6 @@ import {
   scenePhysicsFor,
   type ArtifactLevels,
 } from '@/simulator/renderer/scenePhysics';
-import { encodeTransmission } from '@/simulator/renderer/transmissionCode';
 import {
   allocPolarFrame,
   polarSpecFor,
@@ -68,10 +62,18 @@ import { buildChainedBeatTables, computePhaseMarks } from './beatChaining';
 import { BeatHistory } from './beatHistory';
 import { CineBuffer, type CineFrame, type FrameFormation } from './cineBuffer';
 import { ColorFieldDriver } from './colorFieldDriver';
+import { buildColorStepCtx, ensureFrozenColorField, stepLiveColorFrame } from './colorStepRunner';
+import {
+  buildCoreScene,
+  buildStripCtx,
+  HeartPoseBinCache,
+  type CoreBeatContext,
+} from './coreSceneBuilder';
 import { EcgRing } from './ecgRing';
 import { ExperimentalLoaders } from './experimentalLoaders';
 import { FrameCompositor } from './frameCompositor';
 import { GPU_LOST, GpuRecovery, type GpuFactory } from './gpuRecovery';
+import { populateLvSegmentsFromStructure } from './lvSegmentPopulate';
 import { MMODE_TRACE_SHARE } from './mmodeStrip';
 import type {
   PhaseMarks,
@@ -104,13 +106,7 @@ export class SimulatorCore {
   private tablesVersion = 0;
   private clock: CardiacClock;
   private flow: FlowFieldParams;
-  private beatHistory = new BeatHistory<{
-    tables: BeatTables;
-    flow: FlowFieldParams;
-    tablesVersion: number;
-    heart: HeartModel;
-    thorax: ThoraxModel;
-  }>();
+  private beatHistory = new BeatHistory<CoreBeatContext>();
   private procedural = new ProceduralSliceRenderer();
   /** Lazy loaders for the experimental Rodero volume heart and Cole convolution image formation (decisions 352–354). */
   private experimental: ExperimentalLoaders;
@@ -151,7 +147,7 @@ export class SimulatorCore {
   private lastAcquisitionFps = 0;
   private displayOnGpu = false;
   private dopplerOnGpu = false;
-  private transCodeScratch = new Uint8Array(0);
+  private transCodeScratch: Uint8Array = new Uint8Array(0);
   private cine = new CineBuffer();
   private frameId = 0;
   private timeS = 0;
@@ -167,9 +163,7 @@ export class SimulatorCore {
   private strips = new StripEngine();
   /** The strips start a new acquisition at the next live step (`restartStrips`): what the beam meets changed while frozen. */
   private stripsRestartPending = false;
-  private poseCacheHeart: HeartModel | null = null;
-  private poseCacheTablesVersion = -1;
-  private poseCacheBins: Array<HeartPose | undefined> = new Array(256);
+  private poseCache = new HeartPoseBinCache();
   private patientKey = '';
   private compositor = new FrameCompositor();
   private modelVersion = 0;
@@ -284,7 +278,7 @@ export class SimulatorCore {
 
   private stripCtx(): StripCtx {
     const c = this.clock.current;
-    return {
+    return buildStripCtx({
       input: this.input,
       caseDef: this.caseDef,
       heart: this.heart,
@@ -296,42 +290,12 @@ export class SimulatorCore {
       phaseNow: c.phase,
       rrS: c.rrS,
       procedural: this.procedural,
-      moment: (timeS) => {
-        const beat = this.beatHistory.at(timeS),
-          bc = beat.context;
-        if (
-          this.poseCacheHeart !== bc.heart ||
-          this.poseCacheTablesVersion !== bc.tablesVersion
-        ) {
-          this.poseCacheHeart = bc.heart;
-          this.poseCacheTablesVersion = bc.tablesVersion;
-          this.poseCacheBins.fill(undefined);
-        }
-        const phaseBin = Math.floor((((beat.phase % 1) + 1) % 1) * 256) & 255;
-        let heartPose = this.poseCacheBins[phaseBin];
-        if (!heartPose) {
-          const binPhase = (phaseBin + 0.5) / 256;
-          heartPose = computeHeartPose(
-            bc.heart,
-            cycleStateAt(bc.tables, binPhase, bc.flow.flowPeaks),
-          );
-          this.poseCacheBins[phaseBin] = heartPose;
-        }
-        // The column's own instant, as the 2D would see it then. With the beat's static thorax the spectrum kept the
-        // end-expiratory window all breath long (PW at 1.62 s: lung border −1.60 cm and diaphragm 0 against the 2D's
-        // −0.45 and −0.50), so a lung that shadowed the 2D and M-mode in inspiration left the spectrum intact.
-        return {
-          phase: beat.phase,
-          beatIndex: beat.beatIndex,
-          tablesVersion: bc.tablesVersion,
-          tables: bc.tables,
-          flow: bc.flow,
-          scene: this.sceneAt(bc.heart, heartPose, bc.thorax, timeS),
-        };
-      },
+      beatHistory: this.beatHistory,
+      poseCache: this.poseCache,
+      sceneAt: (h, hp, th, t) => this.sceneAt(h, hp, th, t),
       scene: (ph) => this.scene(ph),
       physics: () => this.physics(),
-    };
+    });
   }
 
   setInput(input: SimInput): void {
@@ -551,27 +515,21 @@ export class SimulatorCore {
       const sceneUse = acquiredPrev ? acquiredPrev.scene : this.scene(phaseUse);
       const tReshade = performance.now();
       dopplerReshaded = this.colorDriver.reshadeDeferredGpu(
-        {
+        buildColorStepCtx({
           frame: this.frame,
           scene: sceneUse,
-          // the acquired frame's own beat: a step that crosses a beat boundary without forming a frame has already
-          // swapped the live tables and flow for the next beat's
           heart: sceneUse.heart,
           flow: acquiredPrev?.flow ?? this.flow,
           tables: acquiredPrev?.tables ?? this.tables,
           beam: beamUse,
           spec: specUse,
           phase: phaseUse,
-          probe: inp.probe,
-          color: inp.color,
-          frequencyMHz: inp.settings.frequencyMHz,
-          harmonics: inp.settings.harmonics,
+          input: inp,
           modelVersion: this.modelVersion,
           timeS: this.timeS,
           frameIntervalS: this.frameIntervalS,
           seed: this.caseDef.seed,
-          sweepS: colorFrameTimeS(inp.settings, inp.color),
-        },
+        }),
         this.gpu,
       );
       if (dopplerReshaded) this.lastColorStepMs += performance.now() - tReshade;
@@ -662,58 +620,29 @@ export class SimulatorCore {
     });
   }
 
-  /**
-   * The thorax at `timeS`: in free breathing the lung border slides medially by up to 1.15 cm and the diaphragm descends
-   * 0.5 cm with the depth of inspiration; otherwise `base`, the patient's static thorax. `base` is the thorax of the beat
-   * the instant belongs to, since the strips acquire up to a step back.
-   */
-  private thoraxAtTime(timeS: number, base = this.thorax): ThoraxModel {
-    if (this.input.patient.respiration !== 'free-breathing') return base;
-    const d = respiratoryDepth(timeS);
-    return {
-      ...base,
-      lungShiftCm: base.lungShiftCm + 1.15 * d,
-      diaphragmRiseCm: base.diaphragmRiseCm - 0.5 * d,
-    };
-  }
-
   /** The scene of the frames now: the current beat's heart at `phase`. */
   private scene(phase: number): Scene {
     const state = cycleStateAt(this.tables, phase, this.flow.flowPeaks);
     return this.sceneAt(this.heart, computeHeartPose(this.heart, state), this.thorax, this.timeS);
   }
 
-  /**
-   * The scene a beat's heart in `heartPose` is acquired in at `timeS`: the one recipe of the 2D, colour and M-mode frames
-   * (`scene`) and of every spectral column (`moment`), so the thorax breathes and the experimental anatomy and image
-   * formation apply alike in all of them.
-   */
   private sceneAt(
     heart: HeartModel,
     heartPose: HeartPose,
     thorax: ThoraxModel,
     timeS: number,
   ): Scene {
-    const rodero = this.experimental.roderoHeart(this.input.anatomy, this.heart, this.tables);
-    const cole = this.experimental.coleImage(this.input.imageFormation);
-    return {
+    return buildCoreScene(
       heart,
       heartPose,
-      thorax: this.thoraxAtTime(timeS, thorax),
-      physics: this.physics(),
-      ...(cole ? { imageFormation: cole.COLE_FORMATION, scatterGpu: cole.COLE_GPU } : {}),
-      // The volume heart is bound to the current heart: a column of the beat before a change of patient (at most a step
-      // back) samples that beat's analytic heart, as the frames do while the volume loads, instead of rebinding it.
-      ...(rodero && rodero.heart === heart
-        ? {
-            heartClassifier: rodero.vh.classifier({
-              apparatus: heartPose,
-              motion: { pose: heartPose, endDiastole: rodero.endDiastole },
-            }),
-            heartVolumeGpu: rodero.gpu,
-          }
-        : {}),
-    };
+      thorax,
+      timeS,
+      this.input,
+      this.physics(),
+      this.experimental,
+      this.heart,
+      this.tables,
+    );
   }
 
   async coleReady(): Promise<void> {
@@ -783,7 +712,7 @@ export class SimulatorCore {
     let colorTransCode: Uint8Array | null = null;
     if (inp.modality === 'color') {
       const tColor = performance.now();
-      const colorCtx = {
+      const colorCtx = buildColorStepCtx({
         frame: this.frame,
         scene,
         heart: this.heart,
@@ -792,42 +721,27 @@ export class SimulatorCore {
         beam,
         spec,
         phase,
-        probe: inp.probe,
-        color: inp.color,
-        frequencyMHz: inp.settings.frequencyMHz,
-        harmonics: inp.settings.harmonics,
+        input: inp,
         modelVersion: this.modelVersion,
         timeS: this.timeS,
         frameIntervalS: this.frameIntervalS,
         seed: this.caseDef.seed,
-        // the colour lines fire one after the other across the box (colorSweep.ts)
-        sweepS: colorFrameTimeS(inp.settings, inp.color),
-      };
-      if (onGpu && this.gpu && this.gpu.gbuffer.ready) {
-        const ok = this.colorDriver.stepDeferredGpu(colorCtx, this.gpu);
-        if (this.gpu.contextLost) this.dropGpu();
-        if (ok && this.gpu && this.gpu.hasDeferredDoppler) {
-          this.dopplerOnGpu = true;
-          const n = spec.lines * spec.samples;
-          if (this.transCodeScratch.length !== n) this.transCodeScratch = new Uint8Array(n);
-          const tr = this.frame.transmission;
-          for (let i = 0; i < n; i++) this.transCodeScratch[i] = encodeTransmission(tr[i] ?? 0);
-          colorTissue = this.frame.tissue;
-          colorTransCode = this.transCodeScratch;
-        } else {
-          this.dopplerOnGpu = false;
-          const cOut = this.colorDriver.step(colorCtx);
-          colorVel = cOut.vel;
-          colorVar = cOut.variance;
-          colorPower = cOut.power;
-        }
-      } else {
-        this.dopplerOnGpu = false;
-        const cOut = this.colorDriver.step(colorCtx);
-        colorVel = cOut.vel;
-        colorVar = cOut.variance;
-        colorPower = cOut.power;
-      }
+      });
+      const stepRes = stepLiveColorFrame(
+        this.colorDriver,
+        colorCtx,
+        onGpu,
+        this.gpu,
+        () => this.dropGpu(),
+        this.transCodeScratch,
+      );
+      this.dopplerOnGpu = stepRes.dopplerOnGpu;
+      this.transCodeScratch = stepRes.transCodeScratch;
+      colorVel = stepRes.colorVel;
+      colorVar = stepRes.colorVar;
+      colorPower = stepRes.colorPower;
+      colorTissue = stepRes.colorTissue;
+      colorTransCode = stepRes.colorTransCode;
       this.lastColorStepMs += performance.now() - tColor;
     } else {
       this.dopplerOnGpu = false;
@@ -1003,21 +917,14 @@ export class SimulatorCore {
     const key = `${cf.frameId}|${this.inputVersion}|${this.strips.historyId}|${this.gpuLive}`;
     if (key === this.frozenShown) return null;
     // a frame acquired on the GPU deferred path keeps no colour field (zero readback): form it on its first frozen display
-    if (cf.acquisition.modality === 'color' && !cf.colorVel && cf.colorTissue && cf.colorTransCode) {
-      // the field the GPU was presenting belongs to the newest frame, and nothing re-shades it while frozen: freeze that
-      // frame as it was seen; re-estimate any other from its own beat
-      const asSeen =
-        cf === this.cine.newest &&
-        this.dopplerOnGpu &&
-        this.gpu !== null &&
-        this.colorDriver.readbackDeferredGpu(cf, this.gpu);
-      if (!asSeen) {
-        this.colorDriver.reconstructCineColor(cf, this.caseDef.seed);
-        // the colour the frame shows from now on is the CPU's estimate, not the field the GPU presented: the Dev panel
-        // said 'gpu-deferred' over it (an older frame scrolled back to; the newest when the context went before)
-        cf.formation = { ...cf.formation, dopplerPipe: 'gpu-deferred (reestimado en CPU)' };
-      }
-    }
+    ensureFrozenColorField(
+      cf,
+      cf === this.cine.newest,
+      this.dopplerOnGpu,
+      this.gpu,
+      this.colorDriver,
+      this.caseDef.seed,
+    );
     const out = this.composite(cf.beam, cf.spec, true, cf);
     this.frozenShown = out ? key : '';
     return out;
@@ -1139,73 +1046,6 @@ export interface SimulatorCoreOptions {
   createGpu?: GpuFactory;
   /** Wall clock (ms) the GPU recovery spaces its attempts by; `performance.now` by default. */
   now?: () => number;
-}
-
-/**
- * Populate `frame.segment` from `frame.structure` and `frame.tissue` when GPU `renderDisplay`
- * skipped the segment texture readback (`needSegments === false`). Matches `classifyLeftVentricle`
- * bit-for-bit without issuing a second GPU `readPixels`.
- */
-function populateLvSegmentsFromStructure(
-  frame: PolarFrame,
-  scene: Scene,
-  beam: BeamFrame,
-  spec: PolarFrameSpec,
-): void {
-  const seg = frame.segment;
-  if (scene.heartVolumeGpu || scene.heartClassifier) {
-    seg.fill(0);
-    return;
-  }
-  const structure = frame.structure;
-  const tissue = frame.tissue;
-  const heart = scene.heart;
-  const hp = scene.heartPose;
-  const hf = heart.frame;
-  const A = heartAnchors(heart);
-  const { lines, samples, sectorRad, depthCm } = spec;
-  const dr = depthCm / samples;
-  const zAnn = hp.zAnn;
-  const invLen = 1 / Math.max(hp.lengthNow, 1);
-  const rvA = A.rvAzA;
-  const rvP = A.rvAzP;
-  const ox = beam.origin.x - hf.origin.x;
-  const oy = beam.origin.y - hf.origin.y;
-  const oz = beam.origin.z - hf.origin.z;
-  const ohx = ox * hf.ex.x + oy * hf.ex.y + oz * hf.ex.z - hp.swingX;
-  const ohy = ox * hf.ey.x + oy * hf.ey.y + oz * hf.ey.z;
-  const ohz = ox * hf.ez.x + oy * hf.ez.y + oz * hf.ez.z;
-
-  for (let li = 0; li < lines; li++) {
-    const theta = -sectorRad / 2 + (sectorRad * (li + 0.5)) / lines;
-    const ct = Math.cos(theta);
-    const sn = Math.sin(theta);
-    const dx = beam.forward.x * ct + beam.lateral.x * sn;
-    const dy = beam.forward.y * ct + beam.lateral.y * sn;
-    const dz = beam.forward.z * ct + beam.lateral.z * sn;
-    const dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
-    const dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
-    const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
-    const row = li * samples;
-    for (let si = 0; si < samples; si++) {
-      const idx = row + si;
-      const st = structure[idx]!;
-      if (
-        tissue[idx] === Tissue.Myocardium &&
-        st >= Structure.LvWallSeptal &&
-        st <= Structure.LvApex
-      ) {
-        const r = (si + 0.5) * dr;
-        const hx = ohx + dhx * r;
-        const hy = ohy + dhy * r;
-        const hz = ohz + dhz * r;
-        const levelFrac = Math.min(1, Math.max(0, (hz - zAnn) * invLen));
-        seg[idx] = lvSegmentCode(fastAtan2(hy, hx), levelFrac, rvA, rvP);
-      } else {
-        seg[idx] = 0;
-      }
-    }
-  }
 }
 
 /** The app's assets, fetched under its base URL (the worker's and the page's). */
