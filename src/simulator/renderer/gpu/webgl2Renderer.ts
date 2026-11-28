@@ -232,6 +232,7 @@ export class Webgl2Renderer implements RendererBackend {
     }
     gl.useProgram(this.progL);
     gl.uniform1i(gl.getUniformLocation(this.progL, 'uPassA'), 2);
+    gl.uniform1i(gl.getUniformLocation(this.progL, 'uPassB'), 3);
     gl.useProgram(this.progP);
     gl.uniform1i(gl.getUniformLocation(this.progP, 'uPassA'), 2);
     gl.uniform1i(gl.getUniformLocation(this.progP, 'uDead'), 3);
@@ -582,6 +583,7 @@ export class Webgl2Renderer implements RendererBackend {
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbL);
     gl.useProgram(this.progL);
     this.bindAt(2, t.texA0);
+    this.bindAt(3, t.texA1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // Pass P: beam-width averaged transmission

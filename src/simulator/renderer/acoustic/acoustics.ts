@@ -507,6 +507,64 @@ export function beamAttenWindowLines(rCm: number, focusCm: number, dTheta: numbe
 /** Floor of the arc one line spans (cm), so the window at the apex sample stays finite. */
 export const BEAM_ATTEN_MIN_ARC_CM = 1e-6;
 
+/**
+ * Lateral edge refraction shadowing (Szabo §3.6; Kremkau): rays grazing a curved acoustic-speed boundary
+ * (vessel wall/blood, fibrous annulus/blood, epicardial fat/pericardium/myocardium) diverge laterally over the
+ * tangent arc, casting a subtle 2–4 dB distal edge shadow that multi-angle spatial compounding partially fills in.
+ */
+export const REFRACT_EDGE_NP_PER_CM = 7.5;
+export const REFRACT_MAX_DELTA = 0.16;
+export const REFRACT_COMP_SUPPRESS = 0.5;
+
+/** Relative acoustic wave speed (km/s) for soft/collagenous refracting tissues; 0 for non-refracting or shadowed classes. */
+export function tissueSpeedRel(tissue: number): number {
+  if (tissue === Tissue.Fat) return 1.45;
+  if (tissue === Tissue.Fluid) return 1.48;
+  if (tissue === Tissue.Blood) return 1.57;
+  if (tissue === Tissue.Myocardium) return 1.59;
+  if (tissue === Tissue.Muscle || tissue === Tissue.Liver || tissue === Tissue.Skin) return 1.58;
+  if (
+    tissue === Tissue.VesselWall ||
+    tissue === Tissue.Pericardium ||
+    tissue === Tissue.Fibrous ||
+    tissue === Tissue.Cartilage
+  )
+    return 1.65;
+  return 0;
+}
+
+/** Per-sample refractive divergence loss (Np) when a scanline grazes a lateral wave-speed transition. */
+export function refractionEdgeLossNp(
+  tCur: number,
+  tLeft: number,
+  tRight: number,
+  drCm: number,
+  spatialCompound: number,
+): number {
+  const c0 = tissueSpeedRel(tCur);
+  if (c0 <= 0) return 0;
+  const cL = tissueSpeedRel(tLeft);
+  const cR = tissueSpeedRel(tRight);
+  const dL = cL > 0 ? Math.abs(c0 - cL) : 0;
+  const dR = cR > 0 ? Math.abs(c0 - cR) : 0;
+  const dc = Math.min(REFRACT_MAX_DELTA, Math.max(dL, dR));
+  if (dc <= 0) return 0;
+  const comp = Math.max(0, Math.min(1, spatialCompound));
+  return REFRACT_EDGE_NP_PER_CM * dc * drCm * (1 - REFRACT_COMP_SUPPRESS * comp);
+}
+
+/**
+ * Sub-frame valve leaflet motion softening during rapid opening/closing snaps in 2D B-mode:
+ * phase cancellation softens the coherent specular glint while adding diffuse broadening and a short axial motion trail.
+ */
+export const VALVE_SNAP_SPEC_DROP = 0.38;
+export const VALVE_SNAP_DIFFUSE_BOOST = 0.22;
+export const VALVE_SNAP_TRAIL_GAIN = 0.24;
+
+export function valveSnapTrail(tissue: number, snap: number, specular: number): number {
+  return tissue === Tissue.Valve && snap > 0 ? VALVE_SNAP_TRAIL_GAIN * snap * specular : 0;
+}
+
 /** Transducer ring-down in the first samples: gain · (1 − r / extent). */
 export const RINGDOWN_CM = 0.35;
 export const RINGDOWN_GAIN = 0.05;
@@ -658,6 +716,12 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   BEAM_ATTEN_MAX_HALF_ANGLE_RAD,
   BEAM_ATTEN_MAX_LINES,
   BEAM_ATTEN_MIN_ARC_CM,
+  REFRACT_EDGE_NP_PER_CM,
+  REFRACT_MAX_DELTA,
+  REFRACT_COMP_SUPPRESS,
+  VALVE_SNAP_SPEC_DROP,
+  VALVE_SNAP_DIFFUSE_BOOST,
+  VALVE_SNAP_TRAIL_GAIN,
 };
 
 /** A number as a GLSL float literal (`1` → `1.0`, `1e-4` → `1e-4`). */

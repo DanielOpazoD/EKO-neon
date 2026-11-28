@@ -17,6 +17,7 @@ import {
   CLUTTER_MOD_FREQ,
   CLUTTER_MOD_LINE_FREQ,
   GRAIN_THRESHOLD,
+  refractionEdgeLossNp,
   SOFT_TISSUE_ATTEN_DB,
   TRANSMISSION_FLOOR,
 } from '../acoustic/acoustics';
@@ -150,12 +151,21 @@ export function beamMarch(
   // 1. each line's pencil: the transmission reaching each body-tissue sample, without the contact drop-out, kept in `tr`
   for (let li = 0; li < lines; li++) {
     let t = 1;
+    const liL = li > 0 ? li - 1 : 0;
+    const liR = li < lines - 1 ? li + 1 : lines - 1;
     for (let si = 0; si < samples; si++) {
       const i = li * samples + si;
       const tis = ti[i]!;
       if (tis === Tissue.None || tis === Tissue.Lung) continue;
       tr[i] = t;
-      t *= Math.exp(-atten[i]!);
+      const refNp = refractionEdgeLossNp(
+        tis,
+        ti[liL * samples + si]!,
+        ti[liR * samples + si]!,
+        dr,
+        spatialCompound,
+      );
+      t *= Math.exp(-(atten[i]! + refNp));
       if (t < TRANSMISSION_FLOOR) t = TRANSMISSION_FLOOR;
     }
   }

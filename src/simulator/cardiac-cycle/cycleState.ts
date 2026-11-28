@@ -160,6 +160,14 @@ export interface CycleState {
   /** Tricuspid / pulmonic openings mirror the left side with a small delay. */
   tvOpen: number;
   pvOpen: number;
+  /**
+   * Normalized instantaneous valve opening/closing snap speed (0..1, 0 when stationary or coapted),
+   * driving subtle sub-frame leaflet motion softening in 2D B-mode.
+   */
+  mvSnap?: number;
+  avSnap?: number;
+  tvSnap?: number;
+  pvSnap?: number;
   /** Longitudinal annular displacement fraction of MAPSE (0 = end diastole position). */
   longitudinal: number;
   /** Tricuspid annular displacement fraction of TAPSE (decision 106). */
@@ -309,6 +317,27 @@ export function cycleStateAt(
   const atrialHold = tm.hasAWave && (t >= tm.aEndS || t < tm.ejectionStartS) ? 1 : 0;
   const mvOpen = inflowOpening(tables, p, qmvMax);
   const avOpen = Math.min(1, Math.pow(qao / qaoMax, 0.5));
+  const tvOpen = inflowOpening(tables, p, qtvMax, tables.tricuspidFlowMlps, 'tricuspid');
+  const pvOpen = Math.min(1, Math.pow(sampleTable(tables.pulmonaryFlowMlps, p) / qpvMax, 0.5));
+  // Central finite difference over ±4 ms (half a ~120 Hz acoustic dwell), normalized against 14 s⁻¹ full-stroke snap speed
+  const snapDt = 0.004;
+  const dPhase = snapDt / Math.max(0.25, tables.rrS);
+  const pPlus = (p + dPhase) % 1;
+  const pMinus = (p - dPhase + 1) % 1;
+  const normSnap = (a: number, b: number): number => Math.min(1, Math.abs(a - b) / (2 * snapDt * 14));
+  const mvSnap = normSnap(inflowOpening(tables, pPlus, qmvMax), inflowOpening(tables, pMinus, qmvMax));
+  const avSnap = normSnap(
+    Math.min(1, Math.pow(Math.max(0, sampleTable(tables.aorticFlowMlps, pPlus)) / qaoMax, 0.5)),
+    Math.min(1, Math.pow(Math.max(0, sampleTable(tables.aorticFlowMlps, pMinus)) / qaoMax, 0.5)),
+  );
+  const tvSnap = normSnap(
+    inflowOpening(tables, pPlus, qtvMax, tables.tricuspidFlowMlps, 'tricuspid'),
+    inflowOpening(tables, pMinus, qtvMax, tables.tricuspidFlowMlps, 'tricuspid'),
+  );
+  const pvSnap = normSnap(
+    Math.min(1, Math.pow(Math.max(0, sampleTable(tables.pulmonaryFlowMlps, pPlus)) / qpvMax, 0.5)),
+    Math.min(1, Math.pow(Math.max(0, sampleTable(tables.pulmonaryFlowMlps, pMinus)) / qpvMax, 0.5)),
+  );
   return {
     phase: p,
     timeInBeatS: t,
@@ -318,8 +347,12 @@ export function cycleStateAt(
     mvOpen,
     avOpen,
     ejectionProgress: (t - tm.ejectionStartS) / Math.max(1e-3, tm.ejectionEndS - tm.ejectionStartS),
-    tvOpen: inflowOpening(tables, p, qtvMax, tables.tricuspidFlowMlps, 'tricuspid'),
-    pvOpen: Math.min(1, Math.pow(sampleTable(tables.pulmonaryFlowMlps, p) / qpvMax, 0.5)),
+    tvOpen,
+    pvOpen,
+    mvSnap,
+    avSnap,
+    tvSnap,
+    pvSnap,
     longitudinal: sampleTable(tables.longitudinal, p),
     rvLongitudinal: sampleTable(tables.rvLongitudinal, p),
     // linear across the beat, from where the breath had it when the beat started to where it has it when the beat ends

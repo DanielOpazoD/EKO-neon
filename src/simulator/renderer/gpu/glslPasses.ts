@@ -340,6 +340,14 @@ float interfaceTailSource(float specular, float extraReflect) {
   return sp + min(CALC_TAIL_GAIN, ca);
 }
 
+float valveSnapAt(int sid) {
+  if (sid == S_MV_ANT || sid == S_MV_POST) return MV_SNAP;
+  if (sid == S_AV) return AV_SNAP;
+  if (sid == S_TV) return TV_SNAP;
+  if (sid == S_PV) return PV_SNAP;
+  return 0.0;
+}
+
 void main() {
   int si = int(gl_FragCoord.x);
   int li = int(gl_FragCoord.y);
@@ -475,18 +483,32 @@ void main() {
       sigma += sec * keep * SEC_GAIN * (SEC_BASE_FLOOR + (1.0 - SEC_BASE_FLOOR) * swirl * swirl);
     }
   }
+  // Sub-frame valve motion softening during rapid opening/closing snaps (mirrors sliceRenderer.ts)
+  if (tid == T_VALVE) {
+    float vSnap = valveSnapAt(int(b.x * 255.0 + 0.5));
+    if (vSnap > 0.0) {
+      specular *= 1.0 - VALVE_SNAP_SPEC_DROP * vSnap;
+      sigma *= 1.0 + VALVE_SNAP_DIFFUSE_BOOST * vSnap;
+    }
+  }
   // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
   // elements' directivity as the line is steered (acoustics.ts steeringGain)
   float fg = focusingGain(r, FOCUS) * steerG;
   sigma *= fg;
   specular *= fg;
-  // short-range axial micro-reverberation (layer ringdown / comet-tail) behind strong specular & calcific reflectors
-  // (outside-body and lung samples already hold 0 in uPassC.x and uPassB.z, avoiding uPassA fetches)
+  // short-range axial micro-reverberation (layer ringdown / comet-tail) behind strong specular & calcific reflectors,
+  // plus subtle axial motion-blur trail behind rapidly snapping valve leaflets
   float td1 = exp(-dr / SPEC_TAIL_DECAY_CM), td = td1, tail = 0.0;
   for (int k = 1; k <= 3; k++) {
     int sk = si - k;
     if (sk < 0) break;
-    tail += interfaceTailSource(texelFetch(uPassC, ivec2(sk, li), 0).x, texelFetch(uPassB, ivec2(sk, li), 0).z) * td;
+    vec4 pbK = texelFetch(uPassB, ivec2(sk, li), 0);
+    float spK = texelFetch(uPassC, ivec2(sk, li), 0).x;
+    float tSrc = interfaceTailSource(spK, pbK.z);
+    if (int(pbK.y * 255.0 + 0.5) == T_VALVE) {
+      tSrc += VALVE_SNAP_TRAIL_GAIN * valveSnapAt(int(pbK.x * 255.0 + 0.5)) * spK;
+    }
+    tail += tSrc * td;
     td *= td1;
   }
   if (tail > 0.0) {
@@ -583,21 +605,61 @@ void main() {
  */
 export const GLSL_PASS_L_MAIN = /* glsl */ `
 uniform sampler2D uPassA;
+uniform sampler2D uPassB;
 layout(location = 0) out vec4 outDead;   // (dead, pencil, lungEntryK or -1, bodyCountBeforeSi)
+
+// src/simulator/renderer/acoustic/acoustics.ts: tissueSpeedRel
+float tissueSpeedRel(int tissue) {
+  if (tissue == T_FAT) return 1.45;
+  if (tissue == T_FLUID) return 1.48;
+  if (tissue == T_BLOOD) return 1.57;
+  if (tissue == T_MYO) return 1.59;
+  if (tissue == T_MUSCLE || tissue == T_LIVER || tissue == T_SKIN) return 1.58;
+  if (tissue == T_VESSEL || tissue == T_PERI || tissue == T_FIBROUS || tissue == T_CART) return 1.65;
+  return 0.0;
+}
+
+// src/simulator/renderer/acoustic/acoustics.ts: refractionEdgeLossNp
+float refractionEdgeLossNp(int tCur, int tLeft, int tRight, float drCm, float spatialCompound) {
+  float c0 = tissueSpeedRel(tCur);
+  if (c0 <= 0.0) return 0.0;
+  float cL = tissueSpeedRel(tLeft);
+  float cR = tissueSpeedRel(tRight);
+  float dL = cL > 0.0 ? abs(c0 - cL) : 0.0;
+  float dR = cR > 0.0 ? abs(c0 - cR) : 0.0;
+  float dc = min(REFRACT_MAX_DELTA, max(dL, dR));
+  if (dc <= 0.0) return 0.0;
+  float comp = clamp(spatialCompound, 0.0, 1.0);
+  return REFRACT_EDGE_NP_PER_CM * dc * drCm * (1.0 - REFRACT_COMP_SUPPRESS * comp);
+}
 
 void main() {
   int si = int(gl_FragCoord.x);
   int li = int(gl_FragCoord.y);
+  int lastLine = int(LINES) - 1;
+  int liL = li > 0 ? li - 1 : 0;
+  int liR = li < lastLine ? li + 1 : lastLine;
+  float dr = DEPTH / SAMPLES;
   float dead = 0.0;
   float pencil = 1.0;
   float lungEntryK = -1.0;
   float bodyCount = 0.0;
+  bool deadL = false;
+  bool deadR = false;
   for (int k = 0; k < 1024; k++) {
     if (k >= si) break;
     vec4 a = texelFetch(uPassA, ivec2(k, li), 0);
+    vec4 aL = texelFetch(uPassA, ivec2(k, liL), 0);
+    vec4 aR = texelFetch(uPassA, ivec2(k, liR), 0);
+    if (aL.w >= 0.5 && aL.z > 0.5) deadL = true;
+    if (aR.w >= 0.5 && aR.z > 0.5) deadR = true;
     if (a.w < 0.5) continue; // outside the body: no attenuation
     if (a.z > 0.5) { dead = 1.0; lungEntryK = float(k); break; }
-    pencil *= exp(-a.y);
+    int tCur = int(texelFetch(uPassB, ivec2(k, li), 0).y * 255.0 + 0.5);
+    int tLeft = deadL ? T_LUNG : (aL.w < 0.5 ? T_NONE : int(texelFetch(uPassB, ivec2(k, liL), 0).y * 255.0 + 0.5));
+    int tRight = deadR ? T_LUNG : (aR.w < 0.5 ? T_NONE : int(texelFetch(uPassB, ivec2(k, liR), 0).y * 255.0 + 0.5));
+    float refNp = refractionEdgeLossNp(tCur, tLeft, tRight, dr, SPATIAL_COMP);
+    pencil *= exp(-(a.y + refNp));
     if (pencil < TRANSMISSION_FLOOR) pencil = TRANSMISSION_FLOOR;
     bodyCount += 1.0;
   }
