@@ -18,6 +18,7 @@ import {
   formEnvelope,
   lineKernelKey,
   psfKey,
+  sectorLineCos,
   sideLobeLevelDb,
   sliceHalfWidthCm,
   type LineKernels,
@@ -156,6 +157,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
   private clutRe = new Float32Array(0);
   private clutIm = new Float32Array(0);
   private heartFlag = new Uint8Array(0);
+  /** cos θ of each frame line (float, as packed for the GPU): the steered aperture's foreshortening. */
+  private lineCos: Float32Array = new Float32Array(0);
   /** Sample of each frame line where it enters lung, −1 where it does not (decision 221). */
   private lungEntry = new Int32Array(0);
   private mmode = new MmodeLineBuffers();
@@ -259,6 +262,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
     );
     // the looks are detected one by one and their envelopes averaged (compounding, decision 145)
     out.amplitude.fill(0);
+    // each line's cos θ as the GPU reads it packed in float: the steered aperture's foreshortening (psf.ts formEnvelope)
+    this.lineCos = sectorLineCos(spec.lines, spec.sectorRad, this.lineCos);
     for (let k = 0; k < looks; k++) {
       formEnvelope(
         this.re.subarray(k * n, (k + 1) * n),
@@ -269,6 +274,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
         this.tmpAmp,
         this.tmpRe,
         this.tmpIm,
+        this.lineCos,
       );
       const amp = out.amplitude,
         ta = this.tmpAmp,

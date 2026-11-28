@@ -254,6 +254,15 @@ function axialPass(
   }
 }
 
+/** cos θ of each polar scanline (stored in float32, matching the GPU's line trig table). */
+export function sectorLineCos(lines: number, sectorRad: number, out?: Float32Array): Float32Array {
+  const arr = out && out.length === lines ? out : new Float32Array(lines);
+  for (let li = 0; li < lines; li++) {
+    arr[li] = Math.cos(-sectorRad / 2 + (sectorRad * (li + 0.5)) / lines);
+  }
+  return arr;
+}
+
 /** Separable PSF on a full frame of complex samples followed by envelope detection into `outAmp`. */
 export function formEnvelope(
   re: Float32Array,
@@ -264,6 +273,7 @@ export function formEnvelope(
   outAmp: Float32Array,
   tmpRe: Float32Array,
   tmpIm: Float32Array,
+  lineCos?: Float32Array,
 ): void {
   for (let li = 0; li < lines; li++) axialPass(re, im, li * samples, samples, k, tmpRe, tmpIm);
   const lastLine = lines - 1;
@@ -273,6 +283,31 @@ export function formEnvelope(
     const w0 = k.lateral[centre]!;
     for (let li = 0; li < lines; li++) {
       const at = li * samples + si;
+      if (lineCos) {
+        // the steered aperture is foreshortened by cos θ, widening the lateral beam by 1/cos θ; renormalising by the
+        // discrete tap energy keeps unit energy (Σw² = 1) at every depth and tier, matching pass D (glslPasses.ts)
+        const c = lineCos[li]!;
+        const R2 = Math.min(MAX_LATERAL_RADIUS, Math.trunc((R + 1) / c));
+        let sr = w0 * tmpRe[at]!,
+          sm = w0 * tmpIm[at]!,
+          e = w0 * w0;
+        for (let j = 1; j <= R2; j++) {
+          const x = j * c;
+          const i0 = Math.floor(x);
+          const f = x - i0;
+          const wa = i0 <= R ? k.lateral[centre + i0]! : 0;
+          const wb = i0 + 1 <= R ? k.lateral[centre + i0 + 1]! : 0;
+          const wj = wa + (wb - wa) * f;
+          e += 2 * wj * wj;
+          const lo = (li - j < 0 ? 0 : li - j) * samples + si,
+            hi = (li + j > lastLine ? lastLine : li + j) * samples + si;
+          sr += wj * (tmpRe[lo]! + tmpRe[hi]!);
+          sm += wj * (tmpIm[lo]! + tmpIm[hi]!);
+        }
+        const inv = e > 1e-12 ? 1 / Math.sqrt(e) : 1;
+        outAmp[at] = Math.sqrt(sr * sr + sm * sm) * inv * ENVELOPE_NORM;
+        continue;
+      }
       let sr = w0 * tmpRe[at]!,
         sm = w0 * tmpIm[at]!;
       // the taps are symmetric: one product per pair of lines at ±j (the side lobes made the kernel up to 65 taps wide)
@@ -509,6 +544,7 @@ export function filterComplex(
   k: PsfKernels,
   tmpRe: Float32Array,
   tmpIm: Float32Array,
+  lineCos?: Float32Array,
 ): void {
   for (let li = 0; li < lines; li++) axialPass(re, im, li * samples, samples, k, tmpRe, tmpIm);
   if (lines === 1) {
@@ -523,6 +559,32 @@ export function filterComplex(
     const w0 = k.lateral[centre]!;
     for (let li = 0; li < lines; li++) {
       const at = li * samples + si;
+      if (lineCos) {
+        // receive beamformer aperture foreshortening (1/cos θ) with exact discrete unit-energy normalisation,
+        // matching GLSL_NOISE_LATERAL_FRAG (glslImage.ts)
+        const c = lineCos[li]!;
+        const R2 = Math.min(MAX_LATERAL_RADIUS, Math.trunc((R + 1) / c));
+        let sr = w0 * tmpRe[at]!,
+          sm = w0 * tmpIm[at]!,
+          e = w0 * w0;
+        for (let j = 1; j <= R2; j++) {
+          const x = j * c;
+          const i0 = Math.floor(x);
+          const f = x - i0;
+          const wa = i0 <= R ? k.lateral[centre + i0]! : 0;
+          const wb = i0 + 1 <= R ? k.lateral[centre + i0 + 1]! : 0;
+          const wj = wa + (wb - wa) * f;
+          e += 2 * wj * wj;
+          const lo = (li - j < 0 ? 0 : li - j) * samples + si,
+            hi = (li + j > lastLine ? lastLine : li + j) * samples + si;
+          sr += wj * (tmpRe[lo]! + tmpRe[hi]!);
+          sm += wj * (tmpIm[lo]! + tmpIm[hi]!);
+        }
+        const inv = e > 1e-12 ? 1 / Math.sqrt(e) : 1;
+        re[at] = sr * inv;
+        im[at] = sm * inv;
+        continue;
+      }
       let sr = w0 * tmpRe[at]!,
         sm = w0 * tmpIm[at]!;
       // the taps are symmetric: one product per pair of lines at ±j
