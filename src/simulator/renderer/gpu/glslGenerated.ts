@@ -436,6 +436,16 @@ float focusingGain(float rCm, float focusCm) {
   float we = sqrt(FOCUS_HALF_ELEVATION_MM * FOCUS_HALF_ELEVATION_MM * taper * taper + FOCUS_WAIST_ELEVATION_MM * FOCUS_WAIST_ELEVATION_MM);
   return sqrt((FOCUS_WAIST_LATERAL_MM / wl) * (FOCUS_WAIST_ELEVATION_MM / we));
 }
+// src/simulator/renderer/acoustic/acoustics.ts: steeringGain
+float steeringGain(float sinTheta, float kTx, float kRx) {
+  float c = sqrt(max(0.0, 1.0 - sinTheta * sinTheta));
+  float ob = 0.5 + 0.5 * c;
+  float ut = kTx * sinTheta;
+  float ur = kRx * sinTheta;
+  float et = abs(ut) < 1e-6 ? 1.0 : sin(ut) / ut;
+  float er = abs(ur) < 1e-6 ? 1.0 : sin(ur) / ur;
+  return ob * ob * et * er;
+}
 // src/simulator/renderer/acoustic/acoustics.ts: membraneWeight
 float membraneWeight(float normalDotPlane, float sliceHalfWidthCm) {
   float along = abs(normalDotPlane);

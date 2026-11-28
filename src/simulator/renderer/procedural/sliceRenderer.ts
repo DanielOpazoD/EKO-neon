@@ -38,6 +38,8 @@ import {
   SEC_LAA_BOOST,
   secNow,
   secOrificeKeep,
+  elementPhaseK,
+  steeringGain,
   CALCIUM_AMP,
   calciumAttenDb,
   CALCIUM_BASE,
@@ -352,6 +354,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
       secLa: sec.secLa,
       secLv: sec.secLv,
       secShear: sec.shear,
+      steerKTx: elementPhaseK(f),
+      steerKRx: elementPhaseK(harm ? 2 * f : f),
       ...speckleLattices(physics.seed),
       line: null,
     };
@@ -395,6 +399,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
     const inc = lk ? lk.incoherent : 1;
     const incAxial = lk ? lk.incoherentAxial : 1;
     const { heart } = ctx.scene;
+    // the elements' directivity as this line is steered, from the angle the GPU reads packed in float (acoustics.ts)
+    const steer = steeringGain(Math.fround(Math.sin(theta)), ctx.steerKTx, ctx.steerKRx);
     // the LV myocardium's backscatter over normal, as an amplitude (decision 267)
     const myoIb = Math.pow(10, heart.anatomy.lv.myocardialBackscatterDb / 20);
     const s = this.sample;
@@ -720,8 +726,9 @@ export class ProceduralSliceRenderer implements RendererBackend {
           sigma += sec * keep * SEC_GAIN * (SEC_BASE_FLOOR + (1 - SEC_BASE_FLOOR) * swirl * swirl);
         }
       }
-      // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144)
-      const fg = focusingGain(r, focus);
+      // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
+      // elements' directivity as the line is steered
+      const fg = focusingGain(r, focus) * steer;
       sigma *= fg;
       specular *= fg;
       if (!line) {

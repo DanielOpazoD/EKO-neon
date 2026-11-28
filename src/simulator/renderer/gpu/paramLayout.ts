@@ -10,7 +10,12 @@ import type { BeamFrame } from '@/simulator/probe/pose';
 import { contactQuality } from '@/simulator/probe/pose';
 import type { PolarFrameSpec, Scene } from '../types';
 import { hash3 } from '@/core/random';
-import { attenuationFrequencyMHz, bloodShiftCells, secNow } from '../acoustic/acoustics';
+import {
+  attenuationFrequencyMHz,
+  bloodShiftCells,
+  elementPhaseK,
+  secNow,
+} from '../acoustic/acoustics';
 
 /**
  * Single source of truth for the scene parameters shared by the CPU classifier and the GLSL port:
@@ -64,6 +69,8 @@ const SCALARS = [
   'SEC_LA',
   'SEC_LV',
   'SEC_SHEAR',
+  'STEER_K_TX',
+  'STEER_K_RX',
   // LV geometry & pose
   'BOUND_CX',
   'BOUND_CY',
@@ -424,6 +431,9 @@ export function packScene(
   set('SEC_LA', sec.secLa);
   set('SEC_LV', sec.secLv);
   set('SEC_SHEAR', sec.shear);
+  // the elements' directivity as each line is steered: transmit at f, receive at f or, in harmonic, at 2f
+  set('STEER_K_TX', elementPhaseK(f));
+  set('STEER_K_RX', elementPhaseK(harm ? 2 * f : f));
   const lv = heart.lv;
   set('BOUND_CX', heart.boundCenter.x);
   set('BOUND_CY', heart.boundCenter.y);

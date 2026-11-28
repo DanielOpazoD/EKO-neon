@@ -1,4 +1,8 @@
-import { softTissueTransmission } from '@/simulator/renderer/acoustic/acoustics';
+import {
+  elementPhaseK,
+  softTissueTransmission,
+  steeringGain,
+} from '@/simulator/renderer/acoustic/acoustics';
 import { aliasVelocity } from '@/clinical/formulas';
 import { Tissue } from '@/simulator/anatomy/tissue';
 import type { PolarFrame } from '@/simulator/renderer/types';
@@ -270,6 +274,13 @@ export function computeColorField(
   const bloomSamples = Math.max(0, Math.round((s.gainDb - 2) * 0.6)); // dilation radius grows with gain
   const nL = Math.max(0, liMax - liMin + 1);
   const nS = Math.max(0, siMax - siMin + 1);
+  // the packets are sent and heard by the same steered elements as the 2D: a line's echo power falls with the square of
+  // its two-way directivity (acoustics.ts steeringGain; Doppler transmits and receives at the fundamental)
+  const steerK = elementPhaseK(acquisition.frequencyMHz);
+  const lineSteerPow = (li: number): number => {
+    const g = steeringGain(Math.fround(Math.sin(-half + (sectorRad * (li + 0.5)) / lines)), steerK, steerK);
+    return g * g;
+  };
   // pass 1: what reaches the receiver at each sample of the box — moving blood (class 1.0) or moving
   // myocardial/valve tissue clutter (class 0.5) over the shadow threshold
   const cellV = colorScratch('cellV', nL * nS).fill(NaN);
@@ -278,6 +289,7 @@ export function computeColorField(
   const bloodMask = colorScratch('bloodMask', nL * nS).fill(0);
   const cellClass = colorScratch('cellClass', nL * nS).fill(0);
   for (let li = liMin; li <= liMax; li++) {
+    const steerPow = lineSteerPow(li);
     for (let si = siMin; si <= siMax; si++) {
       const idx = li * samples + si;
       const tissue = frame.tissue[idx];
@@ -308,7 +320,7 @@ export function computeColorField(
         const vSigned = s.invert ? -tmp.v : tmp.v;
         cellV[g] = vSigned;
         cellSigmaV[g] = colorSpectralWidthMps(vSigned, tmp.disp, tmp.vPerp ?? 0, r);
-        cellRel[g] = Math.min(1, relTrans);
+        cellRel[g] = Math.min(1, relTrans) * steerPow;
         bloodMask[g] = 1;
         cellClass[g] = 1;
       } else if (isClutterTissue && Math.abs(tmp.vWall ?? 0) > 1e-4) {
@@ -316,7 +328,7 @@ export function computeColorField(
         const vSigned = s.invert ? -vWall : vWall;
         cellV[g] = vSigned;
         cellSigmaV[g] = CLUTTER_SIGMA_V_MPS;
-        cellRel[g] = Math.min(1, relTrans) * CLUTTER_BLOOD_RATIO_POW;
+        cellRel[g] = Math.min(1, relTrans) * CLUTTER_BLOOD_RATIO_POW * steerPow;
         bloodMask[g] = 0;
         cellClass[g] = 0.5;
       }

@@ -45,6 +45,9 @@ export interface LineContext {
   secLv: number;
   /** Mitral inflow shear (0..1) that clears the smoke about the inflow (acoustics.ts secNow). */
   secShear: number;
+  /** π·w/λ of the elements at the transmit and receive frequencies (acoustics.ts steeringGain). */
+  steerKTx: number;
+  steerKRx: number;
   latA: Uint8Array;
   latB: Uint8Array;
   latC: Uint8Array;

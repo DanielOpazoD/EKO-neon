@@ -459,8 +459,9 @@ void main() {
       sigma += sec * keep * SEC_GAIN * (SEC_BASE_FLOOR + (1.0 - SEC_BASE_FLOOR) * swirl * swirl);
     }
   }
-  // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144)
-  float fg = focusingGain(r, FOCUS);
+  // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
+  // elements' directivity as the line is steered (acoustics.ts steeringGain)
+  float fg = focusingGain(r, FOCUS) * steeringGain(P(LINE_TRIG_BASE + 2 * li + 1), STEER_K_TX, STEER_K_RX);
   sigma *= fg;
   specular *= fg;
   // short-range axial micro-reverberation (layer ringdown / comet-tail) behind strong specular & calcific reflectors
