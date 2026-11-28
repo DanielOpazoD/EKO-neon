@@ -1,4 +1,5 @@
 import { Tissue } from '@/simulator/anatomy/tissue';
+import { SPEED_OF_SOUND_MPS } from '@/core/units';
 
 /**
  * Acoustic constants shared by the CPU tracer and its WebGL2 port (acoustic image formation, decision 52).
@@ -410,6 +411,31 @@ export function focusingGain(rCm: number, focusCm: number): number {
       FOCUS_WAIST_ELEVATION_MM * FOCUS_WAIST_ELEVATION_MM,
   );
   return Math.sqrt((FOCUS_WAIST_LATERAL_MM / wl) * (FOCUS_WAIST_ELEVATION_MM / we));
+}
+/**
+ * Element directivity of the phased array. Every line of the sector is formed by the same elements, steered: an element
+ * of width w sends and hears off its axis as sinc(π·w·sin θ / λ), and the face's obliquity takes a little more (½ + ½ cos θ,
+ * between the rigid and the soft baffle), so the echoes of the steepest lines come back weaker than those of the central
+ * ones — the darker, noisier edges of every phased-array sector (Szabo, Diagnostic Ultrasound Imaging, 2nd ed., §6.5,
+ * §7.3; Wooh & Shi, Ultrasonics 1999;37:121-130). Harmonic imaging hears at twice the transmitted frequency, where the
+ * element's pattern is narrower, so its edges fall further: about −4 dB at ±40° in fundamental and −6 dB in harmonic with
+ * ELEMENT_WIDTH_MM (an adult cardiac phased array of 80 elements at 0.25 mm pitch, less the kerf: an assumption, not a
+ * measured probe). Only the echo is weakened; the receiver noise added after it is not, as on a scanner.
+ */
+export const ELEMENT_WIDTH_MM = 0.22;
+/** π·w/λ of an element at `frequencyMHz` (λ = c / f): the argument of its directivity per unit sin θ. */
+export function elementPhaseK(frequencyMHz: number): number {
+  return (Math.PI * ELEMENT_WIDTH_MM * frequencyMHz) / (SPEED_OF_SOUND_MPS / 1000);
+}
+/** Two-way amplitude of a line steered to sin θ = `sinTheta`: transmit and receive element factors, each with obliquity. */
+export function steeringGain(sinTheta: number, kTx: number, kRx: number): number {
+  const c = Math.sqrt(Math.max(0, 1 - sinTheta * sinTheta));
+  const ob = 0.5 + 0.5 * c;
+  const ut = kTx * sinTheta;
+  const ur = kRx * sinTheta;
+  const et = Math.abs(ut) < 1e-6 ? 1 : Math.sin(ut) / ut;
+  const er = Math.abs(ur) < 1e-6 ? 1 : Math.sin(ur) / ur;
+  return ob * ob * et * er;
 }
 /**
  * Thickness of a valve leaflet as the slice sees it (cm; aortic cusps 0.8–1 mm, mitral leaflets 1–2 mm). A leaflet is a

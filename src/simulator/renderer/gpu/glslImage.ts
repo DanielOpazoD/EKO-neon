@@ -80,7 +80,7 @@ void main() {
 }
 `;
 
-/** Receiver noise, second pass: the axial result filtered across lines (row 1 + sample of the kernel table). */
+/** Receiver noise, second pass: the axial result filtered across lines (row 1 + sample of the kernel table), stretched by 1/cos θ for steered aperture foreshortening. */
 export const GLSL_NOISE_LATERAL_FRAG = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
@@ -88,6 +88,7 @@ precision highp sampler2D;
 uniform sampler2D uNoiseAx;
 uniform sampler2D uKernels;
 uniform int uLines;
+uniform float uSectorRad;
 layout(location = 0) out vec4 outNoise;  // re, 0, im, 1
 ${psfDefinesGlsl()}
 
@@ -96,12 +97,24 @@ void main() {
   int li = int(gl_FragCoord.y);
   int R = int(texelFetch(uKernels, ivec2(PSF_LATERAL_RADIUS, si + 1), 0).g + 0.5);
   int last = uLines - 1;
+  float theta = -0.5 * uSectorRad + (uSectorRad * (float(li) + 0.5)) / float(uLines);
+  float cl = cos(theta);
+  int R2 = min(PSF_LATERAL_RADIUS, int(float(R + 1) / cl));
   vec4 acc = vec4(0.0);
+  float e = 0.0;
   for (int j = -PSF_LATERAL_RADIUS; j <= PSF_LATERAL_RADIUS; j++) {
-    if (j < -R || j > R) continue;
-    acc += texelFetch(uKernels, ivec2(PSF_LATERAL_RADIUS + j, si + 1), 0).r * texelFetch(uNoiseAx, ivec2(si, clamp(li + j, 0, last)), 0);
+    if (j < -R2 || j > R2) continue;
+    float x = float(j < 0 ? -j : j) * cl;
+    int i0 = int(floor(x));
+    float f = x - float(i0);
+    float wa = i0 <= R ? texelFetch(uKernels, ivec2(PSF_LATERAL_RADIUS + i0, si + 1), 0).r : 0.0;
+    float wb = i0 + 1 <= R ? texelFetch(uKernels, ivec2(PSF_LATERAL_RADIUS + i0 + 1, si + 1), 0).r : 0.0;
+    float w = wa + (wb - wa) * f;
+    e += w * w;
+    acc += w * texelFetch(uNoiseAx, ivec2(si, clamp(li + j, 0, last)), 0);
   }
-  outNoise = vec4(acc.x, 0.0, acc.z, 1.0);
+  float inv = inversesqrt(max(e, 1e-12));
+  outNoise = vec4(acc.x * inv, 0.0, acc.z * inv, 1.0);
 }
 `;
 

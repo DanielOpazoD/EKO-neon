@@ -1,5 +1,5 @@
 import { aliasVelocity } from '@/clinical/formulas';
-import { attenuationFrequencyMHz } from '../acoustic/acoustics';
+import { attenuationFrequencyMHz, elementPhaseK } from '../acoustic/acoustics';
 import type { ColorPresentSettings, PolarFrameSpec } from '../types';
 import {
   buildProgram,
@@ -32,6 +32,8 @@ export const DOPPLER_AUTOCORR_UNIFORMS = [
   'uLines',
   'uDepthCm',
   'uAttenFreqMHz',
+  'uSectorRad',
+  'uSteerK',
   'uScaleMps',
   'uWallShares',
   'uBloomSamples',
@@ -458,6 +460,8 @@ export class DeferredDopplerPipeline {
     gl.uniform1i(ua.uLines, h);
     gl.uniform1f(ua.uDepthCm, spec.depthCm);
     gl.uniform1f(ua.uAttenFreqMHz, attenFreqMHz);
+    gl.uniform1f(ua.uSectorRad, spec.sectorRad);
+    gl.uniform1f(ua.uSteerK, elementPhaseK(req.frequencyMHz));
     gl.uniform1f(ua.uScaleMps, settings.scaleMps);
     // the regression wall filter's shares, from the function the CPU estimator uses: both cut at the same −3 dB point
     const wf = wallFilterShares(settings.wallFilterMps, settings.scaleMps, WALL_SHARES);

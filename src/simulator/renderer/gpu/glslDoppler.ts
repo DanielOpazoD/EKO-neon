@@ -17,6 +17,7 @@ import {
   TRANSIT_JITTER_RAD,
 } from '@/simulator/doppler/color/kasaiEstimator';
 import { spatiotemporalDefinesGlsl } from '@/simulator/doppler/color/spatiotemporalFilter';
+import { GLSL_GENERATED } from './glslGenerated';
 import {
   ATTEN_NP_PER_DB,
   glslFloat,
@@ -52,6 +53,16 @@ export function dopplerDefinesGlsl(): string {
     `const float KASAI_LIN_BASIS[COLOR_PACKET] = float[COLOR_PACKET](${linBasisLiterals});`,
     `const float KASAI_QUAD_BASIS[COLOR_PACKET] = float[COLOR_PACKET](${quadBasisLiterals});`,
   ].join('\n');
+}
+
+/**
+ * A function of the generated GLSL mirrors (glslGenerated.ts), spliced into a standalone Doppler shader: one source, which
+ * cpuGpuParity.test.ts verifies against its TypeScript original, instead of a hand-kept copy.
+ */
+function generatedGlsl(name: string): string {
+  const m = new RegExp(`float ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`).exec(GLSL_GENERATED);
+  if (!m) throw new Error(`glslGenerated.ts has no ${name}`);
+  return m[0];
 }
 
 const GLSL_DOPPLER_HASH = /* glsl */ `
@@ -107,6 +118,8 @@ uniform int uSamples;
 uniform int uLines;
 uniform float uDepthCm;
 uniform float uAttenFreqMHz;
+uniform float uSectorRad;    // the sector's width: each line's steering angle
+uniform float uSteerK;       // π·w/λ of the elements at the Doppler frequency (acoustics.ts elementPhaseK)
 uniform float uScaleMps;
 uniform vec3 uWallShares;     // shares of P0, P1, P2 the wall filter removes: kasaiEstimator.ts wallFilterShares
 uniform int uBloomSamples;
@@ -120,6 +133,7 @@ const float PI = 3.141592653589793;
 const float INV_SQRT2 = 0.7071067811865476;
 ${dopplerDefinesGlsl()}
 ${GLSL_DOPPLER_HASH}
+${generatedGlsl('steeringGain')}
 
 int tissueAt(int si, int li) {
   return int(floor(texelFetch(uGbufIds, ivec2(si, li), 0).g * 255.0 + 0.5));
@@ -177,6 +191,9 @@ void main() {
     : (uInvert != 0 ? -raw.a : raw.a);
   float sigmaV = useBlood ? raw.g : CLUTTER_SIGMA_V_MPS;
   float rel = min(1.0, relTrans) * (useBlood ? 1.0 : CLUTTER_BLOOD_RATIO_POW);
+  // the packets are sent and heard by the steered elements: power falls with the square of the two-way directivity
+  float steer = steeringGain(sin(-0.5 * uSectorRad + uSectorRad * (float(li) + 0.5) / float(uLines)), uSteerK, uSteerK);
+  rel *= steer * steer;
 
   // 4. Kasai 8-pulse complex echo packet synthesis + 3-basis Legendre regression wall filter
   float scale = max(1e-3, uScaleMps);

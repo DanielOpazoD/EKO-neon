@@ -708,6 +708,7 @@ export class Webgl2Renderer implements RendererBackend {
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbNL);
     gl.useProgram(this.progNoiseL);
     gl.uniform1i(this.unl.uLines, h);
+    gl.uniform1f(this.unl.uSectorRad, spec.sectorRad);
     this.bindAt(2, t.texNA);
     this.bindAt(3, this.noiseKernelTex);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

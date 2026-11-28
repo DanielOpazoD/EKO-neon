@@ -459,8 +459,9 @@ void main() {
       sigma += sec * keep * SEC_GAIN * (SEC_BASE_FLOOR + (1.0 - SEC_BASE_FLOOR) * swirl * swirl);
     }
   }
-  // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144)
-  float fg = focusingGain(r, FOCUS);
+  // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
+  // elements' directivity as the line is steered (acoustics.ts steeringGain)
+  float fg = focusingGain(r, FOCUS) * steeringGain(P(LINE_TRIG_BASE + 2 * li + 1), STEER_K_TX, STEER_K_RX);
   sigma *= fg;
   specular *= fg;
   // short-range axial micro-reverberation (layer ringdown / comet-tail) behind strong specular & calcific reflectors
@@ -620,21 +621,32 @@ void main() {
   int li = int(gl_FragCoord.y);
   int R = int(texelFetch(uPsf, ivec2(PSF_LATERAL_RADIUS, si + 1), 0).g + 0.5);
   int last = int(LINES) - 1;
-  float sr = 0.0, sm = 0.0, sr2 = 0.0, sm2 = 0.0;
+  // the steered aperture is foreshortened by cos θ, widening the lateral beam by 1/cos θ; renormalising by the
+  // discrete tap energy keeps unit energy (Σw² = 1) at every depth and tier, matching formEnvelope (acoustic/psf.ts)
+  float cl = P(LINE_TRIG_BASE + 2 * li);
+  int R2 = min(PSF_LATERAL_RADIUS, int(float(R + 1) / cl));
+  float sr = 0.0, sm = 0.0, sr2 = 0.0, sm2 = 0.0, e = 0.0;
   for (int j = -PSF_LATERAL_RADIUS; j <= PSF_LATERAL_RADIUS; j++) {
-    if (j < -R || j > R) continue;
+    if (j < -R2 || j > R2) continue;
     ivec2 at = ivec2(si, clamp(li + j, 0, last));
     vec4 v = texelFetch(uAx, at, 0);
     vec4 v2 = texelFetch(uAx2, at, 0);
-    float w = texelFetch(uPsf, ivec2(PSF_LATERAL_RADIUS + j, si + 1), 0).r;
+    float x = float(j < 0 ? -j : j) * cl;
+    int i0 = int(floor(x));
+    float f = x - float(i0);
+    float wa = i0 <= R ? texelFetch(uPsf, ivec2(PSF_LATERAL_RADIUS + i0, si + 1), 0).r : 0.0;
+    float wb = i0 + 1 <= R ? texelFetch(uPsf, ivec2(PSF_LATERAL_RADIUS + i0 + 1, si + 1), 0).r : 0.0;
+    float w = wa + (wb - wa) * f;
+    e += w * w;
     sr += w * v.x;
     sm += w * v.z;
     sr2 += w * v2.x;
     sm2 += w * v2.y;
   }
+  float inv = inversesqrt(max(e, 1e-12));
   // the looks are detected one by one and their envelopes averaged (compounding, decision 145)
-  float env = sqrt(sr * sr + sm * sm) * ENVELOPE_NORM;
-  if (uLooks > 1.0) env = (env + sqrt(sr2 * sr2 + sm2 * sm2) * ENVELOPE_NORM) / uLooks;
+  float env = sqrt(sr * sr + sm * sm) * inv * ENVELOPE_NORM;
+  if (uLooks > 1.0) env = (env + sqrt(sr2 * sr2 + sm2 * sm2) * inv * ENVELOPE_NORM) / uLooks;
   outAmp = vec4(env, texelFetch(uAx, ivec2(si, li), 0).y, 0.0, 1.0);
 }
 `;

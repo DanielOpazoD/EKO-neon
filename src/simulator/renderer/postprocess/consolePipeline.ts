@@ -1,6 +1,12 @@
 import type { AcquisitionSettings, PolarFrame, PolarFrameSpec } from '../types';
 import { hash3 } from '@/core/random';
-import { buildNoiseKernels, ENVELOPE_NORM, filterComplex, type PsfKernels } from '../acoustic/psf';
+import {
+  buildNoiseKernels,
+  ENVELOPE_NORM,
+  filterComplex,
+  sectorLineCos,
+  type PsfKernels,
+} from '../acoustic/psf';
 import { COMPOUND_LOOKS, focusingGain } from '../acoustic/acoustics';
 import { applySriPolar } from './sriFilter';
 
@@ -129,6 +135,7 @@ const scratchNoiseRe = { buf: new Float32Array(0) };
 const scratchNoiseIm = { buf: new Float32Array(0) };
 const scratchTmpRe = { buf: new Float32Array(0) };
 const scratchTmpIm = { buf: new Float32Array(0) };
+const scratchLineCos = { buf: new Float32Array(0) };
 const noiseKernelCache = new Map<string, PsfKernels>();
 /**
  * One 32-bit hash per noise sample: its high 16 bits draw the magnitude (Rayleigh, E|z|² = NOISE_RMS², tail truncated at
@@ -172,6 +179,7 @@ export function receiverNoise(
   im: Float32Array,
   tmpRe: Float32Array,
   tmpIm: Float32Array,
+  lineCos?: Float32Array,
 ): void {
   for (let li = 0; li < lines; li++)
     for (let si = 0; si < samples; si++) {
@@ -181,7 +189,7 @@ export function receiverNoise(
       re[li * samples + si] = r * NOISE_COS[q]!;
       im[li * samples + si] = r * NOISE_SIN[q]!;
     }
-  filterComplex(re, im, lines, samples, k, tmpRe, tmpIm);
+  filterComplex(re, im, lines, samples, k, tmpRe, tmpIm, lineCos);
 }
 
 /** A view of n samples on a scratch buffer that only grows: frames and M-mode lines alternate without reallocating. */
@@ -286,9 +294,11 @@ export function applyConsole(
     nIm = ensure(scratchNoiseIm, n),
     tRe = ensure(scratchTmpRe, n),
     tIm = ensure(scratchTmpIm, n);
+  const lineCos =
+    lines > 1 ? sectorLineCos(lines, frame.spec.sectorRad, ensure(scratchLineCos, lines)) : undefined;
   a.fill(0);
   for (let p = 0; p < pulses; p++) {
-    receiverNoise(k, lines, samples, fi + p, state.seed, nRe, nIm, tRe, tIm);
+    receiverNoise(k, lines, samples, fi + p, state.seed, nRe, nIm, tRe, tIm, lineCos);
     for (let i = 0; i < n; i++) {
       const x = (frame.amplitude[i] ?? 0) + nRe[i]!,
         y = nIm[i]!;

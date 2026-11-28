@@ -18,6 +18,7 @@ import {
   formEnvelope,
   lineKernelKey,
   psfKey,
+  sectorLineCos,
   sideLobeLevelDb,
   sliceHalfWidthCm,
   type LineKernels,
@@ -38,6 +39,8 @@ import {
   SEC_LAA_BOOST,
   secNow,
   secOrificeKeep,
+  elementPhaseK,
+  steeringGain,
   CALCIUM_AMP,
   calciumAttenDb,
   CALCIUM_BASE,
@@ -154,6 +157,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
   private clutRe = new Float32Array(0);
   private clutIm = new Float32Array(0);
   private heartFlag = new Uint8Array(0);
+  /** cos θ of each frame line (float, as packed for the GPU): the steered aperture's foreshortening. */
+  private lineCos: Float32Array = new Float32Array(0);
   /** Sample of each frame line where it enters lung, −1 where it does not (decision 221). */
   private lungEntry = new Int32Array(0);
   private mmode = new MmodeLineBuffers();
@@ -257,6 +262,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
     );
     // the looks are detected one by one and their envelopes averaged (compounding, decision 145)
     out.amplitude.fill(0);
+    // each line's cos θ as the GPU reads it packed in float: the steered aperture's foreshortening (psf.ts formEnvelope)
+    this.lineCos = sectorLineCos(spec.lines, spec.sectorRad, this.lineCos);
     for (let k = 0; k < looks; k++) {
       formEnvelope(
         this.re.subarray(k * n, (k + 1) * n),
@@ -267,6 +274,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
         this.tmpAmp,
         this.tmpRe,
         this.tmpIm,
+        this.lineCos,
       );
       const amp = out.amplitude,
         ta = this.tmpAmp,
@@ -352,6 +360,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
       secLa: sec.secLa,
       secLv: sec.secLv,
       secShear: sec.shear,
+      steerKTx: elementPhaseK(f),
+      steerKRx: elementPhaseK(harm ? 2 * f : f),
       ...speckleLattices(physics.seed),
       line: null,
     };
@@ -395,6 +405,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
     const inc = lk ? lk.incoherent : 1;
     const incAxial = lk ? lk.incoherentAxial : 1;
     const { heart } = ctx.scene;
+    // the elements' directivity as this line is steered, from the angle the GPU reads packed in float (acoustics.ts)
+    const steer = steeringGain(Math.fround(Math.sin(theta)), ctx.steerKTx, ctx.steerKRx);
     // the LV myocardium's backscatter over normal, as an amplitude (decision 267)
     const myoIb = Math.pow(10, heart.anatomy.lv.myocardialBackscatterDb / 20);
     const s = this.sample;
@@ -720,8 +732,9 @@ export class ProceduralSliceRenderer implements RendererBackend {
           sigma += sec * keep * SEC_GAIN * (SEC_BASE_FLOOR + (1 - SEC_BASE_FLOOR) * swirl * swirl);
         }
       }
-      // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144)
-      const fg = focusingGain(r, focus);
+      // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
+      // elements' directivity as the line is steered
+      const fg = focusingGain(r, focus) * steer;
       sigma *= fg;
       specular *= fg;
       if (!line) {
