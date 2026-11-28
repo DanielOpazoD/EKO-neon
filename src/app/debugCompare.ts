@@ -26,19 +26,13 @@ import {
 } from '@/simulator/renderer/scanConvert';
 import {
   allocColorField,
-  colorSpectralWidthMps,
   computeColorField,
   DEFAULT_COLOR,
   overlayColorField,
   type ColorSettings,
 } from '@/simulator/doppler/color/colorDoppler';
-import {
-  buildFlowParams,
-  prepareClutterContext,
-  sampleClutterAxialVelocity,
-  sampleFlow,
-  type FlowSample,
-} from '@/simulator/doppler/flow-primitives/flowField';
+import { buildFlowParams } from '@/simulator/doppler/flow-primitives/flowField';
+import { sampleColorFlowBox } from '@/simulator/core/colorFieldDriver';
 import { colorWallFilterRangeMps } from '@/simulator/doppler/color/kasaiEstimator';
 import { computeDopplerBoxBounds } from '@/simulator/renderer/gpu/deferredDoppler';
 import { Tissue } from '@/simulator/anatomy/tissue';
@@ -655,67 +649,17 @@ export function compareDeferredDoppler(
     const rawFlowBox = new Float32Array(box.boxW * box.boxH * 4);
     const boxDisp = new Float32Array(box.boxW * box.boxH);
     const boxVPerp = new Float32Array(box.boxW * box.boxH);
-    const hf = heart.frame;
-    const hp = scene.heartPose;
-    const ox = beam.origin.x - hf.origin.x;
-    const oy = beam.origin.y - hf.origin.y;
-    const oz = beam.origin.z - hf.origin.z;
-    const ohx = ox * hf.ex.x + oy * hf.ex.y + oz * hf.ex.z;
-    const ohy = ox * hf.ey.x + oy * hf.ey.y + oz * hf.ey.z;
-    const ohz = ox * hf.ez.x + oy * hf.ez.y + oz * hf.ez.z;
-    const dr = spec.depthCm / spec.samples;
-    const clutterCtx = prepareClutterContext(heart, tables, hp, phase, flow.flowPeaks);
-    const fs: FlowSample = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 };
-
-    for (let li = box.liMin; li <= box.liMax; li++) {
-      const theta = -spec.sectorRad / 2 + (spec.sectorRad * (li + 0.5)) / spec.lines;
-      const ct = Math.cos(theta);
-      const sn = Math.sin(theta);
-      const dx = beam.forward.x * ct + beam.lateral.x * sn;
-      const dy = beam.forward.y * ct + beam.lateral.y * sn;
-      const dz = beam.forward.z * ct + beam.lateral.z * sn;
-      const dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
-      const dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
-      const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
-      const rowIdx = (li - box.liMin) * box.boxW;
-      for (let si = box.siMin; si <= box.siMax; si++) {
-        const gIdx = rowIdx + (si - box.siMin);
-        const o = gIdx * 4;
-        const pIdx = li * spec.samples + si;
-        const r = (si + 0.5) * dr;
-        const hx = ohx + dhx * r;
-        const hy = ohy + dhy * r;
-        const hz = ohz + dhz * r;
-        const tId = frame.tissue[pIdx]!;
-        const isClutterTissue = tId === Tissue.Myocardium || tId === Tissue.Valve;
-        const bloodStructure = tId === Tissue.Blood ? frame.structure[pIdx] : undefined;
-        sampleFlow(flow, tables, hp, phase, hx, hy, hz, fs, bloodStructure);
-        if (fs.present) {
-          const vAxial = -(fs.vx * dhx + fs.vy * dhy + fs.vz * dhz);
-          const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
-          const vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
-          rawFlowBox[o] = vAxial;
-          rawFlowBox[o + 1] = colorSpectralWidthMps(vAxial, fs.dispersion, vPerp, r);
-          rawFlowBox[o + 2] = 1;
-          boxDisp[gIdx] = fs.dispersion;
-          boxVPerp[gIdx] = vPerp;
-        }
-        rawFlowBox[o + 3] = isClutterTissue
-          ? sampleClutterAxialVelocity(
-              clutterCtx,
-              heart,
-              hx,
-              hy,
-              hz,
-              tId,
-              frame.structure[pIdx] ?? -1,
-              dhx,
-              dhy,
-              dhz,
-            )
-          : 0;
-      }
-    }
+    // the app's own raw-box sampler (colorFieldDriver.ts), every line at the frame's phase, keeping the dispersion and
+    // cross-beam speed the CPU estimate of the same box reads
+    sampleColorFlowBox(
+      { frame, scene, heart, flow, tables, beam, spec, phase },
+      box,
+      Math.max(0, Math.round((baseColor.gainDb - 2) * 0.6)),
+      new Float64Array(box.boxH).fill(phase),
+      rawFlowBox,
+      undefined,
+      { disp: boxDisp, vPerp: boxVPerp },
+    );
 
     const sampleFromBox = (
       _idx: number,

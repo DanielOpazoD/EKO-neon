@@ -71,6 +71,204 @@ function linePhases(
 }
 
 /**
+ * The beam in the heart frame, where the flow field and the wall's velocity are sampled: its origin, and the direction of
+ * the polar line last selected with `line`. One helper for every colour sampling loop (the GPU's raw box, the CPU field,
+ * a frozen frame's re-formed field and the backend comparison), which each recomputed it by hand.
+ */
+export class HeartFrameBeam {
+  readonly ox: number;
+  readonly oy: number;
+  readonly oz: number;
+  dx = 0;
+  dy = 0;
+  dz = 0;
+  private li = -1;
+
+  constructor(
+    private readonly heart: HeartModel,
+    private readonly beam: BeamFrame,
+    private readonly spec: PolarFrameSpec,
+  ) {
+    const hf = heart.frame;
+    const ox = beam.origin.x - hf.origin.x,
+      oy = beam.origin.y - hf.origin.y,
+      oz = beam.origin.z - hf.origin.z;
+    this.ox = ox * hf.ex.x + oy * hf.ex.y + oz * hf.ex.z;
+    this.oy = ox * hf.ey.x + oy * hf.ey.y + oz * hf.ey.z;
+    this.oz = ox * hf.ez.x + oy * hf.ez.y + oz * hf.ez.z;
+  }
+
+  /** Point the direction along polar line `li` (cached: a no-op when it already is). */
+  line(li: number): void {
+    if (li === this.li) return;
+    this.li = li;
+    const { sectorRad, lines } = this.spec;
+    const theta = -sectorRad / 2 + (sectorRad * (li + 0.5)) / lines;
+    const ct = Math.cos(theta),
+      sn = Math.sin(theta);
+    const b = this.beam,
+      hf = this.heart.frame;
+    const dx = b.forward.x * ct + b.lateral.x * sn;
+    const dy = b.forward.y * ct + b.lateral.y * sn;
+    const dz = b.forward.z * ct + b.lateral.z * sn;
+    this.dx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
+    this.dy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
+    this.dz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
+  }
+}
+
+/** What sampling the colour input of a polar frame reads: the frame's tissue map, its beat and its beam. */
+export interface ColorSamplingInput {
+  frame: PolarFrame;
+  scene: Scene;
+  heart: HeartModel;
+  flow: FlowFieldParams;
+  tables: BeatTables;
+  beam: BeamFrame;
+  spec: PolarFrameSpec;
+  phase: number;
+}
+
+/** Colour sample of computeColorField's callback. */
+type ColorSampleOut = { v: number; disp: number; present: number; vPerp?: number; vWall?: number };
+
+/**
+ * The per-sample colour input of a polar frame for computeColorField: the moving wall's axial velocity where the tissue is
+ * myocardium or valve, and the blood's flow at its line's instant (`phaseAt`) gated to the structure it is in. Without
+ * blooming (`bloomSamples` 0) tissue carries no flow.
+ */
+function colorSampler(
+  input: ColorSamplingInput,
+  phaseAt: (li: number) => number,
+  bloomSamples: number,
+  fs: FlowSample,
+): (idx: number, li: number, si: number, o: ColorSampleOut) => void {
+  const { frame, scene, heart, flow, tables, beam, spec, phase } = input;
+  const hp = scene.heartPose;
+  const dr = spec.depthCm / spec.samples;
+  const hb = new HeartFrameBeam(heart, beam, spec);
+  const clutterCtx = prepareClutterContext(heart, tables, hp, phase, flow.flowPeaks);
+  return (idx, li, si, o) => {
+    hb.line(li);
+    const r = (si + 0.5) * dr;
+    const hx = hb.ox + hb.dx * r;
+    const hy = hb.oy + hb.dy * r;
+    const hz = hb.oz + hb.dz * r;
+    const tId = frame.tissue[idx]!;
+    if (tId === Tissue.Myocardium || tId === Tissue.Valve) {
+      o.vWall = sampleClutterAxialVelocity(
+        clutterCtx,
+        heart,
+        hx,
+        hy,
+        hz,
+        tId,
+        frame.structure[idx] ?? -1,
+        hb.dx,
+        hb.dy,
+        hb.dz,
+      );
+      if (bloomSamples === 0) {
+        o.present = 0;
+        return;
+      }
+    }
+    const bloodStructure = tId === Tissue.Blood ? frame.structure[idx] : undefined;
+    sampleFlow(flow, tables, hp, phaseAt(li), hx, hy, hz, fs, bloodStructure);
+    const vAxial = -(fs.vx * hb.dx + fs.vy * hb.dy + fs.vz * hb.dz); // + = toward the transducer
+    const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
+    o.v = vAxial;
+    o.disp = fs.dispersion;
+    o.vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
+    o.present = fs.present;
+  };
+}
+
+/**
+ * Sample only the polar ROI box into a compact RGBA float buffer `[vAxial, sigmaVMps, present, vWall]` for the GPU
+ * deferred Doppler, each line at its sweep instant (`phases[li − liMin]`). Without blooming, tissue carries no flow, only
+ * its wall velocity. `disp` and `vPerp`, when given, keep the dispersion and the cross-beam speed a CPU estimate of the
+ * same box reads (the backend comparison).
+ */
+export function sampleColorFlowBox(
+  input: ColorSamplingInput,
+  box: { liMin: number; liMax: number; siMin: number; siMax: number },
+  bloomSamples: number,
+  phases: Float64Array,
+  out: Float32Array,
+  fs: FlowSample = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 },
+  extra?: { disp: Float32Array; vPerp: Float32Array },
+): void {
+  const { frame, scene, heart, flow, tables, beam, spec, phase } = input;
+  const { liMin, liMax, siMin, siMax } = box;
+  const { samples, lines, depthCm } = spec;
+  const dr = depthCm / samples;
+  const hp = scene.heartPose;
+  const boxW = siMax - siMin + 1;
+  const hb = new HeartFrameBeam(heart, beam, spec);
+  const tissue = frame.tissue;
+  const structure = frame.structure;
+  const hasTissueMap = tissue.length === lines * samples;
+  const filterByBlood = bloomSamples === 0 && hasTissueMap;
+  const clutterCtx = prepareClutterContext(heart, tables, hp, phase, flow.flowPeaks);
+
+  for (let li = liMin; li <= liMax; li++) {
+    const phaseLi = phases[li - liMin]!;
+    hb.line(li);
+    const rowOff = (li - liMin) * boxW;
+    const polarRow = li * samples;
+    for (let si = siMin; si <= siMax; si++) {
+      const g = rowOff + (si - siMin);
+      const o = g * 4;
+      const pIdx = polarRow + si;
+      const tId = hasTissueMap ? tissue[pIdx]! : Tissue.Blood;
+      const isClutterTissue = tId === Tissue.Myocardium || tId === Tissue.Valve;
+      const r = (si + 0.5) * dr;
+      const hx = hb.ox + hb.dx * r;
+      const hy = hb.oy + hb.dy * r;
+      const hz = hb.oz + hb.dz * r;
+      out[o] = 0;
+      out[o + 1] = 0;
+      out[o + 2] = 0;
+      if (extra) {
+        extra.disp[g] = 0;
+        extra.vPerp[g] = 0;
+      }
+      if (!(filterByBlood && tId !== Tissue.Blood)) {
+        const bloodStructure = tId === Tissue.Blood ? structure[pIdx] : undefined;
+        sampleFlow(flow, tables, hp, phaseLi, hx, hy, hz, fs, bloodStructure);
+        if (fs.present) {
+          const vAxial = -(fs.vx * hb.dx + fs.vy * hb.dy + fs.vz * hb.dz);
+          const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
+          const vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
+          out[o] = vAxial;
+          out[o + 1] = colorSpectralWidthMps(vAxial, fs.dispersion, vPerp, r);
+          out[o + 2] = 1;
+          if (extra) {
+            extra.disp[g] = fs.dispersion;
+            extra.vPerp[g] = vPerp;
+          }
+        }
+      }
+      out[o + 3] = isClutterTissue
+        ? sampleClutterAxialVelocity(
+            clutterCtx,
+            heart,
+            hx,
+            hy,
+            hz,
+            tId,
+            structure[pIdx] ?? -1,
+            hb.dx,
+            hb.dy,
+            hb.dz,
+          )
+        : 0;
+    }
+  }
+}
+
+/**
  * Owns the double-buffered Color Doppler polar field (CPU path) and the sparse ROI-box raw flow
  * sampler for the independent GPU deferred Doppler shading pipeline, including full acquired-frame
  * cadence (matching `cadenceHz`, which already accounts for Color packets), acquisition
@@ -238,7 +436,7 @@ export class ColorFieldDriver {
     return ok;
   }
 
-  /** Sample only the polar ROI box into a compact RGBA float buffer `[vAxial, sigmaVMps, present, vWall]`. */
+  /** Sample only the polar ROI box (sampleColorFlowBox), each line at its sweep instant. */
   private sampleRawFlowBox(
     ctx: ColorUpdateContext,
     liMin: number,
@@ -248,103 +446,8 @@ export class ColorFieldDriver {
     bloomSamples: number,
     out: Float32Array,
   ): void {
-    const { frame, scene, heart, flow, tables, beam, spec, phase } = ctx;
-    const hf = heart.frame;
-    const fs = this.flowSample;
-    const { samples, sectorRad, lines, depthCm } = spec;
-    const dr = depthCm / samples;
-    const hp = scene.heartPose;
-    const boxW = siMax - siMin + 1;
-    const ox = beam.origin.x - hf.origin.x;
-    const oy = beam.origin.y - hf.origin.y;
-    const oz = beam.origin.z - hf.origin.z;
-    const ohx = ox * hf.ex.x + oy * hf.ex.y + oz * hf.ex.z;
-    const ohy = ox * hf.ey.x + oy * hf.ey.y + oz * hf.ey.z;
-    const ohz = ox * hf.ez.x + oy * hf.ez.y + oz * hf.ez.z;
-    const tissue = frame.tissue;
-    const structure = frame.structure;
-    const hasTissueMap = tissue.length === lines * samples;
-    const filterByBlood = bloomSamples === 0 && hasTissueMap;
-    const clutterCtx = prepareClutterContext(heart, tables, hp, phase, flow.flowPeaks);
-    const phases = this.phasesFor(phase, liMin, liMax, ctx.sweepS, tables.rrS);
-
-    for (let li = liMin; li <= liMax; li++) {
-      const phaseLi = phases[li - liMin]!;
-      const theta = -sectorRad / 2 + (sectorRad * (li + 0.5)) / lines;
-      const ct = Math.cos(theta);
-      const sn = Math.sin(theta);
-      const dx = beam.forward.x * ct + beam.lateral.x * sn;
-      const dy = beam.forward.y * ct + beam.lateral.y * sn;
-      const dz = beam.forward.z * ct + beam.lateral.z * sn;
-      const dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
-      const dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
-      const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
-
-      const rowOff = (li - liMin) * boxW * 4;
-      const polarRow = li * samples;
-      for (let si = siMin; si <= siMax; si++) {
-        const o = rowOff + (si - siMin) * 4;
-        const pIdx = polarRow + si;
-        const tId = hasTissueMap ? tissue[pIdx]! : Tissue.Blood;
-        const isClutterTissue = tId === Tissue.Myocardium || tId === Tissue.Valve;
-
-        if (filterByBlood && tId !== Tissue.Blood) {
-          out[o] = 0;
-          out[o + 1] = 0;
-          out[o + 2] = 0;
-          if (isClutterTissue) {
-            const r = (si + 0.5) * dr;
-            out[o + 3] = sampleClutterAxialVelocity(
-              clutterCtx,
-              heart,
-              ohx + dhx * r,
-              ohy + dhy * r,
-              ohz + dhz * r,
-              tId,
-              structure[pIdx] ?? -1,
-              dhx,
-              dhy,
-              dhz,
-            );
-          } else {
-            out[o + 3] = 0;
-          }
-          continue;
-        }
-        const r = (si + 0.5) * dr;
-        const hx = ohx + dhx * r;
-        const hy = ohy + dhy * r;
-        const hz = ohz + dhz * r;
-        const bloodStructure = tId === Tissue.Blood ? structure[pIdx] : undefined;
-        sampleFlow(flow, tables, hp, phaseLi, hx, hy, hz, fs, bloodStructure);
-        if (fs.present) {
-          const vAxial = -(fs.vx * dhx + fs.vy * dhy + fs.vz * dhz);
-          const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
-          const vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
-          out[o] = vAxial;
-          out[o + 1] = colorSpectralWidthMps(vAxial, fs.dispersion, vPerp, r);
-          out[o + 2] = 1;
-        } else {
-          out[o] = 0;
-          out[o + 1] = 0;
-          out[o + 2] = 0;
-        }
-        out[o + 3] = isClutterTissue
-          ? sampleClutterAxialVelocity(
-              clutterCtx,
-              heart,
-              hx,
-              hy,
-              hz,
-              tId,
-              structure[pIdx] ?? -1,
-              dhx,
-              dhy,
-              dhz,
-            )
-          : 0;
-      }
-    }
+    const phases = this.phasesFor(ctx.phase, liMin, liMax, ctx.sweepS, ctx.tables.rrS);
+    sampleColorFlowBox(ctx, { liMin, liMax, siMin, siMax }, bloomSamples, phases, out, this.flowSample);
   }
 
   /**
@@ -400,23 +503,6 @@ export class ColorFieldDriver {
       segment: cf.segment,
     };
     const out = allocColorField(n);
-    const hf = heart.frame;
-    const fs = this.flowSample;
-    const { samples, sectorRad, lines, depthCm } = spec;
-    const dr = depthCm / samples;
-    const hp = scene.heartPose;
-    let cachedLi = -1;
-    let dhx = 0,
-      dhy = 0,
-      dhz = 0;
-    const ox = beam.origin.x - hf.origin.x;
-    const oy = beam.origin.y - hf.origin.y;
-    const oz = beam.origin.z - hf.origin.z;
-    const ohx = ox * hf.ex.x + oy * hf.ex.y + oz * hf.ex.z;
-    const ohy = ox * hf.ey.x + oy * hf.ey.y + oz * hf.ey.z;
-    const ohz = ox * hf.ez.x + oy * hf.ez.y + oz * hf.ez.z;
-
-    const clutterCtx = prepareClutterContext(heart, tables, hp, phase, flow.flowPeaks);
     const bloomSamples = Math.max(0, Math.round((cf.acquisition.color.gainDb - 2) * 0.6));
     // the frame's own sweep, from the console it was acquired with
     const cineBox = computeDopplerBoxBounds(spec, cf.acquisition.color);
@@ -429,57 +515,16 @@ export class ColorFieldDriver {
     );
     const phaseAt = (li: number): number =>
       li >= cineBox.liMin && li <= cineBox.liMax ? cinePhases[li - cineBox.liMin]! : phase;
-
     computeColorField(
       syntheticFrame,
       { ...cf.acquisition.color, persistence: 0 },
       null,
-      (idx, li, si, o) => {
-        if (li !== cachedLi) {
-          cachedLi = li;
-          const theta = -sectorRad / 2 + (sectorRad * (li + 0.5)) / lines;
-          const ct = Math.cos(theta),
-            sn = Math.sin(theta);
-          const dx = beam.forward.x * ct + beam.lateral.x * sn;
-          const dy = beam.forward.y * ct + beam.lateral.y * sn;
-          const dz = beam.forward.z * ct + beam.lateral.z * sn;
-          dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
-          dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
-          dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
-        }
-        const r = (si + 0.5) * dr;
-        const hx = ohx + dhx * r;
-        const hy = ohy + dhy * r;
-        const hz = ohz + dhz * r;
-        const tId = syntheticFrame.tissue[idx]!;
-        const isClutterTissue = tId === Tissue.Myocardium || tId === Tissue.Valve;
-        if (isClutterTissue) {
-          o.vWall = sampleClutterAxialVelocity(
-            clutterCtx,
-            heart,
-            hx,
-            hy,
-            hz,
-            tId,
-            syntheticFrame.structure[idx] ?? -1,
-            dhx,
-            dhy,
-            dhz,
-          );
-          if (bloomSamples === 0) {
-            o.present = 0;
-            return;
-          }
-        }
-        const bloodStructure = tId === Tissue.Blood ? syntheticFrame.structure[idx] : undefined;
-        sampleFlow(flow, tables, hp, phaseAt(li), hx, hy, hz, fs, bloodStructure);
-        const vAxial = -(fs.vx * dhx + fs.vy * dhy + fs.vz * dhz);
-        const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
-        o.v = vAxial;
-        o.disp = fs.dispersion;
-        o.vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
-        o.present = fs.present;
-      },
+      colorSampler(
+        { frame: syntheticFrame, scene, heart, flow, tables, beam, spec, phase },
+        phaseAt,
+        bloomSamples,
+        this.flowSample,
+      ),
       out,
       {
         frequencyMHz: cf.acquisition.settings.frequencyMHz,
@@ -518,12 +563,7 @@ export class ColorFieldDriver {
   }
 
   private compute(ctx: ColorUpdateContext): void {
-    const { frame, scene, heart, flow, tables, beam, spec, phase } = ctx;
-    const hf = heart.frame;
-    const fs = this.flowSample;
-    const { samples, sectorRad, lines, depthCm } = spec;
-    const dr = depthCm / samples;
-    const hp = scene.heartPose;
+    const { spec, tables, phase } = ctx;
     // write into the buffer that does not hold the previous field, which persistence blends
     const [a, b] = this.buffers!;
     const out = this.prev === a ? b : a;
@@ -532,28 +572,13 @@ export class ColorFieldDriver {
       ? ctx.timeS - this._lastTimeS
       : ctx.frameIntervalS;
     this._lastTimeS = ctx.timeS;
-    // Cache per-line beam direction & heart-frame basis projection (reused across all depth samples on line `li`)
-    let cachedLi = -1;
-    let dx = 0,
-      dy = 0,
-      dz = 0;
-    let dhx = 0,
-      dhy = 0,
-      dhz = 0;
-    const ox = beam.origin.x - hf.origin.x,
-      oy = beam.origin.y - hf.origin.y,
-      oz = beam.origin.z - hf.origin.z;
-    const ohx = ox * hf.ex.x + oy * hf.ex.y + oz * hf.ex.z;
-    const ohy = ox * hf.ey.x + oy * hf.ey.y + oz * hf.ey.z;
-    const ohz = ox * hf.ez.x + oy * hf.ez.y + oz * hf.ez.z;
-    const clutterCtx = prepareClutterContext(heart, tables, hp, phase, flow.flowPeaks);
     const bloomSamples = Math.max(0, Math.round((ctx.color.gainDb - 2) * 0.6));
     const box = computeDopplerBoxBounds(spec, ctx.color);
     const phases = this.phasesFor(phase, box.liMin, box.liMax, ctx.sweepS, tables.rrS);
     const phaseAt = (li: number): number =>
       li >= box.liMin && li <= box.liMax ? phases[li - box.liMin]! : phase;
     computeColorField(
-      frame,
+      ctx.frame,
       {
         ...ctx.color,
         persistence: persistenceOverTime(
@@ -563,52 +588,7 @@ export class ColorFieldDriver {
         ),
       },
       this.prev,
-      (idx, li, si, o) => {
-        if (li !== cachedLi) {
-          cachedLi = li;
-          const theta = -sectorRad / 2 + (sectorRad * (li + 0.5)) / lines;
-          const ct = Math.cos(theta),
-            sn = Math.sin(theta);
-          dx = beam.forward.x * ct + beam.lateral.x * sn;
-          dy = beam.forward.y * ct + beam.lateral.y * sn;
-          dz = beam.forward.z * ct + beam.lateral.z * sn;
-          dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
-          dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
-          dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
-        }
-        const r = (si + 0.5) * dr;
-        const hx = ohx + dhx * r;
-        const hy = ohy + dhy * r;
-        const hz = ohz + dhz * r;
-        const tId = frame.tissue[idx]!;
-        const isClutterTissue = tId === Tissue.Myocardium || tId === Tissue.Valve;
-        if (isClutterTissue) {
-          o.vWall = sampleClutterAxialVelocity(
-            clutterCtx,
-            heart,
-            hx,
-            hy,
-            hz,
-            tId,
-            frame.structure[idx] ?? -1,
-            dhx,
-            dhy,
-            dhz,
-          );
-          if (bloomSamples === 0) {
-            o.present = 0;
-            return;
-          }
-        }
-        const bloodStructure = tId === Tissue.Blood ? frame.structure[idx] : undefined;
-        sampleFlow(flow, tables, hp, phaseAt(li), hx, hy, hz, fs, bloodStructure);
-        const vAxial = -(fs.vx * dhx + fs.vy * dhy + fs.vz * dhz); // + = toward the transducer
-        const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
-        o.v = vAxial;
-        o.disp = fs.dispersion;
-        o.vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
-        o.present = fs.present;
-      },
+      colorSampler(ctx, phaseAt, bloomSamples, this.flowSample),
       out,
       { frequencyMHz: ctx.frequencyMHz, harmonics: ctx.harmonics },
       // every update is a new estimate from new echoes (decision 116)
