@@ -1,36 +1,21 @@
 import type { CaseDefinition } from '@/cases/schema';
 import { aseSweepDurationS } from '@/clinical/formulas';
 import type { HeartModel } from '@/simulator/anatomy/heartModel';
-import { makeSample, Tissue } from '@/simulator/anatomy/tissue';
+import { makeSample } from '@/simulator/anatomy/tissue';
 import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
+import type { ColorSettings } from '@/simulator/doppler/color/colorDoppler';
+import type { FlowFieldParams, FlowSample } from '@/simulator/doppler/flow-primitives/flowField';
 import {
-  DOPPLER_SHADOW_TRANSMISSION,
-  relativeTransmission,
-  type ColorSettings,
-} from '@/simulator/doppler/color/colorDoppler';
-import { colorSpectralWidthMps } from '@/simulator/doppler/color/kasaiEstimator';
-import {
-  prepareClutterContext,
-  sampleClutterAxialVelocity,
-  sampleFlow,
-  type FlowFieldParams,
-  type FlowSample,
-} from '@/simulator/doppler/flow-primitives/flowField';
-import {
-  presentSpectralColumn,
   SPECTRAL_BINS,
   spectralRange,
   type SpectralSettings,
 } from '@/simulator/doppler/spectral/spectrum';
-import { valveClickSignal } from '@/simulator/doppler/spectral/valveClicks';
-import { DUPLEX_BMODE_SHARE } from '@/simulator/renderer/pulseTiming';
 import {
   createSpectralFrameTiming,
   resetSpectralFrameTiming,
   type SpectralFrameTiming,
 } from '@/simulator/doppler/dopplerPerf';
 import { depthLimitedPulsedAcquisition } from '@/simulator/doppler/spectral/scatteringModel';
-import { pulsedAcquisition } from '@/simulator/renderer/pulseTiming';
 import type { BeamFrame } from '@/simulator/probe/pose';
 import { MODALITIES } from '@/simulator/renderer/modality';
 import {
@@ -44,7 +29,6 @@ import {
 } from '@/simulator/renderer/postprocess/tintMap';
 import type { ProceduralSliceRenderer } from '@/simulator/renderer/procedural/sliceRenderer';
 import type {
-  ImagingModality,
   PolarFrame,
   PolarFrameSpec,
   Scene,
@@ -64,22 +48,16 @@ import {
   type RowMap,
 } from './mmodeStrip';
 import type { GateInfo, PhaseMarks, SimInput, SimRequest, SimResponse, StripInfo } from './protocol';
-import {
-  autoTraceBestSystolicBeat,
-  autoTraceSpectralEnvelope,
-  STRIP_MM_WIDTH,
-} from './strip/autoTrace';
-import {
-  autoMeasureMitralInflow,
-  autoMeasureRvotAt,
-  autoMeasureRvSPrime,
-  autoMeasureTapse,
-  autoMeasureTdiEPrime,
-  autoMeasureTrVmax,
-} from './strip/autoMeasureStrip';
+import { STRIP_MM_WIDTH } from './strip/autoTrace';
 import { writeCmmColumn } from './strip/cmmColumn';
-import { computeGateInfo, sampleSpectralColumn, type GateFlowCache } from './strip/spectralSampler';
-import { PATH_STEP_CM, relativeEchoAmplitude } from '@/simulator/doppler/acousticAccess';
+import { sampleCmmLineVelocity } from './strip/cmmVelocitySampler';
+import { SpectralRayCache } from './strip/spectralRayCache';
+import { computeGateInfo, type GateFlowCache } from './strip/spectralSampler';
+import {
+  effectiveColorSettings,
+  effectiveSpectralSettings,
+  type AcquiredStripCalibration,
+} from './strip/stripCalibration';
 import {
   buildSpectralRowMap,
   drawSweepMarker,
@@ -88,17 +66,9 @@ import {
   renderSpectralStripRgba,
   type SpectralRowMap,
 } from './strip/stripPainter';
+import { handleStripRequest } from './strip/stripRequestHandler';
 import { StripTimeGrid } from './stripTimeGrid';
 import { resolveFrozenColorSettings, stripAcquisitionKey } from './acquisitionKeys';
-
-/**
- * How finely the per-bin propagation caches tell breathing thoraxes apart (cm): half the step the central ray is marched
- * in, so a cached ray misplaces the lung border or the diaphragm by less than the march itself resolves. Keyed to
- * 0.01 mm, the breathing lung changed the key on 90% of the columns (320 columns/s) and the caches served 6% of the PW
- * rays and 4% of the CW spectra; at half a step 53% and 31%, as with the static thorax (56% and 32%: free breathing
- * renews the beat tables, and with them the caches, every beat).
- */
-const BREATHING_KEY_CM = PATH_STEP_CM / 2;
 
 /** Core services the strip engine reads per call (the core rebuilds it; mutable state lives on the engine). */
 export interface StripCtx {
@@ -152,15 +122,7 @@ export class StripEngine {
   private stripKind: 'spectral' | 'm-mode' | null = null;
   private acquisitionKey = '';
   /** Calibration belongs to the stored signal, never to pending console input. */
-  private acquired: {
-    modality: ImagingModality;
-    spectral: SpectralSettings;
-    color: ColorSettings;
-    depthCm: number;
-    gateDepthCm: number;
-    frequencyMHz: number;
-    aliasing: boolean;
-  } | null = null;
+  private acquired: AcquiredStripCalibration | null = null;
   private displayCols = 0;
   private lineAmp = new Float32Array(0);
   private lineSt = new Uint8Array(0);
@@ -183,22 +145,7 @@ export class StripEngine {
   private spectralRowMap: SpectralRowMap | null = null;
   private lastSpectralReject = 0;
   private lastSpectralYbRel = -1;
-  private spectralColScratch = new Float32Array(SPECTRAL_BINS);
-  private spectralDispScratch = new Float32Array(SPECTRAL_BINS);
-  /** Per-phase-bin central-ray attenuation cache (128 bins/cycle) keyed by pose, physics, model & tables. */
-  private rayAccessKey = '';
-  private rayAccessBins: Array<((depthCm: number) => number) | undefined> = new Array(128);
-  /** Per-phase-bin raw CW spectrum cache (192 bins/cycle, ~4.4 ms/bin) keyed by pose, depth, CW scale/WF/invert, model & tables. */
-  private cwRawKey = '';
-  private cwRawBins: Array<
-    | {
-        rawColumn: Float32Array;
-        clickPoints: number[];
-        clickPowers: number[];
-        rayHeartDir: { x: number; y: number; z: number };
-      }
-    | undefined
-  > = new Array(192);
+  private spectralCache = new SpectralRayCache();
   private lastTintMap: ResolvedStripTint | undefined = undefined;
   private rowMap: RowMap | null = null;
   /** Peak flow vector over the cycle at the last gate position (heart frame), keyed by that position. */
@@ -233,48 +180,16 @@ export class StripEngine {
     this.acquired = null;
     this.spectralRgba = null;
     this.spectralRgbaKey = '';
-    this.rayAccessKey = '';
-    this.cwRawKey = '';
+    this.spectralCache.reset();
   }
 
   get historyId(): number {
     return this.acquisitionId;
   }
 
-  private effectiveSpectral(acquired: NonNullable<StripEngine['acquired']>): SpectralSettings {
-    const scaleMps = acquired.aliasing
-      ? depthLimitedPulsedAcquisition(
-          acquired.gateDepthCm,
-          acquired.spectral.gateLengthCm,
-          acquired.frequencyMHz,
-          acquired.spectral.scaleMps,
-        ).effectiveScaleMps
-      : acquired.spectral.scaleMps;
-    const maxShift = 0.85 * Math.max(0.01, scaleMps);
-    const baselineShiftMps = Math.max(-maxShift, Math.min(maxShift, acquired.spectral.baselineShiftMps));
-    return scaleMps !== acquired.spectral.scaleMps ||
-      baselineShiftMps !== acquired.spectral.baselineShiftMps
-      ? { ...acquired.spectral, scaleMps, baselineShiftMps }
-      : acquired.spectral;
-  }
-
-  private effectiveColor(acquired: NonNullable<StripEngine['acquired']>): ColorSettings {
-    const scaleMps = pulsedAcquisition(
-      acquired.depthCm,
-      acquired.frequencyMHz,
-      acquired.color.scaleMps,
-    ).scaleMps;
-    const maxShift = 0.85 * Math.max(0.01, scaleMps);
-    const baselineShiftMps = Math.max(-maxShift, Math.min(maxShift, acquired.color.baselineShiftMps));
-    return scaleMps !== acquired.color.scaleMps ||
-      baselineShiftMps !== acquired.color.baselineShiftMps
-      ? { ...acquired.color, scaleMps, baselineShiftMps }
-      : acquired.color;
-  }
-
   get velocityRange(): { vMin: number; vMax: number } | null {
     return this.acquired && this.stripKind === 'spectral'
-      ? spectralRange(this.effectiveSpectral(this.acquired))
+      ? spectralRange(effectiveSpectralSettings(this.acquired))
       : null;
   }
 
@@ -416,138 +331,20 @@ export class StripEngine {
       this.stepTiming.momentSetupMs += performance.now() - tMoment;
       const phase = moment.phase;
       const col = this.stripHead % this.stripCols;
-      const sc = moment.scene;
-      const rayKey = [
-        beam.origin.x.toFixed(4),
-        beam.origin.y.toFixed(4),
-        beam.origin.z.toFixed(4),
-        rayDir.x.toFixed(5),
-        rayDir.y.toFixed(5),
-        rayDir.z.toFixed(5),
-        beam.contact.toFixed(4),
-        sc.physics.frequencyMHz,
-        (sc.physics.windowAttenuation ?? 0).toFixed(4),
-        Math.round(sc.thorax.lungShiftCm / BREATHING_KEY_CM),
-        Math.round(sc.thorax.diaphragmRiseCm / BREATHING_KEY_CM),
-        ctx.modelVersion,
-        moment.tablesVersion,
-      ].join('|');
-      if (this.rayAccessKey !== rayKey) {
-        this.rayAccessKey = rayKey;
-        this.rayAccessBins.fill(undefined);
-      }
-      const rayBin = Math.floor((((phase % 1) + 1) % 1) * 128) & 127;
-      let received = this.rayAccessBins[rayBin];
-      if (!received) {
-        received = relativeEchoAmplitude(sc, beam.origin, rayDir, beam.contact);
-        this.rayAccessBins[rayBin] = received;
-      }
-      let signalColumn: Float32Array;
-      let signalDisplay: Float32Array;
-      const isCw = inp.modality === 'cw';
-      if (isCw) {
-        const cwKey = `${rayKey}|${spec.depthCm.toFixed(2)}|${spec.focusCm.toFixed(2)}|${inp.spectral.scaleMps}|${inp.spectral.baselineShiftMps}|${inp.spectral.wallFilterMps}|${inp.spectral.invert ? 1 : 0}`;
-        if (this.cwRawKey !== cwKey) {
-          this.cwRawKey = cwKey;
-          this.cwRawBins.fill(undefined);
-        }
-        const cwBin = Math.floor((((phase % 1) + 1) % 1) * 192) % 192;
-        const cached = this.cwRawBins[cwBin];
-        if (cached) {
-          this.spectralColScratch.set(cached.rawColumn);
-          const tClicks = performance.now();
-          const clickSig = cached.clickPoints.length
-            ? valveClickSignal(
-                sc.heart,
-                sc.heartPose,
-                moment.tables,
-                phase * moment.tables.rrS,
-                cached.clickPoints,
-                cached.rayHeartDir,
-                cached.clickPowers,
-              )
-            : { weight: 0, direction: 0 };
-          this.stepTiming.valveClicksMs += performance.now() - tClicks;
-          const tPres = performance.now();
-          presentSpectralColumn(
-            this.spectralColScratch,
-            inp.spectral,
-            this.stripHead,
-            ctx.caseDef.seed,
-            inp.settings.frequencyMHz,
-            1 - DUPLEX_BMODE_SHARE,
-            clickSig.weight,
-            this.spectralDispScratch,
-            timeS,
-            true,
-            clickSig.direction,
-          );
-          this.stepTiming.spectrumPresentMs += performance.now() - tPres;
-          this.stepTiming.columns += 1;
-          signalColumn = this.spectralColScratch;
-          signalDisplay = this.spectralDispScratch;
-        } else {
-          const signal = sampleSpectralColumn(
-            beam,
-            spec,
-            phase,
-            col,
-            this.stripHead,
-            timeS,
-            {
-              ...ctx,
-              heart: sc.heart,
-              tables: moment.tables,
-              flow: moment.flow,
-              scene: () => sc,
-            },
-            this.flowSample,
-            this.tissueSample,
-            this.stepTiming,
-            {
-              received,
-              outColumn: this.spectralColScratch,
-              outDisplay: this.spectralDispScratch,
-              onRawCw: (rawColumn, clickPoints, clickPowers, rayHeartDir) => {
-                this.cwRawBins[cwBin] = {
-                  rawColumn: rawColumn.slice(),
-                  clickPoints: clickPoints.slice(),
-                  clickPowers: clickPowers.slice(),
-                  rayHeartDir,
-                };
-              },
-            },
-          );
-          signalColumn = signal.column;
-          signalDisplay = signal.display;
-        }
-      } else {
-        const signal = sampleSpectralColumn(
-          beam,
-          spec,
-          phase,
-          col,
-          this.stripHead,
-          timeS,
-          {
-            ...ctx,
-            heart: sc.heart,
-            tables: moment.tables,
-            flow: moment.flow,
-            scene: () => sc,
-          },
-          this.flowSample,
-          this.tissueSample,
-          this.stepTiming,
-          {
-            received,
-            outColumn: this.spectralColScratch,
-            outDisplay: this.spectralDispScratch,
-          },
-        );
-        signalColumn = signal.column;
-        signalDisplay = signal.display;
-      }
+      const { column: signalColumn, display: signalDisplay } = this.spectralCache.sampleColumn(
+        beam,
+        rayDir,
+        spec,
+        phase,
+        col,
+        this.stripHead,
+        timeS,
+        moment,
+        ctx,
+        this.flowSample,
+        this.tissueSample,
+        this.stepTiming,
+      );
       this.stripSpectral!.set(signalColumn, col * SPECTRAL_BINS);
       this.stripDisplay!.set(signalDisplay, col * SPECTRAL_BINS);
       this.lastColumn = signalColumn;
@@ -678,7 +475,21 @@ export class StripEngine {
       this.lineTr,
       this.lineTi,
     );
-    const cmmData = cmm ? this.cmmVelocity(beam, spec, phase, theta, scene, ctx) : null;
+    const cmmData = cmm
+      ? sampleCmmLineVelocity(
+          beam,
+          spec,
+          phase,
+          theta,
+          scene,
+          S,
+          this.lineSt,
+          this.lineTr,
+          this.lineTi,
+          ctx,
+          this.flowSample,
+        )
+      : null;
     return {
       amp: this.lineAmp.slice(),
       velocity: cmmData ? cmmData.velocity : null,
@@ -687,118 +498,6 @@ export class StripEngine {
       wallVelocity: cmmData ? cmmData.wallVelocity : null,
       tissue: cmmData ? cmmData.tissue : null,
     };
-  }
-
-  /** Colour M-mode: axial flow velocity (+ toward transducer), spectral width σ_v, relative transmission, and wall clutter. */
-  private cmmVelocity(
-    beam: BeamFrame,
-    spec: PolarFrameSpec,
-    phase: number,
-    theta: number,
-    scene: Scene,
-    ctx: StripCtx,
-  ): {
-    velocity: Float32Array;
-    sigmaV: Float32Array;
-    relTrans: Float32Array;
-    wallVelocity: Float32Array;
-    tissue: Uint8Array;
-  } {
-    const hf = ctx.heart.frame;
-    const ct = Math.cos(theta),
-      sn = Math.sin(theta);
-    const dx = beam.forward.x * ct + beam.lateral.x * sn;
-    const dy = beam.forward.y * ct + beam.lateral.y * sn;
-    const dz = beam.forward.z * ct + beam.lateral.z * sn;
-    const dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
-    const dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
-    const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
-    const ox = beam.origin.x - hf.origin.x;
-    const oy = beam.origin.y - hf.origin.y;
-    const oz = beam.origin.z - hf.origin.z;
-    const ohx = ox * hf.ex.x + oy * hf.ex.y + oz * hf.ex.z;
-    const ohy = ox * hf.ey.x + oy * hf.ey.y + oz * hf.ey.z;
-    const ohz = ox * hf.ez.x + oy * hf.ez.y + oz * hf.ez.z;
-    const fs = this.flowSample;
-    const F = spec.samples;
-    const S = this.mmodeSamples;
-    const velocity = new Float32Array(F).fill(NaN);
-    const sigmaV = new Float32Array(F);
-    const relTrans = new Float32Array(F);
-    const wallVelocity = new Float32Array(F);
-    const tissue = new Uint8Array(F);
-    const dr = spec.depthCm / F;
-    const acq = {
-      frequencyMHz: ctx.input.settings.frequencyMHz,
-      harmonics: ctx.input.settings.harmonics,
-    };
-    for (let si = 0; si < F; si++) {
-      const li = Math.min(S - 1, Math.floor(((si + 0.5) / F) * S));
-      const r = (si + 0.5) * dr;
-      tissue[si] = this.lineTi[li]!;
-      const rel = relativeTransmission(this.lineTr[li] ?? 0, r, acq);
-      relTrans[si] = rel >= DOPPLER_SHADOW_TRANSMISSION ? Math.min(1, rel) : 0;
-    }
-    // Maximum blooming reach along the line (gain up to +12 dB -> 6 samples) so changing gain never re-traces lines
-    const maxBloom = 6;
-    const clutterCtx = prepareClutterContext(
-      ctx.heart,
-      ctx.tables,
-      scene.heartPose,
-      phase,
-      ctx.flow.flowPeaks,
-    );
-    for (let si = 0; si < F; si++) {
-      if (relTrans[si]! < DOPPLER_SHADOW_TRANSMISSION) continue;
-      const tId = tissue[si]!;
-      const isBlood = tId === Tissue.Blood;
-      const isClutter = tId === Tissue.Myocardium || tId === Tissue.Valve;
-      let nearBlood = isBlood;
-      if (!nearBlood) {
-        const lo = Math.max(0, si - maxBloom);
-        const hi = Math.min(F - 1, si + maxBloom);
-        for (let k = lo; k <= hi; k++) {
-          if (tissue[k] === Tissue.Blood) {
-            nearBlood = true;
-            break;
-          }
-        }
-      }
-      if (!nearBlood && !isClutter) continue;
-      const r = (si + 0.5) * dr;
-      const hx = ohx + dhx * r;
-      const hy = ohy + dhy * r;
-      const hz = ohz + dhz * r;
-      if (nearBlood) {
-        const bloodSt = isBlood
-          ? this.lineSt[Math.min(S - 1, Math.floor(((si + 0.5) / F) * S))]
-          : undefined;
-        sampleFlow(ctx.flow, ctx.tables, scene.heartPose, phase, hx, hy, hz, fs, bloodSt);
-        if (fs.present) {
-          const vAxial = -(fs.vx * dhx + fs.vy * dhy + fs.vz * dhz);
-          const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
-          const vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
-          velocity[si] = vAxial;
-          sigmaV[si] = colorSpectralWidthMps(vAxial, fs.dispersion, vPerp, r);
-        }
-      }
-      if (isClutter) {
-        const li = Math.min(S - 1, Math.floor(((si + 0.5) / F) * S));
-        wallVelocity[si] = sampleClutterAxialVelocity(
-          clutterCtx,
-          ctx.heart,
-          hx,
-          hy,
-          hz,
-          tId,
-          this.lineSt[li] ?? -1,
-          dhx,
-          dhy,
-          dhz,
-        );
-      }
-    }
-    return { velocity, sigmaV, relTrans, wallVelocity, tissue };
   }
 
   /** Form an M-mode column from its traced lines, pass it through the console and store it. */
@@ -847,7 +546,7 @@ export class StripEngine {
     const strip = this.stripMmode!;
     const grey = this.mmodeGrey;
     for (let s = 0; s < S; s++) strip[s * cols + col] = grey[s]!;
-    const effColor = this.acquired ? this.effectiveColor(this.acquired) : inp.color;
+    const effColor = this.acquired ? effectiveColorSettings(this.acquired) : inp.color;
     // the colour from the nearer of the two traced lines, through the full 8-pulse Kasai estimator
     if (this.stripCmm)
       writeCmmColumn(
@@ -909,167 +608,23 @@ export class StripEngine {
 
   /** Answer an on-demand request (auto-trace between two columns or auto-trace of the newest complete systolic beat). */
   request(req: SimRequest, phaseMarks?: PhaseMarks): SimResponse | null {
-    if (req.kind === 'autoTrace') {
-      const strip = this.stripSpectral;
-      if (!strip || this.stripKind !== 'spectral' || !this.acquired) return null;
-      return autoTraceSpectralEnvelope(
-        strip,
-        this.stripCols,
-        this.displayCols,
-        this.effectiveSpectral(this.acquired),
-        req.x0,
-        req.x1,
-        this.acquired.aliasing,
-      );
-    }
-    if (req.kind === 'autoTraceBeat') {
-      const strip = this.stripSpectral;
-      if (!strip || this.stripKind !== 'spectral' || !this.acquired || !phaseMarks) {
-        return {
-          kind: 'autoTraceBeat',
-          result: {
-            ok: false,
-            reason: 'wrong-modality',
-            message: 'Activa Doppler pulsado (PW) sobre el TSVI para calcular el VTI automático.',
-          },
-        };
-      }
-      const result = autoTraceBestSystolicBeat(
-        strip,
-        this.stripCols,
-        this.displayCols,
-        this.stripHead,
-        this.stripPhase,
-        this.stripBeatIndex,
-        this.stripSampleTime,
-        this.effectiveSpectral(this.acquired),
-        phaseMarks,
-        this.acquired.aliasing,
-      );
-      return { kind: 'autoTraceBeat', result };
-    }
-    if (req.kind === 'autoMeasureStrip') {
-      if (!this.acquired || !phaseMarks) {
-        return {
-          kind: 'autoMeasureStrip',
-          result: {
-            ok: false,
-            target: req.target,
-            reason: 'wrong-modality',
-            message: 'Activa la modalidad Doppler o Modo M correspondiente para medir automáticamente.',
-          },
-        };
-      }
-      if (req.target === 'tapse') {
-        if (this.stripKind !== 'm-mode' || !this.stripMmode) {
-          return {
-            kind: 'autoMeasureStrip',
-            result: {
-              ok: false,
-              target: 'tapse',
-              reason: 'wrong-modality',
-              message: 'Activa Modo M sobre el anillo tricuspídeo lateral para medir TAPSE automáticamente.',
-            },
-          };
-        }
-        return {
-          kind: 'autoMeasureStrip',
-          result: autoMeasureTapse(
-            this.stripMmode,
-            this.mmodeSamples,
-            this.stripCols,
-            this.displayCols,
-            this.stripHead,
-            this.acquired.depthCm,
-            this.acquired.gateDepthCm,
-            this.stripPhase,
-            this.stripSampleTime,
-            phaseMarks,
-            this.acquired.modality,
-          ),
-        };
-      }
-      const strip = this.stripSpectral;
-      if (!strip || this.stripKind !== 'spectral') {
-        return {
-          kind: 'autoMeasureStrip',
-          result: {
-            ok: false,
-            target: req.target,
-            reason: 'wrong-modality',
-            message: 'Activa Doppler espectral (PW, CW o TDI) para esta medición automática.',
-          },
-        };
-      }
-      const eff = this.effectiveSpectral(this.acquired);
-      const result =
-        req.target === 'mitral-inflow'
-          ? autoMeasureMitralInflow(
-              strip,
-              this.stripCols,
-              this.displayCols,
-              this.stripHead,
-              this.stripPhase,
-              this.stripBeatIndex,
-              this.stripSampleTime,
-              eff,
-              phaseMarks,
-              this.acquired.modality,
-            )
-          : req.target === 'tdi-e-prime'
-            ? autoMeasureTdiEPrime(
-                strip,
-                this.stripCols,
-                this.displayCols,
-                this.stripHead,
-                this.stripPhase,
-                this.stripBeatIndex,
-                this.stripSampleTime,
-                eff,
-                phaseMarks,
-                this.acquired.modality,
-              )
-            : req.target === 'rv-s-prime'
-              ? autoMeasureRvSPrime(
-                  strip,
-                  this.stripCols,
-                  this.displayCols,
-                  this.stripHead,
-                  this.stripPhase,
-                  this.stripBeatIndex,
-                  this.stripSampleTime,
-                  eff,
-                  phaseMarks,
-                  this.acquired.modality,
-                )
-              : req.target === 'rvot-at'
-                ? autoMeasureRvotAt(
-                    strip,
-                    this.stripCols,
-                    this.displayCols,
-                    this.stripHead,
-                    this.stripPhase,
-                    this.stripBeatIndex,
-                    this.stripSampleTime,
-                    eff,
-                    phaseMarks,
-                    this.acquired.modality,
-                  )
-                : autoMeasureTrVmax(
-                    strip,
-                    this.stripCols,
-                    this.displayCols,
-                    this.stripHead,
-                    this.stripPhase,
-                    this.stripBeatIndex,
-                    this.stripSampleTime,
-                    eff,
-                    phaseMarks,
-                    this.acquired.modality,
-                  );
-      return { kind: 'autoMeasureStrip', result };
-    }
-    return null;
+    return handleStripRequest(
+      {
+        stripKind: this.stripKind,
+        acquired: this.acquired,
+        stripSpectral: this.stripSpectral,
+        stripMmode: this.stripMmode,
+        mmodeSamples: this.mmodeSamples,
+        stripCols: this.stripCols,
+        displayCols: this.displayCols,
+        stripHead: this.stripHead,
+        stripPhase: this.stripPhase,
+        stripBeatIndex: this.stripBeatIndex,
+        stripSampleTime: this.stripSampleTime,
+      },
+      req,
+      phaseMarks,
+    );
   }
 
   drawStrip(
@@ -1099,7 +654,7 @@ export class StripEngine {
     const kind = this.stripKind;
     const head = Math.floor(((this.stripHead % Math.max(1, cols)) / Math.max(1, cols)) * W);
     if (kind === 'm-mode' && this.stripMmode && acquired && h > 0) {
-      const effColor = this.effectiveColor(acquired);
+      const effColor = effectiveColorSettings(acquired);
       const displayColor =
         this.stripCmm && liveColor ? resolveFrozenColorSettings(effColor, liveColor) : effColor;
       const cmmLayout = this.stripCmm
@@ -1154,7 +709,7 @@ export class StripEngine {
     }
     if (kind === 'spectral' && this.stripDisplay && acquired) {
       const tRaster = performance.now();
-      const effectiveSpectral = this.effectiveSpectral(acquired);
+      const effectiveSpectral = effectiveSpectralSettings(acquired);
       const reject = Math.max(
         0,
         Math.min(0.6, liveSpectral?.reject ?? effectiveSpectral.reject ?? 0),
