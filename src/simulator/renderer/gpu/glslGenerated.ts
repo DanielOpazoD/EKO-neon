@@ -535,8 +535,13 @@ float interfaceEcho(float absSdf, float nd, float dr) {
   float c2 = c * c;
   return tent * ((1.0 - SPECULAR_SKIRT_SHARE) * c2 * c2 + SPECULAR_SKIRT_SHARE * c * sqrt(c));
 }
-// src/simulator/renderer/acoustic/psf.ts: sliceHalfWidthCm
+// src/simulator/renderer/acoustic/acoustics.ts: sliceHalfWidthCm
 float sliceHalfWidthCm(float rCm) {
-  return SLICE_HALF_BASE_CM + SLICE_HALF_SLOPE * abs(rCm - ELEVATION_FOCUS_CM);
+  float taper = 1.0 - rCm / ELEVATION_FOCUS_CM;
+  return (sqrt(FOCUS_HALF_ELEVATION_MM * FOCUS_HALF_ELEVATION_MM * taper * taper + FOCUS_WAIST_ELEVATION_MM * FOCUS_WAIST_ELEVATION_MM) / 10.0);
+}
+// src/simulator/renderer/acoustic/acoustics.ts: elevSideWeight
+float elevSideWeight(float harm) {
+  return harm > 0.5 ? ELEV_SIDE_WEIGHT_THI : ELEV_SIDE_WEIGHT_FUND;
 }
 `;

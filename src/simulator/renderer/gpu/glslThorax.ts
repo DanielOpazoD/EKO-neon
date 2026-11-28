@@ -115,10 +115,11 @@ bool classifyThorax(vec3 p, out Sample s, float heartDist) {
   {
     float yDome = diaphragmY(x, z);
     if (y < yDome && z > -14.0) {
-      bool fibrous = y > yDome - 0.25;
+      float dSurf = yDome - y;
+      bool fibrous = dSurf < 0.25;
       // decision 271: the gastric fundus, a gas interface, left of the midline and behind the left lobe of the liver
       bool fundus = !fibrous && x > FUNDUS_MEDIAL_X_CM && depth > LIVER_LEFT_LOBE_DEPTH_CM;
-      s.tissue = fibrous ? T_FIBROUS : (fundus ? T_LUNG : T_LIVER); s.structure = fibrous ? S_DIAPH : (fundus ? S_STOMACH : S_LIVER); s.sdf = fibrous ? -0.1 : -1.0;
+      s.tissue = fibrous ? T_FIBROUS : (fundus ? T_LUNG : T_LIVER); s.structure = fibrous ? S_DIAPH : (fundus ? S_STOMACH : S_LIVER); s.sdf = fibrous ? -min(dSurf, 0.25 - dSurf) : -1.0;
       s.n = vec3(0.0, 1.0, 0.0);
       return true;
     }

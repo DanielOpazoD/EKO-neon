@@ -437,14 +437,16 @@ void main() {
   // a valve membrane takes no elevation average: the side planes miss it (decision 147)
   int tid = int(b.y * 255.0 + 0.5);
   if (ELEV_N > 1.0 && tid != T_VALVE && tid != T_CHORDAE) { // three elevation samples (high tier); one otherwise
-    // slice thickness: weighted mean of σ and specular over the three elevation planes (¼ ½ ¼); side samples outside
-    // the body or in lung are dropped and the weights renormalised, as in the CPU renderer.
+    // slice thickness: weighted mean of σ and specular over the three elevation planes (0.25/0.50/0.25 fundamental,
+    // 0.20/0.60/0.20 THI); side samples outside the body or in lung are dropped and weights renormalised.
     // uSideA/uSideB pack (sigma, specular, lungFlag, inBody) in a single RGBA16F target.
     vec4 sa = texelFetch(uSideA, ivec2(si, li), 0);
     vec4 sb = texelFetch(uSideB, ivec2(si, li), 0);
-    float accS = sigma * 0.5, accP = specular * 0.5, wsum = 0.5;
-    if (sa.w > 0.5 && sa.z < 0.5) { accS += 0.25 * sa.x; accP += 0.25 * sa.y; wsum += 0.25; }
-    if (sb.w > 0.5 && sb.z < 0.5) { accS += 0.25 * sb.x; accP += 0.25 * sb.y; wsum += 0.25; }
+    float wSide = elevSideWeight(HARM);
+    float wCenter = 1.0 - 2.0 * wSide;
+    float accS = sigma * wCenter, accP = specular * wCenter, wsum = wCenter;
+    if (sa.w > 0.5 && sa.z < 0.5) { accS += wSide * sa.x; accP += wSide * sa.y; wsum += wSide; }
+    if (sb.w > 0.5 && sb.z < 0.5) { accS += wSide * sb.x; accP += wSide * sb.y; wsum += wSide; }
     sigma = accS / wsum;
     specular = accP / wsum;
   }

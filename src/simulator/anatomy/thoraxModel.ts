@@ -600,13 +600,14 @@ export function classifyThorax(
   {
     const yDome = diaphragmY(t, x, z);
     if (y < yDome && z > -14) {
-      const fibrous = y > yDome - 0.25;
+      const dSurf = yDome - y;
+      const fibrous = dSurf < 0.25;
       // left of the midline and behind the left lobe of the liver lies the gastric fundus, its air bubble under the dome
       // (decision 271): a gas interface, as the lung is
       const fundus = !fibrous && x > FUNDUS_MEDIAL_X_CM && depth > LIVER_LEFT_LOBE_DEPTH_CM;
       out.tissue = fibrous ? Tissue.Fibrous : fundus ? Tissue.Lung : Tissue.Liver;
       out.structure = fibrous ? Structure.Diaphragm : fundus ? Structure.Stomach : Structure.Liver;
-      out.sdf = fibrous ? -0.1 : -1;
+      out.sdf = fibrous ? -Math.min(dSurf, 0.25 - dSurf) : -1;
       out.ny = 1;
       out.nz = 0;
       return true;

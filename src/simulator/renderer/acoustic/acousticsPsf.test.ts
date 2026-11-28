@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chestWallNearEnvelope,
+  ELEVATION_FOCUS_CM,
+  elevSideWeight,
+  FOCUS_WAIST_ELEVATION_MM,
+  focusingGain,
   interfaceEcho,
   interfaceTailSource,
   MYO_ANISO_FLOOR,
@@ -10,6 +14,7 @@ import {
   pleuralCoherence,
   pleuralIncidenceCos,
   refractionEdgeLossNp,
+  sliceHalfWidthCm,
   softTissueTransmission,
   SPECULAR_TENT_NORM,
   tissueSpeedRel,
@@ -394,5 +399,25 @@ test('multi-layer chest-wall near-field reverberation shows concentric bounce ar
     `THI should clear near-field clutter inside anterior pericardial effusion`,
   );
 });
+
+test('cylindrical elevation lens sliceHalfWidthCm is smooth across focus and THI narrows off-plane slice weight', () => {
+  // Exact focal waist at ELEVATION_FOCUS_CM
+  assert.ok(Math.abs(sliceHalfWidthCm(ELEVATION_FOCUS_CM) - FOCUS_WAIST_ELEVATION_MM / 10) < 1e-12);
+  // Symmetric smooth hyperbolic broadening on either side of focus (no linear V-kink)
+  const wAt7 = sliceHalfWidthCm(7);
+  const wAt11 = sliceHalfWidthCm(11);
+  const wAt2 = sliceHalfWidthCm(2);
+  const wAt16 = sliceHalfWidthCm(16);
+  assert.ok(Math.abs(wAt7 - wAt11) < 1e-12);
+  assert.ok(Math.abs(wAt2 - wAt16) < 1e-12);
+  assert.ok(wAt7 > sliceHalfWidthCm(ELEVATION_FOCUS_CM) && wAt7 < 0.26, `tight focal zone at 7 cm: ${wAt7}`);
+  assert.ok(wAt2 > 0.5 && wAt16 > 0.5, `broad near/far elevation beam: ${wAt2}`);
+  // Unified with focusingGain: on-axis gain peaks at (focus, elevation focus)
+  assert.ok(Math.abs(focusingGain(ELEVATION_FOCUS_CM, ELEVATION_FOCUS_CM) - 1) < 1e-12);
+  // THI reduces side-plane elevation blending weight compared to fundamental
+  assert.ok(elevSideWeight(1) < elevSideWeight(0));
+  assert.ok(elevSideWeight(1) > 0 && elevSideWeight(0) <= 0.25);
+});
+
 
 

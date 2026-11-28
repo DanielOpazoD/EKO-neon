@@ -214,6 +214,8 @@ export interface DisplayConsole {
   state: ConsoleState;
   /** When false, skip reading back the LV segment channel from pass B (default true for compatibility). */
   needSegments?: boolean;
+  /** Case/lab mirror-image artifact boost 0..1 (default 0: physical baseline mirror only). */
+  mirror?: number;
 }
 
 /**

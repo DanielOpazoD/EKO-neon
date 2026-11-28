@@ -235,9 +235,16 @@ export const CALCIUM_BASE = 0.6;
 export const CALCIUM_AMP = 0.8;
 export const CALCIUM_FREQ = 6;
 export const CALCIUM_OFFSET: readonly [number, number, number] = [3.3, 1.1, 9.2];
-/** Elevational slice half-width (cm) at depth r: base + slope · |r − elevation focus| (decisions 48 and 250). */
-export const SLICE_HALF_BASE_CM = 0.2;
-export const SLICE_HALF_SLOPE = 0.04;
+/**
+ * Elevational slice side-plane weights for the 3-plane slice-thickness average (Pass B / sliceRenderer):
+ * at ±sliceHalfWidthCm (±FWHM/2 of the fundamental Gaussian beam), fundamental takes 0.25/0.50/0.25 while
+ * Tissue Harmonic Imaging's narrower ~0.8× elevational beam reduces off-plane contribution to 0.20/0.60/0.20.
+ */
+export const ELEV_SIDE_WEIGHT_FUND = 0.25;
+export const ELEV_SIDE_WEIGHT_THI = 0.2;
+export function elevSideWeight(harm: number): number {
+  return harm > 0.5 ? ELEV_SIDE_WEIGHT_THI : ELEV_SIDE_WEIGHT_FUND;
+}
 /**
  * The strong scatterers of parenchyma (decision 356): the fraction of the cubes that hold one, and its amplitude over a
  * weak scatterer's. Fitted on the four-chamber view of the normal case against CAMUS Good over six realizations: with
@@ -432,14 +439,24 @@ export function beamHalfWidthCm(rCm: number, focusCm: number): number {
     ) / 10
   );
 }
+/**
+ * Elevational slice half-width (cm) at depth r: smooth hyperbolic profile of the fixed cylindrical lens
+ * tapering from FOCUS_HALF_ELEVATION_MM at the face to FOCUS_WAIST_ELEVATION_MM at ELEVATION_FOCUS_CM
+ * (unified with `focusingGain`, decisions 48 and 252).
+ */
+export function sliceHalfWidthCm(rCm: number): number {
+  const taper = 1 - rCm / ELEVATION_FOCUS_CM;
+  return (
+    Math.sqrt(
+      FOCUS_HALF_ELEVATION_MM * FOCUS_HALF_ELEVATION_MM * taper * taper +
+        FOCUS_WAIST_ELEVATION_MM * FOCUS_WAIST_ELEVATION_MM,
+    ) / 10
+  );
+}
 export function focusingGain(rCm: number, focusCm: number): number {
   const wl = beamHalfWidthCm(rCm, focusCm) * 10;
   // across the plane the lens focuses at its own depth (decision 252)
-  const taper = 1 - rCm / ELEVATION_FOCUS_CM;
-  const we = Math.sqrt(
-    FOCUS_HALF_ELEVATION_MM * FOCUS_HALF_ELEVATION_MM * taper * taper +
-      FOCUS_WAIST_ELEVATION_MM * FOCUS_WAIST_ELEVATION_MM,
-  );
+  const we = sliceHalfWidthCm(rCm) * 10;
   return Math.sqrt((FOCUS_WAIST_LATERAL_MM / wl) * (FOCUS_WAIST_ELEVATION_MM / we));
 }
 /**
@@ -711,8 +728,8 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   CALCIUM_AMP,
   CALCIUM_FREQ,
   CALCIUM_OFFSET,
-  SLICE_HALF_BASE_CM,
-  SLICE_HALF_SLOPE,
+  ELEV_SIDE_WEIGHT_FUND,
+  ELEV_SIDE_WEIGHT_THI,
   PHASOR_RE_B,
   PHASOR_IM_A,
   PHASOR_IM_B,

@@ -249,6 +249,7 @@ export class Webgl2Renderer implements RendererBackend {
     gl.uniform1i(this.ul.uEnv, 2);
     gl.uniform1i(this.ul.uComp, 3);
     gl.uniform1i(this.ul.uNoise, 4);
+    gl.uniform1i(this.ul.uIds, 5);
     gl.useProgram(this.progConsole);
     gl.uniform1i(this.uc.uLog, 2);
     gl.uniform1i(this.uc.uEnv, 3);
@@ -715,13 +716,18 @@ export class Webgl2Renderer implements RendererBackend {
     this.bindAt(3, this.noiseKernelTex);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // Console pass 1: detection + compensation + log compression
+    // Console pass 1: physical mirror-image echo + detection + compensation + log compression
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbLog);
     gl.useProgram(this.progLog);
+    gl.uniform1i(this.ul.uSamples, w);
+    gl.uniform1f(this.ul.uDepthCm, spec.depthCm);
     gl.uniform1f(this.ul.uDynRange, s.dynamicRangeDb);
+    gl.uniform1f(this.ul.uMirror, con.mirror ?? 0);
+    gl.uniform1f(this.ul.uHarm, s.harmonics ? 1 : 0);
     this.bindAt(2, t.texD0);
     this.bindAt(3, this.uploads.compTex);
     this.bindAt(4, t.texNL);
+    this.bindAt(5, t.texB1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // Console pass 2: anisotropic SRI + edge enhancement + persistence + grey map

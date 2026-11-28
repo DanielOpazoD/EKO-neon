@@ -5,12 +5,17 @@ import {
   applyConsole,
   consoleCompensation,
   createConsoleState,
+  isCardiacInteriorStructure,
   LOG_KNEE_SPAN,
   LOG_KNEE_START,
+  MIRROR_MAX_RANGE_CM,
+  mirrorEchoWeight,
+  NO_ARTIFACTS,
   persistenceOverTime,
   softKneeCompress,
   tgcAtDepth,
 } from './consolePipeline';
+import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 
 function makeFrame(lines = 24, samples = 48, fillAmp = 0.02) {
   const frame = allocPolarFrame({
@@ -171,4 +176,61 @@ test('softKneeCompress is C1-continuous, exact identity below knee, and preserve
   assert.ok(softKneeCompress(1.0) > 0.92 && softKneeCompress(1.0) < 0.97);
   assert.ok(softKneeCompress(1.16) > softKneeCompress(1.0) + 0.03);
 });
+
+test('pericardial and diaphragm-lung mirror echoes reflect smoothly behind specular interfaces without touching cardiac interior', () => {
+  // Pure transfer weight properties
+  assert.equal(mirrorEchoWeight(0, 0.9, 0.5, 1, 0, 1), 0);
+  assert.equal(mirrorEchoWeight(MIRROR_MAX_RANGE_CM, 0.9, 0.5, 1, 0, 1), 0);
+  assert.equal(mirrorEchoWeight(1.5, 0.1, 0.5, 1, 0, 1), 0, 'weak non-specular boundary produces zero mirror');
+  const wAirFund = mirrorEchoWeight(1.5, 0.9, 0.5, 1, 0, 0);
+  const wAirThi = mirrorEchoWeight(1.5, 0.9, 0.5, 1, 0, 1);
+  const wPeriThi = mirrorEchoWeight(1.5, 0.9, 0.5, 0, 0, 1);
+  const wPeriBoost = mirrorEchoWeight(1.5, 0.9, 0.5, 0, 0.6, 1);
+  assert.ok(wAirThi < wAirFund, 'THI should attenuate multipath mirror echoes');
+  assert.ok(wAirThi > wPeriThi, 'air-backed diaphragm/lung mirror should exceed pericardium-fat baseline');
+  assert.ok(wPeriBoost > wPeriThi * 3, 'ArtifactLab/case mirror intensity should boost mirror clearly');
+  assert.ok(isCardiacInteriorStructure(Structure.LvCavity));
+  assert.ok(isCardiacInteriorStructure(Structure.PericardialEffusion));
+  assert.ok(!isCardiacInteriorStructure(Structure.PosteriorMediastinum));
+  assert.ok(!isCardiacInteriorStructure(Structure.Lung));
+
+  // Synthetic scanline: anterior pericardium at ~5 cm (backed by LV cavity → must NOT mirror into heart),
+  // bright proximal structure at ~9 cm, posterior pericardium at ~10 cm (backed by posterior mediastinum → mirrors to ~11 cm)
+  const frame = makeFrame(4, 160, 0.002);
+  const dr = frame.spec.depthCm / frame.spec.samples; // 0.1 cm/sample
+  frame.transmission.fill(0.3);
+  for (let li = 0; li < 4; li++) {
+    const base = li * 160;
+    // Anterior pericardium at si=50 (5.0 cm), cardiac cavity inside (si=51..99)
+    frame.tissue[base + 50] = Tissue.Pericardium;
+    frame.structure[base + 50] = Structure.Pericardium;
+    frame.amplitude[base + 50] = 0.25;
+    for (let si = 51; si <= 99; si++) {
+      frame.tissue[base + si] = Tissue.Blood;
+      frame.structure[base + si] = Structure.LvCavity;
+    }
+    // Bright proximal reflector at si=90 (9.0 cm)
+    frame.amplitude[base + 90] = 0.18;
+    // Posterior pericardium at si=100 (10.0 cm), backed by posterior mediastinum (si=101..159)
+    frame.tissue[base + 100] = Tissue.Pericardium;
+    frame.structure[base + 100] = Structure.Pericardium;
+    frame.amplitude[base + 100] = 0.28;
+    for (let si = 101; si < 160; si++) {
+      frame.tissue[base + si] = Tissue.Fat;
+      frame.structure[base + si] = Structure.PosteriorMediastinum;
+    }
+  }
+  const settings: AcquisitionSettings = { ...DEFAULT_ACQUISITION, persistence: 0, edgeEnhance: 0, sri: 0 };
+  const outBase = new Uint8ClampedArray(4 * 160);
+  const outBoost = new Uint8ClampedArray(4 * 160);
+  applyConsole(frame, settings, createConsoleState(11), outBase, NO_ARTIFACTS);
+  applyConsole(frame, settings, createConsoleState(11), outBoost, { ...NO_ARTIFACTS, mirror: 0.7 });
+  // Mirrored sample at si = 2*100 - 90 = 110 (11.0 cm) must stand clearly above adjacent dark background (si=115)
+  assert.ok(outBase[110]! > outBase[115]! + 5, `baseline mirror at 11 cm (${outBase[110]}) vs bg (${outBase[115]})`);
+  assert.ok(outBoost[110]! > outBase[110]! + 15, `boosted mirror (${outBoost[110]}) vs baseline (${outBase[110]})`);
+  // Interior LV cavity behind anterior pericardium (si=60) must be completely untouched by mirror boost
+  assert.equal(outBoost[60], outBase[60], 'anterior pericardium must never mirror into LV cavity');
+  assert.ok(dr > 0);
+});
+
 

@@ -2,10 +2,10 @@ import type { PolarFrameSpec } from '../types';
 import {
   SCATTER_FREQ,
   SCATTER_FREQ_RATIO,
-  ELEVATION_FOCUS_CM,
-  SLICE_HALF_BASE_CM,
-  SLICE_HALF_SLOPE,
+  sliceHalfWidthCm,
 } from './acoustics';
+
+export { sliceHalfWidthCm };
 
 /**
  * Point spread function and envelope detection (acoustic image formation, decision 52).
@@ -321,14 +321,6 @@ export function formEnvelope(
       outAmp[at] = Math.sqrt(sr * sr + sm * sm) * ENVELOPE_NORM;
     }
   }
-}
-
-/**
- * Half-width (cm) of the elevational slice at depth r: the offset of the two side planes of the slice-thickness passes.
- * Narrowest at the lens's elevation focus, whatever the transmit focus (decision 252).
- */
-export function sliceHalfWidthCm(rCm: number): number {
-  return SLICE_HALF_BASE_CM + SLICE_HALF_SLOPE * Math.abs(rCm - ELEVATION_FOCUS_CM);
 }
 
 /** Axial radius cap of an M-mode line kernel: the line is sampled several times finer than a frame (decision 84). */

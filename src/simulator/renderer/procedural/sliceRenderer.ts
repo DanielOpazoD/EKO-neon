@@ -83,6 +83,7 @@ import {
   interfaceTailSource,
   TRANSMISSION_FLOOR,
   ELEVATION_SIGMA_PER_HALF_WIDTH,
+  elevSideWeight,
   STRONG_SCATTERER_FRACTION,
   VALVE_SNAP_DIFFUSE_BOOST,
   VALVE_SNAP_SPEC_DROP,
@@ -714,18 +715,20 @@ export class ProceduralSliceRenderer implements RendererBackend {
       const specCentral = specular;
       if (nElev > 1 && tissue !== Tissue.Valve && tissue !== Tissue.Chordae) {
         // slice thickness: the beam's elevational width grows away from the focus; backscatter and interface
-        // echo are the weighted mean over the slice (¼ ½ ¼), which blurs obliquely cut structures
+        // echo are the weighted mean over the slice (¼ ½ ¼ fundamental, 0.20 / 0.60 / 0.20 THI)
         const e = sliceHalfWidthCm(r);
-        let accS = sigma * 0.5,
-          accP = specular * 0.5,
-          wsum = 0.5;
+        const wSide = elevSideWeight(harm ? 1 : 0);
+        const wCenter = 1 - 2 * wSide;
+        let accS = sigma * wCenter,
+          accP = specular * wCenter,
+          wsum = wCenter;
         for (let k = -1; k <= 1; k += 2) {
           const kk = classifyAt(px + nX * k * e, py + nY * k * e, pz + nZ * k * e, s2);
           if (kk > 0 && s2.tissue !== Tissue.Lung) {
             acoustic(s2, kk === 2, acB);
-            accS += 0.25 * acB.sigma;
-            accP += 0.25 * acB.spec;
-            wsum += 0.25;
+            accS += wSide * acB.sigma;
+            accP += wSide * acB.spec;
+            wsum += wSide;
           }
         }
         sigma = accS / wsum;
