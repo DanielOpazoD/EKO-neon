@@ -172,11 +172,13 @@ export function sampleTissueVelocity(
   heart: HeartModel,
   tables: BeatTables,
   phase: number,
-  x: number,
+  x0: number,
   y: number,
   z: number,
   structure = -1,
+  swingX = 0,
 ): { vx: number; vy: number; vz: number } {
+  const x = x0 - swingX;
   const A = heartAnchors(heart);
   if (structure === Structure.RaWall) {
     const free = Math.min(1, Math.max(0, (A.tvCenter.x + 0.5 * A.tvR - x) / A.tvR));
@@ -255,6 +257,7 @@ export function sampleTissueVelocity(
 
 /** Precomputed per-frame myocardial and valve-leaflet velocity rates for zero-allocation Color clutter sampling. */
 export interface ClutterContext {
+  swingX: number;
   annulusZ: number;
   lvLongVelCmps: number;
   lvIsoCmps: number;
@@ -321,6 +324,7 @@ export function prepareClutterContext(
   const mapse = heart.physiology.mapseCm;
   const tapse = heart.physiology.tapseCm;
   return {
+    swingX: hp.swingX,
     annulusZ: mapse * sampleTable(tables.longitudinal, phase),
     lvLongVelCmps: mapse * sampleTable(tables.longitudinalVelocity, phase),
     lvIsoCmps: lvIsoTransientCmps(heart, tables, phase),
@@ -356,7 +360,7 @@ export function prepareClutterContext(
     tvR: A.tvR,
     pvCx: A.rvotB.x,
     pvCy: A.rvotB.y,
-    pvCz: A.rvotB.z,
+    pvCz: A.rvotB.z + hp.pvZ,
     pvAx: A.paDir.x,
     pvAy: A.paDir.y,
     pvAz: A.paDir.z,
@@ -471,7 +475,7 @@ export function sampleLeafletVelocity(
 ): { vx: number; vy: number; vz: number } {
   const ctx = prepareClutterContext(heart, tables, hp, phase, flowPeaks);
   const out = { vx: 0, vy: 0, vz: 0 };
-  leafletVelocityFromCtx(ctx, x, y, z, out);
+  leafletVelocityFromCtx(ctx, x - ctx.swingX, y, z, out);
   return out;
 }
 
@@ -484,7 +488,7 @@ const CLUTTER_VEC_TMP = { vx: 0, vy: 0, vz: 0 };
 export function sampleClutterAxialVelocity(
   ctx: ClutterContext,
   heart: HeartModel,
-  x: number,
+  x0: number,
   y: number,
   z: number,
   tissue: number,
@@ -493,6 +497,7 @@ export function sampleClutterAxialVelocity(
   dhy: number,
   dhz: number,
 ): number {
+  const x = x0 - ctx.swingX;
   if (tissue === Tissue.Valve) {
     leafletVelocityFromCtx(ctx, x, y, z, CLUTTER_VEC_TMP);
     return -(

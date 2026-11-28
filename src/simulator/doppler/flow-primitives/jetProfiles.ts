@@ -212,17 +212,19 @@ export function inflowJet(
   // Sculpted transmitral/tricuspid filling flame: accelerates physiologically from the wider annulus (0.76x at
   // zr = 0) to full orifice speed at the leaflet tips (zr >= 0.65 cm), preserving exact E/A/DT/VTI/Vp at the
   // leaflet-tip PW sampling plane while rounding off outer margins smoothly.
+  const isStenoticAv = areaCm2 < 2.2;
   const rHalf = re + Math.min(2.5, Math.max(0, zr - INFLOW_CORE_CM)) * 0.16;
-  if (rho >= jetReach(rHalf, zr)) return;
+  const jetShear = isStenoticAv ? FAST_JET_SHEAR : SLOW_SHEAR;
+  if (rho >= jetReach(rHalf, zr, jetShear)) return;
   const q = inflowFlow(tables, phase, Math.hypot(zr, rho), waveCmps, table);
   if (q <= 1) return;
   const rNorm = Math.min(1.5, rho / Math.max(0.25, rHalf));
   const rNorm2 = rNorm * rNorm;
   const distalTaper = 0.18 + 0.6 * smoothstep(INFLOW_CORE_CM, INFLOW_CORE_CM + 2.2, zr);
-  const radialCore = 1 / (1 + distalTaper * rNorm2 * rNorm2);
+  const radialCore = isStenoticAv ? 1 : 1 / (1 + distalTaper * rNorm2 * rNorm2);
   const annulusAccel = 0.76 + 0.24 * smoothstep(0, 0.65, zr);
   out.vz +=
-    (q / areaCm2 / 100) * annulusAccel * radialCore * jetProfile(rho, rHalf, zr) * axial(zr);
+    (q / areaCm2 / 100) * annulusAccel * radialCore * jetProfile(rho, rHalf, zr, jetShear) * axial(zr);
   // Subtle transmitral/tricuspid vortex-ring roll-up during E deceleration stays well inside the laminar
   // regime so healthy leaflets never trigger false green variance turbulence.
   let decelShear = 0;

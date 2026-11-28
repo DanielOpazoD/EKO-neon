@@ -305,7 +305,63 @@ export function autoTraceSpectralEnvelope(
 export type AutoTraceBeatFailureReason =
   | 'wrong-modality'
   | 'incomplete-beat'
-  | 'no-flow';
+  | 'no-flow'
+  | 'aliased';
+
+export type SystolicBeatWindow = 'ejection' | 'holosystolic';
+
+/**
+ * Pure strip-signal PW aliasing detector: returns true when >= 2 non-click columns within `[c0, c1]`
+ * simultaneously carry strong flow energy at BOTH the top and bottom Nyquist boundaries (away from
+ * the baseline clutter band), indicating spectral wrap-around across ±Nyquist.
+ */
+export function detectSpectralAliasing(
+  strip: Float32Array,
+  cols: number,
+  c0: number,
+  c1: number,
+  spectral: SpectralSettings,
+): boolean {
+  const { vMin, vMax } = spectralRange(spectral);
+  const span = vMax - vMin;
+  if (!(span > 0) || cols <= 0) return false;
+  const edgeBins = 4;
+  const wfGuard = spectral.wallFilterMps + 0.15;
+  // Verify top and bottom edges are genuinely far from the baseline clutter band
+  const vTop = vMax - ((edgeBins - 0.5) / SPECTRAL_BINS) * span;
+  const vBot = vMax - ((SPECTRAL_BINS - edgeBins + 0.5) / SPECTRAL_BINS) * span;
+  if (Math.abs(vTop) <= wfGuard || Math.abs(vBot) <= wfGuard) return false;
+
+  const start = Math.max(0, Math.min(cols - 1, c0));
+  const end = Math.max(start, Math.min(cols - 1, c1));
+  let wrappedCols = 0;
+  for (let c = start; c <= end; c++) {
+    const base = c * SPECTRAL_BINS;
+    const slice = strip.subarray(base, base + SPECTRAL_BINS);
+    if (isClickColumn(slice, spectral, false)) continue;
+    let colMax = 0;
+    for (let b = 0; b < SPECTRAL_BINS; b++) colMax = Math.max(colMax, slice[b] ?? 0);
+    if (!(colMax > 0)) continue;
+    const thr = Math.max(envelopeThreshold(colMax, spectral), 0.28 * colMax);
+    let hitTop = false;
+    for (let b = 0; b < edgeBins; b++) {
+      if ((slice[b] ?? 0) > thr) {
+        hitTop = true;
+        break;
+      }
+    }
+    if (!hitTop) continue;
+    let hitBot = false;
+    for (let b = SPECTRAL_BINS - edgeBins; b < SPECTRAL_BINS; b++) {
+      if ((slice[b] ?? 0) > thr) {
+        hitBot = true;
+        break;
+      }
+    }
+    if (hitBot && ++wrappedCols >= 2) return true;
+  }
+  return false;
+}
 
 export interface AutoTraceBeatSuccess {
   ok: true;
@@ -347,6 +403,7 @@ export function autoTraceBestSystolicBeat(
   spectral: SpectralSettings,
   phaseMarks: PhaseMarks,
   modal: boolean,
+  window: SystolicBeatWindow = 'ejection',
 ): AutoTraceBeatResult {
   if (cols < 16 || strip.length < cols * SPECTRAL_BINS) {
     return {
@@ -360,6 +417,11 @@ export function autoTraceBestSystolicBeat(
   const pixelsPerColumn = (displayCols || cols) / cols;
   const ejStart = Math.max(0.01, phaseMarks.ejectionStart);
   const ejEnd = Math.min(0.85, Math.max(ejStart + 0.12, phaseMarks.ejectionEnd));
+  const holo = window === 'holosystolic';
+  const reqMinPhase = holo ? 0.04 : ejStart + 0.01;
+  const reqMaxPhase = holo
+    ? Math.min(0.82, Math.max(ejEnd + 0.04, phaseMarks.mitralOpen - 0.01))
+    : ejEnd + 0.03;
 
   // Partition written columns into contiguous non-wrapping beat segments that do not cross the sweep head.
   interface BeatSpan {
@@ -398,9 +460,9 @@ export function autoTraceBestSystolicBeat(
   }
   if (cur) spans.push(cur);
 
-  // Filter for complete systolic windows (covering onset through aortic closing click) and test newest first.
+  // Filter for complete systolic windows and test newest first.
   const candidates = spans
-    .filter((sp) => sp.minPhase <= ejStart + 0.01 && sp.maxPhase >= ejEnd + 0.03)
+    .filter((sp) => sp.minPhase <= reqMinPhase && sp.maxPhase >= reqMaxPhase)
     .sort((a, b) => b.maxTimeS - a.maxTimeS);
 
   if (!candidates.length) {
@@ -411,8 +473,10 @@ export function autoTraceBestSystolicBeat(
     };
   }
 
-  const winStartPhase = Math.max(0, ejStart - 0.03);
-  const winEndPhase = Math.min(0.95, ejEnd + 0.06);
+  const winStartPhase = holo ? 0.01 : Math.max(0, ejStart - 0.03);
+  const winEndPhase = holo
+    ? Math.min(0.88, Math.max(ejEnd + 0.08, phaseMarks.mitralOpen - 0.005))
+    : Math.min(0.95, ejEnd + 0.06);
 
   for (const cand of candidates) {
     let sys0 = -1;
@@ -425,6 +489,15 @@ export function autoTraceBestSystolicBeat(
       }
     }
     if (sys0 < 0 || sys1 - sys0 < 4) continue;
+
+    if (modal && detectSpectralAliasing(strip, cols, sys0, sys1, spectral)) {
+      return {
+        ok: false,
+        reason: 'aliased',
+        message:
+          'Señal PW aliaseada (supera el límite de Nyquist): desplaza la línea base, activa HPRF o cambia a Doppler continuo (CW).',
+      };
+    }
 
     const traced = autoTraceSpectralEnvelope(
       strip,

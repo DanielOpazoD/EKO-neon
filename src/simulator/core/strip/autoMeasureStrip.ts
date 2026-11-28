@@ -7,6 +7,8 @@ export type AutoStripMeasureTarget =
   | 'rv-s-prime'
   | 'tr-vmax'
   | 'rvot-at'
+  | 'ar-pht'
+  | 'mitral-pht'
   | 'tapse';
 
 export interface AutoMitralInflowSuccess {
@@ -56,6 +58,38 @@ export interface AutoRvotAtSuccess {
   vtiCm: number;
 }
 
+export interface AutoArPhtSuccess {
+  ok: true;
+  target: 'ar-pht';
+  beatIndex: number;
+  vmax: { xPx: number; velocityMps: number; peakGradientMmHg: number };
+  pht: {
+    peakXPx: number;
+    peakVelocityMps: number;
+    slopeXPx: number;
+    slopeVelocityMps: number;
+    dtMs: number;
+    phtMs: number;
+  } | null;
+}
+
+export interface AutoMitralPhtSuccess {
+  ok: true;
+  target: 'mitral-pht';
+  beatIndex: number;
+  e: { xPx: number; velocityMps: number };
+  meanGradientMmHg: number;
+  pht: {
+    peakXPx: number;
+    peakVelocityMps: number;
+    slopeXPx: number;
+    slopeVelocityMps: number;
+    dtMs: number;
+    phtMs: number;
+    mvaCm2: number;
+  } | null;
+}
+
 export interface AutoTapseSuccess {
   ok: true;
   target: 'tapse';
@@ -68,7 +102,7 @@ export interface AutoTapseSuccess {
 export interface AutoStripMeasureFailure {
   ok: false;
   target: AutoStripMeasureTarget;
-  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal';
+  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased';
   message: string;
 }
 
@@ -78,10 +112,18 @@ export type AutoStripMeasureResult =
   | AutoRvSPrimeSuccess
   | AutoTrVmaxSuccess
   | AutoRvotAtSuccess
+  | AutoArPhtSuccess
+  | AutoMitralPhtSuccess
   | AutoTapseSuccess
   | AutoStripMeasureFailure;
 
-export { autoMeasureMitralInflow, autoMeasureRvotAt, autoMeasureTrVmax } from './autoMeasureSpectral';
+export {
+  autoMeasureArPht,
+  autoMeasureMitralInflow,
+  autoMeasureMitralPht,
+  autoMeasureRvotAt,
+  autoMeasureTrVmax,
+} from './autoMeasureSpectral';
 export { autoMeasureRvSPrime, autoMeasureTdiEPrime } from './autoMeasureTdi';
 export { autoMeasureTapse } from './autoMeasureTapse';
 

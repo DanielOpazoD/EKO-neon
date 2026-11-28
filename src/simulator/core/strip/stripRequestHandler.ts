@@ -1,6 +1,8 @@
 import type { PhaseMarks, SimRequest, SimResponse } from '../protocol';
 import {
+  autoMeasureArPht,
   autoMeasureMitralInflow,
+  autoMeasureMitralPht,
   autoMeasureRvotAt,
   autoMeasureRvSPrime,
   autoMeasureTapse,
@@ -46,6 +48,8 @@ const SPECTRAL_AUTO_MEASURERS: Record<SpectralMeasureTarget, SpectralAutoMeasure
   'rv-s-prime': autoMeasureRvSPrime,
   'rvot-at': autoMeasureRvotAt,
   'tr-vmax': autoMeasureTrVmax,
+  'ar-pht': autoMeasureArPht,
+  'mitral-pht': autoMeasureMitralPht,
 };
 
 /** Answer on-demand strip auto-trace and auto-measure requests against the acquired strip buffers. */
@@ -90,6 +94,7 @@ export function handleStripRequest(
       effectiveSpectralSettings(state.acquired),
       phaseMarks,
       state.acquired.aliasing,
+      req.window ?? 'ejection',
     );
     return { kind: 'autoTraceBeat', result };
   }

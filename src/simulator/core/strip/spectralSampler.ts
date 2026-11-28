@@ -168,6 +168,7 @@ export function sampleSpectralColumn(
           hy,
           hz,
           tissueSample.structure,
+          hp.swingX,
         );
         const axial = tv.vx * dhx + tv.vy * dhy + tv.vz * dhz;
         const vPerp = Math.sqrt(

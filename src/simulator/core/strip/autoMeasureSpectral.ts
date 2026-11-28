@@ -1,9 +1,29 @@
+import { meanGradientFromEnvelope } from '@/clinical/formulas';
 import { SPECTRAL_BINS, type SpectralSettings } from '@/simulator/doppler/spectral/spectrum';
 import type { ImagingModality } from '@/simulator/renderer/types';
 import type { PhaseMarks } from '../protocol';
-import type { AutoMitralInflowSuccess, AutoStripMeasureResult } from './autoMeasureStrip';
-import { autoTraceBestSystolicBeat, autoTraceSpectralEnvelope } from './autoTrace';
+import type {
+  AutoArPhtSuccess,
+  AutoMitralInflowSuccess,
+  AutoMitralPhtSuccess,
+  AutoStripMeasureResult,
+} from './autoMeasureStrip';
+import {
+  autoTraceBestSystolicBeat,
+  autoTraceSpectralEnvelope,
+  detectSpectralAliasing,
+} from './autoTrace';
 import { findSpectralBeatSpans } from './stripBeatSpans';
+
+/** Hatle linear-slope conversion factor from deceleration time to pressure half-time (1 − 1/√2 ≈ 0.29). */
+const PHT_FROM_DT = 0.29;
+
+function median3(arr: readonly number[], i: number): number {
+  const a = arr[Math.max(0, i - 1)]!;
+  const b = arr[i]!;
+  const c = arr[Math.min(arr.length - 1, i + 1)]!;
+  return a + b + c - Math.min(a, b, c) - Math.max(a, b, c);
+}
 
 /**
  * Pure strip-signal detector for Mitral E wave, A wave (omitted automatically in AF when absent),
@@ -40,9 +60,19 @@ export function autoMeasureMitralInflow(
 
   const pixelsPerColumn = (displayCols || cols) / cols;
   const spans = findSpectralBeatSpans(cols, head, stripPhase, stripBeatIndex, stripSampleTime);
+  const hasExpectedA = phaseMarks.aStart < 0.96;
+  const completeMaxPhase = hasExpectedA
+    ? Math.min(0.97, Math.max(0.93, phaseMarks.aStart + 0.08))
+    : 0.9;
+  // Prefer complete diastolic beats (capturing late-diastolic A wave) over a newer truncated sweep.
   const candidates = spans
     .filter((sp) => sp.minPhase <= phaseMarks.mitralOpen + 0.02 && sp.maxPhase >= 0.85)
-    .sort((a, b) => b.maxTimeS - a.maxTimeS);
+    .sort((a, b) => {
+      const aComplete = a.maxPhase >= completeMaxPhase ? 1 : 0;
+      const bComplete = b.maxPhase >= completeMaxPhase ? 1 : 0;
+      if (aComplete !== bComplete) return bComplete - aComplete;
+      return b.maxTimeS - a.maxTimeS;
+    });
 
   if (!candidates.length) {
     return {
@@ -55,8 +85,17 @@ export function autoMeasureMitralInflow(
 
   const modal = modality === 'pw';
   const dStart = Math.max(0.25, phaseMarks.mitralOpen - 0.02);
-  const eWinEnd = Math.min(0.92, Math.max(phaseMarks.eEnd + 0.04, dStart + 0.16));
-  const aWinStart = Math.max(eWinEnd - 0.02, phaseMarks.aStart - 0.03);
+  // In sinus rhythm keep the E-wave peak window strictly before atrial contraction so prolonged DT
+  // (Grade I impaired relaxation, E < A) never captures the A wave as E.
+  const eWinEnd = hasExpectedA
+    ? Math.max(
+        dStart + 0.08,
+        Math.min(phaseMarks.aStart - 0.015, Math.max(phaseMarks.eEnd + 0.02, dStart + 0.16)),
+      )
+    : Math.min(0.92, Math.max(phaseMarks.eEnd + 0.04, dStart + 0.16));
+  const aWinStart = hasExpectedA
+    ? Math.max(dStart + 0.1, phaseMarks.aStart - 0.03)
+    : Math.max(eWinEnd - 0.02, 0.85);
 
   for (const cand of candidates) {
     let cStart = -1;
@@ -69,6 +108,16 @@ export function autoMeasureMitralInflow(
       }
     }
     if (cStart < 0 || cEnd - cStart < 6) continue;
+
+    if (modal && detectSpectralAliasing(strip, cols, cStart, cEnd, spectral)) {
+      return {
+        ok: false,
+        target: 'mitral-inflow',
+        reason: 'aliased',
+        message:
+          'Flujo transmitral aliaseado en PW (supera el límite de Nyquist): desplaza la línea base o cambia a Doppler continuo (CW).',
+      };
+    }
 
     const traced = autoTraceSpectralEnvelope(
       strip,
@@ -99,14 +148,18 @@ export function autoMeasureMitralInflow(
     const eVel = vels[eIdx]!;
     const eSign = eVel >= 0 ? 1 : -1;
     const eXPx = traced.x0 + eIdx * traced.pixelsPerColumn;
+    const ePeakPhase = stripPhase[cStart + eIdx] ?? dStart;
 
     // 2. E-wave deceleration time (linear regression over the descending limb after E peak)
+    const signedRaw = vels.map((v) => v * eSign);
+    const signedSm = signedRaw.map((_, i) => median3(signedRaw, i));
     let dt: AutoMitralInflowSuccess['dt'] = null;
     let descEnd = eIdx;
     let minAfterE = eAbs;
     let minAfterEIdx = eIdx;
-    for (let i = eIdx + 1; i < vels.length; i++) {
-      const v = vels[i]! * eSign;
+    for (let i = eIdx + 1; i < signedSm.length; i++) {
+      const v = signedSm[i]!;
+      const ph = stripPhase[cStart + i] ?? 0;
       if (v < minAfterE) {
         minAfterE = v;
         minAfterEIdx = i;
@@ -115,7 +168,11 @@ export function autoMeasureMitralInflow(
         descEnd = i;
         break;
       }
-      if (v > minAfterE + 0.08 && i > eIdx + 3) {
+      if (
+        i > eIdx + 3 &&
+        ((hasExpectedA && ph >= phaseMarks.aStart - 0.01 && v > minAfterE + 0.05) ||
+          v > minAfterE + 0.1)
+      ) {
         descEnd = minAfterEIdx;
         break;
       }
@@ -124,8 +181,8 @@ export function autoMeasureMitralInflow(
     if (descEnd - eIdx >= 3) {
       const fitPts: { t: number; v: number; i: number }[] = [];
       for (let i = eIdx + 1; i <= descEnd; i++) {
-        const v = Math.max(0, vels[i]! * eSign);
-        if (v <= 0.92 * eAbs && v >= 0.25 * eAbs) {
+        const v = Math.max(0, signedRaw[i]!);
+        if (v <= 0.95 * eAbs && v >= 0.22 * eAbs) {
           fitPts.push({ t: (i - eIdx) * traced.secondsPerColumn, v, i });
         }
       }
@@ -136,7 +193,7 @@ export function autoMeasureMitralInflow(
               const idx = eIdx + 1 + k;
               return {
                 t: (idx - eIdx) * traced.secondsPerColumn,
-                v: Math.max(0, vels[idx]! * eSign),
+                v: Math.max(0, signedRaw[idx]!),
                 i: idx,
               };
             });
@@ -147,10 +204,10 @@ export function autoMeasureMitralInflow(
         den += p.t * p.t;
       }
       const slopeMpsPerS = den > 1e-9 ? num / den : 0;
-      if (slopeMpsPerS > 0.2) {
+      if (slopeMpsPerS > 0.18) {
         const dtS = eAbs / slopeMpsPerS;
         const dtMs = dtS * 1000;
-        if (dtMs >= 75 && dtMs <= 1200) {
+        if (dtMs >= 75 && dtMs <= 1600) {
           const dropFrac = 0.45;
           const dtSlopeS = dtS * dropFrac;
           const slopeCols = dtSlopeS / Math.max(1e-6, traced.secondsPerColumn);
@@ -171,11 +228,12 @@ export function autoMeasureMitralInflow(
     let a: AutoMitralInflowSuccess['a'] = null;
     let aIdx = -1;
     let aAbs = 0;
+    const aMinPhase = Math.max(aWinStart, ePeakPhase + 0.06);
     for (let i = Math.max(eIdx + 4, 0); i < vels.length; i++) {
       const col = cStart + i;
       const ph = stripPhase[col] ?? 0;
-      if (ph < aWinStart) continue;
-      const v = vels[i]! * eSign;
+      if (ph < aMinPhase) continue;
+      const v = signedRaw[i]!;
       if (v > aAbs) {
         aAbs = v;
         aIdx = i;
@@ -184,9 +242,9 @@ export function autoMeasureMitralInflow(
     if (aIdx > eIdx + 3 && aAbs >= 0.2) {
       let valley = eAbs;
       for (let i = eIdx + 1; i < aIdx; i++) {
-        valley = Math.min(valley, Math.max(0, vels[i]! * eSign));
+        valley = Math.min(valley, Math.max(0, signedRaw[i]!));
       }
-      if (aAbs - valley >= 0.05) {
+      if (aAbs - valley >= 0.025) {
         a = {
           xPx: traced.x0 + aIdx * traced.pixelsPerColumn,
           velocityMps: vels[aIdx]!,
@@ -252,12 +310,17 @@ export function autoMeasureRvotAt(
     return {
       ok: false,
       target: 'rvot-at',
-      reason: traced.reason === 'incomplete-beat' ? 'incomplete-beat' : 'no-signal',
+      reason:
+        traced.reason === 'incomplete-beat'
+          ? 'incomplete-beat'
+          : traced.reason === 'aliased'
+            ? 'aliased'
+            : 'no-signal',
       message: traced.message,
     };
   }
   const raw = traced.velocitiesMps;
-  if (raw.length < 8) {
+  if (raw.length < 6) {
     return {
       ok: false,
       target: 'rvot-at',
@@ -266,19 +329,36 @@ export function autoMeasureRvotAt(
     };
   }
 
-  const sm = raw.map((_, i) => {
-    const a = Math.abs(raw[Math.max(0, i - 1)]!);
-    const b = Math.abs(raw[i]!);
-    const c = Math.abs(raw[Math.min(raw.length - 1, i + 1)]!);
-    return a + b + c - Math.min(a, b, c) - Math.max(a, b, c);
+  const absRaw = raw.map(Math.abs);
+  const med = absRaw.map((_, i) => median3(absRaw, i));
+  // 5-tap triangular smoothing suppresses single-column speckle jitter on flat/notched PH peaks
+  const sm = med.map((_, i) => {
+    const m2 = med[Math.max(0, i - 2)]!;
+    const m1 = med[Math.max(0, i - 1)]!;
+    const c = med[i]!;
+    const p1 = med[Math.min(med.length - 1, i + 1)]!;
+    const p2 = med[Math.min(med.length - 1, i + 2)]!;
+    return (m2 + 2 * m1 + 3 * c + 2 * p1 + p2) / 9;
   });
 
+  let maxSm = 0;
+  for (let i = 0; i < sm.length; i++) {
+    if (sm[i]! > maxSm) maxSm = sm[i]!;
+  }
+  // Pick the initial systolic acceleration peak (avoids jumping to a late second shoulder in PH flying-W envelopes)
   let peakIdx = 0;
   for (let i = 1; i < sm.length; i++) {
     if (sm[i]! > sm[peakIdx]!) peakIdx = i;
+    if (
+      sm[peakIdx]! >= 0.96 * maxSm &&
+      i > peakIdx + 1 &&
+      sm[i]! < sm[peakIdx]! * 0.95
+    ) {
+      break;
+    }
   }
-  const peakAbs = sm[peakIdx]!;
-  if (peakAbs < 0.25) {
+  const peakAbs = med[peakIdx]!;
+  if (peakAbs < 0.17) {
     return {
       ok: false,
       target: 'rvot-at',
@@ -287,10 +367,10 @@ export function autoMeasureRvotAt(
     };
   }
 
-  const onsetThr = Math.max(0.08, 0.12 * peakAbs);
+  const onsetThr = Math.max(0.08, 0.14 * peakAbs);
   let onsetIdx = 0;
   for (let i = 0; i < peakIdx; i++) {
-    if (sm[i]! >= onsetThr) {
+    if (med[i]! >= onsetThr) {
       onsetIdx = i;
       break;
     }
@@ -317,7 +397,7 @@ export function autoMeasureRvotAt(
   };
 }
 
-/** Pure strip-signal detector for peak systolic tricuspid regurgitation velocity (TR Vmax) on CW. */
+/** Pure strip-signal detector for peak holosystolic tricuspid regurgitation velocity (TR Vmax) on CW. */
 export function autoMeasureTrVmax(
   strip: Float32Array,
   cols: number,
@@ -349,6 +429,7 @@ export function autoMeasureTrVmax(
     spectral,
     phaseMarks,
     false,
+    'holosystolic',
   );
   if (!traced.ok) {
     return {
@@ -384,5 +465,271 @@ export function autoMeasureTrVmax(
       velocityMps: traced.velocitiesMps[peakIdx]!,
       peakGradientMmHg: 4 * peakAbs * peakAbs,
     },
+  };
+}
+
+/**
+ * Pure strip-signal detector for diastolic Aortic Regurgitation Vmax and Pressure Half-Time (PHT IAo)
+ * on CW Doppler across the aortic valve / LVOT (< 200 ms supports severe AR).
+ */
+export function autoMeasureArPht(
+  strip: Float32Array,
+  cols: number,
+  displayCols: number,
+  head: number,
+  stripPhase: Float32Array,
+  stripBeatIndex: Uint32Array,
+  stripSampleTime: Float64Array,
+  spectral: SpectralSettings,
+  phaseMarks: PhaseMarks,
+  modality: ImagingModality,
+): AutoStripMeasureResult {
+  if (modality !== 'cw') {
+    return {
+      ok: false,
+      target: 'ar-pht',
+      reason: 'wrong-modality',
+      message: 'Activa Doppler continuo (CW) sobre el chorro de IAo (A5C/A3C) para medir Vmax y PHT.',
+    };
+  }
+  if (cols < 16 || strip.length < cols * SPECTRAL_BINS) {
+    return {
+      ok: false,
+      target: 'ar-pht',
+      reason: 'incomplete-beat',
+      message: 'Aún no hay suficientes datos espectrales para analizar la diástole de IAo.',
+    };
+  }
+
+  const pixelsPerColumn = (displayCols || cols) / cols;
+  const spans = findSpectralBeatSpans(cols, head, stripPhase, stripBeatIndex, stripSampleTime);
+  const dStart = Math.max(0.25, phaseMarks.ejectionEnd - 0.01);
+  const candidates = spans
+    .filter((sp) => sp.minPhase <= dStart + 0.03 && sp.maxPhase >= 0.88)
+    .sort((a, b) => b.maxTimeS - a.maxTimeS);
+
+  if (!candidates.length) {
+    return {
+      ok: false,
+      target: 'ar-pht',
+      reason: 'incomplete-beat',
+      message: 'Espera ~1 s en CW para registrar una diástole completa del chorro de IAo.',
+    };
+  }
+
+  for (const cand of candidates) {
+    let cStart = -1;
+    let cEnd = -1;
+    for (let c = cand.c0; c <= cand.c1; c++) {
+      const ph = stripPhase[c] ?? 0;
+      if (ph >= dStart && ph <= 0.985) {
+        if (cStart < 0) cStart = c;
+        cEnd = c;
+      }
+    }
+    if (cStart < 0 || cEnd - cStart < 6) continue;
+
+    const traced = autoTraceSpectralEnvelope(
+      strip,
+      cols,
+      displayCols,
+      spectral,
+      (cStart + 0.5) * pixelsPerColumn,
+      (cEnd + 0.5) * pixelsPerColumn,
+      false,
+    );
+    const vels = traced.velocitiesMps;
+    if (vels.length < 6) continue;
+
+    const earlyEndPhase = Math.min(0.75, dStart + 0.2);
+    let peakIdx = -1;
+    let peakAbs = 0;
+    for (let i = 0; i < vels.length; i++) {
+      const ph = stripPhase[cStart + i] ?? 0;
+      if (ph > earlyEndPhase) break;
+      const av = Math.abs(vels[i]!);
+      if (av > peakAbs) {
+        peakAbs = av;
+        peakIdx = i;
+      }
+    }
+    if (peakIdx < 0 || peakAbs < 1.5) continue;
+
+    const peakVel = vels[peakIdx]!;
+    const sign = peakVel >= 0 ? 1 : -1;
+    const peakXPx = traced.x0 + peakIdx * traced.pixelsPerColumn;
+    const signedRaw = vels.map((v) => v * sign);
+    const signedSm = signedRaw.map((_, i) => median3(signedRaw, i));
+
+    let descEnd = peakIdx;
+    let minAfter = peakAbs;
+    let minAfterIdx = peakIdx;
+    for (let i = peakIdx + 1; i < signedSm.length; i++) {
+      const v = signedSm[i]!;
+      if (v < minAfter) {
+        minAfter = v;
+        minAfterIdx = i;
+      }
+      if (v <= 0.2 * peakAbs) {
+        descEnd = i;
+        break;
+      }
+      if (i > peakIdx + 4 && v > minAfter + 0.35) {
+        descEnd = minAfterIdx;
+        break;
+      }
+      descEnd = i;
+    }
+
+    let pht: AutoArPhtSuccess['pht'] = null;
+    if (descEnd - peakIdx >= 4) {
+      const fitPts: { t: number; v: number }[] = [];
+      for (let i = peakIdx + 1; i <= descEnd; i++) {
+        const v = Math.max(0, signedRaw[i]!);
+        if (v <= 0.96 * peakAbs && v >= 0.3 * peakAbs) {
+          fitPts.push({ t: (i - peakIdx) * traced.secondsPerColumn, v });
+        }
+      }
+      let num = 0;
+      let den = 0;
+      for (const p of fitPts) {
+        num += p.t * (peakAbs - p.v);
+        den += p.t * p.t;
+      }
+      const slopeMpsPerS = den > 1e-9 ? num / den : 0;
+      if (slopeMpsPerS > 0.25) {
+        const dtS = peakAbs / slopeMpsPerS;
+        const dtMs = dtS * 1000;
+        const phtMs = dtMs * PHT_FROM_DT;
+        if (phtMs >= 60 && phtMs <= 1200) {
+          const dropFrac = 0.35;
+          const slopeCols = (dtS * dropFrac) / Math.max(1e-6, traced.secondsPerColumn);
+          pht = {
+            peakXPx,
+            peakVelocityMps: peakVel,
+            slopeXPx: peakXPx + slopeCols * traced.pixelsPerColumn,
+            slopeVelocityMps: sign * peakAbs * (1 - dropFrac),
+            dtMs,
+            phtMs,
+          };
+        }
+      }
+    }
+
+    return {
+      ok: true,
+      target: 'ar-pht',
+      beatIndex: cand.beatIndex,
+      vmax: {
+        xPx: peakXPx,
+        velocityMps: peakVel,
+        peakGradientMmHg: 4 * peakAbs * peakAbs,
+      },
+      pht,
+    };
+  }
+
+  return {
+    ok: false,
+    target: 'ar-pht',
+    reason: 'no-signal',
+    message: 'No se detectó un chorro diastólico de IAo claro en la tira CW.',
+  };
+}
+
+/**
+ * Pure strip-signal detector for Mitral Pressure Half-Time (PHT), Hatle MVA (220 / PHT),
+ * and transmitral diastolic mean gradient on CW (preferred in mitral stenosis) or unaliased PW.
+ */
+export function autoMeasureMitralPht(
+  strip: Float32Array,
+  cols: number,
+  displayCols: number,
+  head: number,
+  stripPhase: Float32Array,
+  stripBeatIndex: Uint32Array,
+  stripSampleTime: Float64Array,
+  spectral: SpectralSettings,
+  phaseMarks: PhaseMarks,
+  modality: ImagingModality,
+): AutoStripMeasureResult {
+  if (modality !== 'cw' && modality !== 'pw') {
+    return {
+      ok: false,
+      target: 'mitral-pht',
+      reason: 'wrong-modality',
+      message: 'Activa Doppler continuo (CW) sobre el llenado mitral para medir PHT y gradiente medio.',
+    };
+  }
+  const inflow = autoMeasureMitralInflow(
+    strip,
+    cols,
+    displayCols,
+    head,
+    stripPhase,
+    stripBeatIndex,
+    stripSampleTime,
+    spectral,
+    phaseMarks,
+    modality,
+  );
+  if (!inflow.ok) {
+    return { ...inflow, target: 'mitral-pht' };
+  }
+  if (inflow.target !== 'mitral-inflow') {
+    return {
+      ok: false,
+      target: 'mitral-pht',
+      reason: 'no-signal',
+      message: 'No se pudo medir el PHT mitral sobre la tira espectral.',
+    };
+  }
+
+  // Re-trace the matched beat's diastole to compute transmitral mean gradient over active inflow
+  const pixelsPerColumn = (displayCols || cols) / cols;
+  const spans = findSpectralBeatSpans(cols, head, stripPhase, stripBeatIndex, stripSampleTime);
+  const beat = spans.find((sp) => sp.beatIndex === inflow.beatIndex);
+  const dStart = Math.max(0.25, phaseMarks.mitralOpen - 0.02);
+  let meanGradientMmHg = 0;
+  if (beat) {
+    let cStart = -1;
+    let cEnd = -1;
+    for (let c = beat.c0; c <= beat.c1; c++) {
+      const ph = stripPhase[c] ?? 0;
+      if (ph >= dStart && ph <= 0.995) {
+        if (cStart < 0) cStart = c;
+        cEnd = c;
+      }
+    }
+    if (cStart >= 0 && cEnd - cStart >= 4) {
+      const traced = autoTraceSpectralEnvelope(
+        strip,
+        cols,
+        displayCols,
+        spectral,
+        (cStart + 0.5) * pixelsPerColumn,
+        (cEnd + 0.5) * pixelsPerColumn,
+        modality === 'pw',
+      );
+      const active = traced.velocitiesMps.map(Math.abs).filter((v) => v > 0.15);
+      meanGradientMmHg = meanGradientFromEnvelope(active);
+    }
+  }
+
+  const pht: AutoMitralPhtSuccess['pht'] = inflow.dt
+    ? {
+        ...inflow.dt,
+        phtMs: inflow.dt.dtMs * PHT_FROM_DT,
+        mvaCm2: 220 / Math.max(1, inflow.dt.dtMs * PHT_FROM_DT),
+      }
+    : null;
+
+  return {
+    ok: true,
+    target: 'mitral-pht',
+    beatIndex: inflow.beatIndex,
+    e: inflow.e,
+    meanGradientMmHg,
+    pht,
   };
 }
