@@ -51,17 +51,16 @@ import {
   solveInflowWave,
   type FlowSample,
 } from './jetProfiles';
+import { samplePulmonaryVeins } from './pulmonaryVeinsFlow';
+import { mrJetInitialDirection, sampleRegurgitantJets } from './regurgitantJets';
 import {
-  mrJetInitialDirection,
   prepareClutterContext,
   RA_VESTIBULE_CM,
   sampleClutterAxialVelocity,
   sampleLeafletVelocity,
-  samplePulmonaryVeins,
-  sampleRegurgitantJets,
   sampleTissueVelocity,
   type ClutterContext,
-} from './regurgitantJets';
+} from './tissueClutterVelocity';
 
 export type { ClutterContext, FlowSample };
 export {
