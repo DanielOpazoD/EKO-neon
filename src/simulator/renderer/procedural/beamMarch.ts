@@ -10,12 +10,12 @@ import {
   beamAttenWindowLines,
   CLUTTER_AMP,
   CLUTTER_BASE,
-  CLUTTER_DECAY_CM,
   CLUTTER_HAZE,
   CLUTTER_MAX_CM,
   CLUTTER_MOD_DEPTH_FREQ,
   CLUTTER_MOD_FREQ,
   CLUTTER_MOD_LINE_FREQ,
+  chestWallNearEnvelope,
   GRAIN_THRESHOLD,
   refractionEdgeLossNp,
   SOFT_TISSUE_ATTEN_DB,
@@ -82,7 +82,7 @@ export function chestWallClutter(ctx: LineContext, li: number, r: number): numbe
   let cm = 0;
   if (r < CLUTTER_MAX_CM)
     cm =
-      Math.exp(-r / CLUTTER_DECAY_CM) *
+      chestWallNearEnvelope(r, ctx.scene.thorax.chestWall, ctx.harm ? 1 : 0) *
       (CLUTTER_BASE +
         CLUTTER_AMP *
           latticeNoise3(
