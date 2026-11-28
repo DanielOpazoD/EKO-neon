@@ -84,6 +84,9 @@ import {
   TRANSMISSION_FLOOR,
   ELEVATION_SIGMA_PER_HALF_WIDTH,
   STRONG_SCATTERER_FRACTION,
+  VALVE_SNAP_DIFFUSE_BOOST,
+  VALVE_SNAP_SPEC_DROP,
+  valveSnapTrail,
 } from '../acoustic/acoustics';
 import {
   beamMarch,
@@ -108,6 +111,19 @@ const [CAL_X, CAL_Y, CAL_Z] = CALCIUM_OFFSET;
 const [CRB_X, CRB_Y] = CLUTTER_RE_B;
 const [CIA_X, CIA_Y, CIA_Z] = CLUTTER_IM_A;
 const [CIB_X, CIB_Y, CIB_Z] = CLUTTER_IM_B;
+
+/** Normalized opening/closing snap speed (0..1) of the valve owning `structure`. */
+function valveSnapFor(
+  structure: Structure,
+  state: Scene['heartPose']['state'],
+): number {
+  if (structure === Structure.MitralAnterior || structure === Structure.MitralPosterior)
+    return state.mvSnap ?? 0;
+  if (structure === Structure.AorticValve) return state.avSnap ?? 0;
+  if (structure === Structure.TricuspidValve) return state.tvSnap ?? 0;
+  if (structure === Structure.PulmonaryValve) return state.pvSnap ?? 0;
+  return 0;
+}
 
 /**
  * The speckle lattices A, B and C a scene's seed gives the slice renderer: the scene's lattices 0-2 (core/noise.ts
@@ -754,6 +770,12 @@ export class ProceduralSliceRenderer implements RendererBackend {
       }
       // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
       // elements' directivity as the line is steered
+      const vSnap =
+        !line && tissue === Tissue.Valve ? valveSnapFor(s.structure, ctx.scene.heartPose.state) : 0;
+      if (vSnap > 0) {
+        specular *= 1 - VALVE_SNAP_SPEC_DROP * vSnap;
+        sigma *= 1 + VALVE_SNAP_DIFFUSE_BOOST * vSnap;
+      }
       const fg = focusingGain(r, focus) * steer;
       sigma *= fg;
       specular *= fg;
@@ -767,7 +789,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
         const extraQ = Math.round(Math.max(0, Math.min(1, s.extraReflect)) * 255) / 255;
         tail2 = tail1;
         tail1 = tail0;
-        tail0 = interfaceTailSource(specCentral, extraQ);
+        tail0 = interfaceTailSource(specCentral, extraQ) + valveSnapTrail(tissue, vSnap, specCentral);
       }
       // complex scatterer phasor of the central plane, anchored in tissue coordinates (moves with the tissue). Across the
       // plane its lattice cell is the slice thickness, as for an M-mode line (decision 99): at the scatterer cell (0.4 mm)

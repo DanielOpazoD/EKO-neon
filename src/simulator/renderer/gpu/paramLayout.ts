@@ -71,6 +71,10 @@ const SCALARS = [
   'SEC_SHEAR',
   'STEER_K_TX',
   'STEER_K_RX',
+  'MV_SNAP',
+  'AV_SNAP',
+  'TV_SNAP',
+  'PV_SNAP',
   // LV geometry & pose
   'BOUND_CX',
   'BOUND_CY',
@@ -468,6 +472,10 @@ export function packScene(
   set('CONTRACTION', hp.state.contraction);
   set('AV_OPEN', hp.state.avOpen);
   set('PV_OPEN', hp.state.pvOpen);
+  set('MV_SNAP', hp.state.mvSnap ?? 0);
+  set('AV_SNAP', hp.state.avSnap ?? 0);
+  set('TV_SNAP', hp.state.tvSnap ?? 0);
+  set('PV_SNAP', hp.state.pvSnap ?? 0);
   set('TVZ', hp.tvZ);
   set('PV_Z', hp.pvZ);
   set('LA_BOOSTER', hp.laBooster);

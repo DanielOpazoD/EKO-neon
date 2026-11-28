@@ -8,8 +8,11 @@ import {
   papillaryFibreGain,
   pleuralCoherence,
   pleuralIncidenceCos,
+  refractionEdgeLossNp,
   softTissueTransmission,
   SPECULAR_TENT_NORM,
+  tissueSpeedRel,
+  valveSnapTrail,
 } from './acoustics';
 import {
   axialFwhmMm,
@@ -302,6 +305,41 @@ test('finite-aperture lung-curtain penumbra softens transmission and echoes acro
     sumNearEdgeTr / countEdges < (sumInteriorTr / countEdges) * 0.85,
     `partial-aperture shadowing should reduce transmission beside the lung margin (${(sumNearEdgeTr / countEdges).toFixed(4)} vs ${(sumInteriorTr / countEdges).toFixed(4)})`,
   );
+});
+
+test('lateral edge refraction loss activates at curved wave-speed jumps and softens under spatial compounding', () => {
+  assert.equal(tissueSpeedRel(Tissue.Lung), 0);
+  assert.equal(tissueSpeedRel(Tissue.Bone), 0);
+  assert.equal(tissueSpeedRel(Tissue.Valve), 0);
+  // Uniform tissue → zero refractive loss
+  assert.equal(refractionEdgeLossNp(Tissue.Myocardium, Tissue.Myocardium, Tissue.Myocardium, 0.06, 0), 0);
+  assert.equal(refractionEdgeLossNp(Tissue.Blood, Tissue.Blood, Tissue.Blood, 0.06, 0), 0);
+  // Curved aortic/vessel wall or fat/pericardium lateral jump → positive refractive divergence loss
+  const vesselLoss = refractionEdgeLossNp(Tissue.VesselWall, Tissue.Blood, Tissue.VesselWall, 0.06, 0);
+  const fatPeriLoss = refractionEdgeLossNp(Tissue.Pericardium, Tissue.Fat, Tissue.Pericardium, 0.06, 0);
+  const compLoss = refractionEdgeLossNp(Tissue.VesselWall, Tissue.Blood, Tissue.VesselWall, 0.06, 0.8);
+  assert.ok(vesselLoss > 0.02 && vesselLoss < 0.08, `vessel edge loss ${vesselLoss}`);
+  assert.ok(fatPeriLoss > vesselLoss, `fat-pericardium speed mismatch should exceed vessel-blood`);
+  assert.ok(compLoss < vesselLoss * 0.7, `spatial compounding should partially fill refractive edge shadows`);
+});
+
+test('sub-frame valve snap speeds peak during rapid opening/closing strokes and stay quiet when stationary', () => {
+  const c = loadCaseById('normal-excellent');
+  const { tables } = buildCaseModels(c, REST_PATIENT);
+  let maxMvSnap = 0;
+  let maxAvSnap = 0;
+  for (let i = 0; i < 200; i++) {
+    const st = cycleStateAt(tables, i / 200);
+    maxMvSnap = Math.max(maxMvSnap, st.mvSnap ?? 0);
+    maxAvSnap = Math.max(maxAvSnap, st.avSnap ?? 0);
+  }
+  assert.ok(maxMvSnap > 0.4, `expected rapid MV opening/closing snap > 0.4, got ${maxMvSnap}`);
+  assert.ok(maxAvSnap > 0.4, `expected rapid AV opening/closing snap > 0.4, got ${maxAvSnap}`);
+  // Mid-systole (AV steady open, MV coapted) → mitral snap is quiet
+  const midSys = cycleStateAt(tables, 0.22);
+  assert.ok((midSys.mvSnap ?? 0) < 0.05, `expected quiet coapted MV in mid-systole, got ${midSys.mvSnap}`);
+  assert.equal(valveSnapTrail(Tissue.Myocardium, 1, 1), 0);
+  assert.ok(valveSnapTrail(Tissue.Valve, 0.8, 1) > 0.15);
 });
 
 
