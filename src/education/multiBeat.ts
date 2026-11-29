@@ -103,6 +103,16 @@ export function aggregateProtocolMeasurement(
   };
 }
 
+/** A PW trace can be measured outside the LVOT. Keep that attempt in the worksheet and scoring,
+ * but exclude it from forward-flow calculations when the recorded placement check rules it out. */
+export function lvotVtiForFlow(measurements: Measurement[]): MeasurementAggregate | null {
+  const eligible = measurements.filter(
+    (m) => m.measurementId === 'lvot-vti' &&
+      !m.technique?.findings.some((f) => f.code === 'placement' && f.level === 'invalid'),
+  );
+  return aggregateProtocolMeasurement(eligible, 'lvot-vti');
+}
+
 /** All protocol measurements that currently span >= 2 distinct cardiac beats. */
 export function multiBeatAverages(ms: Measurement[]): MeasurementAggregate[] {
   const seen = new Set<string>();

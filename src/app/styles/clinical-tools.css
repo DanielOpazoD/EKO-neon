@@ -634,6 +634,12 @@
   border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
   background: color-mix(in srgb, var(--ok) 7%, var(--card));
 }
+.auto-tile.review {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+}
+.auto-tile.review .auto-tile-val {
+  color: var(--warn);
+}
 .auto-tile.running {
   border-color: var(--accent);
   background: var(--accent-soft);

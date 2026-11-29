@@ -16,12 +16,13 @@ import {
 import { discProfileFromContour } from '@/simulator/measurements/simpson';
 import {
   aggregateProtocolMeasurement,
+  lvotVtiForFlow,
   formatAggregateValue,
   multiBeatAverages,
   type MeasurementAggregate,
 } from './multiBeat';
 import { truthFor } from './scoring/scoring';
-export { aggregateProtocolMeasurement, multiBeatAverages, type MeasurementAggregate };
+export { aggregateProtocolMeasurement, lvotVtiForFlow, multiBeatAverages, type MeasurementAggregate };
 import {
   fractionalAreaChange,
   fractionalShorteningPct,
@@ -322,7 +323,7 @@ export function deriveCalculations(ms: Measurement[], bsaM2: number | null = nul
     }
   }
   const lvotDAgg = agg('lvot-diameter'),
-    lvotVtiAgg = agg('lvot-vti');
+    lvotVtiAgg = lvotVtiForFlow(ms);
   const lvotD = lvotDAgg?.value ?? null,
     lvotVti = lvotVtiAgg?.value ?? null;
   let lvotArea: number | null = null;
@@ -344,9 +345,11 @@ export function deriveCalculations(ms: Measurement[], bsaM2: number | null = nul
       formula: 'Área TSVI × VTI TSVI',
       inputs: `${lvotArea.toFixed(2)} cm² × ${lvotVti.toFixed(1)} cm${beatNote(lvotVtiAgg)}`,
     });
-    const avVtiAgg = agg('av-vti');
-    const avVti = avVtiAgg?.value ?? null;
-    if (avVti !== null && avVti > 0) {
+  }
+  const avVtiAgg = agg('av-vti');
+  const avVti = avVtiAgg?.value ?? null;
+  if (lvotVti !== null && avVti !== null && avVti > 0) {
+    if (lvotArea !== null) {
       rows.push({
         id: 'ava-continuity',
         label: 'AVA por continuidad',
@@ -354,14 +357,14 @@ export function deriveCalculations(ms: Measurement[], bsaM2: number | null = nul
         formula: 'Área TSVI × VTI TSVI / VTI VAo',
         inputs: `${lvotArea.toFixed(2)} cm² × ${lvotVti.toFixed(1)} cm${beatNote(lvotVtiAgg)} / ${avVti.toFixed(1)} cm${beatNote(avVtiAgg)}`,
       });
-      rows.push({
-        id: 'velocity-ratio',
-        label: 'Índice de velocidades (VTI)',
-        value: (lvotVti / avVti).toFixed(2),
-        formula: 'VTI TSVI / VTI VAo',
-        inputs: `${lvotVti.toFixed(1)}${beatNote(lvotVtiAgg)} / ${avVti.toFixed(1)}${beatNote(avVtiAgg)}`,
-      });
     }
+    rows.push({
+      id: 'velocity-ratio',
+      label: 'Índice de velocidades (VTI)',
+      value: (lvotVti / avVti).toFixed(2),
+      formula: 'VTI TSVI / VTI VAo',
+      inputs: `${lvotVti.toFixed(1)}${beatNote(lvotVtiAgg)} / ${avVti.toFixed(1)}${beatNote(avVtiAgg)}`,
+    });
   }
   const avVmaxAgg = agg('av-vmax');
   const avVmax = avVmaxAgg?.value ?? null;

@@ -68,6 +68,36 @@ function fakeSimpsonMeasurement(
 }
 
 describe('Educational grading, ASE clinical rules & curriculum', () => {
+  it('retains a misplaced PW attempt and derives forward flow only from eligible LVOT beats', () => {
+    const pw: Measurement = {
+      id: 'pw', measurementId: 'lvot-vti', kind: 'vti', label: 'VTI TSVI', value: 18,
+      units: 'cm', modality: 'pw', sourceViewId: 'a5c', viewScore: 85, imageQualityScore: 90,
+      frameId: 21, phase: 0.3, timeS: 2, geometry: [], userAssisted: true,
+      referenceGuidelineIds: [], createdAt: '2026-01-01T00:00:00Z', beatIndex: 2,
+    };
+    const misplaced: Measurement = { ...pw, id: 'off', value: 4, beatIndex: 3,
+      technique: { score: 0.25, findings: [{ code: 'placement', level: 'invalid', message: 'Fuera del TSVI' }] } };
+    const cw: Measurement = { ...pw, id: 'cw', measurementId: 'av-vti', modality: 'cw', value: 90 };
+    const diameter: Measurement = { ...pw, id: 'diameter', measurementId: 'lvot-diameter',
+      kind: 'linear', modality: '2d', value: 2 };
+    const derived = (...inputs: Measurement[]) => Object.fromEntries(
+      deriveCalculations(inputs).map((r) => [r.id, r.value]),
+    );
+    const off = derived(diameter, cw, misplaced);
+    assert.equal(aggregateProtocolMeasurement([misplaced], 'lvot-vti')?.value, 4);
+    assert.equal(off['lvot-area'], '3.14 cm²');
+    for (const id of ['sv-doppler', 'ava-continuity', 'velocity-ratio']) assert.equal(off[id], undefined);
+    // Legacy captures without technique and captures with a warning retain their measured value.
+    const warning: Measurement = { ...pw, value: 20, beatIndex: 4,
+      technique: { score: 0.85, findings: [{ code: 'placement', level: 'warn', message: 'Revisar' }] } };
+    assert.equal(derived(pw, cw, misplaced)['velocity-ratio'], '0.20');
+    assert.equal(derived(cw, misplaced, warning)['velocity-ratio'], '0.22');
+    assert.equal(derived(pw, cw)['ava-continuity'], undefined);
+    const corrected = derived(pw, cw, diameter, misplaced);
+    assert.equal(corrected['ava-continuity'], '0.63 cm²');
+    assert.equal(corrected['sv-doppler'], '57 mL');
+  });
+
   it('estimates right atrial pressure from IVC diameter and inspiratory collapse per ASE guidelines', () => {
     // <= 2.1 cm & > 50% collapse => 3 mmHg
     assert.equal(rightAtrialPressure(1.8, 0.6).rapMmHg, 3);

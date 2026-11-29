@@ -12,8 +12,12 @@ import { createServer } from 'vite';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { values } = parseArgs({ options: {
   out: { type: 'string' }, controls: { type: 'boolean' }, 'replay-cursors': { type: 'string' },
+  'pilot-sweep': { type: 'boolean' },
 } });
-const out = resolve(values.out || join(root, values.controls ? 'build/paso4-controles' : 'build/paso4-adquisiciones'));
+const pilot = values['pilot-sweep'];
+if (pilot && (values.controls || values['replay-cursors'])) throw Error('El barrido del piloto utiliza su propio cursor central');
+const out = resolve(values.out || join(root, pilot ? 'build/paso4-barrido-piloto' :
+  values.controls ? 'build/paso4-controles' : 'build/paso4-adquisiciones'));
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const scenarios = [
   { modality: 'pw', caseId: 'normal-excellent-window' },
@@ -29,8 +33,24 @@ const views = [
   { name: 'tilt-m2', deltaTiltDeg: -2 }, { name: 'tilt-p2', deltaTiltDeg: 2 },
   { name: 'tilt-p4', deltaTiltDeg: 4 },
 ];
+const pilotCases = ['normal-excellent-window','aortic-stenosis-severe','hocm-sam','hfref-severe-mr','inferior-rwma'];
+const pilotScenarios = pilotCases.flatMap(caseId => ['pw','cw'].map(modality =>
+  ({ caseId, modality, folder: join(caseId, modality) })));
+const pilotViews = [0, -6, -3, 3, 6].map(degrees => ({ deltaTiltDeg: degrees,
+  name: degrees ? 'tilt-' + (degrees < 0 ? 'm' : 'p') + Math.abs(degrees) : 'principal' }));
 
-async function capture({ modality, caseId, deltaTiltDeg, name, plane = 'a5c', targetId, replay }) {
+async function readCursor(file, scenario, expectedTilt) {
+  const source = await readFile(file);
+  const previous = JSON.parse(source);
+  assert(previous.caseId === scenario.caseId && previous.modality === scenario.modality &&
+    previous.deltaTiltDeg === expectedTilt, 'Fuente incompatible para el cursor: ' + file);
+  if (!previous.target.ok) return null;
+  const { cursorThetaRad: thetaRad, gateDepthCm: depthCm } = previous.acquisition;
+  assert(Number.isFinite(thetaRad) && Number.isFinite(depthCm), 'Cursor inválido: ' + file);
+  return { target: previous.target, thetaRad, depthCm, sourceSha256: createHash('sha256').update(source).digest('hex') };
+}
+
+async function capture({ modality, caseId, deltaTiltDeg, name, plane = 'a5c', targetId, replay, allowEmptyRay }) {
   const [{ SimulatorCore }, { baseInput }, { loadCaseById }, { createWebgl2Renderer },
     { nudgedControl }, { spectralDefaultsFor }, { paintSpectralStripColumn, buildSpectralRowMap },
     { Structure, Tissue, makeSample }, { classifyHeart }, { computeHeartPose }, { torsoToHeart },
@@ -177,7 +197,7 @@ async function capture({ modality, caseId, deltaTiltDeg, name, plane = 'a5c', ta
         }
       }
     }
-    ensure(Object.keys(rayAudit).length>0,'No anatomical flow along target ray');
+    if (!allowEmptyRay) ensure(Object.keys(rayAudit).length>0,'No anatomical flow along target ray');
     const nativeTrace = core.request({kind:'autoTraceBeat'}).result;
     if (targetId === 'mitral-inflow') {
       const diastolic = core.request({kind:'autoMeasureStrip',target:targetId}).result;
@@ -212,27 +232,25 @@ try {
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE,
     args:['--disable-software-rasterizer','--enable-webgl','--use-gl=angle','--use-angle=metal']});
   const records=[];
-  for (const scenario of values.controls ? controls : scenarios) {
+  for (const scenario of pilot ? pilotScenarios : values.controls ? controls : scenarios) {
     const folder=join(out,scenario.folder ?? scenario.modality);
     await mkdir(folder,{recursive:true});
-    const acquisitions = values.controls ? [views[0]] : scenario.modality==='pw' ? [...views, {name:'guiada',deltaTiltDeg:0}] : views;
+    const acquisitions = pilot ? pilotViews : values.controls ? [views[0]] : scenario.modality==='pw' ? [...views, {name:'guiada',deltaTiltDeg:0}] : views;
     for(const view of acquisitions) {
       const page=await browser.newPage();
       try {
         await page.goto(url);
-        let replay;
+        let replay, result;
         if (values['replay-cursors']) {
           const file = join(values['replay-cursors'],scenario.folder ?? scenario.modality,view.name+'.json');
-          const source = await readFile(file);
-          const previous = JSON.parse(source);
-          assert(previous.caseId === scenario.caseId && previous.modality === scenario.modality &&
-            previous.deltaTiltDeg === view.deltaTiltDeg && previous.target.ok, 'Incompatible cursor source: '+file);
-          const {cursorThetaRad:thetaRad, gateDepthCm:depthCm} = previous.acquisition;
-          assert(Number.isFinite(thetaRad) && Number.isFinite(depthCm), 'Invalid saved cursor: '+file);
-          replay = {target:previous.target, thetaRad, depthCm, sourceSha256:createHash('sha256').update(source).digest('hex')};
+          replay = await readCursor(file, scenario, view.deltaTiltDeg);
+          assert(replay, 'Falta un cursor en ' + file);
+        } else if (pilot && view.deltaTiltDeg !== 0) {
+          replay = await readCursor(join(folder, 'principal.json'), scenario, 0);
+          if (!replay) result = { metadata: { ...scenario, ...view, target: { ok: false, reason: 'Sin cursor central' } } };
         }
-        const {metadata,png}=await page.evaluate(capture,{...scenario,...view,replay});
-        assert(metadata.target.ok || view.deltaTiltDeg!==0,'Missing primary target');
+        const {metadata,png}=result ?? await page.evaluate(capture,{...scenario,...view,replay,allowEmptyRay:pilot});
+        assert(pilot || metadata.target.ok || view.deltaTiltDeg!==0,'Missing primary target');
         if(png) {
           const bytes=Buffer.from(png,'base64');
           await writeFile(join(folder,view.name+'.png'),bytes);
@@ -245,6 +263,7 @@ try {
           guided:metadata.target.ok,trace:metadata.nativeTrace?.ok??false,vmax:metadata.nativeTrace?.vmaxMps??null,
           vti:metadata.nativeTrace?.vtiCm??null};
         if (values.controls) row.control = scenario.folder;
+        if (pilot) row.caseId = scenario.caseId;
         records.push(row); console.log(row.modality,row.view,JSON.stringify(row));
       } finally {await page.close();}
     }

@@ -18,7 +18,9 @@ def sheet(data):
 
 key = sheet((private / 'clave.csv').read_bytes())
 assert len(key) == 28 and len({r['codigo'] for r in key}) == 28 and len({r['edicion'] for r in key}) == 1
-assert len(list((edition / 'lectores').iterdir())) == 4
+expected_zips = {f'EKO-Piloto-R{i}-macOS.zip' for i in range(1, 5)}
+assert {p.name for p in (edition / 'lectores').glob('*.zip')} == expected_zips
+assert not (edition / 'lectores' / 'clave.csv').exists()
 fingerprints = dict(line.split('  ')[::-1] for line in (private / 'huellas.sha256').read_text().splitlines())
 orders = []
 sides = []

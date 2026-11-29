@@ -2,7 +2,7 @@ import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { formatCaptureCaption } from '@/app/studyCapture';
 import { useHudStore, useSimStore, type SimStore } from '@/app/store';
 import { strokeVolume } from '@/clinical/formulas';
-import { aggregateProtocolMeasurement, deriveCalculations } from '@/education/report';
+import { aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow } from '@/education/report';
 import {
   MEASUREMENT_SPECS,
   type MeasurementTool,
@@ -515,6 +515,7 @@ function OneClickAutoHub({
   const agg = useMemo(
     () => ({
       lvotVti: aggregateProtocolMeasurement(measurements, 'lvot-vti'),
+      flowVti: lvotVtiForFlow(measurements),
       avVti: aggregateProtocolMeasurement(measurements, 'av-vti'),
       lvotDiam: aggregateProtocolMeasurement(measurements, 'lvot-diameter'),
       mitralE: aggregateProtocolMeasurement(measurements, 'mitral-e'),
@@ -531,17 +532,18 @@ function OneClickAutoHub({
   );
 
   const dopplerSvMl =
-    agg.lvotVti && agg.lvotDiam && agg.lvotDiam.value > 0
-      ? strokeVolume(agg.lvotDiam.value, agg.lvotVti.value)
+    agg.flowVti && agg.lvotDiam && agg.lvotDiam.value > 0
+      ? strokeVolume(agg.lvotDiam.value, agg.flowVti.value)
       : null;
   const continuityAvaCm2 =
     dopplerSvMl !== null && agg.avVti && agg.avVti.value > 0
       ? dopplerSvMl / agg.avVti.value
       : null;
   const velocityRatio =
-    agg.lvotVti && agg.avVti && agg.avVti.value > 0
-      ? agg.lvotVti.value / agg.avVti.value
+    agg.flowVti && agg.avVti && agg.avVti.value > 0
+      ? agg.flowVti.value / agg.avVti.value
       : null;
+  const reviewLvotPlacement = Boolean(showViewFeedback && agg.lvotVti && !agg.flowVti);
 
   const eaRatio =
     agg.mitralE && agg.mitralA && agg.mitralA.value > 0
@@ -572,16 +574,19 @@ function OneClickAutoHub({
     opts: {
       value?: string | null;
       wide?: boolean;
+      reviewNoticeId?: string;
     },
   ) => {
     const spec = AUTO_MEASURE_SPECS[id];
     const running = runningActionId === id;
     const done = Boolean(opts.value);
+    const resultClass = opts.reviewNoticeId ? ' review' : done ? ' done' : '';
     return (
       <button
         key={id}
         type="button"
-        className={`auto-tile${opts.wide ? ' wide' : ''}${done ? ' done' : ''}${running ? ' running' : ''}`}
+        className={`auto-tile${opts.wide ? ' wide' : ''}${resultClass}${running ? ' running' : ''}`}
+        aria-describedby={opts.reviewNoticeId}
         disabled={closed || (runningActionId !== null && !running)}
         data-auto-action={id}
         data-tip={spec.tip}
@@ -793,6 +798,7 @@ function OneClickAutoHub({
         <div className="auto-tile-grid">
           {renderTile('lvot-vti', {
             value: agg.lvotVti ? `${agg.lvotVti.value.toFixed(1)} cm` : null,
+            reviewNoticeId: reviewLvotPlacement ? 'lvot-placement-note' : undefined,
           })}
           {renderTile('av-vti', {
             value: agg.avVti
@@ -804,6 +810,11 @@ function OneClickAutoHub({
         </div>
         {(agg.lvotVti || agg.avVti) && (
           <div className="auto-group-foot">
+            {reviewLvotPlacement && (
+              <p id="lvot-placement-note" className="small" role="status">
+                VTI registrado fuera del TSVI. Recoloca la muestra PW para calcular el flujo.
+              </p>
+            )}
             <div className="auto-ef-metrics">
               {dopplerSvMl !== null && <span>VS {dopplerSvMl.toFixed(0)} mL</span>}
               {agg.avVti && <span>VTI VAo {agg.avVti.value.toFixed(1)} cm</span>}

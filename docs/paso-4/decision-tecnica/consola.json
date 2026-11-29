@@ -1,0 +1,27 @@
+{
+  "navegador": "158.0.8127.89",
+  "PW_descentrado": {
+    "id": "mmx1dmd3y5986",
+    "vti": 2.6038866338250375,
+    "colocacion": "invalid",
+    "detalle": "Volumen de muestra fuera de posición (septo): debe estar en volumen de muestra en el TSVI, 0,5 cm proximal a la válvula aórtica."
+  },
+  "PW_recentrado": {
+    "id": "mmx1dmgn72767",
+    "vti": 18.41629843021466,
+    "colocacion": "ok",
+    "detalle": "Volumen de muestra en volumen de muestra en el TSVI, 0,5 cm proximal a la válvula aórtica."
+  },
+  "CW": {
+    "id": "mmx1dmk4w14",
+    "vti": 20.44134451182149,
+    "colocacion": "ok",
+    "detalle": "Línea del cursor a través de línea de Doppler continuo a través de la válvula aórtica."
+  },
+  "diametro_PLAX_cm": 2.1000000000000014,
+  "DVI_sin_diametro": "0.90",
+  "tres_derivados_con_PW_centrado": true,
+  "derivados_con_solo_PW_fuera_de_lugar": 0,
+  "valor_bruto_conservado": true,
+  "errores": []
+}
