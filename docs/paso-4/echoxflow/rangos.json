@@ -1,0 +1,319 @@
+{
+  "dataset": "EchoXFlow",
+  "baseUrl": "https://huggingface.co/datasets/Ahus-AIM/EchoXFlow",
+  "revision": "6e2d58e5d465578306fd2d52882395705bbdadad",
+  "catalogSha256": "8e90e77079cce8804073ff281558d6c4b5f343117ab042e8791427cd0e369454",
+  "license": "CC BY-NC-SA 4.0",
+  "supplementalRanges": [
+    {
+      "exam_id": "exam_4aefc9260eca3cd2",
+      "byte_range": [
+        146630656,
+        148727807
+      ],
+      "range_sha256": "cbe332432890e37672d5eaf2c6093bc39eac2fd79ca47f1df6fc48aa6ad2b148"
+    },
+    {
+      "exam_id": "exam_5625f4fd36a142a9",
+      "byte_range": [
+        276844544,
+        278941695
+      ],
+      "range_sha256": "c696878e63f9f268d48ffb28408b607782816fc4ca429f1f7ce81d8669a474ce"
+    },
+    {
+      "exam_id": "exam_5625f4fd36a142a9",
+      "byte_range": [
+        717856768,
+        719953919
+      ],
+      "range_sha256": "a477608a7f5be6b5488f205882d4ee6b89f8922ee02d781fd5299041e3ef9219"
+    },
+    {
+      "exam_id": "exam_7c1bf203494207d2",
+      "byte_range": [
+        172781056,
+        174878207
+      ],
+      "range_sha256": "63c18adbd46ed56f56c9b1f464d8026766d96eee554fed17a934b08433b3c804"
+    }
+  ],
+  "records": [
+    {
+      "exam_id": "exam_3258230215156706",
+      "recording_id": "recording_00f1a5291137bd7f",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        985087
+      ],
+      "range_sha256": "fccd8c0a3a7bb92efe8aaaafabbec6f165bb31988d17d0d95fe07c3cb0a298e8"
+    },
+    {
+      "exam_id": "exam_41718d76eb3342fe",
+      "recording_id": "recording_00c8c1f74d0c8881",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        2072063
+      ],
+      "range_sha256": "279a663b979ddf5a4554e3d4a96f570d143e54d5e6581d13a8992a7af80f64e4"
+    },
+    {
+      "exam_id": "exam_4392d59b7cfd9fbc",
+      "recording_id": "recording_0035ba51c4b88641",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        643071
+      ],
+      "range_sha256": "8b32aad91fc43e4b1c5089e800e6a89cb925256f3297e41ab58f14a5810be97b"
+    },
+    {
+      "exam_id": "exam_551c3de1498b0054",
+      "recording_id": "recording_041325754dcca0aa",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        3893247
+      ],
+      "range_sha256": "cd4dcbfbff52506dbcdd42744f63f3d59bb51028f4bdd857793ff205124b14ba"
+    },
+    {
+      "exam_id": "exam_6a41ccdc5e53dd58",
+      "recording_id": "recording_02ad46e165a15eb8",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        961535
+      ],
+      "range_sha256": "0cd47c2323ce05bb2f100b241bb931cdcb2fda25db0fc960358f15f6f9b1b080"
+    },
+    {
+      "exam_id": "exam_78692fd178b223f9",
+      "recording_id": "recording_0c3a48fd200e29f9",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        5155327
+      ],
+      "range_sha256": "a05adb437f9ad615542de8856c664849bddb575eb6e397bb693682514041ceb5"
+    },
+    {
+      "exam_id": "exam_a16083b697125679",
+      "recording_id": "recording_068e38f66c5ff9d5",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        2592255
+      ],
+      "range_sha256": "8511f6e93789b0a898b470d8f6d4c3b34e69ae8b4d8d2c16451003ffd4557846"
+    },
+    {
+      "exam_id": "exam_b19f0b988e606158",
+      "recording_id": "recording_0ad6c8bba1b19c1f",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        693247
+      ],
+      "range_sha256": "d22ff0450c011484df80dce936e66824ce4fa1f5941d9daaebfabec8030ac01a"
+    },
+    {
+      "exam_id": "exam_b9c84f4a670405bf",
+      "recording_id": "recording_057a08f0a4837e26",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        593919
+      ],
+      "range_sha256": "d5112f63195c3cf4b20cb7afd33b05c4ea431bdd6b719cc8a59abcd489e834cc"
+    },
+    {
+      "exam_id": "exam_dda6544731546c52",
+      "recording_id": "recording_053002746b2b7f5e",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        5361151
+      ],
+      "range_sha256": "0e8c0d7c82b77f4052a6bbf02806da745b177636a466735d25347a8a3a397b2e"
+    },
+    {
+      "exam_id": "exam_e5bc49048b103c11",
+      "recording_id": "recording_0189a6fd8e7c3532",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        724479
+      ],
+      "range_sha256": "dcd9e0a98761350566c4ad8e9525523193165b8ba40d157d0e4688e59074064a"
+    },
+    {
+      "exam_id": "exam_ec8c4e0755efc23c",
+      "recording_id": "recording_0825dfc9b896ba50",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        3072,
+        3403263
+      ],
+      "range_sha256": "b18b020f416f262c14922052210b90ef7a08dc93b70179639e0decd7bff75b33"
+    },
+    {
+      "exam_id": "exam_40a7fcbd73d4ae1b",
+      "recording_id": "recording_7bbc7f52a98c20a0",
+      "mode": "PW",
+      "content_type": "1d_pulsed_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/LVOT Trace/Manual",
+      "byte_range": [
+        30198272,
+        30869503
+      ],
+      "range_sha256": "d0ad68509b2a931ef6a9aa77685a6a00d2cf5c4effdb4ea2b2546c976b2951fd"
+    },
+    {
+      "exam_id": "exam_16927acdc34c395c",
+      "recording_id": "recording_afc20047c9bd0e96",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        440700928,
+        441159679
+      ],
+      "range_sha256": "cb54ab71d4eec02cb8f800b6bd04b760c634a86afe25714b16d36c8eb443b88f"
+    },
+    {
+      "exam_id": "exam_3ba13771d0f0b6a7",
+      "recording_id": "recording_10763091a0b629af",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        219295744,
+        220203007
+      ],
+      "range_sha256": "f3834d008cc09f85cf396936d79dc0aa5c5f2b089348a4ab80b857a385da56a0"
+    },
+    {
+      "exam_id": "exam_4aefc9260eca3cd2",
+      "recording_id": "recording_0c1599c34d19b6d6",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        34742272,
+        35507199
+      ],
+      "range_sha256": "42fad3d15e00c3fbe390aea9ac908a6e33fc242b1e32f276a114810998787bbd"
+    },
+    {
+      "exam_id": "exam_4aefc9260eca3cd2",
+      "recording_id": "recording_8402a43497ec243e",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        386900992,
+        387590655
+      ],
+      "range_sha256": "10b9c5332196baf45359c9f7bf36842add60819846f0ddfa2ad267c6aac92f1a"
+    },
+    {
+      "exam_id": "exam_4aefc9260eca3cd2",
+      "recording_id": "recording_1fe72ce3b324a367",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        69834240,
+        70532095
+      ],
+      "range_sha256": "4820ee23eeaa4e84ee4afb4ebbcbcd37dadd6eb0b4f06f45b695602d94ac32ff"
+    },
+    {
+      "exam_id": "exam_5625f4fd36a142a9",
+      "recording_id": "recording_a18e50ac49aba18b",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        751408128,
+        752078335
+      ],
+      "range_sha256": "49819595af56555c2d24b3a7d336d65328e7aa3d5b26598cdd2170f2b5e3d50b"
+    },
+    {
+      "exam_id": "exam_723dc92a015c1ea6",
+      "recording_id": "recording_6c8b7b690bc5f7e8",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        635400704,
+        636146175
+      ],
+      "range_sha256": "c2c1780ba721a26c3a7c545a4bd4e4be0599a90b2fa4212e89df780cc5745ee0"
+    },
+    {
+      "exam_id": "exam_7c1bf203494207d2",
+      "recording_id": "recording_c352c4e82ee16348",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        366073856,
+        366886911
+      ],
+      "range_sha256": "d89f6d2f8a213d995f890cd609a6c8caafe70bc074aaea7070b27279f8c308c7"
+    },
+    {
+      "exam_id": "exam_dc4a557d7c596bcc",
+      "recording_id": "recording_55b698ca06247254",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        204271104,
+        205005311
+      ],
+      "range_sha256": "4ff8891eae40d03f8cc4bd7fbf22680b788934398b21bfc6734c9f17681d987a"
+    },
+    {
+      "exam_id": "exam_e5a6d66f08c54361",
+      "recording_id": "recording_42eebcce3517ab3e",
+      "mode": "CW",
+      "content_type": "1d_continuous_wave_doppler",
+      "measure_id": "Cardiac/SD/Aortic/AV Trace/Manual",
+      "byte_range": [
+        104907264,
+        105488895
+      ],
+      "range_sha256": "0eaee4d3656aba7f5d390bdb4cde4e723e8a0556450a2a0f16c86608e1c5b070"
+    }
+  ]
+}

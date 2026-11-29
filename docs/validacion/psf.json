@@ -1,0 +1,210 @@
+{
+  "fixture": "Synthetic on-axis IQ point, linear envelope FWHM. No acquired RF/IQ.",
+  "reference": "Internal broadband delay-and-sum model (64 rectangular point elements, two-cycle pulse). COLE shares its array/pulse model.",
+  "baseline": "EKO-neon 0fffa48, measured CPU envelope widths (mm)",
+  "maxBaselineChangePct": 5,
+  "referenceTargetPct": 15,
+  "strictReference": false,
+  "spec": {
+    "lines": 173,
+    "samples": 277,
+    "sectorRad": 1.0471975511965976,
+    "depthCm": 12,
+    "elevationSamples": 3,
+    "focusCm": 6
+  },
+  "harmonics": false,
+  "rows": [
+    {
+      "id": "focus-2MHz",
+      "frequencyMHz": 2,
+      "targetDepthMm": 60,
+      "mode": "procedural",
+      "width": {
+        "axialMm": 0.9364443455593566,
+        "lateralMm": 2.391380442766244
+      },
+      "reference": {
+        "axialMm": 0.7970536776786982,
+        "lateralMm": 2.9737280124073155
+      },
+      "errorPct": {
+        "axial": 17.48824097852648,
+        "lateral": -19.583081142973967
+      },
+      "meetsReferenceTarget": false
+    },
+    {
+      "id": "focus-2MHz",
+      "frequencyMHz": 2,
+      "targetDepthMm": 60,
+      "mode": "cole",
+      "width": {
+        "axialMm": 0.757411081574598,
+        "lateralMm": 2.9373018087895897
+      },
+      "reference": {
+        "axialMm": 0.7970536776786982,
+        "lateralMm": 2.9737280124073155
+      },
+      "errorPct": {
+        "axial": -4.973641953394326,
+        "lateral": -1.2249339369890033
+      },
+      "meetsReferenceTarget": true
+    },
+    {
+      "id": "focus-2.5MHz",
+      "frequencyMHz": 2.5,
+      "targetDepthMm": 60,
+      "mode": "procedural",
+      "width": {
+        "axialMm": 0.6966527282073196,
+        "lateralMm": 1.9140998220273502
+      },
+      "reference": {
+        "axialMm": 0.6376765511817043,
+        "lateralMm": 2.3786231485943845
+      },
+      "errorPct": {
+        "axial": 9.248603687296342,
+        "lateral": -19.52908458162186
+      },
+      "meetsReferenceTarget": false
+    },
+    {
+      "id": "focus-2.5MHz",
+      "frequencyMHz": 2.5,
+      "targetDepthMm": 60,
+      "mode": "cole",
+      "width": {
+        "axialMm": 0.5626174641125891,
+        "lateralMm": 2.3544756678015135
+      },
+      "reference": {
+        "axialMm": 0.6376765511817043,
+        "lateralMm": 2.3786231485943845
+      },
+      "errorPct": {
+        "axial": -11.770714624839218,
+        "lateral": -1.0151873283138824
+      },
+      "meetsReferenceTarget": true
+    },
+    {
+      "id": "focus-3.5MHz",
+      "frequencyMHz": 3.5,
+      "targetDepthMm": 60,
+      "mode": "procedural",
+      "width": {
+        "axialMm": 0.5088656799257265,
+        "lateralMm": 1.360751913315453
+      },
+      "reference": {
+        "axialMm": 0.4551774519538772,
+        "lateralMm": 1.699040203481343
+      },
+      "errorPct": {
+        "axial": 11.795010438541986,
+        "lateral": -19.9105524091034
+      },
+      "meetsReferenceTarget": false
+    },
+    {
+      "id": "focus-3.5MHz",
+      "frequencyMHz": 3.5,
+      "targetDepthMm": 60,
+      "mode": "cole",
+      "width": {
+        "axialMm": 0.44611887814698675,
+        "lateralMm": 1.687151851527176
+      },
+      "reference": {
+        "axialMm": 0.4551774519538772,
+        "lateralMm": 1.699040203481343
+      },
+      "errorPct": {
+        "axial": -1.990119187144701,
+        "lateral": -0.699709867359688
+      },
+      "meetsReferenceTarget": true
+    },
+    {
+      "id": "proximal-2.5MHz",
+      "frequencyMHz": 2.5,
+      "targetDepthMm": 40.07220216606498,
+      "mode": "procedural",
+      "width": {
+        "axialMm": 0.6966758953030252,
+        "lateralMm": 1.5930975823287719
+      },
+      "reference": {
+        "axialMm": 0.6447339626537621,
+        "lateralMm": 1.7085818515561841
+      },
+      "errorPct": {
+        "axial": 8.056335738149588,
+        "lateral": -6.759071514322168
+      },
+      "meetsReferenceTarget": true
+    },
+    {
+      "id": "proximal-2.5MHz",
+      "frequencyMHz": 2.5,
+      "targetDepthMm": 40.07220216606498,
+      "mode": "cole",
+      "width": {
+        "axialMm": 0.5626454626938039,
+        "lateralMm": 1.658806361210141
+      },
+      "reference": {
+        "axialMm": 0.6447339626537621,
+        "lateralMm": 1.7085818515561841
+      },
+      "errorPct": {
+        "axial": -12.732150734246616,
+        "lateral": -2.9132634354454567
+      },
+      "meetsReferenceTarget": true
+    },
+    {
+      "id": "distal-2.5MHz",
+      "frequencyMHz": 2.5,
+      "targetDepthMm": 89.89169675090253,
+      "mode": "procedural",
+      "width": {
+        "axialMm": 0.696665457740721,
+        "lateralMm": 2.870501999914266
+      },
+      "reference": {
+        "axialMm": 0.6397166864671556,
+        "lateralMm": 3.669570594510161
+      },
+      "errorPct": {
+        "axial": 8.902186308139903,
+        "lateral": -21.775534058163004
+      },
+      "meetsReferenceTarget": false
+    },
+    {
+      "id": "distal-2.5MHz",
+      "frequencyMHz": 2.5,
+      "targetDepthMm": 89.89169675090253,
+      "mode": "cole",
+      "width": {
+        "axialMm": 0.5626137123234237,
+        "lateralMm": 3.6045766548101117
+      },
+      "reference": {
+        "axialMm": 0.6397166864671556,
+        "lateralMm": 3.669570594510161
+      },
+      "errorPct": {
+        "axial": -12.052675156800142,
+        "lateral": -1.771159268533573
+      },
+      "meetsReferenceTarget": true
+    }
+  ],
+  "failures": []
+}

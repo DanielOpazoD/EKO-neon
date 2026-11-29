@@ -116,10 +116,6 @@ export function mountNavigatorScene(
   let shownPhasesReady = -1;
 
   // Hoisted scratch math objects so `tick()` allocates nothing per draw.
-  const basisMat = new THREE.Matrix4();
-  const basisLat = new THREE.Vector3();
-  const basisNorm = new THREE.Vector3();
-  const basisFwd = new THREE.Vector3();
   const axisOrigin = new THREE.Vector3();
   const axisTip = new THREE.Vector3();
   const projVec = new THREE.Vector3();
@@ -433,11 +429,8 @@ export function mountNavigatorScene(
       z: pose.position.z + probeLiftZ,
     };
     probe.position.set(visualProbePos.x, visualProbePos.y, visualProbePos.z);
-    basisLat.set(beam.lateral.x, beam.lateral.y, beam.lateral.z);
-    basisNorm.set(beam.normal.x, beam.normal.y, beam.normal.z);
-    basisFwd.set(beam.forward.x, beam.forward.y, beam.forward.z);
-    basisMat.makeBasis(basisLat, basisNorm, basisFwd);
-    probe.quaternion.setFromRotationMatrix(basisMat);
+    const shaft = pose.shaftOrientation;
+    probe.quaternion.set(shaft.x, shaft.y, shaft.z, shaft.w);
     const visualBeam = probeLiftZ
       ? { ...beam, origin: { x: beam.origin.x, y: beam.origin.y, z: beam.origin.z + probeLiftZ } }
       : beam;

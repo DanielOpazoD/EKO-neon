@@ -119,6 +119,8 @@ export interface VelocitySample {
   frequencyMHz?: number;
   /** Optional axial blood acceleration (m/s², positive toward transducer) for intra-packet chirp broadening. */
   accelMps2?: number;
+  /** Fraction of PW sample power scattered by slower peripheral blood within the volume (0–1). */
+  peripheralPowerFraction?: number;
 }
 
 /** Spectral resolution in display bins: fixed physical velocity bandwidth (~0.47% of span) across bin counts. */
@@ -470,6 +472,7 @@ export function displaySpectrum(
   addFlowSpeckle = true,
   clickDirection = 0,
   displayPowerScale = 1,
+  diffusePower = 0,
 ): void {
   const { vMin, vMax } = spectralRange(s);
   const span = vMax - vMin;
@@ -514,10 +517,13 @@ export function displaySpectrum(
         }
       }
     }
+    // The local backscatter floor follows the wall filter. The electronic noise floor persists.
+    const background =
+      diffusePower > 0 ? diffusePower * clutterFilterPowerResponse(v, s.wallFilterMps) : 0;
     const power =
       flow * (addFlowSpeckle ? speckleFlow[b]! : 1) +
       mirrorPower +
-      noise * speckleNoise[b]! +
+      (noise + background) * speckleNoise[b]! +
       clickLevel;
     const db = 10 * Math.log10(Math.max(1e-12, power)) + s.gainDb;
     out[b] = Math.min(1, Math.max(0, 1 + (db - WHITE_DB) / DISPLAY_RANGE_DB));
@@ -574,6 +580,7 @@ export function presentSpectralColumn(
   addFlowSpeckle = true,
   clickDirection = 0,
   displayPowerScale = 1,
+  diffusePower = 0,
 ): void {
   if (display)
     displaySpectrum(
@@ -588,6 +595,7 @@ export function presentSpectralColumn(
       addFlowSpeckle,
       clickDirection,
       displayPowerScale,
+      diffusePower,
     );
   const gainLin = Math.pow(10, s.gainDb / 20);
   const { vMin, vMax } = spectralRange(s);

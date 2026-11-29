@@ -97,6 +97,9 @@ export function normalizeCase(input: CaseDefinitionInput): CaseDefinition {
       rapMmHg: input.hemodynamics.rapMmHg,
       paspMmHg: input.hemodynamics.paspMmHg,
       avEffectiveAreaCm2: input.hemodynamics.avEffectiveAreaCm2,
+      ...(input.hemodynamics.aorticPeakEjectionFraction !== undefined
+        ? { aorticPeakEjectionFraction: input.hemodynamics.aorticPeakEjectionFraction }
+        : {}),
       ...(input.hemodynamics.mvEffectiveAreaCm2 !== undefined
         ? { mvEffectiveAreaCm2: input.hemodynamics.mvEffectiveAreaCm2 }
         : {}),

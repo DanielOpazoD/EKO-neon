@@ -1,0 +1,42 @@
+{
+  "sourceSha256": {
+    "src/simulator/renderer/acoustic/acoustics.ts": "b749738615bc68746aadf3a4159c82f3a6fdef9a4da3300a46787d9be564c558",
+    "src/simulator/renderer/gpu/glslPasses.ts": "c5d113d3fd0e7be5803523420cd8e5169fa575c61e8d3f3365c67bef22bc3421",
+    "src/simulator/renderer/procedural/sliceRenderer.ts": "e3d77b26c7d5676c041d2cd6fc5896e88a77d6c593e08fbb7c820bbe840c34dd"
+  },
+  "chrome": "158.0.8127.89",
+  "args": [
+    "--enable-webgl",
+    "--disable-software-rasterizer",
+    "--disable-background-timer-throttling",
+    "--use-gl=angle",
+    "--use-angle=metal"
+  ],
+  "devices": [
+    {
+      "vendorId": 4203,
+      "deviceId": 0,
+      "vendorString": "Google Inc. (Apple)",
+      "deviceString": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Version 26.6 (Build 25G72))",
+      "driverVendor": "Apple",
+      "driverVersion": "26.6"
+    }
+  ],
+  "features": {
+    "2d_canvas": "enabled",
+    "direct_rendering_display_compositor": "disabled_off_ok",
+    "gpu_compositing": "enabled",
+    "multiple_raster_threads": "enabled_on",
+    "opengl": "enabled_on",
+    "rasterization": "enabled",
+    "skia_graphite": "enabled_on",
+    "trees_in_viz": "disabled_off",
+    "video_decode": "enabled",
+    "video_encode": "enabled",
+    "webgl": "enabled",
+    "webgpu": "enabled",
+    "webnn": "disabled_off"
+  },
+  "joinedGpuFence": true,
+  "headless": true
+}

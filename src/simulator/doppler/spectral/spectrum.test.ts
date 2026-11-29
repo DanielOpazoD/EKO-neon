@@ -320,3 +320,25 @@ test('Phase 2 calibrated spectral display preserves true jet-density contrast wi
     `bright slow cavity flow must not steal display gain from high-velocity jet via AGC (${dWithSlow[jetBin]!.toFixed(3)} vs ${dAlone[jetBin]!.toFixed(3)})`,
   );
 });
+
+test('gate-dependent diffuse PW power follows receiver gain and wall filter without entering the measurement buffer', () => {
+  const s = { ...spectralDefaultsFor('pw'), scaleMps: 1.2, baselineShiftMps: 0, wallFilterMps: 0.15 };
+  const measure = (diffusePower: number, gainDb = 0) => {
+    const raw = new Float32Array(SPECTRAL_BINS);
+    const display = new Float32Array(SPECTRAL_BINS);
+    presentSpectralColumn(raw, { ...s, gainDb }, 12, 3, 2.5, 0.8, 0, display, 0.25, true, 0, 1, diffusePower);
+    return { raw, display };
+  };
+  const once = measure(0);
+  const lvot = measure(0.001);
+  const gained = measure(0.001, 5);
+  assert.deepEqual(lvot.raw, once.raw);
+  let brighter = 0;
+  for (let b = 0; b < SPECTRAL_BINS; b++) {
+    const v = s.scaleMps * (1 - 2 * (b + 0.5) / SPECTRAL_BINS);
+    if (Math.abs(v) < 0.8 * s.wallFilterMps) assert.equal(lvot.display[b], once.display[b]);
+    if (Math.abs(v) > 2 * s.wallFilterMps && lvot.display[b]! > once.display[b]!) brighter++;
+    assert.ok(gained.display[b]! >= lvot.display[b]!);
+  }
+  assert.ok(brighter > SPECTRAL_BINS / 2);
+});

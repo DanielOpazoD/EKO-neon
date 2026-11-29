@@ -1,4 +1,5 @@
 import type { FrameAcquisition, StripInfo } from '../core/protocol';
+import type { LvotSurvey } from './lvotSurvey';
 import type { SectorMapping } from '../renderer/scanConvert';
 
 /** How a measurement was taken, graded by education/technique.ts: one finding per check, levels multiply. */
@@ -13,12 +14,21 @@ export interface TechniqueResult {
   findings: TechniqueFinding[];
 }
 
+export type MeasurementKind = 'linear' | 'velocity' | 'vti' | 'time' | 'area' | 'volume';
+
+export type TrWindow = 'apical' | 'parasternal';
+export interface TrWindowSeries {
+  window: TrWindow;
+  beats: { beatIndex: number; speedMps: number }[];
+}
+export interface TrComparison extends TrWindowSeries {
+  windows: Record<TrWindow, number | null>;
+}
+
 /**
  * Measurement record (spec 16.6): every measurement keeps its provenance so scoring can judge
  * technique (view, frame, quality, alignment) and not only the number.
  */
-export type MeasurementKind = 'linear' | 'velocity' | 'vti' | 'time' | 'area' | 'volume';
-
 export interface Measurement {
   id: string;
   kind: MeasurementKind;
@@ -43,8 +53,17 @@ export interface Measurement {
   beatIndex?: number;
   rrS?: number;
   derived?: Record<string, number>;
+  /** Independent peaks in the selected window. The stored caliper and value belong to the displayed beat. */
+  trComparison?: TrComparison;
+  lvotSurvey?: LvotSurvey;
   imageQualityScore: number | null;
   userAssisted: boolean;
   referenceGuidelineIds: string[];
   createdAt: string;
+}
+
+/** Earlier automatic traces could be saved even when the acquisition cut the chamber. */
+export function isTruncatedAutoVolume(m: Measurement): boolean {
+  return m.kind === 'volume' && m.userAssisted &&
+    !!m.technique?.findings.some(f => f.code === 'depth' && f.level === 'invalid');
 }

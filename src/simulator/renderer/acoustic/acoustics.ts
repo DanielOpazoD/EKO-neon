@@ -62,6 +62,9 @@ export const HETERO_FREQ = 1.6;
 export const HETERO_DB_MYO = 6;
 export const HETERO_DB_LIVER = 4;
 export const HETERO_DB_MUSCLE = 4;
+/** Display-model range and centre for the material contrast of thin fibrous tissues in cardiac B-mode. */
+export const HETERO_DB_CARDIAC_FIBROUS = 12;
+export const FIBROUS_CENTRE_DB = -2;
 /** Coherent (specular) echo at the interface sample: two-regime Kirchhoff/Beckmann law × partition-of-unity tent. */
 export const SPECULAR_GAIN = 1.0;
 /** Harmonic imaging factor on the specular echo. */
@@ -697,6 +700,8 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   HETERO_DB_MYO,
   HETERO_DB_LIVER,
   HETERO_DB_MUSCLE,
+  HETERO_DB_CARDIAC_FIBROUS,
+  FIBROUS_CENTRE_DB,
   HETERO_OFFSET,
   SPECULAR_GAIN,
   SPECULAR_HARMONIC,

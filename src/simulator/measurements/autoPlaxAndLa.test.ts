@@ -1,3 +1,4 @@
+import { polygonAreaCm2 } from './autoVolume';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
@@ -298,6 +299,44 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
         a4cRun.core.dispose();
         a2cRun.core.dispose();
       }
+    }
+  });
+
+  it('withholds a partial LA, then measures the visible polygon on the deeper acquisition', () => {
+    const { core, inp } = runCoreCine('hfref-severe-mr', 'a4c', { depthCm: 16 });
+    try {
+      const clipped = core.request({ kind: 'autoLaVolume' });
+      assert(clipped?.kind === 'autoLaVolume' && !clipped.result.ok);
+      assert.equal(clipped.result.reason, 'insufficient-depth');
+      core.setInput({ ...inp, settings: { ...inp.settings, depthCm: 18 } });
+      for (let i = 0; i < 24; i++) core.step(0.045);
+      const full = core.request({ kind: 'autoLaVolume' });
+      assert(full?.kind === 'autoLaVolume' && full.result.ok);
+      const r = full.result;
+      assert.equal(r.acquisition.settings.depthCm, 18);
+      assert(r.areaCm2 > 24 && r.areaCm2 < 27);
+      assert(Math.abs(polygonAreaCm2(r.contourPx, r.sector.pxPerCm) - r.areaCm2) < 1e-6);
+      core.setInput({ ...inp, frozen: true, settings: { ...inp.settings, depthCm: 18, zoom: 2 } });
+      core.step(0.04);
+      const cropped = core.request({ kind: 'autoLaVolume' });
+      assert(cropped?.kind === 'autoLaVolume' && !cropped.result.ok);
+      assert.equal(cropped.result.reason, 'display-clipped');
+
+      // Return to a depth used earlier without reacquiring ES there.
+      core.setInput(inp);
+      let shallow = core.step(0.07);
+      for (let i = 0; i < 20 && (!shallow || shallow.phase < 0.60 || shallow.phase > 0.76); i++) {
+        shallow = core.step(0.07);
+      }
+      assert(shallow?.polar.depthCm === 16 && shallow.phase >= 0.60 && shallow.phase <= 0.76);
+      core.setInput({ ...inp, settings: { ...inp.settings, depthCm: 18 } });
+      const returned = core.step(0.07);
+      assert(returned?.polar.depthCm === 18 && returned.phase > 0.65);
+      const history = core.request({ kind: 'autoLaVolume' });
+      assert(history?.kind === 'autoLaVolume' && !history.result.ok);
+      assert.equal(history.result.reason, 'incomplete-cycle');
+    } finally {
+      core.dispose();
     }
   });
 

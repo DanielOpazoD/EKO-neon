@@ -1,9 +1,11 @@
+import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import type { FrameAcquisition } from '@/simulator/core/protocol';
 import { circularArea } from '@/clinical/formulas';
 import { evaluateTechnique } from '@/education/technique';
 import { frameBus } from '@/app/frameBus';
 import { evaluateCapture, specFor } from '@/app/measurementCapture';
 import { useHudStore, useSimStore } from '@/app/store';
-import type { AutoTraceBeatResult } from '@/simulator/core/strip/autoTrace';
+import type { AutoTraceBeatFailure, AutoTraceBeatResult } from '@/simulator/core/strip/autoTrace';
 import type {
   AutoStripMeasureResult,
   AutoStripMeasureTarget,
@@ -164,11 +166,19 @@ export function commitAutoChamberVolume(res: AutoChamberVolumeSuccess): void {
     });
   }
   // Jump strictly by ED frameId so the overlaid contour stays aligned even if live frames elapsed during the RPC.
-  useSimStore.getState().jumpCinePhase('ed', res.ed.frameId);
+  useSimStore.getState().jumpCinePhase('ed', res.ed.frameId, true);
+}
+
+function frameStillCurrent(a: FrameAcquisition, current: () => boolean) {
+  const st = useSimStore.getState();
+  const live = !st.frozen;
+  return current() && (a.sessionEpoch === undefined || a.sessionEpoch === st.sessionEpoch) &&
+    (a.caseId === undefined || a.caseId === st.caseId) &&
+    (!live || (sameAcquisitionPose(a, st) && a.settings.zoom === st.settings.zoom));
 }
 
 /** Request automatic 2D LV or RV volume & ejection fraction calculation over the current cine loop. */
-export async function runAutoChamberVolume(chamber: ChamberId): Promise<AutoChamberVolumeResult> {
+export async function runAutoChamberVolume(chamber: ChamberId, current = () => true): Promise<AutoChamberVolumeResult> {
   const res = await frameBus.request({ kind: 'autoChamberVolume', chamber });
   if (!res || res.kind !== 'autoChamberVolume') {
     return {
@@ -178,7 +188,10 @@ export async function runAutoChamberVolume(chamber: ChamberId): Promise<AutoCham
       message: 'El simulador no respondió a la solicitud de volumen automático.',
     };
   }
-  if (res.result.ok) commitAutoChamberVolume(res.result);
+  if (res.result.ok) {
+    if (!frameStillCurrent(res.result.ed.acquisition, current)) return { ok: false, chamber, reason: 'incomplete-cycle', message: 'La adquisición cambió. Repite la medición sobre el nuevo cine.' };
+    commitAutoChamberVolume(res.result);
+  }
   return res.result;
 }
 
@@ -234,11 +247,11 @@ export function commitAutoLaVolume(res: AutoLaVolumeSuccess): void {
     referenceGuidelineIds: spec ? spec.referenceIds : ['ase-eacvi-chamber-2015'],
     createdAt: new Date().toISOString(),
   });
-  useSimStore.getState().jumpCinePhase('es', res.frameId);
+  useSimStore.getState().jumpCinePhase('es', res.frameId, true);
 }
 
 /** Request automatic 2D end-systolic LA volume tracing (A4C / A2C) over the current cine loop. */
-export async function runAutoLaVolume(): Promise<AutoLaVolumeResult> {
+export async function runAutoLaVolume(current = () => true): Promise<AutoLaVolumeResult> {
   const res = await frameBus.request({ kind: 'autoLaVolume' });
   if (!res || res.kind !== 'autoLaVolume') {
     return {
@@ -247,7 +260,10 @@ export async function runAutoLaVolume(): Promise<AutoLaVolumeResult> {
       message: 'El simulador no respondió al cálculo automático del volumen de AI.',
     };
   }
-  if (res.result.ok) commitAutoLaVolume(res.result);
+  if (res.result.ok) {
+    if (!frameStillCurrent(res.result.acquisition, current)) return { ok: false, reason: 'incomplete-cycle', message: 'La adquisición cambió. Repite la medición sobre el nuevo cine.' };
+    commitAutoLaVolume(res.result);
+  }
   return res.result;
 }
 
@@ -377,8 +393,8 @@ export function commitAutoIvc(res: AutoIvcSuccess): void {
 }
 
 /** Request automatic 2D subcostal IVC lumen measurement from the displayed frame. */
-export async function runAutoIvc(): Promise<AutoIvcResult> {
-  const res = await frameBus.request({ kind: 'autoIvc' });
+export async function runAutoIvc(respiratoryCine = false, current = () => true): Promise<AutoIvcResult> {
+  const res = await frameBus.request({ kind: 'autoIvc', respiratoryCine });
   if (!res || res.kind !== 'autoIvc') {
     return {
       ok: false,
@@ -386,7 +402,15 @@ export async function runAutoIvc(): Promise<AutoIvcResult> {
       message: 'El simulador no respondió a la medición automática de la VCI.',
     };
   }
-  if (res.result.ok) commitAutoIvc(res.result);
+  if (res.result.ok) {
+    const acquisition = res.result.acquisition;
+    const st = useSimStore.getState();
+    if (!frameStillCurrent(acquisition, current) ||
+        (!st.frozen && acquisition.patient.respiration !== st.patient.respiration)) {
+      return { ok: false, reason: 'no-frame', message: 'La adquisición de la cava cambió. Repite la medición.' };
+    }
+    commitAutoIvc(res.result);
+  }
   return res.result;
 }
 
@@ -453,12 +477,20 @@ export async function runAutoDopplerTarget(
   return res.result;
 }
 
+export function outflowWarning(failure: AutoTraceBeatFailure, exam: boolean) {
+  if (exam && ['mixed-jet', 'subvalvular-flow', 'unconfirmed-aortic-flow'].includes(failure.reason)) {
+    return 'La tira no permite identificar un espectro transaórtico medible. Revisa la adquisición.';
+  }
+  return failure.message;
+}
+
 /**
  * Freeze the current spectral strip and automatically trace the newest complete systolic beat
  * envelope (LVOT VTI in PW, or AV VTI if in CW), committing a full protocol measurement.
  */
 export async function runAutoSpectralVti(
   measurementId: 'lvot-vti' | 'av-vti' = 'lvot-vti',
+  current = () => true,
 ): Promise<AutoTraceBeatResult> {
   const st = useSimStore.getState();
   const initialHud = useHudStore.getState().hud;
@@ -475,7 +507,11 @@ export async function runAutoSpectralVti(
     };
   }
   await freezeAndAwaitStripSync(st);
-  const res = await frameBus.request({ kind: 'autoTraceBeat' });
+  const capture = useHudStore.getState().hud?.acquisition;
+  const res = await frameBus.request({
+    kind: 'autoTraceBeat',
+    outflow: measurementId === 'av-vti' ? 'aortic' : 'lvot',
+  });
   if (!res || res.kind !== 'autoTraceBeat') {
     return {
       ok: false,
@@ -483,7 +519,22 @@ export async function runAutoSpectralVti(
       message: 'El simulador no respondió al cálculo automático de VTI.',
     };
   }
-  if (!res.result.ok) return res.result;
+  const live = useSimStore.getState();
+  if (
+    !current() ||
+    live.sessionEpoch !== st.sessionEpoch ||
+    live.caseId !== st.caseId ||
+    live.mode !== st.mode ||
+    !live.frozen ||
+    capture?.stripAcquisitionId !== useHudStore.getState().hud?.acquisition?.stripAcquisitionId
+  ) {
+    return {
+      ok: false,
+      reason: 'incomplete-beat',
+      message: 'La adquisición cambió durante el trazado. Repite la medición en la tira actual.',
+    };
+  }
+  if (!res.result.ok) return { ...res.result, message: outflowWarning(res.result, st.mode === 'exam') };
   const traced = res.result;
 
   const hud = useHudStore.getState().hud;
@@ -596,7 +647,7 @@ export async function runAutoSpectralVti(
  */
 export async function runAutoStripMeasure(
   target: AutoStripMeasureTarget,
-  opts?: { tdiSite?: 'septal' | 'lateral' },
+  opts?: { tdiSite?: 'septal' | 'lateral'; trComparison?: Measurement['trComparison']; lvotSurvey?: Measurement['lvotSurvey']; current?: () => boolean },
 ): Promise<AutoStripMeasureResult> {
   const st = useSimStore.getState();
   const initialHud = useHudStore.getState().hud;
@@ -606,7 +657,7 @@ export async function runAutoStripMeasure(
       ? acquiredMod === 'm-mode' || acquiredMod === 'cmm'
       : target === 'tdi-e-prime' || target === 'rv-s-prime'
         ? acquiredMod === 'tdi'
-        : target === 'tr-vmax' || target === 'ar-pht'
+        : target === 'tr-vmax' || target === 'ar-pht' || target === 'lvot-peak-velocity'
           ? acquiredMod === 'cw'
           : target === 'rvot-at'
             ? acquiredMod === 'pw'
@@ -623,6 +674,7 @@ export async function runAutoStripMeasure(
             ? 'Activa Doppler tisular (TDI) sobre el anillo mitral para medir e′ automáticamente.'
             : target === 'rv-s-prime'
               ? 'Activa Doppler tisular (TDI) sobre el anillo tricuspídeo lateral para medir S′ VD.'
+              : target === 'lvot-peak-velocity' ? 'Activa CW y alinea el haz con el TSVI en A5C o A3C.'
               : target === 'tr-vmax'
                 ? 'Activa Doppler continuo (CW) sobre la válvula tricúspide para medir Vmax IT.'
                 : target === 'ar-pht'
@@ -635,9 +687,13 @@ export async function runAutoStripMeasure(
     };
   }
 
+  if (target === 'lvot-peak-velocity' && !opts?.lvotSurvey && !['a5c','a3c'].includes(initialHud?.view?.bestViewId ?? '')) {
+    return {ok:false, target, reason:'no-signal', message:'Gradiente del TSVI no estimable. Adquiere un CW subaórtico desde A5C o A3C.'};
+  }
+
   await freezeAndAwaitStripSync(st);
 
-  const res = await frameBus.request({ kind: 'autoMeasureStrip', target });
+  const res = await frameBus.request({ kind: 'autoMeasureStrip', target, checkScale:true });
   if (!res || res.kind !== 'autoMeasureStrip') {
     return {
       ok: false,
@@ -647,6 +703,10 @@ export async function runAutoStripMeasure(
     };
   }
   if (!res.result.ok) return res.result;
+  if ((opts?.current && !opts.current()) ||
+      ((target === 'tr-vmax' || target === 'lvot-peak-velocity') && initialHud?.acquisition && useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== initialHud.acquisition.stripAcquisitionId)) {
+    return {ok:false, target, reason:'incomplete-beat', message:'La adquisición cambió durante la medición.'};
+  }
 
   const hud = useHudStore.getState().hud;
   const expectedKind = target === 'tapse' ? 'm-mode' : 'spectral';
@@ -682,7 +742,7 @@ export async function runAutoStripMeasure(
       kind,
       label: spec ? spec.label : specId,
       measurementId: spec ? spec.id : specId,
-      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true }),
+      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true, verifiedTrEnvelope: target === 'tr-vmax', verifiedLvotEnvelope: target === 'lvot-peak-velocity', lvotView: opts?.lvotSurvey?.view }),
       value,
       units,
       modality: modeNow,
@@ -692,10 +752,12 @@ export async function runAutoStripMeasure(
       beatIndex,
       rrS: hud.rrS,
       ...(derived ? { derived } : {}),
+      ...(target === 'lvot-peak-velocity' && opts?.lvotSurvey ? {lvotSurvey:opts.lvotSurvey} : {}),
+      ...(target === 'tr-vmax' && opts?.trComparison ? {trComparison:opts.trComparison} : {}),
       frameId: hud.frameId,
       phase: hud.phase,
       timeS: hud.timeS,
-      sourceViewId: hud.view?.bestViewId ?? null,
+      sourceViewId: opts?.lvotSurvey?.view ?? hud.view?.bestViewId ?? null,
       viewScore: hud.view?.score ?? null,
       imageQualityScore: hud.view ? Math.round(hud.view.components.gain * 100) : null,
       userAssisted: true,
@@ -767,6 +829,24 @@ export async function runAutoStripMeasure(
       vmaxMps: Math.abs(out.peakVelocityMps),
       vtiCm: out.vtiCm,
     });
+    return out;
+  }
+
+  if (out.target === 'lvot-peak-velocity') {
+    const pt = { x: strip.x + out.vmax.xPx, y: stripYForValue(out.vmax.velocityMps, strip) };
+    pushRecord(
+      'lvot',
+      out.target,
+      'velocity',
+      Math.abs(out.vmax.velocityMps),
+      'm/s',
+      [pt],
+      out.beatIndex,
+      {
+        peakGradientMmHg: out.vmax.peakGradientMmHg,
+        peakEjectionFraction: out.peakFraction,
+      },
+    );
     return out;
   }
 

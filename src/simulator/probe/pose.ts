@@ -18,6 +18,58 @@ export interface ProbeControl {
   tiltDeg: number;
   rockDeg: number;
   pressure: number; // 0..1
+  /** Orientation relative to the skin at the start of a hand manoeuvre. Older saved poses contain only Euler angles. */
+  grip?: ProbeGrip;
+}
+
+export type ProbeDials = Omit<ProbeControl, 'grip'>;
+export type ProbeGrip = Pick<ProbeControl, 'rotationDeg' | 'tiltDeg' | 'rockDeg'> & {
+  orientation: Quat;
+  /** Lateral offsets of the sector centre at dial 0° and 90°, expressed in degrees. */
+  steering?: { at0: number; at90: number };
+};
+const X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
+
+/** Project the long-axis steering direction onto the current imaging plane. */
+function sectorSteering(grip: ProbeGrip | undefined, rotationDeg: number): number {
+  if (!grip?.steering) return 0;
+  const angle = degToRad(rotationDeg);
+  return degToRad(grip.steering.at0 * Math.cos(angle) + grip.steering.at90 * Math.sin(angle));
+}
+
+export function orientationAtSkin(c: ProbeControl): Quat {
+  const g = c.grip;
+  if (!g) {
+    // The original rotation/tilt/rock convention, for saved controls and the inverse aiming solver.
+    return qMul(qFromAxisAngle(Z, degToRad(c.rotationDeg)),
+      qMul(qFromAxisAngle(X, degToRad(c.tiltDeg)), qFromAxisAngle(Y, degToRad(c.rockDeg))));
+  }
+  if (c.tiltDeg === g.tiltDeg && c.rockDeg === g.rockDeg && c.rotationDeg === g.rotationDeg) return g.orientation;
+  const tilt = qFromAxisAngle(X, degToRad(c.tiltDeg - g.tiltDeg));
+  const rock = qFromAxisAngle(Y, degToRad(c.rockDeg - g.rockDeg));
+  const twist = qFromAxisAngle(Z, degToRad(c.rotationDeg - g.rotationDeg));
+  const hand = qMul(tilt, qMul(rock, twist));
+  if (!g.steering) return qMul(g.orientation, hand);
+  // The wrist turns the shaft. Steering toward the aortic root is in-plane in PLAX
+  // and has zero lateral component in the perpendicular papillary plane.
+  const shaft = qMul(g.orientation, qFromAxisAngle(Y, -sectorSteering(g, g.rotationDeg)));
+  return qMul(qMul(shaft, hand), qFromAxisAngle(Y, sectorSteering(g, c.rotationDeg)));
+}
+
+export function gripAt(c: ProbeControl): ProbeGrip {
+  return {
+    rotationDeg: c.rotationDeg, tiltDeg: c.tiltDeg, rockDeg: c.rockDeg, orientation: orientationAtSkin(c),
+    ...(c.grip?.steering ? { steering: c.grip.steering } : {}),
+  };
+}
+
+/** A new angular gesture acts on the probe as currently held. Repeated ticks on one dial keep the same origin. */
+export function manipulateProbe(from: ProbeControl, to: ProbeControl): ProbeControl {
+  const keys = ['rotationDeg', 'tiltDeg', 'rockDeg'] as const;
+  if (keys.every(k => from[k] === to[k])) return to;
+  const g = from.grip;
+  const rebase = !g || keys.some(k => from[k] === to[k] && from[k] !== g[k]);
+  return { ...to, grip: rebase ? gripAt(from) : g };
 }
 
 /** A control moved by a tilt and a rotation (degrees), within the app's limits (`clampProbe` in the store). */
@@ -28,11 +80,12 @@ export function nudgedControl(
 ): ProbeControl {
   const rotation = ((((base.rotationDeg + rotationDeg + 180) % 360) + 360) % 360) - 180;
   const tilt = Math.max(-70, Math.min(70, base.tiltDeg + tiltDeg));
-  return { ...base, rotationDeg: rotation, tiltDeg: tilt };
+  return manipulateProbe(base, { ...base, rotationDeg: rotation, tiltDeg: tilt });
 }
 
 export interface ProbePose {
   position: Vec3; // torso frame, on (or slightly into) the skin
+  shaftOrientation: Quat;
   orientation: Quat; // local basis: right = marker/lateral (screen right), up = elevation normal, forward = beam
 }
 
@@ -59,17 +112,12 @@ export function poseFromControl(t: ThoraxModel, c: ProbeControl): ProbePose {
   m0 = normalize(m0);
   const up0 = cross(into, m0); // elevation normal (right-handed with right=m0, forward=into)
   const qBase = qFromBasis(m0, up0, into);
-  const qRot = qFromAxisAngle(into, degToRad(c.rotationDeg));
-  // marker axis after rotation
-  const m1 = qRotate(qRot, m0);
-  const up1 = qRotate(qRot, up0);
-  const qTilt = qFromAxisAngle(m1, degToRad(c.tiltDeg));
-  const up2 = qRotate(qTilt, up1);
-  const qRock = qFromAxisAngle(up2, degToRad(c.rockDeg));
-  const orientation = qMul(qRock, qMul(qTilt, qMul(qRot, qBase)));
+  const orientation = qMul(qBase, orientationAtSkin(c));
   const skinPoint = v3(c.u, c.v, skinZ(t, c.u, c.v));
   const position = add(skinPoint, scale(into, probeCompressionCm(c.pressure)));
-  return { position, orientation };
+  const steer = sectorSteering(c.grip, c.rotationDeg);
+  const shaftOrientation = steer ? qMul(orientation, qFromAxisAngle(Y, -steer)) : orientation;
+  return { position, orientation, shaftOrientation };
 }
 
 export function beamFrameFromPose(pose: ProbePose, contact = 1): BeamFrame {

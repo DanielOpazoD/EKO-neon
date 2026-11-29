@@ -229,7 +229,13 @@ describe('Automatic 2D LV and RV volume & ejection fraction', () => {
       assert.ok(jumpEd && jumpEd.kind === 'cinePhaseJump' && jumpEd.offset === lvRes.result.ed.offset);
       assert.ok(jumpEs && jumpEs.kind === 'cinePhaseJump' && jumpEs.offset === lvRes.result.es.offset);
 
-      // RV Auto-FE works on the same A4C cine loop too
+      // The RV free wall in this A4C touches the outermost beam at 80°. A wider sector
+      // must supply its own ED/ES frames before the paired measurement can be saved.
+      const clippedRv = core.request({ kind: 'autoChamberVolume', chamber: 'rv' });
+      assert(clippedRv?.kind === 'autoChamberVolume' && !clippedRv.result.ok);
+      assert.equal(clippedRv.result.reason, 'sector-clipped');
+      core.setInput({ ...inp, settings: { ...inp.settings, sectorDeg: 90 } });
+      for (let i = 0; i < 36; i++) core.step(0.035);
       const rvRes = core.request({ kind: 'autoChamberVolume', chamber: 'rv' });
       assert.ok(rvRes && rvRes.kind === 'autoChamberVolume' && rvRes.result.ok, 'Expected RV Auto-FE to succeed');
       assert.ok(rvRes.result.edvMl > 70 && rvRes.result.edvMl < 170, `RV EDV=${rvRes.result.edvMl}`);

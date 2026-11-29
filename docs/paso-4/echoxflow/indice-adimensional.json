@@ -1,0 +1,135 @@
+[
+  {
+    "exam_id": "exam_16927acdc34c395c",
+    "lvot_traces": [
+      {
+        "recording_id": "recording_41662e3474f6c9d0",
+        "source_path": "annotations/measurement_000_points",
+        "vti_cm": 26.35983430890576
+      }
+    ],
+    "median_av_vti_cm": 105.44366683640192,
+    "median_lvot_vti_cm": 26.35983430890576,
+    "dvi": 0.24998973480127168
+  },
+  {
+    "exam_id": "exam_3ba13771d0f0b6a7",
+    "lvot_traces": [
+      {
+        "recording_id": "recording_4197ae26bf8f704e",
+        "source_path": "annotations/measurement_000_points",
+        "vti_cm": 21.17645998129002
+      },
+      {
+        "recording_id": "recording_4197ae26bf8f704e",
+        "source_path": "annotations/measurement_001_points",
+        "vti_cm": 21.756309578234756
+      }
+    ],
+    "median_av_vti_cm": 107.69575996309584,
+    "median_lvot_vti_cm": 21.466384779762386,
+    "dvi": 0.19932432611198697
+  },
+  {
+    "exam_id": "exam_4aefc9260eca3cd2",
+    "lvot_traces": [
+      {
+        "recording_id": "recording_6465dc6bd1249fa1",
+        "source_path": "annotations/measurement_document_00/measurement_000_points",
+        "vti_cm": 14.39405939510272
+      },
+      {
+        "recording_id": "recording_6465dc6bd1249fa1",
+        "source_path": "annotations/measurement_document_00/measurement_001_points",
+        "vti_cm": 14.218102237840746
+      }
+    ],
+    "median_av_vti_cm": 114.83668024688996,
+    "median_lvot_vti_cm": 14.306080816471734,
+    "dvi": 0.12457762437676508
+  },
+  {
+    "exam_id": "exam_5625f4fd36a142a9",
+    "lvot_traces": [],
+    "median_av_vti_cm": 138.0968408183108,
+    "median_lvot_vti_cm": null,
+    "dvi": null
+  },
+  {
+    "exam_id": "exam_723dc92a015c1ea6",
+    "lvot_traces": [
+      {
+        "recording_id": "recording_7151119abe1c4b00",
+        "source_path": "annotations/measurement_000_points",
+        "vti_cm": 16.180959667759964
+      },
+      {
+        "recording_id": "recording_7151119abe1c4b00",
+        "source_path": "annotations/measurement_001_points",
+        "vti_cm": 16.311735142093653
+      },
+      {
+        "recording_id": "recording_7151119abe1c4b00",
+        "source_path": "annotations/measurement_002_points",
+        "vti_cm": 17.810574419028246
+      }
+    ],
+    "median_av_vti_cm": 87.64669050277973,
+    "median_lvot_vti_cm": 16.311735142093653,
+    "dvi": 0.18610782732950223
+  },
+  {
+    "exam_id": "exam_7c1bf203494207d2",
+    "lvot_traces": [
+      {
+        "recording_id": "recording_038e49e17ac1fcb2",
+        "source_path": "annotations/measurement_000_points",
+        "vti_cm": 14.542507918994252
+      },
+      {
+        "recording_id": "recording_038e49e17ac1fcb2",
+        "source_path": "annotations/measurement_001_points",
+        "vti_cm": 17.435340301240277
+      }
+    ],
+    "median_av_vti_cm": 111.90057146265886,
+    "median_lvot_vti_cm": 15.988924110117264,
+    "dvi": 0.1428850979143816
+  },
+  {
+    "exam_id": "exam_dc4a557d7c596bcc",
+    "lvot_traces": [
+      {
+        "recording_id": "recording_2601ca613c51171c",
+        "source_path": "annotations/measurement_000_points",
+        "vti_cm": 30.29190456814188
+      },
+      {
+        "recording_id": "recording_2601ca613c51171c",
+        "source_path": "annotations/measurement_001_points",
+        "vti_cm": 31.644751254651737
+      }
+    ],
+    "median_av_vti_cm": 140.23216729664796,
+    "median_lvot_vti_cm": 30.96832791139681,
+    "dvi": 0.22083612132932542
+  },
+  {
+    "exam_id": "exam_e5a6d66f08c54361",
+    "lvot_traces": [
+      {
+        "recording_id": "recording_a13ad276df000aac",
+        "source_path": "annotations/measurement_000_points",
+        "vti_cm": 15.57285757296043
+      },
+      {
+        "recording_id": "recording_a13ad276df000aac",
+        "source_path": "annotations/measurement_001_points",
+        "vti_cm": 14.033520561312729
+      }
+    ],
+    "median_av_vti_cm": 88.86383968697231,
+    "median_lvot_vti_cm": 14.803189067136579,
+    "dvi": 0.1665828206307719
+  }
+]

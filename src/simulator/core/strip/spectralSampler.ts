@@ -1,6 +1,6 @@
 import { createRng } from '@/core/random';
 import { smoothstep } from '@/core/vec3';
-import { computeHeartPose } from '@/simulator/anatomy/heartModel';
+import { computeHeartPose, ROOT_EXCURSION } from '@/simulator/anatomy/heartModel';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { Structure, Tissue, type TissueSample } from '@/simulator/anatomy/tissue';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
@@ -40,6 +40,13 @@ import type { PolarFrameSpec } from '@/simulator/renderer/types';
 import type { GateInfo } from '../protocol';
 import type { StripCtx } from '../stripEngine';
 
+import { receivedVelocityRange } from './autoScale';
+import { CwSite } from './outflowQuality';
+
+// Relative powers calibrated against the displayed LVOT PW strips in EchoXFlow (step 4).
+const LVOT_PERIPHERAL_POWER_FRACTION = 0.08;
+const LVOT_DIFFUSE_DISPLAY_POWER = 0.01;
+
 export interface GateFlowCache {
   key: string;
   best: number;
@@ -62,6 +69,8 @@ export interface SpectralSampleOptions {
     clickPoints: readonly number[],
     clickPowers: readonly number[],
     rayHeartDir: { x: number; y: number; z: number },
+    origins: Float32Array,
+    range: readonly [number, number],
   ) => void;
 }
 
@@ -78,13 +87,14 @@ export function sampleSpectralColumn(
   tissueSample: TissueSample,
   timing?: SpectralFrameTiming,
   options?: SpectralSampleOptions,
-): { column: Float32Array; display: Float32Array } {
+): { column: Float32Array; display: Float32Array; origins?: Float32Array; range: readonly [number, number] } {
   const inp = ctx.input;
   const hf = ctx.heart.frame;
   const f0MHz = inp.settings.frequencyMHz;
   const focusCm = spec.focusCm;
   const isTdi = inp.modality === 'tdi';
   const isCw = inp.modality === 'cw';
+  const origins = isCw ? new Float32Array(CwSite.AlignedLvot + 2) : undefined;
   const gateLenOrNull = isCw ? null : inp.spectral.gateLengthCm;
   const backscatterScale = rayleighBackscatterGain(f0MHz, isTdi);
   const theta = Math.max(-spec.sectorRad / 2, Math.min(spec.sectorRad / 2, inp.cursorThetaRad));
@@ -103,6 +113,12 @@ export function sampleSpectralColumn(
   const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
   const scene = ctx.scene(phase);
   const hp = scene.heartPose;
+  const av = ctx.flow.avCenter;
+  const axis = ctx.flow.avAxis;
+  const valveX = av.x + hp.swingX;
+  const valveZ = av.z + hp.zAnn * ROOT_EXCURSION;
+  const tv = ctx.flow.tvCenter;
+  const trCoreRadiusSq = ctx.flow.trEroCm2 ? ctx.flow.trEroCm2 / Math.PI : 0.16 ** 2;
   const classifyScene = sceneClassifier(scene);
   const tAcoustic = timing ? performance.now() : 0;
   const received =
@@ -110,6 +126,7 @@ export function sampleSpectralColumn(
     relativeEchoAmplitude(scene, beam.origin, { x: dx, y: dy, z: dz }, beam.contact);
   if (timing) timing.acousticAccessMs += performance.now() - tAcoustic;
   const samples: VelocitySample[] = [];
+  let lvotReturnPower = 0;
   const lx = beam.lateral.x * ct - beam.forward.x * sn,
     ly = beam.lateral.y * ct - beam.forward.y * sn,
     lz = beam.lateral.z * ct - beam.forward.z * sn;
@@ -238,21 +255,49 @@ export function sampleSpectralColumn(
     const cwDepthBalance = isCw ? 1 / Math.max(0.45, focusingGain(r, focusCm)) : 1;
     const power = received(r) ** 2 * beamWeight * cwDepthBalance;
     if (power <= 0) return cls;
+    const pwLvot = inp.modality === 'pw' && tissueSample.structure === Structure.Lvot;
+    if (pwLvot) lvotReturnPower += power;
     sampleFlow(ctx.flow, ctx.tables, hp, phase, hx, hy, hz, flowSample, tissueSample.structure);
     if (!flowSample.present) {
       samples.push({ v: 0, weight: 0.3 * power, dispersion: 0.05, depthCm: r });
       return cls;
     }
     const axial = flowSample.vx * dhx + flowSample.vy * dhy + flowSample.vz * dhz;
-    const vPerp = Math.sqrt(
-      Math.max(
-        0,
-        flowSample.vx * flowSample.vx +
-          flowSample.vy * flowSample.vy +
-          flowSample.vz * flowSample.vz -
-          axial * axial,
-      ),
-    );
+    const normSq = flowSample.vx * flowSample.vx + flowSample.vy * flowSample.vy + flowSample.vz * flowSample.vz;
+    if (origins) {
+      const st = tissueSample.structure;
+      let site: CwSite | undefined;
+      if (st === Structure.AorticRoot || st === Structure.AscendingAorta) site = CwSite.Aorta;
+      else if (st === Structure.LaCavity || st === Structure.LaAppendage) site = CwSite.LeftAtrium;
+      else if (st === Structure.Lvot) {
+        // Keep the subvalvular sample upstream of valve convergence and inside the anatomical tract.
+        const upstream = (hx - valveX) * axis.x + (hy - av.y) * axis.y + (hz - valveZ) * axis.z;
+        if (upstream <= -0.35 && upstream >= -1.8) site = CwSite.Proximal;
+      }
+      if (site !== undefined) {
+        const index = site + (axial >= 0 ? 0 : 1);
+        origins[index] = Math.max(origins[index]!, Math.abs(axial));
+        if (site === CwSite.Proximal && axial * axial >= 0.88302222 * normSq) {
+          const aligned = CwSite.AlignedLvot + (axial >= 0 ? 0 : 1);
+          origins[aligned] = Math.max(origins[aligned]!, Math.abs(axial));
+        }
+      }
+      if (st === Structure.RaCavity && flowSample.vz < 0) {
+        const intoAtrium = tv.z + hp.tvZ + 0.3 - hz;
+        const rx = hx - tv.x - hp.swingX;
+        const ry = hy - tv.y;
+        // Attribute the return to the resolved neck on the atrial side, before jet expansion.
+        if (intoAtrium >= 0 && intoAtrium <= 1.25 && rx * rx + ry * ry <= trCoreRadiusSq && power > 1e-5) {
+          const sign = axial >= 0 ? 0 : 1;
+          const speed = Math.abs(axial);
+          origins[CwSite.Tricuspid + sign] = Math.max(origins[CwSite.Tricuspid + sign]!, speed);
+          if (speed * speed >= 0.88302222 * normSq) { // cos²(20°)
+            origins[CwSite.AlignedTricuspid + sign] = Math.max(origins[CwSite.AlignedTricuspid + sign]!, speed);
+          }
+        }
+      }
+    }
+    const vPerp = Math.sqrt(Math.max(0, normSq - axial * axial));
     // High-velocity stenotic/regurgitant jets (both laminar vena contracta cores and turbulent
     // free jets) occupy only ~0.5–1.5 cm of a 16 cm CW ray; weight high-velocity jet backscatter
     // so narrow eccentric MR/AS vena contractas remain cleanly resolved above slow cavity blood.
@@ -266,6 +311,7 @@ export function sampleSpectralColumn(
       v: -axial,
       weight: power * cwJetBoost,
       dispersion: flowSample.dispersion,
+      peripheralPowerFraction: pwLvot ? LVOT_PERIPHERAL_POWER_FRACTION : 0,
       vPerp,
       depthCm: r,
       focusCm,
@@ -389,6 +435,7 @@ export function sampleSpectralColumn(
     timing.columns += 1;
   }
 
+  const range = receivedVelocityRange(samples, inp.modality === 'pw');
   const column = options?.outColumn ?? new Float32Array(SPECTRAL_BINS);
   const display = options?.outDisplay ?? new Float32Array(SPECTRAL_BINS);
   const tClicks = timing ? performance.now() : 0;
@@ -439,6 +486,7 @@ export function sampleSpectralColumn(
       true,
       clickSig.direction,
       isTdi ? 1.0 : 3.2,
+      LVOT_DIFFUSE_DISPLAY_POWER * lvotReturnPower,
     );
     if (timing) timing.spectrumPresentMs += performance.now() - tPres;
   } else {
@@ -453,8 +501,8 @@ export function sampleSpectralColumn(
       focusCm,
     );
     if (timing) timing.spectrumSynthMs += performance.now() - tSynth;
-    if (isCw && options?.onRawCw) {
-      options.onRawCw(column, clickPoints, clickPowers, { x: dhx, y: dhy, z: dhz });
+    if (origins && options?.onRawCw) {
+      options.onRawCw(column, clickPoints, clickPowers, { x: dhx, y: dhy, z: dhz }, origins, range);
     }
     const tPres = timing ? performance.now() : 0;
     presentSpectralColumn(
@@ -472,7 +520,7 @@ export function sampleSpectralColumn(
     );
     if (timing) timing.spectrumPresentMs += performance.now() - tPres;
   }
-  return { column, display };
+  return { column, display, origins, range };
 }
 
 /** Structures at the Doppler/M-mode cursor and the beam-flow angle at the PW/TDI gate (technique checks). */

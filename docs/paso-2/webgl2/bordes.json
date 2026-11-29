@@ -1,0 +1,115 @@
+{
+  "antes/lattice/despues/lattice": {
+    "plax": {
+      "identicalLabelFrames": 1,
+      "profiledFrames": 1,
+      "n": 150,
+      "medianSignedPx": 0.0,
+      "p95AbsolutePx": 0.0,
+      "maxAbsolutePx": 0.0,
+      "overTwoPx": 0,
+      "absoluteShiftCountsPx": {
+        "0.0": 150
+      },
+      "contrastRatioP05": 0.9397701025009155,
+      "contrastRatioMedian": 1.0,
+      "corrP05": 0.9981096386909485
+    },
+    "a4c": {
+      "identicalLabelFrames": 156,
+      "profiledFrames": 26,
+      "n": 2737,
+      "medianSignedPx": 0.0,
+      "p95AbsolutePx": 0.0,
+      "maxAbsolutePx": 2.0,
+      "overTwoPx": 0,
+      "absoluteShiftCountsPx": {
+        "0.0": 2707,
+        "0.5": 27,
+        "1.0": 1,
+        "2.0": 2
+      },
+      "contrastRatioP05": 0.8728543519973755,
+      "contrastRatioMedian": 1.0,
+      "corrP05": 0.9739725589752197
+    }
+  },
+  "antes/cole/despues/cole": {
+    "plax": {
+      "identicalLabelFrames": 1,
+      "profiledFrames": 1,
+      "n": 150,
+      "medianSignedPx": 0.0,
+      "p95AbsolutePx": 0.0,
+      "maxAbsolutePx": 0.0,
+      "overTwoPx": 0,
+      "absoluteShiftCountsPx": {
+        "0.0": 150
+      },
+      "contrastRatioP05": 0.9645801186561584,
+      "contrastRatioMedian": 1.0,
+      "corrP05": 0.996702253818512
+    },
+    "a4c": {
+      "identicalLabelFrames": 156,
+      "profiledFrames": 26,
+      "n": 2755,
+      "medianSignedPx": 0.0,
+      "p95AbsolutePx": 0.0,
+      "maxAbsolutePx": 1.0,
+      "overTwoPx": 0,
+      "absoluteShiftCountsPx": {
+        "0.0": 2745,
+        "0.5": 9,
+        "1.0": 1
+      },
+      "contrastRatioP05": 0.8764400482177734,
+      "contrastRatioMedian": 1.0,
+      "corrP05": 0.9738946557044983
+    }
+  },
+  "despues/lattice/despues/cole": {
+    "plax": {
+      "identicalLabelFrames": 1,
+      "profiledFrames": 1,
+      "n": 150,
+      "medianSignedPx": 0.0,
+      "p95AbsolutePx": 2.5,
+      "maxAbsolutePx": 3.0,
+      "overTwoPx": 16,
+      "absoluteShiftCountsPx": {
+        "0.0": 35,
+        "0.5": 46,
+        "1.0": 33,
+        "1.5": 13,
+        "2.0": 7,
+        "2.5": 10,
+        "3.0": 6
+      },
+      "contrastRatioP05": 0.5702206492424011,
+      "contrastRatioMedian": 0.9440895617008209,
+      "corrP05": 0.8103871941566467
+    },
+    "a4c": {
+      "identicalLabelFrames": 156,
+      "profiledFrames": 26,
+      "n": 2733,
+      "medianSignedPx": 0.0,
+      "p95AbsolutePx": 3.0,
+      "maxAbsolutePx": 3.0,
+      "overTwoPx": 551,
+      "absoluteShiftCountsPx": {
+        "0.0": 856,
+        "0.5": 699,
+        "1.0": 265,
+        "1.5": 179,
+        "2.0": 183,
+        "2.5": 150,
+        "3.0": 401
+      },
+      "contrastRatioP05": 0.5521859526634216,
+      "contrastRatioMedian": 1.0453940629959106,
+      "corrP05": 0.4172638952732086
+    }
+  }
+}

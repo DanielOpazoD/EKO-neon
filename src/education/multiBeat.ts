@@ -1,4 +1,5 @@
-import type { Measurement } from '@/simulator/measurements/types';
+import { windowFromSkin } from '@/simulator/windows/skinWindow';
+import { isTruncatedAutoVolume, type Measurement } from '@/simulator/measurements/types';
 
 /**
  * Multi-beat ASE averaging (particularly essential in atrial fibrillation with variable R–R).
@@ -11,6 +12,7 @@ export const NON_BEAT_AVERAGED_IDS = new Set([
   'la-volume',
   'rv-edv',
   'rv-esv',
+  'lvot-peak-velocity',
 ]);
 
 /** ASE/EACVI guideline cap: average the most recent 3–5 representative consecutive beats. */
@@ -40,6 +42,13 @@ export function formatAggregateValue(
   return value.toFixed(decimals);
 }
 
+function historicalTrWindow(view: string | null): string {
+  if (view === 'a4c' || view === 'rv-focused') return 'apical';
+  if (view === 'plax' || view?.startsWith('psax')) return 'parasternal';
+  if (view?.startsWith('subcostal')) return 'subcostal';
+  return view ?? 'sin ventana';
+}
+
 /**
  * Resolve the representative value for a protocol measurement ID.
  * - Keeps latest capture per distinct `beatIndex` (so re-measuring the same beat replaces it).
@@ -51,8 +60,52 @@ export function aggregateProtocolMeasurement(
   ms: Measurement[],
   id: string,
 ): MeasurementAggregate | null {
-  const all = ms.filter((m) => m.measurementId === id);
+  const all = ms.filter((m) => m.measurementId === id && !isTruncatedAutoVolume(m));
   if (all.length === 0) return null;
+  if (id === 'tr-vmax') {
+    const windows = new Map<string, Measurement[]>();
+    for (const m of all) {
+      if (m.technique?.findings.some((f) => f.level === 'invalid')) continue;
+      const pose = m.acquisition?.probe;
+      const window =
+        m.trComparison?.window ?? (pose ? windowFromSkin(pose.u, pose.v) : historicalTrWindow(m.sourceViewId));
+      const group = windows.get(window) ?? [];
+      group.push(m);
+      windows.set(window, group);
+    }
+    let best: MeasurementAggregate | null = null;
+    for (const group of windows.values()) {
+      const value = aggregateGroup(group, id);
+      const seriesIndex = group.findLastIndex((m) => Boolean(m.trComparison?.beats.length));
+      if (seriesIndex >= 0) {
+        const series = group[seriesIndex]!;
+        const samples = new Map<number | 'single', { speed: number; source: Measurement }>();
+        for (const beat of series.trComparison!.beats) {
+          samples.set(beat.beatIndex, { speed: beat.speedMps, source: series });
+        }
+        for (const m of group.slice(seriesIndex + 1)) {
+          const key = m.beatIndex ?? 'single';
+          samples.delete(key);
+          samples.set(key, { speed: m.value, source: m });
+        }
+        const recent = Array.from(samples.values()).slice(-MAX_ASE_AVG_BEATS);
+        const speeds = recent.map((sample) => sample.speed);
+        value.value = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+        value.beatCount = speeds.length;
+        value.isAveraged = speeds.length > 1;
+        value.min = Math.min(...speeds);
+        value.max = Math.max(...speeds);
+        value.latest = recent[recent.length - 1]!.source;
+        value.beats = Array.from(new Set(recent.map((sample) => sample.source)));
+      }
+      if (!best || value.value > best.value) best = value;
+    }
+    return best;
+  }
+  return aggregateGroup(all, id);
+}
+
+function aggregateGroup(all: Measurement[], id: string): MeasurementAggregate {
   const lastAll = all[all.length - 1]!;
   if (NON_BEAT_AVERAGED_IDS.has(id)) {
     return {
@@ -101,6 +154,16 @@ export function aggregateProtocolMeasurement(
     latest: newest,
     beats,
   };
+}
+
+/** A PW trace can be measured outside the LVOT. Keep that attempt in the worksheet and scoring,
+ * but exclude it from forward-flow calculations when the recorded placement check rules it out. */
+export function lvotVtiForFlow(measurements: Measurement[]): MeasurementAggregate | null {
+  const eligible = measurements.filter(
+    (m) => m.measurementId === 'lvot-vti' &&
+      !m.technique?.findings.some((f) => f.code === 'placement' && f.level === 'invalid'),
+  );
+  return aggregateProtocolMeasurement(eligible, 'lvot-vti');
 }
 
 /** All protocol measurements that currently span >= 2 distinct cardiac beats. */

@@ -1,0 +1,28 @@
+{
+  "readerPackage": "echoxflow",
+  "readerVersion": "1.1.0",
+  "officialSpectralPySha256": "775d622c8ef9ccdfa9c6583b5b4372ffce22577b49569a597efed8af53688f9e",
+  "datasetRevision": "6e2d58e5d465578306fd2d52882395705bbdadad",
+  "rangeManifestSha256": "1e97793268e3fbb5b2480b8c10a7c9eb0d33e4df560b44421c11f03dc44c9714",
+  "checkedRangeSha256": 27,
+  "indexSha256": "4e3ca04828d7f780d82433f09a0067aaae7e03fffff5508d22adc2ca5743affb",
+  "csvSha256": "8b783bba295314f5c36fd493450fb2572c41e68f12141da67dde13ddaba88dab",
+  "checkedNativeSpectra": 23,
+  "identicalRawRasterAndNativeTime": true,
+  "identicalRawTraceCoordinates": true,
+  "maximumVelocityAxisErrorMps": 9.71761915380398e-08,
+  "maximumMetricDifferences": {
+    "vmax_mps": 0,
+    "vti_cm": 0,
+    "duration_ms": 0,
+    "mean_gradient_mmhg": 7.105427357601002e-15
+  },
+  "checkedPolylinesIncludingDuplicates": 43,
+  "checkedTracePoints": 5644,
+  "pointsBetweenNativeSegments": 57,
+  "labelsInitializedFromCAD": 23,
+  "checkedPolylinesByMode": {
+    "PW": 28,
+    "CW": 15
+  }
+}

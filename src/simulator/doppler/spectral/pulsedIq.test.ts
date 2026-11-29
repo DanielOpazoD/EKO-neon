@@ -337,3 +337,35 @@ test('PW laminar plug flow preserves a crisp dark hollow spectral window compare
     `Turbulent PW flow should clearly fill the spectral window (turb=${turbFillRatio.toFixed(3)} vs lam=${lamFillRatio.toFixed(4)})`,
   );
 });
+
+test('PW peripheral blood fills the systolic window while the modal peak and its inversion stay at the sampled velocity', () => {
+  const bins = new Float32Array(SPECTRAL_BINS);
+  for (const invert of [false, true]) {
+    const s = { ...spectralDefaultsFor('pw'), scaleMps: 1.2, baselineShiftMps: 0, invert };
+    const dt = 0.00625;
+    const energy = (peripheralPowerFraction: number) => {
+      const samples = Array.from({ length: 8 }, () => ({
+        v: -0.86, weight: 1 / 8, dispersion: 0.04, depthCm: 7, peripheralPowerFraction,
+      }));
+      const sum = new Float64Array(SPECTRAL_BINS);
+      for (let i = 0; i < 20; i++) {
+        accumulatePulsedSpectrum(samples, s, 2.5, 42, i * dt, bins, 7);
+        for (let b = 0; b < bins.length; b++) sum[b] = sum[b]! + bins[b]!;
+      }
+      const { vMin, vMax } = spectralRange(s);
+      let interior = 0;
+      let reverse = 0;
+      for (let b = 0; b < sum.length; b++) {
+        const speed = (invert ? 1 : -1) * (vMax - (b + 0.5) / sum.length * (vMax - vMin));
+        if (speed > 0.22 && speed < 0.48) interior += sum[b]!;
+        if (speed < -0.22 && speed > -0.48) reverse += sum[b]!;
+      }
+      return { interior, reverse, peakBin: sum.indexOf(Math.max(...sum)) };
+    };
+    const core = energy(0);
+    const lvot = energy(0.08);
+    assert.ok(lvot.interior > 4 * core.interior);
+    assert.ok(lvot.reverse < 0.01 * lvot.interior);
+    assert.ok(Math.abs(lvot.peakBin - core.peakBin) <= 1);
+  }
+});

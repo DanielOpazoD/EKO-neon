@@ -1,0 +1,40 @@
+{
+  "antes": {
+    "archivos_identicos": 23,
+    "tiradas_png": 11
+  },
+  "despues": {
+    "archivos_identicos": 23,
+    "tiradas_png": 11
+  },
+  "controles": [
+    {
+      "control": "pw-mitral-normal",
+      "caso": "normal-excellent-window",
+      "modalidad": "pw",
+      "png_sha256": "0c681b896e1972ced722e4adb24d1c800b7e5095e329d4bcb02ac4de385f8326",
+      "manifiesto_sha256": "ef865adbf484ef9a229035ab0723026b7ac0217f1829f7837cb1e335d82fd4e6",
+      "e_m_s": 0.7704344160440113,
+      "a_m_s": 0.5003218570444519,
+      "td_ms": 175.30995501629366
+    },
+    {
+      "control": "cw-aortico-normal",
+      "caso": "normal-excellent-window",
+      "modalidad": "cw",
+      "png_sha256": "7e6a0936dab9de23ac9541384d7d0e7d9dddada091c979839b3601799e066a47",
+      "manifiesto_sha256": "58e1d16a8213bc041cdd5b10564e6f66b329d7db88910fdb6360711c003e067f",
+      "pico_m_s": 1.1803423044153432,
+      "vti_cm": 20.687009113038055
+    },
+    {
+      "control": "cw-mcho",
+      "caso": "hocm-sam",
+      "modalidad": "cw",
+      "png_sha256": "99d6f45228d0883c046f30e9e3021f0b06ed9fe49bcd9e92523e3deec1e88dfa",
+      "manifiesto_sha256": "18ef6b0f12d70a72260867020c9630d8867dab29119b7f49800aaaba3970ea7b",
+      "pico_m_s": 3.6755638236304424,
+      "vti_cm": 45.22853069101836
+    }
+  ]
+}

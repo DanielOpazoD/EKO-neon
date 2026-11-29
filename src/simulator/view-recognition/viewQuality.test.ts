@@ -11,6 +11,8 @@ import { expectedTransmission, windowFromSkin } from './viewQuality';
 describe('View recognition & canonical window classification', () => {
   it('classifies canonical acoustic skin coordinates into parasternal, apical, subcostal and suprasternal windows', () => {
     assert.equal(windowFromSkin(2.5, 0.5), 'parasternal');
+    assert.equal(windowFromSkin(3.7, -4.8), 'parasternal');
+    assert.equal(windowFromSkin(6.5, -5.8), 'apical');
     assert.equal(windowFromSkin(8.0, -3.0), 'apical');
     assert.equal(windowFromSkin(0.0, -9.0), 'subcostal');
     assert.equal(windowFromSkin(0.0, 11.0), 'suprasternal');
@@ -125,6 +127,23 @@ describe('View recognition & canonical window classification', () => {
       );
     } finally {
       diffCore.dispose();
+    }
+  });
+
+  it('recognizes a papillary short axis across the beat in a dilated ventricle with aortic regurgitation', () => {
+    const inp = baseInput({ rendererBackend: 'procedural', quality: 'low', needStructure: true });
+    const core = new SimulatorCore(loadCaseById('aortic-regurgitation-severe'), inp);
+    try {
+      const probe = canonicalControl(getViewTarget('psax-pm'), core.models.heart, core.models.thorax);
+      core.setInput({ ...inp, probe });
+      for (let frame = 0; frame < 24; frame++) {
+        core.step(0.05);
+        const analysis = core.lastView!;
+        assert.equal(analysis.bestViewId, 'psax-pm');
+        assert.ok(analysis.visibleLandmarks.includes('pap-al') || analysis.visibleLandmarks.includes('pap-pm'));
+      }
+    } finally {
+      core.dispose();
     }
   });
 });

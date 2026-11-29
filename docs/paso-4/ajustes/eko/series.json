@@ -1,0 +1,123 @@
+[
+  {
+    "modality": "pw",
+    "view": "principal",
+    "tilt": 0,
+    "angle": 26.278511381531803,
+    "peakStructure": "Lvot",
+    "guided": true,
+    "trace": true,
+    "vmax": 0.9790191819846932,
+    "vti": 17.940373820746423
+  },
+  {
+    "modality": "pw",
+    "view": "tilt-m4-25",
+    "tilt": -4.25,
+    "angle": 30.715414755390736,
+    "peakStructure": "LvCavity",
+    "guided": true,
+    "trace": true,
+    "vmax": 0.7549181157790157,
+    "vti": 10.677856076094715
+  },
+  {
+    "modality": "pw",
+    "view": "tilt-m2",
+    "tilt": -2,
+    "angle": 28.242220122661607,
+    "peakStructure": "LvCavity",
+    "guided": true,
+    "trace": true,
+    "vmax": 0.9299208409477101,
+    "vti": 16.678662576843458
+  },
+  {
+    "modality": "pw",
+    "view": "tilt-p2",
+    "tilt": 2,
+    "angle": 24.624023352370106,
+    "peakStructure": "Lvot",
+    "guided": true,
+    "trace": true,
+    "vmax": 0.8951453566992806,
+    "vti": 16.098801418639383
+  },
+  {
+    "modality": "pw",
+    "view": "tilt-p4",
+    "tilt": 4,
+    "angle": 22.81596524200127,
+    "peakStructure": "Lvot",
+    "guided": true,
+    "trace": true,
+    "vmax": 0.620578234340404,
+    "vti": 7.029218959881667
+  },
+  {
+    "modality": "pw",
+    "view": "guiada",
+    "tilt": 0,
+    "angle": 26.278511381531786,
+    "peakStructure": "LvCavity",
+    "guided": true,
+    "trace": true,
+    "vmax": 0.9586388360400664,
+    "vti": 17.59535046458961
+  },
+  {
+    "modality": "cw",
+    "view": "principal",
+    "tilt": 0,
+    "angle": 26.333377137706705,
+    "peakStructure": null,
+    "guided": true,
+    "trace": true,
+    "vmax": 4.140997990858283,
+    "vti": 90.70658492885816
+  },
+  {
+    "modality": "cw",
+    "view": "tilt-m4-25",
+    "tilt": -4.25,
+    "angle": 30.651461358066697,
+    "peakStructure": null,
+    "guided": true,
+    "trace": true,
+    "vmax": 0.7072786945848026,
+    "vti": 14.647810277314141
+  },
+  {
+    "modality": "cw",
+    "view": "tilt-m2",
+    "tilt": -2,
+    "angle": 28.392832227145828,
+    "peakStructure": null,
+    "guided": true,
+    "trace": true,
+    "vmax": 1.2990422633265108,
+    "vti": 19.502284089277616
+  },
+  {
+    "modality": "cw",
+    "view": "tilt-p2",
+    "tilt": 2,
+    "angle": 24.448205290949268,
+    "peakStructure": null,
+    "guided": true,
+    "trace": true,
+    "vmax": 4.210305241290326,
+    "vti": 92.74619712578269
+  },
+  {
+    "modality": "cw",
+    "view": "tilt-p4",
+    "tilt": 4,
+    "angle": 22.696977842514094,
+    "peakStructure": null,
+    "guided": true,
+    "trace": true,
+    "vmax": 4.207287390159243,
+    "vti": 92.35196863962474
+  }
+]

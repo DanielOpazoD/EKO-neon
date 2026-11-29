@@ -1,0 +1,103 @@
+{
+  "catalogue": [
+    {
+      "id": "normal-excellent-window",
+      "title": "Normal — ventana excelente, sinusal 65 lpm",
+      "difficulty": 1
+    },
+    {
+      "id": "hfref-severe-mr",
+      "title": "Insuficiencia cardíaca con FE reducida — VI dilatado, IM funcional",
+      "difficulty": 3
+    },
+    {
+      "id": "inferior-rwma",
+      "title": "Alteración segmentaria inferior e inferolateral (infarto antiguo)",
+      "difficulty": 3
+    },
+    {
+      "id": "aortic-stenosis-severe",
+      "title": "Estenosis aórtica severa con flujo conservado",
+      "difficulty": 3
+    },
+    {
+      "id": "hocm-sam",
+      "title": "Miocardiopatía hipertrófica obstructiva con SAM",
+      "difficulty": 4
+    },
+    {
+      "id": "mvp-primary-mr",
+      "title": "Prolapso mitral con insuficiencia mitral primaria severa",
+      "difficulty": 4
+    },
+    {
+      "id": "pulmonary-hypertension-rv",
+      "title": "Hipertensión pulmonar con dilatación y disfunción del VD",
+      "difficulty": 3
+    },
+    {
+      "id": "pericardial-effusion-tamponade",
+      "title": "Derrame pericárdico severo con signos de taponamiento",
+      "difficulty": 3
+    },
+    {
+      "id": "aortic-regurgitation-severe",
+      "title": "Insuficiencia aórtica crónica severa con dilatación del VI",
+      "difficulty": 4
+    },
+    {
+      "id": "mitral-stenosis-severe",
+      "title": "Estenosis mitral reumática severa con dilatación de la AI",
+      "difficulty": 4
+    }
+  ],
+  "structures": {
+    "lv": 1,
+    "septal": 2,
+    "lateral": 3,
+    "anterior": 4,
+    "inferior": 5,
+    "rv": 7,
+    "la": 9,
+    "ra": 11,
+    "mlAnterior": 13,
+    "mlPosterior": 14,
+    "av": 15,
+    "tv": 16,
+    "root": 17,
+    "lvot": 18,
+    "papillary": 20,
+    "pv": 32,
+    "mitralAnnulus": 33,
+    "tricuspidAnnulus": 34,
+    "chordae": 35,
+    "rvPapillary": 41
+  },
+  "chrome": "158.0.8127.89",
+  "devices": [
+    {
+      "vendorId": 4203,
+      "deviceId": 0,
+      "vendorString": "Google Inc. (Apple)",
+      "deviceString": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Version 26.6 (Build 25G72))",
+      "driverVendor": "Apple",
+      "driverVersion": "26.6"
+    }
+  ],
+  "softwareRasterizationDisabled": true,
+  "args": [
+    "--enable-webgl",
+    "--disable-software-rasterizer",
+    "--use-gl=angle",
+    "--use-angle=metal"
+  ],
+  "sourceTreeSha256": "354fddf9428dd2cefaebe65b3670aa73c17b3a1e6e51612afb75cbf50f4497fa",
+  "fps": 24,
+  "protocol": "anatomia",
+  "display": {
+    "width": 480,
+    "height": 400
+  },
+  "mask": "uint8 [frame,line,sample] gzip; same labels as Structure",
+  "gray": "uint8 [frame,y,x], red channel of achromatic presentation"
+}

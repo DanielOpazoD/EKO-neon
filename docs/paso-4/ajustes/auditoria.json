@@ -1,0 +1,705 @@
+{
+  "indice_echoxflow_sha256": "4e3ca04828d7f780d82433f09a0067aaae7e03fffff5508d22adc2ca5743affb",
+  "anotaciones_clinicas_identicas": 43,
+  "pw": {
+    "examenes": 13,
+    "grabaciones": 13,
+    "trazas": 28,
+    "traza_ilustrada": "recording_00c8c1f74d0c8881/annotations__measurement_000_points",
+    "medidas": {
+      "vmax_mps": {
+        "antes": 0.9791879779456563,
+        "despues": 0.9790191819846932,
+        "delta": -0.00016879596096308624,
+        "mediana_clinica": 0.923893004655838,
+        "iqr_clinico": [
+          0.8323024809360504,
+          1.0712000131607056
+        ],
+        "examenes_con_medida": 13,
+        "examenes_mas_proximos_despues": 8,
+        "mediana_error_absoluto_antes_despues": [
+          0.11708546940073439,
+          0.1169166734397713
+        ]
+      },
+      "vti_cm": {
+        "antes": 17.957494312291388,
+        "despues": 17.940373820746423,
+        "delta": -0.017120491544964977,
+        "mediana_clinica": 19.638694508564612,
+        "iqr_clinico": [
+          16.654096459111358,
+          22.416810156319933
+        ],
+        "examenes_con_medida": 13,
+        "examenes_mas_proximos_despues": 5,
+        "mediana_error_absoluto_antes_despues": [
+          3.8677216713806075,
+          3.8506011798356425
+        ]
+      },
+      "duration_ms": {
+        "antes": 293.75000000000017,
+        "despues": 293.75000000000017,
+        "delta": 0.0,
+        "mediana_clinica": 303.9989471435547,
+        "iqr_clinico": [
+          279.74987030029297,
+          323.4701156616211
+        ],
+        "examenes_con_medida": 13,
+        "examenes_mas_proximos_despues": 0,
+        "mediana_error_absoluto_antes_despues": [
+          29.720115661620923,
+          29.720115661620923
+        ]
+      },
+      "time_to_peak_fraction": {
+        "antes": 0.3829787234042545,
+        "despues": 0.3829787234042545,
+        "delta": 0.0,
+        "mediana_clinica": 0.29415389332602165,
+        "iqr_clinico": [
+          0.24956671587058962,
+          0.35796236965206296
+        ],
+        "examenes_con_medida": 13,
+        "examenes_mas_proximos_despues": 0,
+        "mediana_error_absoluto_antes_despues": [
+          0.08882483007823283,
+          0.08882483007823283
+        ]
+      },
+      "post_p95_over_reference_p95": {
+        "antes": 0.09413145539906108,
+        "despues": 0.23632075471698125,
+        "delta": 0.14218929931792018,
+        "mediana_clinica": 0.2485207100591716,
+        "iqr_clinico": [
+          0.14,
+          0.3925189393939394
+        ],
+        "examenes_con_medida": 13,
+        "examenes_mas_proximos_despues": 8,
+        "mediana_error_absoluto_antes_despues": [
+          0.1543892546601105,
+          0.1334289097198731
+        ]
+      },
+      "central_p95_over_reference_p95": {
+        "antes": 0.0892018779342723,
+        "despues": 0.44646226415094276,
+        "delta": 0.35726038621667044,
+        "mediana_clinica": 0.43260214662417773,
+        "iqr_clinico": [
+          0.41500000000000004,
+          0.48404255319148937
+        ],
+        "examenes_con_medida": 13,
+        "examenes_mas_proximos_despues": 13,
+        "mediana_error_absoluto_antes_despues": [
+          0.3434002686899054,
+          0.03758028904054661
+        ]
+      }
+    }
+  },
+  "cw": {
+    "examenes": 8,
+    "grabaciones": 10,
+    "trazas": 15,
+    "traza_ilustrada": "recording_10763091a0b629af/annotations__measurement_000_points",
+    "medidas": {
+      "vmax_mps": {
+        "antes": 4.172433359985039,
+        "despues": 4.140997990858283,
+        "delta": -0.03143536912675593,
+        "mediana_clinica": 4.7109774351119995,
+        "iqr_clinico": [
+          4.494337439537048,
+          5.052598655223846
+        ],
+        "examenes_con_medida": 8,
+        "examenes_mas_proximos_despues": 1,
+        "mediana_error_absoluto_antes_despues": [
+          0.5385440751269606,
+          0.5699794442537165
+        ]
+      },
+      "vti_cm": {
+        "antes": 90.80472782981877,
+        "despues": 90.70658492885813,
+        "delta": -0.09814290096063871,
+        "mediana_clinica": 109.79816571287735,
+        "iqr_clinico": [
+          101.29871004904452,
+          120.65172038974517
+        ],
+        "examenes_con_medida": 8,
+        "examenes_mas_proximos_despues": 2,
+        "mediana_error_absoluto_antes_despues": [
+          18.993437883058576,
+          19.091580784019214
+        ]
+      },
+      "mean_gradient_mmhg": {
+        "antes": 42.60828487024412,
+        "despues": 42.654478280589814,
+        "delta": 0.04619341034569402,
+        "mediana_clinica": 57.16874391497577,
+        "iqr_clinico": [
+          48.1703376485063,
+          66.65025786635466
+        ],
+        "examenes_con_medida": 8,
+        "examenes_mas_proximos_despues": 7,
+        "mediana_error_absoluto_antes_despues": [
+          14.560459044731651,
+          14.514265634385957
+        ]
+      },
+      "duration_ms": {
+        "antes": 293.75000000000017,
+        "despues": 293.75000000000017,
+        "delta": 0.0,
+        "mediana_clinica": 321.58493995666504,
+        "iqr_clinico": [
+          300.21488666534424,
+          331.1004638671875
+        ],
+        "examenes_con_medida": 8,
+        "examenes_mas_proximos_despues": 0,
+        "mediana_error_absoluto_antes_despues": [
+          35.44025421142561,
+          35.44025421142561
+        ]
+      },
+      "time_to_peak_fraction": {
+        "antes": 0.46808510638297907,
+        "despues": 0.31914893617021256,
+        "delta": -0.1489361702127665,
+        "mediana_clinica": 0.2950551364178503,
+        "iqr_clinico": [
+          0.2630636780496797,
+          0.33492046917935503
+        ],
+        "examenes_con_medida": 8,
+        "examenes_mas_proximos_despues": 6,
+        "mediana_error_absoluto_antes_despues": [
+          0.17302996996512876,
+          0.05759598442128405
+        ]
+      },
+      "post_p95_over_reference_p95": {
+        "antes": 0.06722689075630252,
+        "despues": 0.06751054852320675,
+        "delta": 0.0002836577669042273,
+        "mediana_clinica": 0.3203224127676447,
+        "iqr_clinico": [
+          0.2515873015873016,
+          0.40601245195761915
+        ],
+        "examenes_con_medida": 8,
+        "examenes_mas_proximos_despues": 8,
+        "mediana_error_absoluto_antes_despues": [
+          0.2530955220113422,
+          0.2528118642444379
+        ]
+      },
+      "central_p95_over_reference_p95": {
+        "antes": 0.9747899159663865,
+        "despues": 0.9959915611814345,
+        "delta": 0.02120164521504797,
+        "mediana_clinica": 1.9592599062536538,
+        "iqr_clinico": [
+          1.6206596130877546,
+          3.0447089947089947
+        ],
+        "examenes_con_medida": 8,
+        "examenes_mas_proximos_despues": 8,
+        "mediana_error_absoluto_antes_despues": [
+          0.9844699902872671,
+          0.9632683450722193
+        ]
+      }
+    },
+    "centro_temporal_de_pixeles_rapidos_fraccion_eyeccion_basal": [
+      0.4793492316780993,
+      0.33184848976509224
+    ]
+  },
+  "campos_de_adquisicion_comparados": [
+    "caseId",
+    "modality",
+    "deltaTiltDeg",
+    "seed",
+    "probe",
+    "view",
+    "input2D",
+    "target",
+    "acquisition",
+    "axes",
+    "rrS",
+    "pipeline"
+  ],
+  "campos_de_escala_comparados": [
+    "width",
+    "height",
+    "kind",
+    "topValue",
+    "bottomValue",
+    "secondsPerColumn",
+    "sweepSpeedMmPerS",
+    "wallFilterMps",
+    "frequencyMHz",
+    "prfHz",
+    "maxPrfHz",
+    "nyquistMps",
+    "gateDepthCm",
+    "hprfActive",
+    "estimatorIntervalS"
+  ],
+  "tomas": [
+    {
+      "toma": "cw/principal",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 6,
+      "limites_pantalla_m_s": [
+        -7.5,
+        4.5
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": -0.5217582824364086,
+        "cambio_angulo_grados": 0.2430590260847179
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "AorticRoot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -4.012807632603841,
+          "v_3d_m_s": 4.4774397432182464,
+          "fraccion_eyeccion": 0.484375
+        },
+        {
+          "v_axial_m_s": -4.034871344043859,
+          "v_3d_m_s": 4.502075304378166,
+          "fraccion_eyeccion": 0.26562499999999994
+        }
+      ],
+      "original_png": "9c6150e19214d1de173fb709cdc984fa5f9c81f6c1e27f30c92b6019b26c590e",
+      "ajuste_png": "ab864e50f98b57734d2a592fbafeb69c525568e7fb9eb33ea6f7f4a7e246c6b3",
+      "vmax_m_s": [
+        4.172433359985039,
+        4.140997990858283
+      ],
+      "vti_cm": [
+        90.80472782981876,
+        90.70658492885816
+      ]
+    },
+    {
+      "toma": "cw/tilt-m2",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 6,
+      "limites_pantalla_m_s": [
+        -7.5,
+        4.5
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": -0.5487217465774386,
+        "cambio_angulo_grados": -0.22033812014427356
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "AorticRoot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -1.3185996901179637,
+          "v_3d_m_s": 1.7627812479553877,
+          "fraccion_eyeccion": 0.421875
+        },
+        {
+          "v_axial_m_s": -1.3616977753664388,
+          "v_3d_m_s": 1.8129908413159752,
+          "fraccion_eyeccion": 0.26562499999999994
+        }
+      ],
+      "original_png": "8e48b538ad97c06a88494c3193a2768533fccf19f383ec872b1621db73fe03d0",
+      "ajuste_png": "c559db31168e2e001bb6719ac26a726528b2253680f8a0d46fd0ee37b36a3ce2",
+      "vmax_m_s": [
+        1.2641682037265092,
+        1.2990422633265108
+      ],
+      "vti_cm": [
+        20.04367746783589,
+        19.502284089277616
+      ]
+    },
+    {
+      "toma": "cw/tilt-m4-25",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 6,
+      "limites_pantalla_m_s": [
+        -7.5,
+        4.5
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": -0.529396665266173,
+        "cambio_angulo_grados": 0.035348837708825784
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "AorticRoot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -0.19063827636766223,
+          "v_3d_m_s": 0.22159911298034146,
+          "fraccion_eyeccion": 0.421875
+        },
+        {
+          "v_axial_m_s": -0.19685204697327646,
+          "v_3d_m_s": 0.22882203841118118,
+          "fraccion_eyeccion": 0.26562499999999994
+        }
+      ],
+      "original_png": "68d512845ef338990a26b20315f6aac080a69ae3d7f7d60b3cbec6af9315ffb0",
+      "ajuste_png": "0a0a6847ca7cbaabe22ab5534e8997d00c570ec3906bf06c602bafea128056f4",
+      "vmax_m_s": [
+        0.7023972563586458,
+        0.7072786945848026
+      ],
+      "vti_cm": [
+        14.649023307373044,
+        14.647810277314141
+      ]
+    },
+    {
+      "toma": "cw/tilt-p2",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 6,
+      "limites_pantalla_m_s": [
+        -7.5,
+        4.5
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": -0.4844461444391257,
+        "cambio_angulo_grados": -0.012001765960918212
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "AorticRoot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -4.083006523592865,
+          "v_3d_m_s": 4.485165394531504,
+          "fraccion_eyeccion": 0.484375
+        },
+        {
+          "v_axial_m_s": -4.104456515824165,
+          "v_3d_m_s": 4.5087281202614,
+          "fraccion_eyeccion": 0.26562499999999994
+        }
+      ],
+      "original_png": "8a199620efc2a099d0c2cac1f938a2e076c463743e2ddbf42f7f3f9945ccc044",
+      "ajuste_png": "16243538aebf96372d08cdee0dace8dbf7132f5af7b8a1aed49dfb5fc5392e25",
+      "vmax_m_s": [
+        4.237834168212714,
+        4.210305241290326
+      ],
+      "vti_cm": [
+        92.73563662771232,
+        92.74619712578269
+      ]
+    },
+    {
+      "toma": "cw/tilt-p4",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 6,
+      "limites_pantalla_m_s": [
+        -7.5,
+        4.5
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": -0.5439689635659661,
+        "cambio_angulo_grados": -0.036700452919734665
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "AorticRoot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -4.131645046007719,
+          "v_3d_m_s": 4.478464291934648,
+          "fraccion_eyeccion": 0.484375
+        },
+        {
+          "v_axial_m_s": -4.147817241423553,
+          "v_3d_m_s": 4.495994016508154,
+          "fraccion_eyeccion": 0.26562499999999994
+        }
+      ],
+      "original_png": "068646427df9809bd982adb5e4fb7c2a501f6db650d1f46298183dcefe3712a3",
+      "ajuste_png": "ca951c569a71aa58be3a480745479f47e3804f20a26e08974b672ab8973bc4de",
+      "vmax_m_s": [
+        4.209495523188625,
+        4.207287390159243
+      ],
+      "vti_cm": [
+        92.06614366015967,
+        92.35196863962474
+      ]
+    },
+    {
+      "toma": "pw/guiada",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 1,
+      "limites_pantalla_m_s": [
+        -1.2013036502206176,
+        0.7013036502206176
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": 0.0,
+        "cambio_angulo_grados": 0.0
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "Lvot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -0.937282337035334,
+          "v_3d_m_s": 1.045312755289839,
+          "fraccion_eyeccion": 0.4218749999999999
+        },
+        {
+          "v_axial_m_s": -0.937282337035334,
+          "v_3d_m_s": 1.045312755289839,
+          "fraccion_eyeccion": 0.4218749999999999
+        }
+      ],
+      "original_png": "ab46579386b90935b006aa0c8ddb38a0f85e8991e39c5e7bf74b3037975b7e76",
+      "ajuste_png": "5fc49433f7188818a6acddf2355d86e0a1790236fcb9e8b2367dac459e2b9e8d",
+      "vmax_m_s": [
+        0.9586268549861747,
+        0.9586388360400664
+      ],
+      "vti_cm": [
+        17.625346192665692,
+        17.59535046458961
+      ]
+    },
+    {
+      "toma": "pw/principal",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 1,
+      "limites_pantalla_m_s": [
+        -1.1956140350877191,
+        0.6956140350877191
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": 0.0,
+        "cambio_angulo_grados": 0.0
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "Lvot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -0.937282337035334,
+          "v_3d_m_s": 1.045312755289839,
+          "fraccion_eyeccion": 0.4218749999999999
+        },
+        {
+          "v_axial_m_s": -0.937282337035334,
+          "v_3d_m_s": 1.045312755289839,
+          "fraccion_eyeccion": 0.4218749999999999
+        }
+      ],
+      "original_png": "12b5c49c7ddaef1d077cd1ce54cab642f41c32694d4de8c40c0ff489ada7461d",
+      "ajuste_png": "df65ce0e226381ab3efa70229d16d1f77a031430cd8029e5b3976c45bf26e1a3",
+      "vmax_m_s": [
+        0.9791879779456563,
+        0.9790191819846932
+      ],
+      "vti_cm": [
+        17.957494312291388,
+        17.940373820746423
+      ]
+    },
+    {
+      "toma": "pw/tilt-m2",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 1,
+      "limites_pantalla_m_s": [
+        -1.188132911392405,
+        0.688132911392405
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": 0.0,
+        "cambio_angulo_grados": 0.0
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "Lvot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -0.8925127371802285,
+          "v_3d_m_s": 1.0131195550728087,
+          "fraccion_eyeccion": 0.390625
+        },
+        {
+          "v_axial_m_s": -0.8925127371802285,
+          "v_3d_m_s": 1.0131195550728087,
+          "fraccion_eyeccion": 0.390625
+        }
+      ],
+      "original_png": "10d4474ecfb9d27b5f5059f1eb92b1cf9f0a90cf20f51664fcb78239ab9e2047",
+      "ajuste_png": "bbd5eb9bc6f14f0afe7cdce44d07ff9a980d3e26a7e9416f6e93ffa12876cfad",
+      "vmax_m_s": [
+        0.9304025671346986,
+        0.9299208409477101
+      ],
+      "vti_cm": [
+        16.70207060083555,
+        16.678662576843458
+      ]
+    },
+    {
+      "toma": "pw/tilt-m4-25",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 1,
+      "limites_pantalla_m_s": [
+        -1.1807692307692308,
+        0.6807692307692308
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": 0.0,
+        "cambio_angulo_grados": 0.0
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "Lvot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -0.6779305365867923,
+          "v_3d_m_s": 0.7885527498507536,
+          "fraccion_eyeccion": 0.4218749999999999
+        },
+        {
+          "v_axial_m_s": -0.6779305365867923,
+          "v_3d_m_s": 0.7885527498507536,
+          "fraccion_eyeccion": 0.4218749999999999
+        }
+      ],
+      "original_png": "26e032cf681b329d635fdd03c56bd27193cd45152f758e2e5ae7f0f96aad2a0a",
+      "ajuste_png": "9fb9dd47c87c02c503418d5b5f0d0466694371d78e981f3b23a452bdec92a440",
+      "vmax_m_s": [
+        0.7549180989759499,
+        0.7549181157790157
+      ],
+      "vti_cm": [
+        10.649305523590298,
+        10.677856076094715
+      ]
+    },
+    {
+      "toma": "pw/tilt-p2",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 1,
+      "limites_pantalla_m_s": [
+        -1.2032154340836014,
+        0.7032154340836014
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": 0.0,
+        "cambio_angulo_grados": 0.0
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "Lvot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -0.8498440095741607,
+          "v_3d_m_s": 0.934858665371323,
+          "fraccion_eyeccion": 0.4218749999999999
+        },
+        {
+          "v_axial_m_s": -0.8498440095741607,
+          "v_3d_m_s": 0.934858665371323,
+          "fraccion_eyeccion": 0.4218749999999999
+        }
+      ],
+      "original_png": "51e82c9793e5acf7e6059530c7c21ddc2e1622fd8216b0673bc709b1ff208e71",
+      "ajuste_png": "dbd444d208d5a8b17d6b26ee16b795a719e5d37eafa5ccd605521b102869bc75",
+      "vmax_m_s": [
+        0.8952606485521482,
+        0.8951453566992806
+      ],
+      "vti_cm": [
+        16.018665821691787,
+        16.098801418639383
+      ]
+    },
+    {
+      "toma": "pw/tilt-p4",
+      "controles_y_ejes_identicos": true,
+      "filas_velocidad": 365,
+      "columnas_tiempo": 640,
+      "escala_solicitada_m_s": 1,
+      "limites_pantalla_m_s": [
+        -1.2109400324149109,
+        0.7109400324149109
+      ],
+      "segundos_por_columna": 0.00625,
+      "cambio_en_sugerencia_de_guia": {
+        "cambio_profundidad_mm": 0.0,
+        "cambio_angulo_grados": 0.0
+      },
+      "envolvente_nativa_identica": false,
+      "estructura_rayo": "Lvot",
+      "pico_rayo_central_antes_despues": [
+        {
+          "v_axial_m_s": -0.6358973308847043,
+          "v_3d_m_s": 0.6898766342247387,
+          "fraccion_eyeccion": 0.609375
+        },
+        {
+          "v_axial_m_s": -0.6358973308847043,
+          "v_3d_m_s": 0.6898766342247387,
+          "fraccion_eyeccion": 0.609375
+        }
+      ],
+      "original_png": "734ab2fa700f2725b8e781c118c4836c5eb8114399eb8b085782dfd9ccf004e4",
+      "ajuste_png": "b70356fb4c9f3ef1aab83f1d482e0caaa12c599b329ab14879ad466cb4420184",
+      "vmax_m_s": [
+        0.6204049008023322,
+        0.620578234340404
+      ],
+      "vti_cm": [
+        7.307052173770769,
+        7.029218959881667
+      ]
+    }
+  ]
+}

@@ -131,6 +131,38 @@ describe('Automatic 2D & Doppler Right-Heart + IVC measurements (Paquete 2)', ()
     }
   });
 
+  it('uses separately acquired respiratory cines for PAD regardless of the last cardiac frame', () => {
+    const c = loadCaseById('inferior-rwma');
+    const pair = (['expiration', 'inspiration'] as const).map((respiration) => {
+      const patient = { ...REST_PATIENT, position: 'subcostal-supine' as const, respiration };
+      const { heart, thorax } = buildCaseModels(c, patient);
+      const core = new SimulatorCore(c, {
+        ...baseInput(), patient, probe: canonicalControl(getViewTarget('subcostal-ivc'), heart, thorax),
+        modality: '2d', quality: 'low', rendererBackend: 'procedural',
+      });
+      try {
+        core.step(0.1);
+        const initial = core.request({ kind: 'autoIvc', respiratoryCine: true });
+        assert.ok(initial?.kind === 'autoIvc' && !initial.result.ok);
+        for (let i = 0; i < 25; i++) core.step(0.05, false);
+        return [0, 1, 2].map(() => {
+          for (let i = 0; i < 4; i++) core.step(0.05, false);
+          const displayed = core.step(0.1);
+          const result = core.request({ kind: 'autoIvc', respiratoryCine: true });
+          assert.ok(result?.kind === 'autoIvc' && result.result.ok);
+          assert.equal(result.result.acquisition.patient.respiration, respiration);
+          assert.ok(result.result.timeS <= displayed!.timeS);
+          return result.result.valueCm;
+        });
+      } finally {
+        core.dispose();
+      }
+    });
+    for (const exp of pair[0]!) {
+      for (const insp of pair[1]!) assert.equal(rightAtrialPressure(exp, insp).rapMmHg, 3);
+    }
+  });
+
   it('rejects autoIvc cleanly on PLAX and PW Doppler', () => {
     const c = loadCaseById('normal-excellent-window');
     const { heart, thorax } = buildCaseModels(c, REST_PATIENT);

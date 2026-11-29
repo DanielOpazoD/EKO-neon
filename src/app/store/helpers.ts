@@ -1,3 +1,4 @@
+import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
 import type { AcquisitionSettings } from '@/simulator/renderer/types';
@@ -46,7 +47,9 @@ export function atStartProbe(p: ProbeControl): boolean {
 
 /** Whether two probe controls are the same pose, value for value. */
 export function samePose(a: ProbeControl, b: ProbeControl): boolean {
-  return (Object.keys(START_PROBE) as (keyof ProbeControl)[]).every((k) => a[k] === b[k]);
+  if (a.u !== b.u || a.v !== b.v || a.pressure !== b.pressure) return false;
+  const d = probeAngleDifferences(a, b);
+  return d.twist < 1e-7 && d.fan < 1e-7 && d.rock < 1e-7;
 }
 
 /**
@@ -173,6 +176,7 @@ export function freshSession() {
   return {
     sessionEpoch: ++sessionCounter,
     measurements: [],
+    wallMotionReadings: [],
     captures: [],
     frozen: false,
     cineOffset: 0,
@@ -196,6 +200,7 @@ export function freshSession() {
 
 export function clampProbe(p: ProbeControl): ProbeControl {
   return {
+    ...(p.grip ? { grip: p.grip } : {}),
     u: Math.max(-14, Math.min(14, p.u)),
     v: Math.max(-12, Math.min(11, p.v)),
     rotationDeg: ((((p.rotationDeg + 180) % 360) + 360) % 360) - 180,

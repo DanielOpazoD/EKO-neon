@@ -5,6 +5,7 @@ import { DEFAULT_COLOR } from '@/simulator/doppler/color/colorDoppler';
 import { DEFAULT_SPECTRAL } from '@/simulator/doppler/spectral/spectrum';
 import { DEFAULT_ACQUISITION, type Scene } from '@/simulator/renderer/types';
 import { CineBuffer, type CineFrame } from './cineBuffer';
+import { wallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
 
 function makeCineFrame(frameId: number, phase: number, timeS: number, fillByte: number): CineFrame {
   return {
@@ -60,6 +61,33 @@ function makeCineFrame(frameId: number, phase: number, timeS: number, fillByte: 
     analysis: null,
   };
 }
+
+test('motilidad usa TD y TS del latido visible en congelado y del último evaluable en vivo', () => {
+  const cine = new CineBuffer(12);
+  const capture = (id: number, t: number, tilt = 5, epoch = 1) => {
+    const f = makeCineFrame(id, t % 1, t, 0);
+    Object.assign(f.acquisition, { caseId: 'caso', sessionEpoch: epoch });
+    f.acquisition.probe.tiltDeg = tilt;
+    cine.capture(f);
+  };
+  capture(1, 0.03); capture(2, 0.17); capture(3, 0.36); capture(4, 1.01);
+  assert.equal(wallMotionBeat(cine, cine.newest, false)?.es.frameId, 3);
+  assert.equal(wallMotionBeat(cine, cine.newest, true), null);
+  assert.equal(wallMotionBeat(cine, cine.oldest, true)?.es.frameId, 3);
+  capture(5, 1.35, 20);
+  capture(6, 1.37);
+  assert.equal(wallMotionBeat(cine, cine.newest, false), null, 'probe moved away and returned');
+  capture(7, 2.015);
+  capture(8, 2.32, 5, 2);
+  assert.equal(wallMotionBeat(cine, cine.newest, false), null, 'different session');
+  capture(9, 3.99, 5, 2);
+  capture(10, 4.35, 5, 2);
+  assert.equal(wallMotionBeat(cine, cine.newest, false), null, 'prior beat at 0.99 is not this TD');
+  const pw = makeCineFrame(11, 0.46, 4.46, 0);
+  pw.acquisition.modality = 'pw';
+  cine.capture(pw);
+  assert.equal(wallMotionBeat(cine, cine.newest, false), null);
+});
 
 test('CineBuffer enforces capacity ring eviction, clamps offsets, and isolates captured arrays', () => {
   assert.throws(() => new CineBuffer(0), RangeError);

@@ -1,3 +1,4 @@
+import { manipulateProbe, nudgedControl, type ProbeDials } from '@/simulator/probe/pose';
 import { constrainAcquisition } from '@/simulator/core/acquisitionInput';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import { DEFAULT_ACQUISITION } from '@/simulator/renderer/types';
@@ -48,12 +49,12 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
   artifactLab: null,
   presetAnim: null,
 
-  setProbe: (p) => set((s) => ({ probe: clampProbe({ ...s.probe, ...p }), presetAnim: null })),
+  setProbe: (p) => set((s) => ({ probe: manipulateProbe(s.probe, clampProbe({ ...s.probe, ...p })), presetAnim: null })),
   nudgeProbe: (p) =>
     set((s) => {
       const n = { ...s.probe };
-      for (const k of Object.keys(p) as (keyof ProbeControl)[]) n[k] = (n[k] ?? 0) + (p[k] ?? 0);
-      return { probe: clampProbe(n), presetAnim: null };
+      for (const k of Object.keys(p) as (keyof ProbeDials)[]) n[k] = (n[k] ?? 0) + (p[k] ?? 0);
+      return { probe: manipulateProbe(s.probe, clampProbe(n)), presetAnim: null };
     }),
   setPatient: (p) => set((s) => ({ patient: { ...s.patient, ...p } })),
   setSettings: (st) =>
@@ -139,11 +140,12 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
     }),
   setCinePlaying: (p) => set({ cinePlaying: p }),
   setCineSpeed: (sp) => set({ cineSpeed: sp }),
-  jumpCinePhase: (target, frameId) => {
+  jumpCinePhase: (target, frameId, exact) => {
+    const session = get().sessionEpoch;
     void frameBus
-      .request({ kind: 'cinePhaseJump', target, ...(frameId !== undefined ? { frameId } : {}) })
+      .request({ kind: 'cinePhaseJump', target, ...(frameId !== undefined ? { frameId, exact } : {}) })
       .then((res) => {
-        if (res && res.kind === 'cinePhaseJump') {
+        if (res && res.kind === 'cinePhaseJump' && get().sessionEpoch === session) {
           get().setCineOffset(res.offset);
         }
       })
@@ -217,11 +219,14 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
       }));
     }
     const token = nextPresetToken();
-    const begin = (to: ProbeControl) =>
+    const begin = (canonical: ProbeControl) =>
       set((s) => {
         // the pose arrives asynchronously: a session started or a preset cancelled meanwhile does not get it, even if it
         // went back to practice by then
         if (token !== currentPresetToken() || s.mode === 'exam') return s;
+        // The anatomical five-chamber preset stops where all four chambers and the LVOT coexist.
+        // The guided aortic measurement continues along the same fan to the outflow-aligned plane.
+        const to = viewId === 'a5c' && !opts?.aorticOutflow ? nudgedControl(canonical, -4.25, 0) : canonical;
         const box = colorBoxForView(
           viewId,
           s.settings.depthCm,

@@ -7,7 +7,7 @@
 }
 .measure-subtabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
   border-radius: var(--r-md);
@@ -51,6 +51,14 @@
   font-size: 11px;
   font-weight: 700;
 }
+.motion-sheet form, .motion-field { display: grid; gap: 4px; }
+.motion-sheet form { gap: 8px; margin-block: 8px; }
+.motion-sheet select { width: 100%; min-width: 0; }
+.motion-sheet [role="status"]:empty { margin: 0; }
+.motion-source { margin-block: 6px; }
+.motion-results { padding: 0; list-style: none; }
+.motion-results li { display: flex; justify-content: space-between; gap: 8px; padding-block: 3px; border-bottom: 1px solid var(--border); }
+.motion-results b { text-align: end; }
 .measure-ctx {
   display: flex;
   align-items: center;
@@ -481,11 +489,18 @@
   padding: 1px 5px;
   line-height: 1.25;
 }
+.simpson-notes {
+  display: grid;
+  gap: 4px;
+}
+.auto-group-kpi.review-simpson,
 .biplane-warn {
-  font-size: 11px;
-  color: var(--warn);
-  line-height: 1.3;
-  margin-top: 2px;
+  color: color-mix(in srgb, var(--warn) 55%, var(--text));
+}
+.biplane-warn {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
 }
 .auto-ef-helper {
   display: flex;
@@ -633,6 +648,12 @@
 .auto-tile.done {
   border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
   background: color-mix(in srgb, var(--ok) 7%, var(--card));
+}
+.auto-tile.review {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+}
+.auto-tile.review .auto-tile-val {
+  color: var(--warn);
 }
 .auto-tile.running {
   border-color: var(--accent);

@@ -53,6 +53,7 @@ function makeHud(overrides: Partial<SimOutput> = {}): SimOutput {
     },
     acquisition: {
       modality: st.modality,
+      sessionEpoch: st.sessionEpoch,
       probe: st.probe,
       patient: st.patient,
       settings: st.settings,
@@ -105,7 +106,7 @@ function stubDeps(calls: string[]): OrchestratorDeps {
     },
     runAutoLaVolume: async () => {
       calls.push('runAutoLaVolume');
-      return { ok: true, volumeMl: 48, cutByDepth: false } as never;
+      return { ok: true, volumeMl: 48, areaCm2: 18, cutByDepth: false } as never;
     },
     runAutoIvc: async () => {
       const resp = useSimStore.getState().patient.respiration;
@@ -230,6 +231,7 @@ describe('1-click guided auto-measurement orchestrator', () => {
           beatIndex: beat,
           view: {
             bestViewId: presetRequested ?? 'plax',
+            planeAngleDeg: 0,
             score: 95,
             components: { plane: 1, landmarks: 1, geometry: 1, centering: 1, depth: 1, gain: 0.9, artifacts: 1 },
             hints: [],
@@ -265,6 +267,43 @@ describe('1-click guided auto-measurement orchestrator', () => {
     } finally {
       clearInterval(pump);
     }
+  });
+
+  it('waits for a long A5C animation and fresh aligned frames before placing the CW cursor', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const st = useSimStore.getState();
+    const deps = stubDeps([]);
+    let gateCalls = 0;
+    deps.runAutoDopplerTarget = async () => {
+      gateCalls++;
+      return { ok: false, message: 'cursor requested' } as never;
+    };
+    useSimStore.setState({ startPresetView: () => {
+      setTimeout(() => useSimStore.setState({ presetAnim: {
+        from: st.probe, to: st.probe, viewId: 'a5c', startMs: 300, durationMs: 3500,
+      } }), 300);
+    } });
+    const run = runGuidedAutoMeasure('av-vti', undefined, deps);
+    const sendFrame = (id: number, planeAngleDeg: number) => {
+      const h = makeHud({ frameId: id, timeS: id / 25, phase: 0.25 });
+      useHudStore.getState().setHud({ ...h, view: {
+        ...h.view!, bestViewId: 'a5c', score: 85, planeAngleDeg,
+      } });
+    };
+    t.mock.timers.tick(300);
+    await Promise.resolve();
+    t.mock.timers.tick(3500);
+    sendFrame(90, 8);
+    useSimStore.setState({ presetAnim: null });
+    sendFrame(93, 6);
+    await Promise.resolve();
+    assert.equal(gateCalls, 0);
+    sendFrame(96, 1);
+    await Promise.resolve();
+    sendFrame(101, 1);
+    const result = await run;
+    assert.equal(result.message, 'cursor requested');
+    assert.equal(gateCalls, 1);
   });
 
   it('orchestrates full IVC expiration + inspiratory sniff in subcostal-supine posture in 1 click', async () => {
@@ -360,9 +399,63 @@ describe('1-click guided auto-measurement orchestrator', () => {
     assert.equal(calls.length, 0);
   });
 
-  it('defines all 16 clinical 1-click measurement specs with valid views and modality badges', () => {
+  it('rejects a clipped atrium in exam and waits for the new depth and a complete beat in practice', async () => {
+    const calls: number[] = [];
+    const st = useSimStore.getState();
+    const settings = st.settings;
+    const setDepth = (depthCm: number) => useSimStore.setState({ settings: { ...settings, depthCm } });
+    const deps = stubDeps([]);
+    deps.runAutoLaVolume = async () => {
+      const depth = useSimStore.getState().settings.depthCm;
+      calls.push(depth);
+      return depth === 16
+        ? { ok: false, reason: 'insufficient-depth', message: 'Aumenta la profundidad.' }
+        : { ok: true, areaCm2: 25.7, volumeMl: 85 } as never;
+    };
+    const onA4c = (frameId: number, timeS: number, depthCm: number) => {
+      const h = makeHud();
+      useHudStore.getState().setHud({ ...h, frameId, timeS, view: { ...h.view!, bestViewId: 'a4c' },
+        acquisition: { ...h.acquisition!, settings: { ...settings, depthCm } } });
+    };
+    try {
+      setDepth(16);
+      useSimStore.setState({ mode: 'exam', frozen: true });
+      onA4c(10, 1, 16);
+      const denied = await runGuidedAutoMeasure('la-a4c', undefined, deps);
+      assert(!denied.ok);
+      assert.equal(useSimStore.getState().settings.depthCm, 16);
+      assert(useSimStore.getState().frozen);
+      useSimStore.setState({ mode: 'sandbox' });
+      const run = runGuidedAutoMeasure('la-a4c', undefined, deps);
+      await new Promise(r => setTimeout(r, 0));
+      assert.equal(useSimStore.getState().settings.depthCm, 18);
+      onA4c(20, 4.0, 16); // late HUD delivery from the previous acquisition
+      onA4c(21, 4.1, 18);
+      onA4c(22, 4.5, 18);
+      assert.deepEqual(calls, [16, 16]);
+      onA4c(35, 5.2, 18);
+      assert((await run).ok);
+      assert.deepEqual(calls, [16, 16, 18]);
+
+      // A learner can set the deeper acquisition before pressing Auto on a frozen old frame.
+      useSimStore.setState({ frozen: true });
+      onA4c(40, 6, 16);
+      const preselected = runGuidedAutoMeasure('la-a4c', undefined, deps);
+      await new Promise(r => setTimeout(r, 0));
+      assert.deepEqual(calls, [16, 16, 18]);
+      onA4c(41, 6.1, 18);
+      onA4c(60, 7.2, 18);
+      assert((await preselected).ok);
+      assert.deepEqual(calls, [16, 16, 18, 18]);
+    } finally {
+      useSimStore.setState({ settings });
+    }
+  });
+
+  it('defines all 17 clinical 1-click measurement specs with valid views and modality badges', () => {
     const ids = Object.keys(AUTO_MEASURE_SPECS);
-    assert.equal(ids.length, 16);
+    assert.equal(ids.length, 17);
+    assert.equal(AUTO_MEASURE_SPECS['lvot-peak-velocity'].targetModality, 'cw');
     for (const spec of Object.values(AUTO_MEASURE_SPECS)) {
       assert.ok(spec.label.length > 0);
       assert.ok(spec.targetViewId.length > 0);

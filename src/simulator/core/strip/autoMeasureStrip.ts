@@ -6,6 +6,7 @@ export type AutoStripMeasureTarget =
   | 'tdi-e-prime'
   | 'rv-s-prime'
   | 'tr-vmax'
+  | 'lvot-peak-velocity'
   | 'rvot-at'
   | 'ar-pht'
   | 'mitral-pht'
@@ -44,6 +45,14 @@ export interface AutoTrVmaxSuccess {
   ok: true;
   target: 'tr-vmax';
   beatIndex: number;
+  vmax: { xPx: number; velocityMps: number; peakGradientMmHg: number };
+}
+
+export interface AutoLvotPeakSuccess {
+  ok: true;
+  target: 'lvot-peak-velocity';
+  beatIndex: number;
+  peakFraction: number;
   vmax: { xPx: number; velocityMps: number; peakGradientMmHg: number };
 }
 
@@ -102,7 +111,7 @@ export interface AutoTapseSuccess {
 export interface AutoStripMeasureFailure {
   ok: false;
   target: AutoStripMeasureTarget;
-  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased';
+  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased' | 'fused-waves' | 'mixed-lvot' | 'no-dynamic-pattern';
   message: string;
 }
 
@@ -111,6 +120,7 @@ export type AutoStripMeasureResult =
   | AutoTdiEPrimeSuccess
   | AutoRvSPrimeSuccess
   | AutoTrVmaxSuccess
+  | AutoLvotPeakSuccess
   | AutoRvotAtSuccess
   | AutoArPhtSuccess
   | AutoMitralPhtSuccess

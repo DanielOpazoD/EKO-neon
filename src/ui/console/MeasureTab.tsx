@@ -1,8 +1,10 @@
+import { describeLvotPw, describeLvotWindows } from '@/simulator/measurements/lvotSurvey';
+import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { formatCaptureCaption } from '@/app/studyCapture';
 import { useHudStore, useSimStore, type SimStore } from '@/app/store';
-import { strokeVolume } from '@/clinical/formulas';
-import { aggregateProtocolMeasurement, deriveCalculations } from '@/education/report';
+import { rvspFromTr, simplifiedBernoulli, strokeVolume } from '@/clinical/formulas';
+import { measuredDynamicLvot, aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow, measuredRightAtrialPressure } from '@/education/report';
 import {
   MEASUREMENT_SPECS,
   type MeasurementTool,
@@ -30,8 +32,9 @@ import {
   summarizeAutoEf,
 } from './measureContext';
 import { useTip } from './useTip';
+import { WallMotionWorksheet } from './WallMotionWorksheet';
 
-type MeasureSubTab = 'medir' | 'capturas';
+type MeasureSubTab = 'medir' | 'motilidad' | 'capturas';
 
 const FREE_TOOL_HINT: Partial<Record<MeasurementTool, string>> = {
   caliper: 'Marca los dos extremos de la distancia sobre la imagen 2D.',
@@ -123,6 +126,7 @@ export function MeasureTab() {
       activeMeasurementId: st.activeMeasurementId,
       activeTool: st.activeTool,
       captures: st.captures,
+      sessionEpoch: st.sessionEpoch,
       caseId: st.caseId,
       examFinished: st.examFinished,
       frozen: st.frozen,
@@ -150,7 +154,11 @@ export function MeasureTab() {
   const showIdentity = showsCaseIdentity(s.mode, s.examFinished);
 
   // Cancel any running guided auto-measurement on unmount or exam closure
-  useEffect(() => () => cancelGuidedAutoMeasure(), []);
+  useEffect(() => {
+    setProgress(null);
+    setNotice(null);
+    return cancelGuidedAutoMeasure;
+  }, [s.sessionEpoch, s.mode]);
   useEffect(() => {
     if (s.closed) cancelGuidedAutoMeasure();
   }, [s.closed]);
@@ -160,7 +168,9 @@ export function MeasureTab() {
   const displayedFrameId = useHudStore((h) => (h.hud?.frozen ? h.hud.frameId : null));
   const cineBucket = useHudStore((h) =>
     h.hud && h.hud.cineLength > 0
-      ? `${Math.floor(h.hud.cineWindow.startS * 2)}:${Math.ceil(h.hud.cineWindow.endS * 2)}`
+      ? h.hud.frozen
+        ? `frozen:${h.hud.cineWindow.startS}:${h.hud.cineWindow.endS}`
+        : `${Math.floor(h.hud.cineWindow.startS * 2)}:${Math.ceil(h.hud.cineWindow.endS * 2)}`
       : '',
   );
   const cineWindow = useMemo(() => {
@@ -185,7 +195,7 @@ export function MeasureTab() {
     cancelGuidedAutoMeasure();
     setProgress(null);
     if (!s.frozen) s.toggleFreeze();
-    s.jumpCinePhase(target, frameId);
+    s.jumpCinePhase(target, frameId, true);
   };
 
   const capturing = Boolean(s.activeMeasurementId) || s.activeTool !== 'none';
@@ -341,6 +351,10 @@ export function MeasureTab() {
         >
           Medir
         </button>
+        <button type="button" role="tab" aria-selected={subTab === 'motilidad'}
+          className={subTab === 'motilidad' ? 'active' : ''} onClick={() => setSubTab('motilidad')}>
+          Motilidad VI
+        </button>
         <button
           type="button"
           role="tab"
@@ -357,7 +371,7 @@ export function MeasureTab() {
         </button>
       </div>
 
-      {subTab === 'medir' ? (
+      {subTab === 'motilidad' ? <WallMotionWorksheet key={s.sessionEpoch} /> : subTab === 'medir' ? (
         <>
           {progress && (
             <div className="auto-run-bar" role="status" aria-live="polite">
@@ -514,7 +528,9 @@ function OneClickAutoHub({
 
   const agg = useMemo(
     () => ({
+      lvotPeak: measuredDynamicLvot(measurements),
       lvotVti: aggregateProtocolMeasurement(measurements, 'lvot-vti'),
+      flowVti: lvotVtiForFlow(measurements),
       avVti: aggregateProtocolMeasurement(measurements, 'av-vti'),
       lvotDiam: aggregateProtocolMeasurement(measurements, 'lvot-diameter'),
       mitralE: aggregateProtocolMeasurement(measurements, 'mitral-e'),
@@ -531,17 +547,19 @@ function OneClickAutoHub({
   );
 
   const dopplerSvMl =
-    agg.lvotVti && agg.lvotDiam && agg.lvotDiam.value > 0
-      ? strokeVolume(agg.lvotDiam.value, agg.lvotVti.value)
+    agg.flowVti && agg.lvotDiam && agg.lvotDiam.value > 0
+      ? strokeVolume(agg.lvotDiam.value, agg.flowVti.value)
       : null;
   const continuityAvaCm2 =
     dopplerSvMl !== null && agg.avVti && agg.avVti.value > 0
       ? dopplerSvMl / agg.avVti.value
       : null;
   const velocityRatio =
-    agg.lvotVti && agg.avVti && agg.avVti.value > 0
-      ? agg.lvotVti.value / agg.avVti.value
+    agg.flowVti && agg.avVti && agg.avVti.value > 0
+      ? agg.flowVti.value / agg.avVti.value
       : null;
+  const reviewLvotPlacement = Boolean(showViewFeedback && agg.lvotVti && !agg.flowVti);
+  const reviewSimpson = summary.lv.lengthMismatch || Boolean(summary.lv.poseNote);
 
   const eaRatio =
     agg.mitralE && agg.mitralA && agg.mitralA.value > 0
@@ -556,11 +574,9 @@ function OneClickAutoHub({
       ? (agg.mitralE.value * 100) / ePrimeAvgCmps
       : null;
 
-  const trGradMmHg = agg.trVmax ? 4 * agg.trVmax.value * agg.trVmax.value : null;
-  const psvdMmHg =
-    trGradMmHg !== null
-      ? trGradMmHg + (summary.ivc.rapMmHg ?? 5)
-      : null;
+  const measuredPad = measuredRightAtrialPressure(measurements);
+  const psvdMmHg = agg.trVmax && measuredPad ? rvspFromTr(agg.trVmax.value, measuredPad.rapMmHg) : null;
+  const trStudy = agg.trVmax?.latest.trComparison;
 
   const inCine = (frameId: number | null, timeS: number | null) =>
     frameId !== null && (displayedFrameId === frameId || isTimeInCineWindow(timeS, cineWindow));
@@ -572,16 +588,19 @@ function OneClickAutoHub({
     opts: {
       value?: string | null;
       wide?: boolean;
+      reviewNoticeId?: string;
     },
   ) => {
     const spec = AUTO_MEASURE_SPECS[id];
     const running = runningActionId === id;
     const done = Boolean(opts.value);
+    const resultClass = opts.reviewNoticeId ? ' review' : done ? ' done' : '';
     return (
       <button
         key={id}
         type="button"
-        className={`auto-tile${opts.wide ? ' wide' : ''}${done ? ' done' : ''}${running ? ' running' : ''}`}
+        className={`auto-tile${opts.wide ? ' wide' : ''}${resultClass}${running ? ' running' : ''}`}
+        aria-describedby={opts.reviewNoticeId}
         disabled={closed || (runningActionId !== null && !running)}
         data-auto-action={id}
         data-tip={spec.tip}
@@ -598,6 +617,8 @@ function OneClickAutoHub({
       </button>
     );
   };
+
+  const laValue = (plane: typeof summary.la.a4c) => plane ? formatAtrialSize(plane.areaCm2, plane.volumeMl) : null;
 
   const plaxEdReady = inCine(summary.plax.edFrameId, summary.plax.edTimeS);
   const plaxMidReady = inCine(summary.plax.midSysFrameId, summary.plax.midSysTimeS);
@@ -700,8 +721,16 @@ function OneClickAutoHub({
         <div className="auto-group-head">
           <span className="auto-group-title">VI y AI · Volúmenes</span>
           {summary.lv.hasResult && summary.lv.efPct !== null ? (
-            <span className="auto-group-kpi">
-              FEVI {summary.lv.biplane ? 'bipl. ' : ''}
+            <span
+              className={reviewSimpson ? 'auto-group-kpi review-simpson' : 'auto-group-kpi'}
+              aria-describedby={reviewSimpson ? 'lv-simpson-calidad' : undefined}
+            >
+              FEVI{' '}
+              {summary.lv.biplane
+                ? 'biplana'
+                : showViewFeedback
+                  ? summary.lv.singleView?.toUpperCase()
+                  : 'monoplana'}{' '}
               {summary.lv.efPct.toFixed(0)}%
             </span>
           ) : lavi !== null ? (
@@ -716,13 +745,18 @@ function OneClickAutoHub({
             value: summary.lv.a2c ? `${summary.lv.a2c.efPct.toFixed(0)}%` : null,
           })}
           {renderTile('la-a4c', {
-            value: summary.la.a4c ? `${summary.la.a4c.volumeMl.toFixed(0)} mL` : null,
+            value: laValue(summary.la.a4c),
           })}
           {renderTile('la-a2c', {
-            value: summary.la.a2c ? `${summary.la.a2c.volumeMl.toFixed(0)} mL` : null,
+            value: laValue(summary.la.a2c),
           })}
         </div>
-        {(summary.lv.hasResult || summary.la.hasResult) && (
+        {showViewFeedback && summary.lv.needsPair && (
+          <p className="small" role="status">
+            Para calcular la FEVI, completa la telediástole y la telesístole de una misma vista.
+          </p>
+        )}
+        {(summary.lv.hasResult || summary.la.hasResult || summary.lv.lengthMismatch) && (
           <div className="auto-group-foot">
             <div className="auto-ef-metrics">
               {summary.lv.edvMl !== null && summary.lv.esvMl !== null && (
@@ -740,10 +774,21 @@ function OneClickAutoHub({
                 </span>
               )}
             </div>
-            {(summary.lv.lengthMismatch || summary.la.lengthMismatch) && (
-              <div className="biplane-warn" role="status">
-                ⚠ Longitud dispar entre A4C y A2C (revisa acortamiento apical).
+            {reviewSimpson && (
+              <div id="lv-simpson-calidad" role="status" className="simpson-notes">
+                {summary.lv.axisNotes.map((note) => (
+                  <p key={note} className="biplane-warn">
+                    {note}
+                  </p>
+                ))}
+                {summary.lv.poseNote && <p className="biplane-warn">{summary.lv.poseNote}</p>}
               </div>
+            )}
+            {showViewFeedback && summary.la.lengthMismatch && (
+              <p className="biplane-warn" role="status">
+                Las longitudes de la aurícula izquierda difieren entre A4C y A2C. Revisa el eje
+                auricular.
+              </p>
             )}
             {(lvEdReady || lvEsReady || laEsReady) && (
               <div className="auto-ef-jump">
@@ -783,7 +828,7 @@ function OneClickAutoHub({
       {/* 3. TSVI y Válvula Aórtica (Continuidad A5C) */}
       <div className="auto-group">
         <div className="auto-group-head">
-          <span className="auto-group-title">TSVI y Aorta · A5C</span>
+          <span className="auto-group-title">TSVI y aorta · A5C / A3C</span>
           {continuityAvaCm2 !== null ? (
             <span className="auto-group-kpi">AVA {continuityAvaCm2.toFixed(2)} cm²</span>
           ) : dopplerSvMl !== null ? (
@@ -793,6 +838,10 @@ function OneClickAutoHub({
         <div className="auto-tile-grid">
           {renderTile('lvot-vti', {
             value: agg.lvotVti ? `${agg.lvotVti.value.toFixed(1)} cm` : null,
+            reviewNoticeId: reviewLvotPlacement ? 'lvot-placement-note' : undefined,
+          })}
+          {renderTile('lvot-peak-velocity', {
+            value: agg.lvotPeak ? simplifiedBernoulli(agg.lvotPeak.value).toFixed(0) + ' mmHg' : null,
           })}
           {renderTile('av-vti', {
             value: agg.avVti
@@ -802,8 +851,24 @@ function OneClickAutoHub({
               : null,
           })}
         </div>
+        {agg.lvotPeak?.lvotSurvey && (
+          <div className="auto-group-foot">
+            <p className="small">
+              {agg.lvotPeak.lvotSurvey.view.toUpperCase()} · Vmáx TSVI {agg.lvotPeak.value.toFixed(2)}{' '}
+              m/s · pico al {Math.round(100 * agg.lvotPeak.derived!.peakEjectionFraction!)} % de la
+              eyección
+            </p>
+            <p className="small">{describeLvotPw(agg.lvotPeak.lvotSurvey.pw)}</p>
+            <p className="small">{describeLvotWindows(agg.lvotPeak.lvotSurvey)}</p>
+          </div>
+        )}
         {(agg.lvotVti || agg.avVti) && (
           <div className="auto-group-foot">
+            {reviewLvotPlacement && (
+              <p id="lvot-placement-note" className="small" role="status">
+                VTI registrado fuera del TSVI. Recoloca la muestra PW para calcular el flujo.
+              </p>
+            )}
             <div className="auto-ef-metrics">
               {dopplerSvMl !== null && <span>VS {dopplerSvMl.toFixed(0)} mL</span>}
               {agg.avVti && <span>VTI VAo {agg.avVti.value.toFixed(1)} cm</span>}
@@ -898,7 +963,7 @@ function OneClickAutoHub({
               : null,
           })}
         </div>
-        {(summary.rv.hasResult || summary.ivc.hasResult || psvdMmHg !== null) && (
+        {(summary.rv.hasResult || summary.ivc.hasResult || agg.trVmax) && (
           <div className="auto-group-foot">
             <div className="auto-ef-metrics">
               {summary.rv.basalCm !== null && <span>Basal {summary.rv.basalCm.toFixed(1)} cm</span>}
@@ -910,6 +975,15 @@ function OneClickAutoHub({
               )}
               {summary.ivc.rapMmHg !== null && <span>PAD {summary.ivc.rapMmHg} mmHg</span>}
               {psvdMmHg !== null && <span>PSVD {psvdMmHg.toFixed(0)} mmHg</span>}
+              {agg.trVmax && !measuredPad && (
+                <span>PSVD pendiente de VCI en espiración e inspiración</span>
+              )}
+              {trStudy && (
+                <span>
+                  IT · apical {trStudy.windows.apical?.toFixed(2) ?? 'no estimable'} · paraesternal{' '}
+                  {trStudy.windows.parasternal?.toFixed(2) ?? 'no estimable'} (m/s)
+                </span>
+              )}
             </div>
             {(rvEdReady || rvEsReady || ivcExpReady || ivcInspReady) && (
               <div className="auto-ef-jump">
@@ -978,7 +1052,7 @@ function ExamAutoRow({
       ? [
           { id: 'plax-all', label: 'Auto PLAX' },
           { id: 'lv-a4c', label: 'Auto FE VI' },
-          { id: 'la-a4c', label: 'Auto Vol AI' },
+          { id: 'la-a4c', label: 'Auto área y volumen AI' },
           { id: 'rv-2d', label: 'Auto FE VD' },
           { id: 'ivc-full', label: 'Auto VCI' },
         ]
@@ -991,6 +1065,7 @@ function ExamAutoRow({
         : modality === 'cw'
           ? [
               { id: 'av-vti', label: 'Auto VTI VAo' },
+              { id: 'lvot-peak-velocity', label: 'Auto gradiente TSVI' },
               { id: 'tr-vmax', label: 'Auto Vmáx IT' },
             ]
           : modality === 'tdi'
@@ -1106,8 +1181,8 @@ function CapturasWorksheet({
   onOpenReport: () => void;
 }) {
   const derived = useMemo(
-    () => deriveCalculations(s.measurements, s.truth?.bsaM2 ?? null),
-    [s.measurements, s.truth?.bsaM2],
+    () => deriveCalculations(s.measurements, s.truth?.bsaM2 ?? null, showView),
+    [s.measurements, s.truth?.bsaM2, showView],
   );
   const showAfTip = showIdentity && s.truth?.rhythm === 'atrial-fibrillation';
 
@@ -1176,12 +1251,14 @@ function CapturasWorksheet({
         <Section title="Cálculos derivados">
           <div className="derived-kpi-grid">
             {derived.map((d) => (
-              <div key={d.id} className="derived-kpi" data-tip={`${d.formula} (${d.inputs})`}>
+              <div key={d.id} className="derived-kpi" data-tip={`${d.formula} (${d.inputs})`}
+                aria-describedby={d.qualityNote ? `hoja-nota-${d.id}` : undefined}>
                 <span className="derived-kpi-label">{d.label}</span>
                 <span className="derived-kpi-val">{d.value}</span>
               </div>
             ))}
           </div>
+          {derived.map(d => d.qualityNote && <p className="small" key={d.id} id={`hoja-nota-${d.id}`}>{d.qualityNote}</p>)}
         </Section>
       )}
       {s.measurements.length > 0 && (
@@ -1192,7 +1269,7 @@ function CapturasWorksheet({
             displayedFrameId={displayedFrameId}
             cineWindow={cineWindow}
             onInspect={onInspect}
-            derivedText={derived.map((d) => `${d.label}: ${d.value}`).join('\n')}
+            derivedText={derived.map((d) => [`${d.label}: ${d.value}`, d.qualityNote].filter(Boolean).join(' · ')).join('\n')}
             onOpenReport={onOpenReport}
           />
         </Section>

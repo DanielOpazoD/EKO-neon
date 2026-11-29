@@ -28,9 +28,27 @@ import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { summarizeEnvelope } from '@/simulator/measurements/vti';
 import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
 import { controlThroughCrux, getViewTarget } from '@/simulator/windows/viewTargets';
-import { cycleStateAt, valveEventTimes } from './cycleModel';
+import { buildBeatTables, cycleStateAt, valveEventTimes } from './cycleModel';
 import { ecgSample } from './ecg';
 import { eWaveShape } from './timing';
+
+// Locate the sample on the acquired sector. A fixed screen angle refers to a different jet after recentering a preset.
+function locateDopplerCursor(caseId: string, viewId: 'a4c' | 'a5c', target: 'av-cw' | 'lvot-pw') {
+  const c = loadCaseById(caseId);
+  const { heart, thorax } = buildCaseModels(c, REST_PATIENT);
+  const probe = controlThroughCrux(getViewTarget(viewId), heart, thorax, null);
+  const core = new SimulatorCore(c, baseInput({ probe, modality: '2d', quality: 'low' }));
+  try {
+    for (let i = 0; i < 16; i++) core.step(0.05);
+    const result = target === 'lvot-pw'
+      ? core.request({ kind: 'autoLvotGate' })
+      : core.request({ kind: 'autoDopplerTarget', target });
+    assert.ok(result && (result.kind === 'autoLvotGate' || result.kind === 'autoDopplerTarget') && result.result.ok);
+    return { thetaDeg: result.result.thetaRad * 180 / Math.PI, depthCm: result.result.rCm };
+  } finally {
+    core.dispose();
+  }
+}
 
 describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
   it('orders phase landmarks and valve events physiologically, and suppresses A-wave in atrial fibrillation', () => {
@@ -107,6 +125,30 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
     assert.equal(hocmTruth.lvot.dynamicObstruction, true);
     assert.ok(hocmTruth.lvot.peakGradientMmHg >= 30);
     assert.ok(hocmTruth.lv.ivsdCm >= 1.5);
+  });
+
+  it('places the severe aortic case peak in early ejection while preserving forward volume and jet speed', () => {
+    const c = loadCaseById('aortic-stenosis-severe');
+    for (const bpm of [55, 68, 85]) {
+      const rr = 60 / bpm;
+      const beat = buildBeatTables(rr, c.physiology, c.rhythm, c.hemodynamics);
+      const previous = buildBeatTables(rr, c.physiology, c.rhythm, {
+        ...c.hemodynamics, aorticPeakEjectionFraction: undefined,
+      });
+      assert.deepEqual(beat.timings, previous.timings);
+      const dt = rr / beat.n;
+      const flow = beat.aorticFlowMlps;
+      const peak = Math.max(...flow);
+      const peakTime = (flow.indexOf(peak) + 0.5) * dt;
+      const et = beat.timings.ejectionEndS - beat.timings.ejectionStartS;
+      assert.ok(Math.abs((peakTime - beat.timings.ejectionStartS) / et - 0.26) <= dt / et);
+      const forwardMl = dt * flow.reduce((sum, q) => sum + q, 0);
+      assert.ok(Math.abs(forwardMl - (c.physiology.edvMl - c.physiology.esvMl)) < 0.1);
+      // At fixed area, Qmax sets jet Vmax and the integral of Q² sets the mean Bernoulli gradient.
+      assert.ok(Math.abs(peak / Math.max(...previous.aorticFlowMlps) - 1) < 0.01);
+      const sumSquares = (series: Float32Array) => series.reduce((sum, q) => sum + q * q, 0);
+      assert.ok(Math.abs(sumSquares(flow) / sumSquares(previous.aorticFlowMlps) - 1) < 0.01);
+    }
   });
 
   it('produces faithful healthy A4C transmitral E/A curves at the mitral leaflet tips without systolic bleed', () => {
@@ -301,7 +343,9 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
     };
 
     // 1. A4C Mitral PW auto-trace accuracy vs case physiology
-    const a4c = runPw('a4c', 9.42, 3.7, 1.0, 0);
+    // Diastolic leaflet tips on the recentred normal A4C sector.
+    const mitral = { thetaDeg: 0.7, depthCm: 9.42 };
+    const a4c = runPw('a4c', mitral.depthCm, mitral.thetaDeg, 1.0, 0);
     assert.ok(a4c.res && a4c.res.kind === 'autoTrace');
     const v = a4c.res.velocitiesMps;
     const spc = a4c.res.secondsPerColumn;
@@ -352,10 +396,11 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
     assert.ok(mvVtiCm >= 13.0 && mvVtiCm <= 15.0, `Auto-traced MV VTI (${mvVtiCm.toFixed(2)} cm) outside [13, 15] cm`);
 
     // 2. Depth-limited PW Nyquist synchronization on deep A5C LVOT gate
-    const a5c = runPw('a5c', 11.2, 0, 1.5, -0.35);
+    const lvot = locateDopplerCursor(c.id, 'a5c', 'lvot-pw');
+    const a5c = runPw('a5c', lvot.depthCm, lvot.thetaDeg, 1.5, -0.35);
     assert.ok(a5c.res && a5c.res.kind === 'autoTrace');
     const nyquist = a5c.frame.strip.nyquistMps!;
-    assert.ok(nyquist < 1.0, `Expected depth-limited Nyquist < 1.0 m/s at 11.2 cm, got ${nyquist.toFixed(3)}`);
+    assert.ok(nyquist < 1.0, `Expected depth-limited Nyquist < 1.0 m/s at ${lvot.depthCm} cm, got ${nyquist.toFixed(3)}`);
     assert.ok(
       Math.abs(a5c.frame.strip.topValue - (nyquist - 0.35)) < 1e-4 &&
         Math.abs(a5c.frame.strip.bottomValue - (-nyquist - 0.35)) < 1e-4,
@@ -374,8 +419,8 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
       inp.rendererBackend = 'procedural';
       inp.quality = 'low';
       inp.modality = 'pw';
-      inp.gateDepthCm = 9.42;
-      inp.cursorThetaRad = (3.7 * Math.PI) / 180;
+      inp.gateDepthCm = mitral.depthCm;
+      inp.cursorThetaRad = (mitral.thetaDeg * Math.PI) / 180;
       inp.spectral = {
         ...inp.spectral,
         scaleMps: 1.0,
@@ -470,11 +515,12 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
 
     // 1. Severe Aortic Stenosis (A5C): traces outer AV jet (not LVOT), gain- and sweep-invariant
     const asCore = new SimulatorCore(loadCaseById('aortic-stenosis-severe'), baseInput());
-    const asLow = sampleCwBeat(asCore, 'a5c', -2.0, 6.0, -8, 50);
-    const asMid = sampleCwBeat(asCore, 'a5c', -2.0, 6.0, 0, 50);
-    const asHigh = sampleCwBeat(asCore, 'a5c', -2.0, 6.0, 8, 50);
-    const asSlow = sampleCwBeat(asCore, 'a5c', -2.0, 6.0, 0, 25);
-    const asFast = sampleCwBeat(asCore, 'a5c', -2.0, 6.0, 0, 100);
+    const av = locateDopplerCursor('aortic-stenosis-severe', 'a5c', 'av-cw');
+    const asLow = sampleCwBeat(asCore, 'a5c', av.thetaDeg, 6.0, -8, 50);
+    const asMid = sampleCwBeat(asCore, 'a5c', av.thetaDeg, 6.0, 0, 50);
+    const asHigh = sampleCwBeat(asCore, 'a5c', av.thetaDeg, 6.0, 8, 50);
+    const asSlow = sampleCwBeat(asCore, 'a5c', av.thetaDeg, 6.0, 0, 25);
+    const asFast = sampleCwBeat(asCore, 'a5c', av.thetaDeg, 6.0, 0, 100);
     asCore.dispose();
 
     assert.ok(
@@ -502,8 +548,9 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
 
     // 2. HOCM with SAM (A5C): dynamic late-peaking dagger peaks later in systole than severe AS
     const hocmCore = new SimulatorCore(loadCaseById('hocm-sam'), baseInput());
-    const hocmLow = sampleCwBeat(hocmCore, 'a5c', 0, 6.0, -8, 50);
-    const hocmHigh = sampleCwBeat(hocmCore, 'a5c', 0, 6.0, 8, 50);
+    const obstruction = locateDopplerCursor('hocm-sam', 'a5c', 'lvot-pw');
+    const hocmLow = sampleCwBeat(hocmCore, 'a5c', obstruction.thetaDeg, 6.0, -8, 50);
+    const hocmHigh = sampleCwBeat(hocmCore, 'a5c', obstruction.thetaDeg, 6.0, 8, 50);
     hocmCore.dispose();
     assert.ok(
       hocmLow.summary.vmaxMps >= 3.4 && hocmLow.summary.vmaxMps <= 4.1,
@@ -520,8 +567,8 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
 
     // 3. Primary MR (A4C): holosystolic high-velocity regurgitant jet, gain-invariant
     const mrCore = new SimulatorCore(loadCaseById('mvp-primary-mr'), baseInput());
-    const mrLow = sampleCwBeat(mrCore, 'a4c', 0, 6.5, -8, 50);
-    const mrHigh = sampleCwBeat(mrCore, 'a4c', 0, 6.5, 8, 50);
+    const mrLow = sampleCwBeat(mrCore, 'a4c', -3, 6.5, -8, 50);
+    const mrHigh = sampleCwBeat(mrCore, 'a4c', -3, 6.5, 8, 50);
     mrCore.dispose();
     assert.ok(
       mrLow.summary.vmaxMps >= 4.4 && mrLow.summary.vtiCm >= 140,

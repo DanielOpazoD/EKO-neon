@@ -1,0 +1,15 @@
+{
+  "distribuciones": 4,
+  "casosDistintosPorLector": 5,
+  "enlacesDistintos": 20,
+  "sesionesProbadas": [
+    "Caso de examen",
+    "Caso de examen",
+    "Caso de examen",
+    "Caso de examen",
+    "Caso de examen"
+  ],
+  "erroresJs": [],
+  "peticionesExternas": [],
+  "lectorHumanoParticipante": 0
+}

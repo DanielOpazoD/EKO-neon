@@ -35,13 +35,12 @@ function specById(id: string) {
 }
 
 describe('Pure-2D guided Doppler & M-mode auto-targeting', () => {
-  it('places Mitral PW, TDI septal/lateral, TAPSE M-mode, and TR CW cleanly on canonical A4C and passes technique grading', () => {
+  it('places Mitral PW, TDI septal/lateral and TAPSE M-mode cleanly on canonical A4C and passes technique grading', () => {
     const targets: { target: DopplerTargetId; specId: string; expectedModality: string }[] = [
       { target: 'mitral-inflow', specId: 'mitral-e', expectedModality: 'pw' },
       { target: 'tdi-septal', specId: 'e-prime-septal', expectedModality: 'tdi' },
       { target: 'tdi-lateral', specId: 'e-prime-lateral', expectedModality: 'tdi' },
       { target: 'tapse', specId: 'tapse', expectedModality: 'm-mode' },
-      { target: 'tr-cw', specId: 'tr-vmax', expectedModality: 'cw' },
     ];
 
     for (const caseId of ['normal-excellent-window', 'hfref-severe-mr'] as const) {
@@ -104,10 +103,9 @@ describe('Pure-2D guided Doppler & M-mode auto-targeting', () => {
     }
   });
 
-  it('places TAPSE M-mode and TR CW cleanly on canonical rv-focused and delegates LVOT cleanly on A5C', () => {
+  it('places TAPSE M-mode cleanly on canonical rv-focused and delegates LVOT cleanly on A5C', () => {
     for (const { viewId, target, specId } of [
       { viewId: 'rv-focused', target: 'tapse' as const, specId: 'tapse' },
-      { viewId: 'rv-focused', target: 'tr-cw' as const, specId: 'tr-vmax' },
       { viewId: 'a5c', target: 'lvot' as const, specId: 'lvot-vti' },
     ]) {
       const { core, inp } = coreAtView('normal-excellent-window', viewId);
@@ -146,6 +144,53 @@ describe('Pure-2D guided Doppler & M-mode auto-targeting', () => {
           false,
           `${viewId} ${target} invalid findings: ${tq.findings.map((f) => f.message).join('; ')}`,
         );
+      } finally {
+        core.dispose();
+      }
+    }
+  });
+
+  it('requires a plane through the TR jet and grades the acquired CW envelope after apical alignment', () => {
+    for (const [caseId, viewId] of [
+      ['normal-excellent-window', 'a4c'],
+      ['hfref-severe-mr', 'a4c'],
+      ['normal-excellent-window', 'rv-focused'],
+    ] as const) {
+      const { core, inp } = coreAtView(caseId, viewId);
+      try {
+        core.step(0.05);
+        if (caseId === 'normal-excellent-window') {
+          const canonical = core.request({ kind: 'autoDopplerTarget', target: 'tr-cw' });
+          assert.ok(canonical?.kind === 'autoDopplerTarget' && !canonical.result.ok);
+          assert.equal(canonical.result.reason, 'misaligned-view');
+        }
+        const aim = core.request({ kind: 'trWindow', window: 'apical' });
+        assert.ok(aim?.kind === 'trWindow');
+        const color: SimInput = { ...inp, modality: 'color', probe: aim.aim.control };
+        core.setInput(color);
+        for (let i = 0; i < 16; i++) core.step(0.05, false);
+        const displayed = core.step(0.1);
+        assert.equal(displayed?.acquisition?.probe.u, aim.aim.control.u);
+        assert.equal(displayed?.acquisition?.probe.v, aim.aim.control.v);
+        const cursor = core.request({ kind: 'autoDopplerTarget', target: 'tr-cw' });
+        assert.ok(cursor?.kind === 'autoDopplerTarget' && cursor.result.ok, caseId + ' ' + JSON.stringify(cursor));
+        assert.equal(cursor.result.modality, 'cw');
+        assert.ok(cursor.result.rCm > 2 && cursor.result.rCm < 15);
+        core.setInput({
+          ...color, modality: 'cw', cursorThetaRad: cursor.result.thetaRad, gateDepthCm: cursor.result.rCm,
+          spectral: { ...spectralDefaultsFor('cw'), scaleMps: 3, baselineShiftMps: -1.5 },
+        });
+        let out = core.step(0.05);
+        for (let i = 0; i < 45; i++) out = core.step(0.05);
+        assert.ok(out);
+        const traced = core.request({ kind: 'autoMeasureStrip', target: 'tr-vmax' });
+        assert.ok(traced?.kind === 'autoMeasureStrip' && traced.result.ok);
+        const grade = evaluateTechnique(specById('tr-vmax'), {
+          modality: 'cw', viewId: out.view?.bestViewId ?? null, viewScore: out.view?.score ?? null,
+          phase: out.phase, phaseMarks: out.acquisition?.phaseMarks ?? null, gate: out.gate,
+          userAssisted: true, verifiedTrEnvelope: traced.result.target === 'tr-vmax',
+        });
+        assert.ok(grade.findings.every((finding) => finding.level !== 'invalid'));
       } finally {
         core.dispose();
       }

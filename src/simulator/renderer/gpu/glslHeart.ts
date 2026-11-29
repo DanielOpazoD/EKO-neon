@@ -1,3 +1,4 @@
+import { CHORD_SEGMENTS, CHORD_STRIDE } from '@/simulator/anatomy/chordae';
 /**
  * GLSL port of `classifyHeart` (heartModel.ts). Mirrors the CPU classifier block by block; the
  * equivalence test (e2e/gpu-equivalence.spec.ts) compares both on the canonical views.
@@ -67,7 +68,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
     vec3 nM;
     float t = mitralDistance(p, dM, fr, lf, nM);
     if (dM < t) {
-      setSample(s, T_VALVE, dM - t, nM, p, MV_CALC, lf == 0 ? S_MV_ANT : S_MV_POST);
+      setSample(s, T_VALVE, dM - t, nM, p, MV_CALC * (0.45 + 0.55 * fr), lf == 0 ? S_MV_ANT : S_MV_POST);
       return true;
     }
   }
@@ -75,9 +76,11 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float dA, frA;
     vec2 nA;
     float hA = aorticCuspDistance(rootT, rootRr, rootPhi, dA, frA, nA);
+    float deposit = AV_CALC > 0.0 && hA > 0.0 ? cuspCalciumPatch(frA, rootPhi, CUSP_COUNT) : 0.0;
+    hA += 0.09 * AV_CALC * deposit;
     if (dA < hA) {
       vec3 u = rootQ / max(rootRr, 1e-6);
-      setSample(s, T_VALVE, dA - hA, u * nA.x + ax * nA.y, p, AV_CALC, S_AV);
+      setSample(s, T_VALVE, dA - hA, u * nA.x + ax * nA.y, p, AV_CALC * (0.5 + 0.5 * deposit), S_AV);
       return true;
     }
   }
@@ -132,20 +135,23 @@ bool classifyHeart(vec3 p0, out Sample s) {
     }
     vec3 q = vec3(TV_RING_X, TV_RING_Y, TV_RING_Z);
     vec2 dq = p.xy - q.xy;
-    float dT = sdTorusZ(vec3(q.xy + dq * tvWarpScale(dq), z - tvOffsetAt(p.xy)), q, TV_RING_R, 0.09);
+    float dT = sdTorusZ(vec3(q.xy + dq * tvWarpScale(dq), z - tvOffsetAt(p.xy)), q, TV_RING_R, 0.09 * (1.0 - 0.25 * clamp(-dq.x / TV_RING_R, 0.0, 1.0)));
     if (dT < 0.0) {
       setSample(s, T_FIBROUS, dT, vec3(x - q.x, y - q.y, 0.0), p, 0.0, S_TV_ANN);
       return true;
     }
   }
-  for (int i = 0; i < 10; i++) {
-    int o = CHORDAE_BASE + i * 6;
-    vec3 ca = vec3(P(o), P(o + 1), P(o + 2)), cb = vec3(P(o + 3), P(o + 4), P(o + 5));
-    float d = sdCapsule(p, ca, cb, 0.045);
-    if (d < 0.0) {
-      // decision 227: the cord's axis
-      setSample(s, T_CHORDAE, d, cb - ca, p, 0.0, S_CHORDAE);
-      return true;
+  int bound = CHORD_BOUNDS_BASE;
+  if (all(greaterThanEqual(p, vec3(P(bound), P(bound+1), P(bound+2)))) &&
+      all(lessThanEqual(p, vec3(P(bound+3), P(bound+4), P(bound+5))))) {
+    for (int i = 0; i < ${CHORD_SEGMENTS}; i++) {
+      int o = CHORDAE_BASE + i * ${CHORD_STRIDE};
+      vec3 ca = vec3(P(o), P(o + 1), P(o + 2)), cb = vec3(P(o + 3), P(o + 4), P(o + 5));
+      float d = sdCapsule(p, ca, cb, P(o + 6));
+      if (d < 0.0) {
+        setSample(s, T_CHORDAE, d, cb - ca, p, 0.0, S_CHORDAE);
+        return true;
+      }
     }
   }
 

@@ -1,0 +1,281 @@
+{
+  "revision": "6e2d58e5d465578306fd2d52882395705bbdadad",
+  "catalogSha256": "8e90e77079cce8804073ff281558d6c4b5f343117ab042e8791427cd0e369454",
+  "rule": "In each examination, sort all record IDs ascending. Consider the first record only if it has pulsed-wave Doppler and an annotations/measurement*_*points array. Add the smallest archive with at least four PW or CW recordings containing measurement geometry. Require explicit Cardiac/SD/Aortic/LVOT Trace/Manual polyline and complete native spectral matrix/calibration. No EKO values consulted. This set is a tractable convenience sample of labelled waveforms, without adjudication of clinical normality.",
+  "firstEligibleForScreen": 33,
+  "firstRecordPW": [
+    {
+      "exam": "exam_78692fd178b223f9",
+      "recording": "recording_0c3a48fd200e29f9",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual",
+        "SD cursor"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_b19f0b988e606158",
+      "recording": "recording_0ad6c8bba1b19c1f",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual",
+        "SD cursor"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_3258230215156706",
+      "recording": "recording_00f1a5291137bd7f",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual",
+        "SD cursor"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_5fe5eb3651fd3578",
+      "recording": "recording_0053e4af6cfd4fca",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Lateral Velocity",
+        "SD cursor"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_6a41ccdc5e53dd58",
+      "recording": "recording_02ad46e165a15eb8",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual",
+        "SD cursor"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_79a84d8ad23b1fd4",
+      "recording": "recording_022cff777e358223",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV E/A Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_9225ee4e9ee224d6",
+      "recording": "recording_06a6ddf1a2012e73",
+      "traceLabels": [
+        ""
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_962deb49543983c9",
+      "recording": "recording_0799e718c98070b9",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV E/A Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_ce604d39b32b5400",
+      "recording": "recording_031364ca465aca8c",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV E/A Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_d300dfe19d1fc903",
+      "recording": "recording_0ccd0648cc52e619",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV E/A Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_db21fbafe917549c",
+      "recording": "recording_11f2de6400062e12",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV E/A Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_2648ef5e921ad23e",
+      "recording": "recording_026051518b3d4538",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Lateral Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_29df994506fafcfc",
+      "recording": "recording_0897a0260abde599",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_375839aef715acce",
+      "recording": "recording_064af2b283d8b9ef",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Lateral Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_3ba13771d0f0b6a7",
+      "recording": "recording_043cc5bec96e8042",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_41718d76eb3342fe",
+      "recording": "recording_00c8c1f74d0c8881",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_4392d59b7cfd9fbc",
+      "recording": "recording_0035ba51c4b88641",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual",
+        "SD cursor"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_551c3de1498b0054",
+      "recording": "recording_041325754dcca0aa",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_6af1198680bee420",
+      "recording": "recording_03a1589db2d7b8f0",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_8b618663c5f507b9",
+      "recording": "recording_05e3036991606565",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV E/A Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_8d8a237b547ac9ea",
+      "recording": "recording_0314f2869fe12648",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Lateral Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_979fc691692f98b2",
+      "recording": "recording_016afed1231d7534",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_a16083b697125679",
+      "recording": "recording_068e38f66c5ff9d5",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_b64ecb58eca33d12",
+      "recording": "recording_01dce530f7546fec",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_b9c84f4a670405bf",
+      "recording": "recording_057a08f0a4837e26",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_dc98bb6f78cc4635",
+      "recording": "recording_084c01e596358065",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Lateral Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_dda6544731546c52",
+      "recording": "recording_053002746b2b7f5e",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_e1fa203e5da14298",
+      "recording": "recording_0050f687fe9a18e4",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_e5bc49048b103c11",
+      "recording": "recording_0189a6fd8e7c3532",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_e8f2194cf00f19e5",
+      "recording": "recording_00e7d7f3ca33fb5b",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_ec8c4e0755efc23c",
+      "recording": "recording_0825dfc9b896ba50",
+      "traceLabels": [
+        "Cardiac/SD/Aortic/LVOT Trace/Manual"
+      ],
+      "eligible": true
+    },
+    {
+      "exam": "exam_269feb6bb9b752b1",
+      "recording": "recording_0033f6676474dba7",
+      "traceLabels": [
+        "Cardiac/SD/Mitral Valve/MV Eprime Septal Velocity"
+      ],
+      "eligible": false
+    },
+    {
+      "exam": "exam_2aaccb6746257f0a",
+      "recording": "recording_0b1392218dab1190",
+      "traceLabels": [
+        "SD cursor"
+      ],
+      "eligible": false
+    }
+  ],
+  "supplementalExam": "exam_40a7fcbd73d4ae1b",
+  "supplementalRecording": "recording_7bbc7f52a98c20a0",
+  "includedPWExams": 13
+}

@@ -1,0 +1,70 @@
+{
+  "target": {
+    "focusMm": 60,
+    "depthMm": 60,
+    "transmitMHz": 2.5,
+    "harmonics": false
+  },
+  "method": "Sample the saved normalized PyMUST envelope by linear interpolation at actual EKO polar centres inside the common support. Axial offset 0 and lateral angle 0 align with the target. Half-peak width uses linear amplitude. This tests profile sampling only; no new RF propagation or DAS reconstruction.",
+  "lobeCriterion": "First sampled maximum on the positive lateral side at least 3 dB above both adjacent valleys and at least -70 dB relative to the main peak. Common PyMUST support: +0 to +8 mm.",
+  "axes": {
+    "axial": {
+      "pyMustStepMm": 0.025000000000000005,
+      "ekoStepMm": 0.4332129963898917,
+      "pyMustFineFwhmMm": 0.6052784011410608,
+      "pyMustOnEkoGridFwhmMm": 0.5397416229780172,
+      "samplingChangePct": -10.827542836403003,
+      "modes": {
+        "lattice": {
+          "fwhmMm": 0.69665272820732,
+          "differenceVsFinePct": 15.09624775871763,
+          "differenceVsMatchedGridPct": 29.071522104140858
+        },
+        "cole": {
+          "fwhmMm": 0.562617464112595,
+          "differenceVsFinePct": -7.048151222320531,
+          "differenceVsMatchedGridPct": 4.238294798974485
+        }
+      }
+    },
+    "lateral": {
+      "pyMustStepMm": 0.10000000000000002,
+      "ekoStepMm": 0.36318990214910896,
+      "pyMustFineFwhmMm": 2.3956840092706435,
+      "pyMustOnEkoGridFwhmMm": 2.4057941581026183,
+      "samplingChangePct": 0.4220151235660108,
+      "modes": {
+        "lattice": {
+          "fwhmMm": 1.9140998220273486,
+          "differenceVsFinePct": -20.102158105146394,
+          "differenceVsMatchedGridPct": -20.43792210648042
+        },
+        "cole": {
+          "fwhmMm": 2.3544756678015144,
+          "differenceVsFinePct": -1.720107547976446,
+          "differenceVsMatchedGridPct": -2.133120580090586
+        }
+      }
+    }
+  },
+  "firstLateralSidelobe": {
+    "pyMustFine": {
+      "status": "unresolved",
+      "levelDb": null,
+      "firstCandidate": {
+        "offsetMm": 3.6,
+        "levelDb": -30.952778532785437,
+        "contrastToHigherValleyDb": 0.49514636411343377
+      }
+    },
+    "pyMustOnEkoGrid": {
+      "status": "unresolved",
+      "levelDb": null,
+      "firstCandidate": {
+        "offsetMm": 3.63189902149109,
+        "levelDb": -30.953806215383576,
+        "contrastToHigherValleyDb": 0.34030836404998843
+      }
+    }
+  }
+}

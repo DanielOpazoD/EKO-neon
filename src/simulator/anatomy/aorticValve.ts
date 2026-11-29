@@ -225,6 +225,16 @@ function cuspProfile(av: AorticValve, root: RootProfile, q: number, phi: number)
   }
 }
 
+/** Relative strength of a focal deposit in cusp material coordinates. Restrict
+ * the footprint to the basal/middle belly, outside the free-edge orifice.
+ * Azimuth offsets the deposits between cusps and stays fixed as the valve opens. */
+export function cuspCalciumPatch(frac: number, phi: number, cuspCount: number): number {
+  const axial = (frac - 0.39) / 0.28;
+  const belly = Math.max(0, 1 - axial * axial);
+  const azimuth = 0.5 + 0.5 * Math.cos(cuspCount * phi + 0.65 * Math.sin(phi));
+  return belly * belly * azimuth * azimuth * (0.75 + 0.25 * Math.cos(phi - 0.4));
+}
+
 /** Result of the last query: distance, fraction along the profile (0 attachment → 1 free end), edge weight, normal in (r, t). */
 export const aorticHit = { d: 1e3, frac: 0, w: 1, nr: 0, nt: 1 };
 

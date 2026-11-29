@@ -35,7 +35,7 @@ float heteroDb(int t) {
 float grainAbove(float g) { return g > GRAIN_THRESHOLD ? (g - GRAIN_THRESHOLD) / (1.0 - GRAIN_THRESHOLD) : 0.0; }
 
 // incoherent backscatter σ and coherent interface echo of a classified sample, before attenuation
-void acoustic(int tissue, int structure, float sdf, float extra, float nd, float ndP, float ndM, vec3 m, vec3 dirH, vec3 dirHP, vec3 dirHM, float transmural, float sc, out float sigma, out float specular) {
+void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, float nd, float ndP, float ndM, vec3 m, vec3 dirH, vec3 dirHP, vec3 dirHM, float transmural, float sc, out float sigma, out float specular) {
   vec4 props = uTissue[tissue];
   sigma = props.x;
   if (tissue == T_BLOOD && HARM > 0.5) sigma *= BLOOD_HARMONIC_SIGMA;
@@ -62,13 +62,22 @@ void acoustic(int tissue, int structure, float sdf, float extra, float nd, float
       sigma *= MYO_ANISO_FLOOR + (1.0 - MYO_ANISO_FLOOR) * nd2;
     }
   }
-  float het = heteroDb(tissue);
-  if (het > 0.0) sigma *= pow(10.0, ((lat(m * HETERO_FREQ + HETERO_OFFSET, 2) - 0.5) * het) / 20.0);
+  // The PLAX root caliper uses the displayed lumen/wall transition within S_AO_ROOT.
+  bool vascular = tissue == T_VESSEL && structure != S_AO_ROOT;
+  bool connective = inHeart && (tissue == T_VALVE || vascular || tissue == T_FIBROUS);
+  float het = connective ? HETERO_DB_CARDIAC_FIBROUS : heteroDb(tissue);
+  float interfaceGain = 1.0;
+  if (het > 0.0) {
+    float patchValue = lat(m * HETERO_FREQ + HETERO_OFFSET, 2);
+    float materialGain = pow(10.0, ((patchValue - 0.5) * het + (connective ? FIBROUS_CENTRE_DB : 0.0)) / 20.0);
+    sigma *= materialGain;
+    if (inHeart && (connective || tissue == T_MYO)) interfaceGain = materialGain;
+  }
   if (extra > 0.0) sigma += extra * CALCIUM_GAIN * (CALCIUM_BASE + CALCIUM_AMP * lat(m * CALCIUM_FREQ + CALCIUM_OFFSET, 1));
   specular = 0.0;
   if (props.y > 0.0) {
     float dr = DEPTH / SAMPLES;
-    float sScale = props.y * SPECULAR_GAIN * (HARM > 0.5 ? SPECULAR_HARMONIC : 1.0);
+    float sScale = props.y * interfaceGain * SPECULAR_GAIN * (HARM > 0.5 ? SPECULAR_HARMONIC : 1.0);
     float absSdf = abs(sdf);
     float sp0 = sScale * interfaceEcho(absSdf, nd, dr);
     if (sc > 0.0) {
@@ -139,7 +148,7 @@ const GLSL_PASS_A_ECHO = /* glsl */ `
     if (s.tissue == T_CHORDAE) { ndP = cordAlignment(ndP); ndM = cordAlignment(ndM); }
   }
   float sigma, specular;
-  acoustic(s.tissue, s.structure, s.sdf, s.extra, nd, ndP, ndM, s.m, dirH, dirHP, dirHM, s.transmural, sc, sigma, specular);
+  acoustic(s.tissue, s.structure, inHeart, s.sdf, s.extra, nd, ndP, ndM, s.m, dirH, dirHP, dirHM, s.transmural, sc, sigma, specular);
   // the plane's normal in the sample's frame: the slice thickness runs along it (decision 99)
   vec3 nrm = inHeart ? vec3(dot(bN, ex), dot(bN, ey), dot(bN, ez)) : bN;
   // a leaflet is a membrane thinner than the slice: it reads by the fraction of the slice it fills (decision 147)

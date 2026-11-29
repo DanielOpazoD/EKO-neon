@@ -1,6 +1,8 @@
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
+import { checkDisplayFraming } from './chamberFraming';
+import { chamberCineRun } from './acquisitionPose';
 import { isStripModality } from '@/simulator/renderer/modality';
 import {
   computeSectorMapping,
@@ -46,7 +48,7 @@ export interface AutoIvcSuccess {
 
 export interface AutoIvcFailure {
   ok: false;
-  reason: 'no-frame' | 'wrong-modality' | 'not-ivc';
+  reason: 'no-frame' | 'wrong-modality' | 'not-ivc' | 'display-clipped';
   message: string;
 }
 
@@ -429,6 +431,29 @@ function sampleSegmentOnFrame(
   };
 }
 
+// Use repeatable inner-wall positions near the largest expiratory or smallest sniff diameter.
+// Keeping the second extreme suppresses a single speckle or segmentation outlier.
+function respiratoryIvcSample(cine: CineBuffer, reference: CineFrame) {
+  const inRun = chamberCineRun(cine, reference);
+  const respiration = reference.acquisition.patient.respiration;
+  const sampled = new Set<number>();
+  const candidates = [];
+  for (let bin = 0; bin < 8; bin++) {
+    const hit = cine.findNearestPhaseOffsetMatching(bin / 8, (f) =>
+      f.timeS <= reference.timeS && f.timeS >= reference.timeS - 1.2 * reference.rrS &&
+      f.acquisition.patient.respiration === respiration && inRun(f));
+    if (!hit || hit.distance > 0.085) continue;
+    const frame = cine.select(hit.offset)!;
+    if (sampled.has(frame.frameId)) continue;
+    sampled.add(frame.frameId);
+    const edges = extractIvcDiameter(frame.structure, frame.spec, frame.display);
+    if (edges) candidates.push({ frame, edges });
+  }
+  if (candidates.length < 5) return null;
+  candidates.sort((a, b) => a.edges.valueCm - b.edges.valueCm);
+  return candidates[respiration === 'inspiration' ? 1 : candidates.length - 2]!;
+}
+
 /**
  * Automatic 2D subcostal IVC lumen measurement from the displayed cine frame. Automatically
  * commits `ivc-diameter-inspiration` during sniff inspiration and `ivc-diameter` otherwise.
@@ -438,8 +463,9 @@ export function computeAutoIvc(
   displayed: CineFrame | undefined,
   displaySize: { width: number; height: number },
   settings: Pick<AcquisitionSettings, 'invertLR' | 'zoom'>,
+  respiratoryCine = false,
 ): AutoIvcResult {
-  const cf = displayed ?? cine.newest;
+  let cf = displayed ?? cine.newest;
   if (!cf || cine.length === 0) {
     return {
       ok: false,
@@ -456,7 +482,13 @@ export function computeAutoIvc(
     };
   }
 
-  const ext = extractIvcDiameter(cf.structure, cf.spec, cf.display);
+  const sample = respiratoryCine ? respiratoryIvcSample(cine, cf) : null;
+  if (respiratoryCine && !sample) return {
+    ok: false, reason: 'no-frame',
+    message: 'Se necesita un ciclo de cava visible con la sonda y la fase respiratoria estables.',
+  };
+  if (sample) cf = sample.frame;
+  const ext = sample?.edges ?? extractIvcDiameter(cf.structure, cf.spec, cf.display);
   if (!ext) {
     return {
       ok: false,
@@ -472,6 +504,8 @@ export function computeAutoIvc(
   const sector = computeSectorMapping(cf.spec, W, sectorH, settings.invertLR, settings.zoom);
   const aPx = sectorCmToPixel(sector, ext.a);
   const bPx = sectorCmToPixel(sector, ext.b);
+  const cropped = checkDisplayFraming([aPx, bPx], sector);
+  if (cropped) return { ok: false, ...cropped };
   const sampled = sampleSegmentOnFrame(cf, sector, aPx, bPx);
   const respiration = cf.acquisition.patient.respiration;
   const measurementId: IvcMeasurementId =

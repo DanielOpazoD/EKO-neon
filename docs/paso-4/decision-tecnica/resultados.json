@@ -1,0 +1,103 @@
+{
+  "intentos": 50,
+  "trazados": {
+    "pw": 17,
+    "cw": 25
+  },
+  "motivos": {
+    "no-flow": 5,
+    "aliased": 3
+  },
+  "controles_centrales": {
+    "pw_png_identico": true,
+    "cw_cursor_guiado_identico": true,
+    "cw_pico_y_vti_reproducidos": true
+  },
+  "pw_trazados_con_centro_en_TSVI": 11,
+  "comparacion_cw": [
+    {
+      "tilt_grados": -6,
+      "pico_EA_pct": 38.46153846153841,
+      "pico_MCHO_pct": 80.00000000000007,
+      "diferencia_pp": 41.53846153846166,
+      "ambas_salida": true
+    },
+    {
+      "tilt_grados": -3,
+      "pico_EA_pct": 43.18181818181826,
+      "pico_MCHO_pct": 72.34042553191497,
+      "diferencia_pp": 29.158607350096716,
+      "ambas_salida": true
+    },
+    {
+      "tilt_grados": 0,
+      "pico_EA_pct": 31.914893617021256,
+      "pico_MCHO_pct": 79.16666666666666,
+      "diferencia_pp": 47.2517730496454,
+      "ambas_salida": true
+    },
+    {
+      "tilt_grados": 3,
+      "pico_EA_pct": 31.914893617021256,
+      "pico_MCHO_pct": 77.08333333333344,
+      "diferencia_pp": 45.168439716312186,
+      "ambas_salida": true
+    },
+    {
+      "tilt_grados": 6,
+      "pico_EA_pct": 29.787234042553294,
+      "pico_MCHO_pct": 77.27272727272731,
+      "diferencia_pp": 47.485493230174015,
+      "ambas_salida": true
+    }
+  ],
+  "separacion_interior": true,
+  "contraste_clinico_cw": {
+    "revision": "6e2d58e5d465578306fd2d52882395705bbdadad",
+    "licencia": "CC BY-NC-SA 4.0",
+    "excluidos_calibracion": 21,
+    "examenes": 3,
+    "grabaciones": 4,
+    "trazas_unicas": 7,
+    "anotaciones": 7,
+    "duplicados": 0,
+    "por_examen": [
+      {
+        "examen": "exam_18a2a289d7ebfbab",
+        "grabaciones": [
+          "recording_1d6e389d2f23fc0f",
+          "recording_7c92bbdc0933a5e6"
+        ],
+        "trazas_unicas": 3,
+        "pico_mediano_pct": 19.817390623965526,
+        "error_antes_pp": 26.991120014332378,
+        "error_ajustado_pp": 12.09750299305573
+      },
+      {
+        "examen": "exam_5986966284cb212c",
+        "grabaciones": [
+          "recording_5faa7579e0434c8b"
+        ],
+        "trazas_unicas": 3,
+        "pico_mediano_pct": 26.53083663830908,
+        "error_antes_pp": 20.277673999988824,
+        "error_ajustado_pp": 5.384056978712177
+      },
+      {
+        "examen": "exam_95be975d1b83b4bb",
+        "grabaciones": [
+          "recording_96397fbf973ab262"
+        ],
+        "trazas_unicas": 1,
+        "pico_mediano_pct": 32.97193042879284,
+        "error_antes_pp": 13.836580209505065,
+        "error_ajustado_pp": 1.0570368117715816
+      }
+    ],
+    "pico_mediano_pct": 26.53083663830908,
+    "mas_proximos_ajuste": 3,
+    "mas_proximos_anterior": 0,
+    "error_mediano_antes_pp": 20.277673999988824,
+    "error_mediano_ajustado_pp": 5.384056978712177
+  }
+}

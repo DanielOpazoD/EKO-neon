@@ -1,7 +1,8 @@
+import { CHORD_STRIDE } from '../chordae';
 import { Structure, Tissue } from '../tissue';
 import { sdCapsule, sdSegmentChain, sdTorusZ, type ChainHit } from '../sdf';
 import { fastAtan2 } from '@/core/noise';
-import { aorticContactBand, aorticCuspDistance, aorticHit, AV_COAPT_HALF } from '../aorticValve';
+import { aorticContactBand, aorticCuspDistance, aorticHit, cuspCalciumPatch, AV_COAPT_HALF } from '../aorticValve';
 import { mitralAnnulusDistance, mitralDistance, mitralHit } from '../mitralValve';
 import { TWO_PI, skirtDistance, skirtHit, skirtOffset, skirtWarpScale } from '../valveSkirt';
 import { setSample, type ClassifyCtx } from './context';
@@ -27,7 +28,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
         x,
         y,
         z,
-        m.anatomy.mitral.calcification,
+        m.anatomy.mitral.calcification * (0.45 + 0.55 * mitralHit.frac),
         mitralHit.leaflet === 0 ? Structure.MitralAnterior : Structure.MitralPosterior,
       );
       return true;
@@ -35,7 +36,10 @@ export function classifyValves(c: ClassifyCtx): boolean {
   }
   // aortic cusps: pockets hung from the crown-shaped attachment on the sinus wall
   if (rootT > -0.5 && rootRr < rootR + 0.02) {
-    const half = aorticCuspDistance(V.aortic, V.root, rootT, rootRr, rootPhi);
+    const baseHalf = aorticCuspDistance(V.aortic, V.root, rootT, rootRr, rootPhi);
+    const calcium = m.anatomy.aorticValve.calcification;
+    const deposit = calcium > 0 && baseHalf > 0 ? cuspCalciumPatch(aorticHit.frac, rootPhi, V.cuspCount) : 0;
+    const half = baseHalf + 0.09 * calcium * deposit;
     if (aorticHit.d < half) {
       const ur = 1 / (rootRr || 1);
       const ax = A.avAxis;
@@ -49,7 +53,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
         x,
         y,
         z,
-        m.anatomy.aorticValve.calcification,
+        calcium * (0.5 + 0.5 * deposit),
         Structure.AorticValve,
       );
       return true;
@@ -180,6 +184,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
     const q = V.tvRing;
     // the ring of the extended annulus: drawn where it is a circle again (decision 224)
     const wr = skirtWarpScale(V.tv, x - q[0], y - q[1]);
+    const freeWall = Math.max(0, -(x - q[0]) / q[3]);
     const dT = sdTorusZ(
       q[0] + (x - q[0]) * wr,
       q[1] + (y - q[1]) * wr,
@@ -188,7 +193,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
       q[1],
       q[2],
       q[3],
-      0.09,
+      0.09 * (1 - 0.25 * Math.min(1, freeWall)),
     );
     if (dT < 0) {
       setSample(
@@ -209,9 +214,10 @@ export function classifyValves(c: ClassifyCtx): boolean {
   }
   // chordae tendineae (thin, only visible when in plane); a cord's sample carries its axis, which the acoustics read for
   // its interface echo and its share of the slice (decision 227)
-  for (let i = 0; i < V.chordaeCount; i++) {
-    const o = i * 6;
-    const ch = V.chordae;
+  const box = V.chordaeBounds;
+  if (x < box[0]! || y < box[1]! || z < box[2]! || x > box[3]! || y > box[4]! || z > box[5]!) return false;
+  const ch = V.chordae;
+  for (let o = 0; o < ch.length; o += CHORD_STRIDE) {
     const d = sdCapsule(
       x,
       y,
@@ -222,7 +228,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
       ch[o + 3]!,
       ch[o + 4]!,
       ch[o + 5]!,
-      0.045,
+      ch[o + 6]!,
     );
     if (d < 0) {
       setSample(

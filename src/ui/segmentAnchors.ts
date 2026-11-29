@@ -155,15 +155,21 @@ export interface SegmentAnchorsView {
 export class SegmentAnchors {
   private key = '';
   private lastFrame = Number.NaN;
+  private frozen = false;
   private startS = 0;
   private frames = 0;
   private sums = new Map<number, { sx: number; sy: number; n: number; text: string }>();
   private ins = { ax: 0, ay: 0, ix: 0, iy: 0, n: 0 };
   private done = false;
 
-  /** Whether the frame still adds to the layout: a new layout, or a new frame of one that has not settled. */
-  wants(layoutKey: string, frameId: number): boolean {
-    return layoutKey !== this.key || (!this.done && frameId !== this.lastFrame);
+  private sameLayout(key: string, frame: { frameId: number; frozen: boolean }): boolean {
+    return key === this.key && frame.frozen === this.frozen &&
+      (!frame.frozen || frame.frameId === this.lastFrame);
+  }
+
+  /** Average only live frames. A frozen image has its own anatomy and label positions. */
+  wants(key: string, frame: { frameId: number; frozen: boolean }): boolean {
+    return !this.sameLayout(key, frame) || (!this.done && frame.frameId !== this.lastFrame);
   }
 
   add(
@@ -172,8 +178,9 @@ export class SegmentAnchors {
     labels: readonly CutMapLabel[],
     insertions: RvInsertions | null,
   ): void {
-    if (layoutKey !== this.key) {
+    if (!this.sameLayout(layoutKey, frame)) {
       this.key = layoutKey;
+      this.frozen = frame.frozen;
       this.lastFrame = Number.NaN;
       this.startS = frame.timeS;
       this.frames = 0;

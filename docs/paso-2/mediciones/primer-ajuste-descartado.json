@@ -1,0 +1,58 @@
+{
+  "normal-excellent-window__plax__lattice": {
+    "baseline": {
+      "measurementId": "aortic-root",
+      "frameId": 27,
+      "valueCm": 3.120000000000002,
+      "aPx": {
+        "x": 395.89406451103014,
+        "y": 187.52843082313623
+      },
+      "bPx": {
+        "x": 400.3218213188874,
+        "y": 275.55714528410334
+      }
+    },
+    "candidate": {
+      "measurementId": "aortic-root",
+      "frameId": 27,
+      "valueCm": 3.2200000000000024,
+      "aPx": {
+        "x": 395.75214922872703,
+        "y": 184.706997667336
+      },
+      "bPx": {
+        "x": 400.3218213188874,
+        "y": 275.55714528410334
+      }
+    }
+  },
+  "aortic-stenosis-severe__plax__lattice": {
+    "baseline": {
+      "measurementId": "aortic-root",
+      "frameId": 25,
+      "valueCm": 3.4200000000000026,
+      "aPx": {
+        "x": 390.52181189930604,
+        "y": 186.90341828767885
+      },
+      "bPx": {
+        "x": 394.5886956347873,
+        "y": 283.4327852268756
+      }
+    },
+    "candidate": {
+      "measurementId": "aortic-root",
+      "frameId": 25,
+      "valueCm": 3.5400000000000027,
+      "aPx": {
+        "x": 394.40195761490804,
+        "y": 185.0434400013282
+      },
+      "bPx": {
+        "x": 398.61153902531845,
+        "y": 284.95980227172487
+      }
+    }
+  }
+}

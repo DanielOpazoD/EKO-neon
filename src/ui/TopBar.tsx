@@ -23,6 +23,7 @@ export function TopBar() {
       mode: st.mode,
       measurementsCount: st.measurements.length,
       capturesCount: st.captures.length,
+      motionCount: st.wallMotionReadings.length,
       setAnatomy: st.setAnatomy,
       setMode: st.setMode,
       setUi: st.setUi,
@@ -104,7 +105,7 @@ export function TopBar() {
         <option value="guided">Guiado</option>
         <option value="exam">Examen</option>
       </select>
-      <TopMenu studyItems={s.measurementsCount + s.capturesCount} />
+      <TopMenu studyItems={s.measurementsCount + s.capturesCount + s.motionCount} />
     </div>
   );
 }

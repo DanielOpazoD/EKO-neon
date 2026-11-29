@@ -21,7 +21,12 @@ export function patientKey(p: PatientState): string {
 
 /** Deterministic key for transducer probe pose and pressure. */
 export function probeKey(p: ProbeControl): string {
-  return `${p.u}|${p.v}|${p.rotationDeg}|${p.tiltDeg}|${p.rockDeg}|${p.pressure}`;
+  const angles = `${p.u}|${p.v}|${p.rotationDeg}|${p.tiltDeg}|${p.rockDeg}|${p.pressure}`;
+  if (!p.grip) return angles;
+  const { rotationDeg, tiltDeg, rockDeg, orientation: q } = p.grip;
+  const orientationKey = `${angles}|${rotationDeg}|${tiltDeg}|${rockDeg}|${q.x}|${q.y}|${q.z}|${q.w}`;
+  const s = p.grip.steering;
+  return s ? `${orientationKey}|${s.at0}|${s.at90}` : orientationKey;
 }
 
 /** Deterministic key for artifact laboratory overrides. */
@@ -103,7 +108,7 @@ export function stripAcquisitionKey(inp: SimInput): string {
     return `${base}|${c.scaleMps}|${c.baselineShiftMps}|${c.invert ? 1 : 0}|${c.wallFilterMps}|${c.gainDb}`;
   }
   const sp = inp.spectral;
-  return `${base}|${inp.gateDepthCm}|${sp.scaleMps}|${sp.baselineShiftMps}|${sp.invert ? 1 : 0}|${sp.wallFilterMps}|${sp.gainDb}|${sp.gateLengthCm}`;
+  return `${base}|${inp.gateDepthCm}|${sp.scaleMps}|${sp.baselineShiftMps}|${sp.invert ? 1 : 0}|${sp.wallFilterMps}|${sp.gainDb}|${sp.gateLengthCm}|${inp.modality === 'pw' && sp.hprf ? 1 : 0}`;
 }
 
 /** Fast deterministic key covering every field of `SimInput` (replaces `JSON.stringify` in `SimClient.send`). */
@@ -118,7 +123,7 @@ export function simInputKey(inp: SimInput): string {
     inp.frozen ? 1 : 0,
     inp.cineOffset,
     `${colorAcquisitionKey(c)}|${c.showVariance ? 1 : 0}|${c.palette ?? 'vivid'}`,
-    `${sp.scaleMps}|${sp.baselineShiftMps}|${sp.wallFilterMps}|${sp.gainDb}|${sp.sweepSpeedMmPerS}|${sp.gateLengthCm}|${sp.invert ? 1 : 0}|${sp.audioOn ? 1 : 0}|${sp.volume}|${sp.reject ?? 0}|${sp.stripTintMap ?? 'inherit'}`,
+    `${sp.scaleMps}|${sp.baselineShiftMps}|${sp.wallFilterMps}|${sp.gainDb}|${sp.sweepSpeedMmPerS}|${sp.gateLengthCm}|${sp.invert ? 1 : 0}|${sp.audioOn ? 1 : 0}|${sp.volume}|${sp.reject ?? 0}|${sp.stripTintMap ?? 'inherit'}|${sp.hprf ? 1 : 0}`,
     inp.cursorThetaRad,
     inp.gateDepthCm,
     inp.quality,

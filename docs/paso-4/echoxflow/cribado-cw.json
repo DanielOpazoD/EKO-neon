@@ -1,0 +1,6420 @@
+{
+ "baseUrl": "https://huggingface.co/datasets/Ahus-AIM/EchoXFlow",
+ "revision": "6e2d58e5d465578306fd2d52882395705bbdadad",
+ "catalogueSha256": "8e90e77079cce8804073ff281558d6c4b5f343117ab042e8791427cd0e369454",
+ "candidates": [
+  {
+   "exam_id": "exam_7a70e949f1646289",
+   "recording_id": "recording_00205ed82eb6d6fc",
+   "status": "leido",
+   "byte_range": [
+    4096,
+    528383
+   ],
+   "sha256": "7e9a0cb51fd57c219e88fcfa8998108353306b09b3caa7cfed917441ae155a34",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 157,
+     "minimum_mps": -1.990779995918274,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 151,
+     "minimum_mps": -1.8510899543762207,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5825080a8e69d3ac",
+   "recording_id": "recording_011af6f2b9c27fbc",
+   "status": "leido",
+   "byte_range": [
+    4096,
+    528383
+   ],
+   "sha256": "8dbc767f48dae36d1cf5ef650bfb36d6bc38be8a75ef442b52db6fe240d92016",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 99,
+     "minimum_mps": -1.6791599988937378,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_92a7e0b4e3aaa58e",
+   "recording_id": "recording_018c0ea8ede0a84e",
+   "status": "leido",
+   "byte_range": [
+    4096,
+    528383
+   ],
+   "sha256": "21fef678bd0923336d49be5c80b5870300df57ef5bbe01934adb7b3525621d92",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 153,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 152,
+     "minimum_mps": -1.4619799852371216,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d1db37347c12e5ed",
+   "recording_id": "recording_02e35e9531a9855f",
+   "status": "leido",
+   "byte_range": [
+    980480,
+    1504767
+   ],
+   "sha256": "12366047c54f6c36106d56270a7c2ace8ed799cb339d246039258f2e126df5dd",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 74,
+     "minimum_mps": -0.9784240126609802,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 79,
+     "minimum_mps": -0.9381279945373535,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 69,
+     "minimum_mps": -0.8933539986610413,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_defda13c045d5156",
+   "recording_id": "recording_0316fa7352c6c12d",
+   "status": "leido",
+   "byte_range": [
+    22426112,
+    22950399
+   ],
+   "sha256": "c2b892768888dba71bbf7d68cb462113a87428871f5eac989047998ee007cd0c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 121,
+     "minimum_mps": -3.0909500122070312,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_bf3d375995e800b1",
+   "recording_id": "recording_03e87dae02e0d949",
+   "status": "leido",
+   "byte_range": [
+    8627200,
+    9151487
+   ],
+   "sha256": "87958a3435bf9f452962ae43c8c127e16b9d6c98a49de20c6fbfb95326c67f2e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 98,
+     "minimum_mps": -1.5157099962234497,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b4141a9b9a8e7663",
+   "recording_id": "recording_03eca27a7c2909de",
+   "status": "leido",
+   "byte_range": [
+    4096,
+    528383
+   ],
+   "sha256": "8c0f544c2044b2903348751b8ea1143c00b21d59761a07e38dd7252cfff305cf",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 121,
+     "minimum_mps": -2.0713798999786377,
+     "maximum_mps": 0.01329249981790781
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 121,
+     "minimum_mps": -2.039139986038208,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_debb149126040e6d",
+   "recording_id": "recording_045071fc5419972f",
+   "status": "leido",
+   "byte_range": [
+    36746752,
+    37271039
+   ],
+   "sha256": "5db3d92c6f2989f938e7846fc92fe43277af0eaa64de265cf5874cb685f2e5e5",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 139,
+     "minimum_mps": -1.3385800123214722,
+     "maximum_mps": 0.0010492400033399463
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 142,
+     "minimum_mps": -1.403059959411621,
+     "maximum_mps": 0.0010492400033399463
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 145,
+     "minimum_mps": -1.3385800123214722,
+     "maximum_mps": 0.0010492400033399463
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b067f927ea5d7ad2",
+   "recording_id": "recording_0466e51fd303cbd6",
+   "status": "leido",
+   "byte_range": [
+    119393280,
+    119917567
+   ],
+   "sha256": "4d3ce9a4c6e4b78e422a58d09b54845688647ead4e1eceb68aae95885c897dbd",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 127,
+     "minimum_mps": -1.4812099933624268,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 128,
+     "minimum_mps": -1.4991199970245361,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 130,
+     "minimum_mps": -1.4525599479675293,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_daf07665555bfa1b",
+   "recording_id": "recording_05887d29d04119e3",
+   "status": "leido",
+   "byte_range": [
+    4096,
+    528383
+   ],
+   "sha256": "da799ce1aa1bd1f3768d27fa0b5b2a618f02ea57d72c0538101ea99939f42455",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 185,
+     "minimum_mps": -1.4203200340270996,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 135,
+     "minimum_mps": -1.3558399677276611,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 136,
+     "minimum_mps": -1.2806199789047241,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5c2a1781028def2d",
+   "recording_id": "recording_062dd071148f2d35",
+   "status": "leido",
+   "byte_range": [
+    608768,
+    1133055
+   ],
+   "sha256": "4c329a811210436b0040d9fc6b69f736c0eeb3e37a92ad127a5588c8a29b2d51",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_6c1bf184904a8d06",
+   "recording_id": "recording_06d7f8f299baaf3d",
+   "status": "leido",
+   "byte_range": [
+    23785472,
+    24309759
+   ],
+   "sha256": "1a0fbc3815383cdca8262bbd0fc82c2c38379bf8a2bde8849a90059fddac2adc",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 140,
+     "minimum_mps": -3.077039957046509,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_11ccb957e59bd1d7",
+   "recording_id": "recording_0710fde4ebaf7a87",
+   "status": "leido",
+   "byte_range": [
+    4096,
+    528383
+   ],
+   "sha256": "a14d90728be3a71e1f835b3b64012af897ae3de435db7de53f450a4f997bfc0e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 88,
+     "minimum_mps": -1.2125699520111084,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 104,
+     "minimum_mps": -1.2806199789047241,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_a16083b697125679",
+   "recording_id": "recording_07b1a0d373c76d3a",
+   "status": "leido",
+   "byte_range": [
+    11367424,
+    11891711
+   ],
+   "sha256": "c9056bcb7ca47426cd60ec6095a10e9063800e83be200e89bd4ba0d10582b48c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 102,
+     "minimum_mps": -2.479290008544922,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e0330e19066ed745",
+   "recording_id": "recording_084ea77f4b3ee78d",
+   "status": "leido",
+   "byte_range": [
+    15668224,
+    16192511
+   ],
+   "sha256": "4e7c059c0324f16d3cf9cf259fc1e14a6e9600e21b62badab5e676686f030d1a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 106,
+     "minimum_mps": -0.9953910112380981,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 109,
+     "minimum_mps": -0.9685270190238953,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e1709b830fc6a40c",
+   "recording_id": "recording_086bad7dc90ca315",
+   "status": "leido",
+   "byte_range": [
+    12569600,
+    13093887
+   ],
+   "sha256": "59ece404163249a5098467f39e9722ffa24cf75265c9100c88c0148d8c739a1b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 158,
+     "minimum_mps": -1.6366000175476074,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 161,
+     "minimum_mps": -1.676900029182434,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 161,
+     "minimum_mps": -1.7171900272369385,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_615b677cc2fd17a1",
+   "recording_id": "recording_09283bfea42ecd35",
+   "status": "leido",
+   "byte_range": [
+    10104832,
+    10629119
+   ],
+   "sha256": "25b75af3131fe0ff9fe5972019fc9a507a49be58102724ea5f55306b187acf9b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 145,
+     "minimum_mps": -1.5425699949264526,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 141,
+     "minimum_mps": -1.5425699949264526,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8afdb6dbf0983b68",
+   "recording_id": "recording_0aaa0d0c4bdc70ec",
+   "status": "leido",
+   "byte_range": [
+    42231296,
+    42755583
+   ],
+   "sha256": "e073e65ba89e846ad609398b8afe4a9f8daf5be18ca867c403e159d8446dc1d2",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 174,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 169,
+     "minimum_mps": -1.4843699932098389,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 160,
+     "minimum_mps": -1.4440699815750122,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8884d561c0ee5775",
+   "recording_id": "recording_0b2f0d8a3669e3fa",
+   "status": "leido",
+   "byte_range": [
+    43163648,
+    43687935
+   ],
+   "sha256": "1a08b423a3ff836721d8e93264e710b3e38533e51d851b70fdba2053d32f65a4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 155,
+     "minimum_mps": -1.4440699815750122,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 154,
+     "minimum_mps": -1.5425699949264526,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4aefc9260eca3cd2",
+   "recording_id": "recording_0c1599c34d19b6d6",
+   "status": "leido",
+   "byte_range": [
+    34742272,
+    35266559
+   ],
+   "sha256": "a856256dba92d102adaf30375754187d62d5ce87dc4d524e86232142baab469b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 144,
+     "minimum_mps": -4.971109867095947,
+     "maximum_mps": 0.005942590069025755
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_2f7fb15100476433",
+   "recording_id": "recording_0cce72b35c8c5ccd",
+   "status": "leido",
+   "byte_range": [
+    53121024,
+    53645311
+   ],
+   "sha256": "db9a0d337c9b0aebd59de42aa0541782013a89ba43e8472832ba47fc0e244673",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 136,
+     "minimum_mps": -1.2694499492645264,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 158,
+     "minimum_mps": -1.3276599645614624,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 148,
+     "minimum_mps": -1.3052699565887451,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4d8ff20f1495d063",
+   "recording_id": "recording_0dbfe6a6cd92cc5e",
+   "status": "leido",
+   "byte_range": [
+    39724544,
+    40248831
+   ],
+   "sha256": "a6ecf09820d4d70d0dfe10e03dfc5ec717beb0c16a24c483b624687f7ab1d6d9",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 64,
+     "minimum_mps": -1.232300043106079,
+     "maximum_mps": 0.007039740215986967
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5c41b1c14d8fac37",
+   "recording_id": "recording_0dc30e8d9805e2be",
+   "status": "leido",
+   "byte_range": [
+    108324864,
+    108849151
+   ],
+   "sha256": "13e1cbfb0f01f4921a42207489089f955920c6eed2651f429be6ca25127ce34c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 170,
+     "minimum_mps": -1.3276599645614624,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 169,
+     "minimum_mps": -1.3052699565887451,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 168,
+     "minimum_mps": -1.3052699565887451,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5fe5eb3651fd3578",
+   "recording_id": "recording_0dcd19a0cec457b0",
+   "status": "leido",
+   "byte_range": [
+    41951232,
+    42475519
+   ],
+   "sha256": "839a6af11cfa54198170de46570ac9022fa6e269e8f4c96d7d9e0f4484c63504",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 179,
+     "minimum_mps": -1.2483899593353271,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 156,
+     "minimum_mps": -1.2627099752426147,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_24c456fb75c8bd7a",
+   "recording_id": "recording_0ea3da31a06a419b",
+   "status": "leido",
+   "byte_range": [
+    33268224,
+    33792511
+   ],
+   "sha256": "782c6463fa4b98914414666280349e697bf82fc99c76a44bb38cdce03a9a2ee4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 138,
+     "minimum_mps": -2.270169973373413,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 139,
+     "minimum_mps": -2.340019941329956,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 135,
+     "minimum_mps": -2.3883700370788574,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_979fc691692f98b2",
+   "recording_id": "recording_0ec962535b42a7e2",
+   "status": "leido",
+   "byte_range": [
+    57891840,
+    58416127
+   ],
+   "sha256": "b70ba43b63e4715585e4aa65799dd7f9717ee30b75cbafd61f8ac2015ff061c4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 167,
+     "minimum_mps": -1.7543799877166748,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 166,
+     "minimum_mps": -1.7060199975967407,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d39697753f38e5e8",
+   "recording_id": "recording_0ff91b8a494b85ad",
+   "status": "leido",
+   "byte_range": [
+    23572480,
+    24096767
+   ],
+   "sha256": "8a4666f2b68f2f5c6ffb794b17b9fa05a8b289987e10255c12da31cf7e32aeb0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 130,
+     "minimum_mps": -0.9604679942131042,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 127,
+     "minimum_mps": -0.9604679942131042,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f8e842c3959ef626",
+   "recording_id": "recording_0fff388f98664be4",
+   "status": "leido",
+   "byte_range": [
+    8776192,
+    9300479
+   ],
+   "sha256": "62fdb4f349a19aaca2a6024a9112fedcb26d7506b8c6f7ad7b742f27712cb5c0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 160,
+     "minimum_mps": -1.3276599645614624,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 160,
+     "minimum_mps": -1.421679973602295,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f82dca295f447469",
+   "recording_id": "recording_1025abe369dd9b85",
+   "status": "leido",
+   "byte_range": [
+    23725568,
+    24249855
+   ],
+   "sha256": "e19b631cdfae40552eef9a1d4dfea9007f285838a4b96e7d0a7f84a3dfd18a6d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 126,
+     "minimum_mps": -1.4059900045394897,
+     "maximum_mps": 0.00527979014441371
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 113,
+     "minimum_mps": -1.3665900230407715,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3ba13771d0f0b6a7",
+   "recording_id": "recording_10763091a0b629af",
+   "status": "leido",
+   "byte_range": [
+    219295744,
+    219820031
+   ],
+   "sha256": "1f345ce43505b13f4cd67f3e81029cb2907cd64b67a4505cf16b104335a96a01",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 143,
+     "minimum_mps": -4.720379829406738,
+     "maximum_mps": 0.018479300662875175
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 141,
+     "minimum_mps": -4.4571099281311035,
+     "maximum_mps": 0.005942590069025755
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4db66fdf550e4032",
+   "recording_id": "recording_11eb15bc6f0dce60",
+   "status": "leido",
+   "byte_range": [
+    39824384,
+    40348671
+   ],
+   "sha256": "61017322c12413c94446893f561558fc6409bec65d0c3bf0dedccd8cdff793bc",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 145,
+     "minimum_mps": -1.3052699565887451,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 145,
+     "minimum_mps": -1.229159951210022,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 145,
+     "minimum_mps": -1.1709500551223755,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8a365cd001e3ffec",
+   "recording_id": "recording_141aabe18f2f0632",
+   "status": "leido",
+   "byte_range": [
+    1009664,
+    1533951
+   ],
+   "sha256": "9087cc3a219e0b927b5d18279e486b5778387ee815c65a42b21352c44e522b10",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 164,
+     "minimum_mps": -1.774399995803833,
+     "maximum_mps": 0.002222480019554496
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 154,
+     "minimum_mps": -1.5594899654388428,
+     "maximum_mps": 0.002222480019554496
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 171,
+     "minimum_mps": -1.9320100545883179,
+     "maximum_mps": 0.002222480019554496
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4392d59b7cfd9fbc",
+   "recording_id": "recording_14a89ab27dbf8aa9",
+   "status": "leido",
+   "byte_range": [
+    82766336,
+    83290623
+   ],
+   "sha256": "02a3effd1e869681a066f101eb7c86f2503ef79a58792e3c7d8c9787023c8a89",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 162,
+     "minimum_mps": -2.599329948425293,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7a19041ee9d4ae0b",
+   "recording_id": "recording_15edfa16e4e55e09",
+   "status": "leido",
+   "byte_range": [
+    301111808,
+    301636095
+   ],
+   "sha256": "c66ffc711a094c3d0041c1cef96c39f5b13e30327ab0ada577aa7cefe35efee4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 154,
+     "minimum_mps": -1.421679973602295,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 148,
+     "minimum_mps": -1.421679973602295,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_43478f7ac1a5ebaa",
+   "recording_id": "recording_1719573f7ff9df3f",
+   "status": "leido",
+   "byte_range": [
+    20231680,
+    20755967
+   ],
+   "sha256": "7a0f66d242f50d2949061ea13d439f41a49967a4e5e9eced624d40c95612147b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 148,
+     "minimum_mps": -2.1821799278259277,
+     "maximum_mps": 0.002778110094368458
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 99,
+     "minimum_mps": -2.146359920501709,
+     "maximum_mps": 0.002778110094368458
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 137,
+     "minimum_mps": -2.1821799278259277,
+     "maximum_mps": 0.002778110094368458
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6d03dd405dd0c301",
+   "recording_id": "recording_187d9a08d0795c06",
+   "status": "leido",
+   "byte_range": [
+    41076224,
+    41600511
+   ],
+   "sha256": "fb99897e721dd995fecd0352e214a85de1b397e79310a469296c0ebc9b1ad22f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 81,
+     "minimum_mps": -2.1972100734710693,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 106,
+     "minimum_mps": -2.473020076751709,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7c4d2d127825d438",
+   "recording_id": "recording_18cf6ea6329db47f",
+   "status": "leido",
+   "byte_range": [
+    139262464,
+    139786751
+   ],
+   "sha256": "af6d7940848b16043261dcab1cd89bb606af84b7cba824d8da64914ef20091c4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 121,
+     "minimum_mps": -1.7812399864196777,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 126,
+     "minimum_mps": -1.7812399864196777,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b19eb2979e2b0e4a",
+   "recording_id": "recording_18d91e4f62c31bf1",
+   "status": "leido",
+   "byte_range": [
+    250810880,
+    251335167
+   ],
+   "sha256": "8b6e1671b0f9e1ec40e00d1c690a1c9eab5d6be18cd02f54cdafbd83be5940fa",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 179,
+     "minimum_mps": -1.3455699682235718,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 176,
+     "minimum_mps": -1.3858699798583984,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c39d40d8fd1804b9",
+   "recording_id": "recording_1be4bc0d73e63e60",
+   "status": "leido",
+   "byte_range": [
+    49963520,
+    50487807
+   ],
+   "sha256": "8c5d149f3bc8c2762f3dae8529fed51a64519b46a85b56c85f11da8ae2621d91",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_b4141a9b9a8e7663",
+   "recording_id": "recording_1be535f1c851d7bd",
+   "status": "leido",
+   "byte_range": [
+    124180480,
+    124704767
+   ],
+   "sha256": "786ce195d573c0265aea6608fa51ea42bb523eb1e908e53a214a456cbdc3ac30",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_37594d366aeb3e54",
+   "recording_id": "recording_1cf724dc82b17b59",
+   "status": "leido",
+   "byte_range": [
+    59963904,
+    60488191
+   ],
+   "sha256": "d7628caa227c9f6c160e820b398c49508cd0e943e5a6de199d4dc7243e044fca",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 133,
+     "minimum_mps": -2.1304800510406494,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 137,
+     "minimum_mps": -2.20032000541687,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_18a2a289d7ebfbab",
+   "recording_id": "recording_1d6e389d2f23fc0f",
+   "status": "leido",
+   "byte_range": [
+    195600384,
+    196124671
+   ],
+   "sha256": "4ba48a9dfb7f2f19d1a2d435806e9f0aae4ced37cf50538839392d44c599c328",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 133,
+     "minimum_mps": -3.541840076446533,
+     "maximum_mps": 0.013199499808251858
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 131,
+     "minimum_mps": -3.5328900814056396,
+     "maximum_mps": 0.004244709853082895
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8cb0cfd42b65a2fc",
+   "recording_id": "recording_1e89aed4f8fddbe2",
+   "status": "leido",
+   "byte_range": [
+    110374400,
+    110898687
+   ],
+   "sha256": "718f9412aae1d67db9c16a807dcd9b9d60a335f2613b56424841f10be2a97001",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 138,
+     "minimum_mps": -2.976749897003174,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6fa411c5efdeb0d7",
+   "recording_id": "recording_1ead84be5422b88e",
+   "status": "leido",
+   "byte_range": [
+    161518592,
+    162042879
+   ],
+   "sha256": "fb6563bfe35bd2807197bff719016b61ffe77e4acfd26034581fe774f3ad0966",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 106,
+     "minimum_mps": -2.3678200244903564,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_dfd2b67e69d740e7",
+   "recording_id": "recording_1eccbd54c92d8fc7",
+   "status": "leido",
+   "byte_range": [
+    121577472,
+    122101759
+   ],
+   "sha256": "e1a99a95a0a396b381dff485db2a94cbca1e84ee780cb0fd640f23e8bc1ba857",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 165,
+     "minimum_mps": -2.4040699005126953,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 159,
+     "minimum_mps": -2.2912399768829346,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 166,
+     "minimum_mps": -2.3476500511169434,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7d7a3b3f24c0c930",
+   "recording_id": "recording_1f398c0b13f0b656",
+   "status": "leido",
+   "byte_range": [
+    134157824,
+    134682111
+   ],
+   "sha256": "97fe90a20fde31b22c4c7f226907a9b91e23a7e3d073009b33e902d6cf012d87",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 146,
+     "minimum_mps": -1.4619799852371216,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 151,
+     "minimum_mps": -1.6007800102233887,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 150,
+     "minimum_mps": -1.5425699949264526,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_375839aef715acce",
+   "recording_id": "recording_1f4d3c7f1aa7f1ca",
+   "status": "leido",
+   "byte_range": [
+    96335872,
+    96860159
+   ],
+   "sha256": "d3195ee0b73fdf63b6e5d037a6be0bc01ea37591ba3a1c8d698d63fb63ff649c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 170,
+     "minimum_mps": -1.170009970664978,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 174,
+     "minimum_mps": -1.1243400573730469,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c5df14c3218c0ef2",
+   "recording_id": "recording_1fdce0b8d01be18e",
+   "status": "leido",
+   "byte_range": [
+    75147776,
+    75672063
+   ],
+   "sha256": "3bdfd06ffec3ecdd9408157b02f5bbee0cc796d9f18b99f92f01a95b6b562359",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_4aefc9260eca3cd2",
+   "recording_id": "recording_1fe72ce3b324a367",
+   "status": "leido",
+   "byte_range": [
+    69834240,
+    70358527
+   ],
+   "sha256": "51fa5bf97eac4a8ca3e9d1452554d95c351e6d30c4fff909505818263094090d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 147,
+     "minimum_mps": -4.776750087738037,
+     "maximum_mps": 0.005093649961054325
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e811b2c1d5e5d790",
+   "recording_id": "recording_2006ba47d95c85cf",
+   "status": "leido",
+   "byte_range": [
+    133334528,
+    133858815
+   ],
+   "sha256": "74ad4806e227cda2dec1bf3959be8991ff97d024f75655f21e47185dd12fe0e7",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 128,
+     "minimum_mps": -1.553629994392395,
+     "maximum_mps": 0.0009180809720419347
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 128,
+     "minimum_mps": -1.5849699974060059,
+     "maximum_mps": 0.0009180809720419347
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4e9a63e9f19757c6",
+   "recording_id": "recording_205ba283a1536343",
+   "status": "leido",
+   "byte_range": [
+    449132544,
+    449656831
+   ],
+   "sha256": "1ffd83b1345b8fc0eb4182849940a868a3ba02935dd4313fd06533573ca384b5",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 96,
+     "minimum_mps": -1.2412199974060059,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 104,
+     "minimum_mps": -1.1660000085830688,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_a20766b1c6a8c08a",
+   "recording_id": "recording_20b6460caea4e05f",
+   "status": "leido",
+   "byte_range": [
+    131261952,
+    131786239
+   ],
+   "sha256": "726bad53de72a7b9fcdd9abec9c30c2628be75ecbfe26c88ed2feeeb561eb10e",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_bb4adb07579e5970",
+   "recording_id": "recording_2177ee079e514bc8",
+   "status": "leido",
+   "byte_range": [
+    96268288,
+    96792575
+   ],
+   "sha256": "36cfc695189405f18e4f0a7b3b53317cec166e7b9de5bed6b314c07864cd2333",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 121,
+     "minimum_mps": -0.9739469885826111,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 117,
+     "minimum_mps": -1.0321500301361084,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 121,
+     "minimum_mps": -1.014240026473999,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_004_points",
+     "points": 126,
+     "minimum_mps": -1.014240026473999,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_269feb6bb9b752b1",
+   "recording_id": "recording_21986fb6aac66d06",
+   "status": "leido",
+   "byte_range": [
+    141014016,
+    141538303
+   ],
+   "sha256": "c6418fbe3c76a4fb010e17304d23c1e31079a79b86e9547d135c71ee7ac3e8f3",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_1ee0b61060c2d11f",
+   "recording_id": "recording_22545d9047a2ecc0",
+   "status": "leido",
+   "byte_range": [
+    13505536,
+    14029823
+   ],
+   "sha256": "d98bf2230f5b69477c92d7e343d85853a32dec31bc63692abf3f9c38eeb407b6",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 135,
+     "minimum_mps": -2.667340040206909,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_88f8c6bc30b0b9b1",
+   "recording_id": "recording_234c6775639fe024",
+   "status": "leido",
+   "byte_range": [
+    66631168,
+    67155455
+   ],
+   "sha256": "6e60f80b76b1e7155384cc7cd760cf496cea2f14dd4b2483fdb78b159e71ea73",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 160,
+     "minimum_mps": -1.4440699815750122,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 162,
+     "minimum_mps": -1.421679973602295,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 157,
+     "minimum_mps": -1.3858699798583984,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_59742eae87057997",
+   "recording_id": "recording_23c74733377480dd",
+   "status": "leido",
+   "byte_range": [
+    60670464,
+    61194751
+   ],
+   "sha256": "b5be0acad4af1d052dc83f27376a212c696f20563c31e706122853265c82d900",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 133,
+     "minimum_mps": -1.4489699602127075,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 130,
+     "minimum_mps": -1.4310599565505981,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4b3a4605d93d4a93",
+   "recording_id": "recording_241e08ed9baff99f",
+   "status": "leido",
+   "byte_range": [
+    111496192,
+    112020479
+   ],
+   "sha256": "5687d093eb6f9e1bc888510fc828652b42d2dc851b662264fdd748bad5782132",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 87,
+     "minimum_mps": -0.9550949931144714,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 93,
+     "minimum_mps": -0.9980779886245728,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_78692fd178b223f9",
+   "recording_id": "recording_241e28e60610c03a",
+   "status": "leido",
+   "byte_range": [
+    60759040,
+    61283327
+   ],
+   "sha256": "7117c15753dd2180573cfd777bfc043b01a86f152c626a09daa69c6881183459",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 169,
+     "minimum_mps": -1.4440699815750122,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 164,
+     "minimum_mps": -1.3634799718856812,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b0403cf128ffbcce",
+   "recording_id": "recording_2647adfdb3710928",
+   "status": "leido",
+   "byte_range": [
+    140318720,
+    140843007
+   ],
+   "sha256": "ff1c378f99d76f7d4bc2f4a0bdee2a791b8deb39a91a7eaa46fc27645a23497a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 150,
+     "minimum_mps": -0.8728730082511902,
+     "maximum_mps": 0.001111240009777248
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e41b4eeb6b26e4d1",
+   "recording_id": "recording_26feb3dd6e29c9e0",
+   "status": "leido",
+   "byte_range": [
+    210137600,
+    210661887
+   ],
+   "sha256": "ee7c3df6597b1b8e2477b5906384fadc3afa49fac1d04788a65efd5f87ddd0ed",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 165,
+     "minimum_mps": -0.9470360279083252,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 163,
+     "minimum_mps": -0.9470360279083252,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 170,
+     "minimum_mps": -0.9362900257110596,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e1fa203e5da14298",
+   "recording_id": "recording_27538531ef53a1a7",
+   "status": "leido",
+   "byte_range": [
+    102022144,
+    102546431
+   ],
+   "sha256": "4d774b834ea5d0d59851cb221a4e8bacddc5642225bdf184b56bda97d0dab747",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 119,
+     "minimum_mps": -1.041059970855713,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 112,
+     "minimum_mps": -1.1297099590301514,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c0f86d9040f364d6",
+   "recording_id": "recording_2790a54175e4bb9e",
+   "status": "leido",
+   "byte_range": [
+    59766272,
+    60290559
+   ],
+   "sha256": "205003dddf3651ee6dbc951b9f53a0c1bf85b4c4faec812b1b7a0d22bf97907b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 127,
+     "minimum_mps": -1.294950008392334,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c18833baf4d45905",
+   "recording_id": "recording_27ea8835ee0f47e4",
+   "status": "leido",
+   "byte_range": [
+    152514048,
+    153038335
+   ],
+   "sha256": "6fa91be0cd9974aa1b5dd7624a7c5a6d2bb53f48e191dadc52aaa9c0936ededb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 103,
+     "minimum_mps": -0.9980779886245728,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 110,
+     "minimum_mps": -0.9604679942131042,
+     "maximum_mps": 0.006646269932389259
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f21392d83d899849",
+   "recording_id": "recording_286d4f08947cede7",
+   "status": "leido",
+   "byte_range": [
+    96788992,
+    97313279
+   ],
+   "sha256": "bf91f301d4111d04b26a8efbf0332d4732aeb5765bd4b73535d825c2d1f29811",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 146,
+     "minimum_mps": -2.2179999351501465,
+     "maximum_mps": 0.002778110094368458
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 143,
+     "minimum_mps": -2.1821799278259277,
+     "maximum_mps": 0.002778110094368458
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 136,
+     "minimum_mps": -1.9493600130081177,
+     "maximum_mps": 0.002778110094368458
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b64ecb58eca33d12",
+   "recording_id": "recording_2aeba9770f685735",
+   "status": "leido",
+   "byte_range": [
+    237847552,
+    238371839
+   ],
+   "sha256": "c05a31f10c7a54032c4b9ceaa8661a8195827805f20d90ad7983c84dbca82625",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 132,
+     "minimum_mps": -0.8530110120773315,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 131,
+     "minimum_mps": -0.8664429783821106,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_fc3d02b97802d4e1",
+   "recording_id": "recording_2af68a19bd23c6f9",
+   "status": "leido",
+   "byte_range": [
+    104068608,
+    104592895
+   ],
+   "sha256": "1acadd2499a1dc314241c82267180e35284d0d3cd362f295d9bac4a4f4cb92d9",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 147,
+     "minimum_mps": -2.322580099105835,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4d9c0f5d75997a41",
+   "recording_id": "recording_2be27f982db01fcf",
+   "status": "leido",
+   "byte_range": [
+    132229632,
+    132753919
+   ],
+   "sha256": "b1ad9bb2675222670819640aafc769efc44c9fe94d937f1b3026f1590c0f64fd",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 100,
+     "minimum_mps": -1.5201900005340576,
+     "maximum_mps": 0.006599729880690575
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 102,
+     "minimum_mps": -1.6679400205612183,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f9fe0b5d6ff5fb3f",
+   "recording_id": "recording_2c094e7c7f892f93",
+   "status": "leido",
+   "byte_range": [
+    95850496,
+    96374783
+   ],
+   "sha256": "06b5dd241bb72fa0ffc59ca70ece39500c8c46db2cb21cc06a2b74d10903af23",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 157,
+     "minimum_mps": -1.8336000442504883,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 160,
+     "minimum_mps": -1.8515100479125977,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_607edbe8e7a4d6b5",
+   "recording_id": "recording_2d816b5de7ac310b",
+   "status": "leido",
+   "byte_range": [
+    328263680,
+    328787967
+   ],
+   "sha256": "94a6f5f91632a5085a82ba4634995b4d21f0faf4bbbcf66abe2d27a30f4d877b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 169,
+     "minimum_mps": -2.400399923324585,
+     "maximum_mps": 0.0030559198930859566
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 165,
+     "minimum_mps": -2.2723500728607178,
+     "maximum_mps": 0.0030559198930859566
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 174,
+     "minimum_mps": -2.577709913253784,
+     "maximum_mps": 0.0030559198930859566
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_551c3de1498b0054",
+   "recording_id": "recording_2dc0be10080621d2",
+   "status": "leido",
+   "byte_range": [
+    149128192,
+    149652479
+   ],
+   "sha256": "5f1f127fa32f25cb2c85525a4c0b5bf7abd0a8be622b3be809bbca5dcf2c5b04",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 76,
+     "minimum_mps": -1.614259958267212,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 78,
+     "minimum_mps": -1.6769399642944336,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_85b14c6996174c32",
+   "recording_id": "recording_2edc412281fc61a9",
+   "status": "leido",
+   "byte_range": [
+    54126080,
+    54650367
+   ],
+   "sha256": "f547531be6db901f87905c1136be89d47d9dafd725ddaef4a8f1d371ef34970f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 121,
+     "minimum_mps": -2.0279700756073,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 120,
+     "minimum_mps": -1.9590200185775757,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8d8a237b547ac9ea",
+   "recording_id": "recording_2f3c367fa9591e45",
+   "status": "leido",
+   "byte_range": [
+    340470784,
+    340995071
+   ],
+   "sha256": "6b3d79ed39719394304d604ee48ca991ed2c3f16815bef18e3f77614b62de3af",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 135,
+     "minimum_mps": -0.9518679976463318,
+     "maximum_mps": 0.0009180809720419347
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 136,
+     "minimum_mps": -0.983210027217865,
+     "maximum_mps": 0.0009180809720419347
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_a1ce5ab843e2fbe8",
+   "recording_id": "recording_308e1e615cfefcb8",
+   "status": "leido",
+   "byte_range": [
+    162700800,
+    163225087
+   ],
+   "sha256": "aad2280085288c14296e0952888b83c85161674b1e62f24e23c955e9889b4afc",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 78,
+     "minimum_mps": -1.184380054473877,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 85,
+     "minimum_mps": -1.2201999425888062,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e8f2194cf00f19e5",
+   "recording_id": "recording_323625ab5e432306",
+   "status": "leido",
+   "byte_range": [
+    263703040,
+    264227327
+   ],
+   "sha256": "0177167801fd7f40e771c586e9e4e8875da896039fe4e5da8b32af3231bffedb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 159,
+     "minimum_mps": -1.1749900579452515,
+     "maximum_mps": 0.001666859956458211
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 154,
+     "minimum_mps": -1.2179700136184692,
+     "maximum_mps": 0.001666859956458211
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 166,
+     "minimum_mps": -1.1911100149154663,
+     "maximum_mps": 0.001666859956458211
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c7a89292aa2f78b9",
+   "recording_id": "recording_328a4127a446b91e",
+   "status": "leido",
+   "byte_range": [
+    170029056,
+    170553343
+   ],
+   "sha256": "e2d1870a2bf83627ebde7afd2ff46d63de020196b8a1166e7a26d335bb1263c7",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 127,
+     "minimum_mps": -1.421679973602295,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 146,
+     "minimum_mps": -1.4440699815750122,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 157,
+     "minimum_mps": -1.4037799835205078,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_46185946669a7af7",
+   "recording_id": "recording_33c2290ccc79617b",
+   "status": "leido",
+   "byte_range": [
+    197771776,
+    198296063
+   ],
+   "sha256": "5d74872d8917d0e405f2254ee05baa6fee010ba4d5b71de2f294b147550dcb1a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 84,
+     "minimum_mps": -1.256019949913025,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_a20766b1c6a8c08a",
+   "recording_id": "recording_33c85e5bd91f25ed",
+   "status": "leido",
+   "byte_range": [
+    156896256,
+    157420543
+   ],
+   "sha256": "f17fb46cdc73391cc87475639186764d3f824caf6138eda7c1391aed840971f5",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 150,
+     "minimum_mps": -1.5425699949264526,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3572bf736479ab3d",
+   "recording_id": "recording_33dccf92576c729e",
+   "status": "leido",
+   "byte_range": [
+    112133632,
+    112657919
+   ],
+   "sha256": "43781ce6f842d386afc394d9a2b1046ac026a91b02d962267f3df1d8f1ae39a9",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 158,
+     "minimum_mps": -1.3092800378799438,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 166,
+     "minimum_mps": -1.3880800008773804,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e5bc49048b103c11",
+   "recording_id": "recording_349dc68112cb43ae",
+   "status": "leido",
+   "byte_range": [
+    36699648,
+    37223935
+   ],
+   "sha256": "fea4db37043a0aaf5adb1b5168fcc0633a593609289b8f90159276715cd2d007",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 62,
+     "minimum_mps": -1.4687399864196777,
+     "maximum_mps": 0.00879967026412487
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 65,
+     "minimum_mps": -1.4955999851226807,
+     "maximum_mps": 0.00879967026412487
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4630e36ea97faf28",
+   "recording_id": "recording_34a117f488c0e5af",
+   "status": "leido",
+   "byte_range": [
+    179293696,
+    179817983
+   ],
+   "sha256": "282f1d267bfc31f4cedd5be9a66966c789559bdd23c888cdc37412000f01ffe9",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 138,
+     "minimum_mps": -2.152909994125366,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 140,
+     "minimum_mps": -2.152909994125366,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 146,
+     "minimum_mps": -2.152909994125366,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_2721f1a8ff5e5c90",
+   "recording_id": "recording_36fa8d3a67837fb7",
+   "status": "leido",
+   "byte_range": [
+    122403840,
+    122928127
+   ],
+   "sha256": "2b46ae4ebb10c29f1255877cffd52a8c3c4fdad42a260b9d1437c5776528566a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 166,
+     "minimum_mps": -2.432300090789795,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 163,
+     "minimum_mps": -2.3749899864196777,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_017367abb6d99d8d",
+   "recording_id": "recording_3870f5b2268bb9a9",
+   "status": "leido",
+   "byte_range": [
+    118105088,
+    118629375
+   ],
+   "sha256": "a84036b457d081ad154d96abaa7176115826debe0d4479c7789287bfcd1b652d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 159,
+     "minimum_mps": -1.990779995918274,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 152,
+     "minimum_mps": -2.0606300830841064,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7fc708180167ac4a",
+   "recording_id": "recording_39d229d75bb1fde3",
+   "status": "leido",
+   "byte_range": [
+    356861440,
+    357385727
+   ],
+   "sha256": "1e03aaaa68b084d41e931f6201f22867d1c602a3fe17c0eff0a2f2eccec704b2",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_159b3c8e3d95bc5e",
+   "recording_id": "recording_3a40e0e1b2083202",
+   "status": "leido",
+   "byte_range": [
+    251312128,
+    251836415
+   ],
+   "sha256": "b1361a51e46768ee1e3abb82bf5fdb580c206177a08ec48dd7d61d8f83f1bb5f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 98,
+     "minimum_mps": -1.0813599824905396,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ed8c23dec5f0b118",
+   "recording_id": "recording_3ab4b6c1c741f63f",
+   "status": "leido",
+   "byte_range": [
+    105532416,
+    106056703
+   ],
+   "sha256": "ba5d8e029f61facc0f70aea1665f0f7c4e1879190f0c1156b5314699988c9e5a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 146,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 148,
+     "minimum_mps": -1.560479998588562,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_0461304265fb1e80",
+   "recording_id": "recording_3b0a1cdcec4b8379",
+   "status": "leido",
+   "byte_range": [
+    156189696,
+    156713983
+   ],
+   "sha256": "b6d4f693a92a8d67c17fd6e2c04168104385a60659360633a9c4ce9f2236f5f0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 160,
+     "minimum_mps": -1.2960599660873413,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 162,
+     "minimum_mps": -1.270990014076233,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_27ecd5c66046c151",
+   "recording_id": "recording_3cb280b2cf6ce2aa",
+   "status": "leido",
+   "byte_range": [
+    335052288,
+    335576575
+   ],
+   "sha256": "438d26daa2b938e6cd937206827f6c2fb7841bed6330f6e0082b410ef4ce93a0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 139,
+     "minimum_mps": -1.3352899551391602,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 141,
+     "minimum_mps": -1.3567899465560913,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 135,
+     "minimum_mps": -1.3782800436019897,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8a3dea2bf93666c9",
+   "recording_id": "recording_3cc084c450d5dd5b",
+   "status": "leido",
+   "byte_range": [
+    192377344,
+    192901631
+   ],
+   "sha256": "b22ae6e6294954f570c24418f693819fbd995c8382d0dbf5a7a1965655188961",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 132,
+     "minimum_mps": -3.107059955596924,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 125,
+     "minimum_mps": -3.2198901176452637,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_842e22e1149c220b",
+   "recording_id": "recording_3d25b367799d0855",
+   "status": "leido",
+   "byte_range": [
+    315335680,
+    315859967
+   ],
+   "sha256": "b9e00597da4f450f4e95b3fdf196f4da99eac73cfa1eac8b22bd364cac320119",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 158,
+     "minimum_mps": -2.012269973754883,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 144,
+     "minimum_mps": -2.012269973754883,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_372ca79864570b6f",
+   "recording_id": "recording_3e30287a94084262",
+   "status": "leido",
+   "byte_range": [
+    104048640,
+    104572927
+   ],
+   "sha256": "a7a185059929e6d42842c0a1e5c5662c1b1b35eb7d082dde99d3ccff07f0eb72",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 158,
+     "minimum_mps": -1.270990014076233,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 156,
+     "minimum_mps": -1.270990014076233,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e62f086228669dfc",
+   "recording_id": "recording_3ee3df17f67e99bb",
+   "status": "leido",
+   "byte_range": [
+    89810432,
+    90334719
+   ],
+   "sha256": "cdbe1d6e815622a3225bf8985cd032a8a14f38939faece6ae4168f7bcac7fa63",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 78,
+     "minimum_mps": -2.3314499855041504,
+     "maximum_mps": -0.09544649720191956
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c7074403d7cebadd",
+   "recording_id": "recording_3fe92bde908a5d6b",
+   "status": "leido",
+   "byte_range": [
+    221773824,
+    222298111
+   ],
+   "sha256": "9909662841199a12c880bcca967eab58f34b4c3f7f199caa21b9fda79f545eb6",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 146,
+     "minimum_mps": -2.372260093688965,
+     "maximum_mps": 0.007919680327177048
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_269feb6bb9b752b1",
+   "recording_id": "recording_405357d7c5207262",
+   "status": "leido",
+   "byte_range": [
+    368159744,
+    368684031
+   ],
+   "sha256": "a9db18d0bf436d6c0a3f28ac3506336ee69f6bf27bd6192ff71ef3ffe9c2cf04",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_4621d0ff0a60cc34",
+   "recording_id": "recording_40a55b9bc407df2b",
+   "status": "leido",
+   "byte_range": [
+    140206592,
+    140730879
+   ],
+   "sha256": "2372c38ea69105d818283593e32f4f29e2285078b24f6e3dca6986732c0dc22c",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_a491f8744b21a0e5",
+   "recording_id": "recording_4122c407959cb347",
+   "status": "leido",
+   "byte_range": [
+    273551360,
+    274075647
+   ],
+   "sha256": "a4cb3b951e8a51f45f3412ed146fdc2d0c49ad2ea06739d422a3f15166815eee",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_36fdfce3115c0681",
+   "recording_id": "recording_41297b0ae83cd67f",
+   "status": "leido",
+   "byte_range": [
+    648651264,
+    649175551
+   ],
+   "sha256": "9105ced1ac1e19b108ffb8d38dda3d84199ebc81b93afb4b360da08b2331936c",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_4f02fb04109a9023",
+   "recording_id": "recording_41664929c7fe21d2",
+   "status": "leido",
+   "byte_range": [
+    128062464,
+    128586751
+   ],
+   "sha256": "79ea4c4f52254367e12de7749e65ec68eb41f6981f441496b4ba6e23fef31110",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 145,
+     "minimum_mps": -1.2627099752426147,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 145,
+     "minimum_mps": -1.3092800378799438,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f598409f020a2531",
+   "recording_id": "recording_41f40e6657bc767d",
+   "status": "leido",
+   "byte_range": [
+    307757056,
+    308281343
+   ],
+   "sha256": "05508c0dca4d79755b6a7361f45e2ec6c52aec19a75c03343ac89b0b130e110a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 156,
+     "minimum_mps": -1.8838000297546387,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 161,
+     "minimum_mps": -1.9652899503707886,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7dfe68335f15cdf9",
+   "recording_id": "recording_4239a3f8bbdefc36",
+   "status": "leido",
+   "byte_range": [
+    412179456,
+    412703743
+   ],
+   "sha256": "f27a004c8153e6f3045d6136f6ee2ee386a6ba2590efe34afc2179bea8565aef",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 173,
+     "minimum_mps": -1.689479947090149,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e5a6d66f08c54361",
+   "recording_id": "recording_42eebcce3517ab3e",
+   "status": "leido",
+   "byte_range": [
+    104907264,
+    105431551
+   ],
+   "sha256": "e7ba2c0fa15bec62572cb1ad63ae5bc65babcd09936c0721162f38eb80a12671",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 121,
+     "minimum_mps": -4.9209699630737305,
+     "maximum_mps": 0.005942590069025755
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 122,
+     "minimum_mps": -4.745450019836426,
+     "maximum_mps": 0.005942590069025755
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3ea6e7a0886f1ec5",
+   "recording_id": "recording_432150f0c54fd409",
+   "status": "leido",
+   "byte_range": [
+    353993728,
+    354518015
+   ],
+   "sha256": "3c57c7f915deee02d9495e345df991d0ba2030b4b80f344f0f928ce616268307",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 41,
+     "minimum_mps": -1.2371200323104858,
+     "maximum_mps": -0.1553809940814972
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3634223574130170",
+   "recording_id": "recording_4362671e30c83303",
+   "status": "leido",
+   "byte_range": [
+    195905536,
+    196429823
+   ],
+   "sha256": "db836dfb6db619ae936b6d2dd3bb4b4bb356e0ce7845e579e8c4d17bbb9b10b4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 171,
+     "minimum_mps": -1.5425699949264526,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 176,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 164,
+     "minimum_mps": -1.560479998588562,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_2a19899e7c900330",
+   "recording_id": "recording_43e8e18887e9bd05",
+   "status": "leido",
+   "byte_range": [
+    157833728,
+    158358015
+   ],
+   "sha256": "9ebdbbdb67b9f6178f213874f9f6cf332247e9b21d5f5fa9a78f205865887766",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 150,
+     "minimum_mps": -0.9953910112380981,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 154,
+     "minimum_mps": -0.9604679942131042,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_fd44fe9dae495941",
+   "recording_id": "recording_447c2af3eaf8961a",
+   "status": "leido",
+   "byte_range": [
+    459362816,
+    459887103
+   ],
+   "sha256": "96f23a46835a716c867ca06cc9eaf56b54717128c60fcf846a8a6b9db31984c8",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 67,
+     "minimum_mps": -0.7670450210571289,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 93,
+     "minimum_mps": -1.0115100145339966,
+     "maximum_mps": 0.003959840163588524
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 71,
+     "minimum_mps": -0.7267490029335022,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 88,
+     "minimum_mps": -0.8207740187644958,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_004_points",
+     "points": 107,
+     "minimum_mps": -1.0303200483322144,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_36fdfce3115c0681",
+   "recording_id": "recording_45fbdf1fa1f210c2",
+   "status": "leido",
+   "byte_range": [
+    659834368,
+    660358655
+   ],
+   "sha256": "6d1a2dfe2e48b32f0701e00ceb9ed5d2036f2cc1a93f72ea75d9d0e30b85a578",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_42b40d2e54290bd0",
+   "recording_id": "recording_471df95814ab1eff",
+   "status": "leido",
+   "byte_range": [
+    208084992,
+    208609279
+   ],
+   "sha256": "5de05746246bffb4061ea4f236b19cbaa0570287ebfd651d2fff59eeea396e5d",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_a5051c9151a74929",
+   "recording_id": "recording_48415cfa75ffcb2e",
+   "status": "leido",
+   "byte_range": [
+    578927616,
+    579451903
+   ],
+   "sha256": "86a49ad2b68a4f6516777b1982af4c8db1cde799af67853ddb369eaca40374ac",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 146,
+     "minimum_mps": -2.7040998935699463,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 146,
+     "minimum_mps": -2.7040998935699463,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_444a715f6478fa75",
+   "recording_id": "recording_4b91d5e7297ef7bc",
+   "status": "leido",
+   "byte_range": [
+    210582016,
+    211106303
+   ],
+   "sha256": "556b12544a8793926051ca1ffbf3e191e84cca4a9918322a1311e4347ec5b5fe",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 81,
+     "minimum_mps": -1.5225000381469727,
+     "maximum_mps": -0.039587099105119705
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d300dfe19d1fc903",
+   "recording_id": "recording_4d07d7954c196c06",
+   "status": "leido",
+   "byte_range": [
+    122798592,
+    123322879
+   ],
+   "sha256": "290430e3a99fdad18763ab06184257c5e32cd6706071f5b7fe89353a647a98c5",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 126,
+     "minimum_mps": -1.990779995918274,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 123,
+     "minimum_mps": -1.942430019378662,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 130,
+     "minimum_mps": -1.942430019378662,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_df27a6bae12d0df3",
+   "recording_id": "recording_4d1aa4c9f8fa0af1",
+   "status": "leido",
+   "byte_range": [
+    188621312,
+    189145599
+   ],
+   "sha256": "0c425ca412804556175a052cf71f3eefe125507c8c00760407af786c8d8aa753",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 127,
+     "minimum_mps": -1.1456199884414673,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f18a026e468f545b",
+   "recording_id": "recording_4d924d1086879b7b",
+   "status": "leido",
+   "byte_range": [
+    185657344,
+    186181631
+   ],
+   "sha256": "d3257d7cfe3573886e3decc2b6e19c0196a7f0fbc7898eeb9716455301e754b0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 163,
+     "minimum_mps": -1.618690013885498,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 166,
+     "minimum_mps": -1.6366000175476074,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 164,
+     "minimum_mps": -1.6007800102233887,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c7989ada0b95beea",
+   "recording_id": "recording_4df6ef53af726f9f",
+   "status": "leido",
+   "byte_range": [
+    491344384,
+    491868671
+   ],
+   "sha256": "9cd82216881ff19dd4dbae2425b3244d328e2a565ac2dfb8f62cd5920bcb596e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 127,
+     "minimum_mps": -1.2483899593353271,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 147,
+     "minimum_mps": -1.3092800378799438,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ea0b9c04e7cec2be",
+   "recording_id": "recording_4e61de55cb637532",
+   "status": "leido",
+   "byte_range": [
+    145515008,
+    146039295
+   ],
+   "sha256": "50b43b470dbab41f07e33406db91719bdf08465e776c6aea84346a1da11c90a3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 139,
+     "minimum_mps": -1.560479998588562,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 137,
+     "minimum_mps": -1.4619799852371216,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 134,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6c9b586789ca41b1",
+   "recording_id": "recording_4f653a39d07d8a82",
+   "status": "leido",
+   "byte_range": [
+    142841856,
+    143366143
+   ],
+   "sha256": "d8ea03cc2d8da0f940809a731b15486c6148822a28a15273b67d77b8e7ef390f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 145,
+     "minimum_mps": -1.545680046081543,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 145,
+     "minimum_mps": -1.5600099563598633,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 137,
+     "minimum_mps": -1.466879963874817,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4f96ef61ddf12e48",
+   "recording_id": "recording_4fc681bfc44f92b5",
+   "status": "leido",
+   "byte_range": [
+    206874624,
+    207398911
+   ],
+   "sha256": "75ce820b122439246ea5effc5e19b38a8bd4eacd2fd3f41c3c3671fb520b9cc9",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 91,
+     "minimum_mps": -1.4203200340270996,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_dda6544731546c52",
+   "recording_id": "recording_4fd5ea2f153d80bd",
+   "status": "leido",
+   "byte_range": [
+    130843648,
+    131367935
+   ],
+   "sha256": "61cf98d6fc9e05b1380725f7f5ff22c593f469a4a9a146b1a22da0c341790ab1",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 86,
+     "minimum_mps": -1.9903600215911865,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 87,
+     "minimum_mps": -2.178410053253174,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4818d66de4bba611",
+   "recording_id": "recording_50cf8df7086dc4fb",
+   "status": "leido",
+   "byte_range": [
+    165768192,
+    166292479
+   ],
+   "sha256": "c45feedfea66a463a6c2548607971caa2fa54f9bba1ab1ddde70aaec34f49569",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 87,
+     "minimum_mps": -1.1516799926757812,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 103,
+     "minimum_mps": -1.3809200525283813,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 96,
+     "minimum_mps": -1.2627099752426147,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8b618663c5f507b9",
+   "recording_id": "recording_52de2c4bae899713",
+   "status": "leido",
+   "byte_range": [
+    149365248,
+    149889535
+   ],
+   "sha256": "8ca4a79217e68fdcd088aad3f0f392a6b48ff997a108fa6f6a12ff35313cd212",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 117,
+     "minimum_mps": -2.4855599403381348,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 147,
+     "minimum_mps": -2.5921199321746826,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 120,
+     "minimum_mps": -2.5419700145721436,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_9a099a88159358aa",
+   "recording_id": "recording_52ea557f3b82f0a5",
+   "status": "leido",
+   "byte_range": [
+    386959872,
+    387484159
+   ],
+   "sha256": "2a184825fa5c30d339e950dda609c7346c7bf6790f2af6d0a70807139e4fe514",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 101,
+     "minimum_mps": -2.3414299488067627,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 97,
+     "minimum_mps": -2.2044200897216797,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_056fa1ebf8d36749",
+   "recording_id": "recording_533d6732b5895d21",
+   "status": "leido",
+   "byte_range": [
+    122842624,
+    123366911
+   ],
+   "sha256": "d7a93ec3c671aec48abea5f100f4dcf5d6ffc0aa9bb82c8a83b1bba93b811082",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 154,
+     "minimum_mps": -1.2145700454711914,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 145,
+     "minimum_mps": -1.2553199529647827,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_99dab8805f54d391",
+   "recording_id": "recording_536ae644c04388af",
+   "status": "leido",
+   "byte_range": [
+    398337024,
+    398861311
+   ],
+   "sha256": "ba382bb52ea211b93db787eaf34d54641962fe0086d04186f6c5a8fdea25a892",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 160,
+     "minimum_mps": -2.9458799362182617,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_47380a03a2229ef1",
+   "recording_id": "recording_54b30256c6f0c218",
+   "status": "leido",
+   "byte_range": [
+    627206656,
+    627730943
+   ],
+   "sha256": "752e91ac5b90c316921f66f8444ea52591075effded2fb3502fc1f7c5721aa1d",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_cea0a8bd489da5ca",
+   "recording_id": "recording_54f29a1be4b358f2",
+   "status": "leido",
+   "byte_range": [
+    536154624,
+    536678911
+   ],
+   "sha256": "2e46ad1ddcd6ac335c2aa6ef2f566e14ef5e767f7851512a54a38dae5bf37fe4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 143,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 134,
+     "minimum_mps": -1.5201900005340576,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 138,
+     "minimum_mps": -1.4843699932098389,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6a41ccdc5e53dd58",
+   "recording_id": "recording_55adb7aa51664d1f",
+   "status": "leido",
+   "byte_range": [
+    204200960,
+    204725247
+   ],
+   "sha256": "6b4d036a6873b6335c4863142afdcf0d00ea56677a411d9ca85faf355089b18a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 137,
+     "minimum_mps": -1.5931899547576904,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 131,
+     "minimum_mps": -1.5663299560546875,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_dc4a557d7c596bcc",
+   "recording_id": "recording_55b698ca06247254",
+   "status": "leido",
+   "byte_range": [
+    204271104,
+    204795391
+   ],
+   "sha256": "f43520887879c032f14c7c7517b4d8e9d487fabb9af2222390eb91a901c59917",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 163,
+     "minimum_mps": -5.347209930419922,
+     "maximum_mps": 0.005942590069025755
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 168,
+     "minimum_mps": -5.246920108795166,
+     "maximum_mps": 0.005942590069025755
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_53d0f22ac8616d97",
+   "recording_id": "recording_579db7603e34a860",
+   "status": "leido",
+   "byte_range": [
+    229184512,
+    229708799
+   ],
+   "sha256": "21b6890f89fe53d980df54c7126007dbb85766300bd9fdb01f2c1bc6d0dd3162",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 153,
+     "minimum_mps": -1.5201900005340576,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 146,
+     "minimum_mps": -1.4843699932098389,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_12d71199bbdf01e3",
+   "recording_id": "recording_5c7bf118d59e4aef",
+   "status": "leido",
+   "byte_range": [
+    413016576,
+    413540863
+   ],
+   "sha256": "1567df3a856dfc764502e510d3f9f052df5dd78562506f280aa57860c3893568",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 138,
+     "minimum_mps": -1.2470699548721313,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_8fb8e0c8e47a8e3d",
+   "recording_id": "recording_5ce6fd9f20180185",
+   "status": "leido",
+   "byte_range": [
+    273595392,
+    274119679
+   ],
+   "sha256": "8862f405b070bb59bd6e3eaa46056a57cb518a9eadd254137f4b56febcea2ccb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 130,
+     "minimum_mps": -1.5201900005340576,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 133,
+     "minimum_mps": -1.6589900255203247,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 126,
+     "minimum_mps": -1.4619799852371216,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6f07125bc3a809a4",
+   "recording_id": "recording_5e1baa56aea1b240",
+   "status": "leido",
+   "byte_range": [
+    188350464,
+    188874751
+   ],
+   "sha256": "37bad02f27b746aad7238b580e1cebf96bd301ee026f5dc6e2a3aaf33d7c0a77",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 119,
+     "minimum_mps": -1.1834399700164795,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4392d59b7cfd9fbc",
+   "recording_id": "recording_5ec7195dbd15f072",
+   "status": "leido",
+   "byte_range": [
+    273695232,
+    274219519
+   ],
+   "sha256": "d260a823af61aa5dc6f37c2a92f9fe947d0630f622e860a58b09389624b79099",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_5986966284cb212c",
+   "recording_id": "recording_5faa7579e0434c8b",
+   "status": "leido",
+   "byte_range": [
+    435981824,
+    436506111
+   ],
+   "sha256": "b0279de13db90c8fda9386e4b33765ab5cf9389c0d76c557f249471adb2ab3a6",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 175,
+     "minimum_mps": -3.385430097579956,
+     "maximum_mps": 0.0030559198930859566
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 178,
+     "minimum_mps": -3.6513800621032715,
+     "maximum_mps": 0.0030559198930859566
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 158,
+     "minimum_mps": -3.523329973220825,
+     "maximum_mps": 0.0030559198930859566
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_9dd015e7a0c25196",
+   "recording_id": "recording_6005e76ba7c18949",
+   "status": "leido",
+   "byte_range": [
+    255847936,
+    256372223
+   ],
+   "sha256": "02d0d8e15955fae0a6094e42840f19a187ce3ba2838c7ce64422f83c6761fcb1",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 164,
+     "minimum_mps": -1.1834399700164795,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 163,
+     "minimum_mps": -1.170009970664978,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 160,
+     "minimum_mps": -1.1458300352096558,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_41718d76eb3342fe",
+   "recording_id": "recording_601ba45943d62104",
+   "status": "leido",
+   "byte_range": [
+    176428544,
+    176952831
+   ],
+   "sha256": "4f265aa906f087d53cab635bb3b69862aee9deac849b073de242a7f6675c9e2e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 125,
+     "minimum_mps": -1.3737499713897705,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 124,
+     "minimum_mps": -1.3737499713897705,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_1807c3f5fc4a801c",
+   "recording_id": "recording_61375e383178ba77",
+   "status": "leido",
+   "byte_range": [
+    199804928,
+    200329215
+   ],
+   "sha256": "d0c48206db05c597ae2c258b688ac84e2ed17228e30df6c7d8da200676d84d1b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 133,
+     "minimum_mps": -3.0909500122070312,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 144,
+     "minimum_mps": -3.211829900741577,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_29df994506fafcfc",
+   "recording_id": "recording_614d5a7dc7b78b58",
+   "status": "leido",
+   "byte_range": [
+    176778240,
+    177302527
+   ],
+   "sha256": "4fdc642bc502e9a6515f44d75661ceaf847fba586e45671f74f0edb10bda171e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 148,
+     "minimum_mps": -1.3880800008773804,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 145,
+     "minimum_mps": -1.1695799827575684,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4229be60831f9b46",
+   "recording_id": "recording_61a5f1f3fb6dfbe4",
+   "status": "leido",
+   "byte_range": [
+    240458752,
+    240983039
+   ],
+   "sha256": "6571197185cf563046d5a2a3a9f24899bcc128c5201d1c89d34864f5d7a54599",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 102,
+     "minimum_mps": -2.165869951248169,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d3854efc8f1d8565",
+   "recording_id": "recording_62cebe58d258b39f",
+   "status": "leido",
+   "byte_range": [
+    211907072,
+    212431359
+   ],
+   "sha256": "a4a9e1e008971d34e593ba6c41e937baaff4411b2b4adb7e7f39c60bb8b46583",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_d22392be02b57fd0",
+   "recording_id": "recording_63e0335fe1102f43",
+   "status": "leido",
+   "byte_range": [
+    336617984,
+    337142271
+   ],
+   "sha256": "52fea304e814cca60abea8dbd970d956bc485791c515db62bde5ff8dea691cc0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 82,
+     "minimum_mps": -0.815401017665863,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ccc9abe0e894e94e",
+   "recording_id": "recording_6444c866e57d61e2",
+   "status": "leido",
+   "byte_range": [
+    160022016,
+    160546303
+   ],
+   "sha256": "6124be343d3637e1b67c7fa4774277dfe3bff79e70b7a4af56f90e23cd1b94fc",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 114,
+     "minimum_mps": -1.133080005645752,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 128,
+     "minimum_mps": -1.1863600015640259,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 125,
+     "minimum_mps": -1.2960599660873413,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b9a1f65c3f0100a2",
+   "recording_id": "recording_653e65802f148c3b",
+   "status": "leido",
+   "byte_range": [
+    476874240,
+    477398527
+   ],
+   "sha256": "f74141ba98b81fc442a45369dc4916772439547c70a4ab460d6aa5aa333f253d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 154,
+     "minimum_mps": -1.894070029258728,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 158,
+     "minimum_mps": -1.9209400415420532,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 157,
+     "minimum_mps": -1.8725800514221191,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_2648ef5e921ad23e",
+   "recording_id": "recording_6540fa10b61854c0",
+   "status": "leido",
+   "byte_range": [
+    158125056,
+    158649343
+   ],
+   "sha256": "bfadecb0be88c4278891829db788295a9eb291baaadeac91b847fd961b8820b2",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 117,
+     "minimum_mps": -1.3773399591445923,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_da2d9b620bf1b281",
+   "recording_id": "recording_65ec5c0dbd387a87",
+   "status": "leido",
+   "byte_range": [
+    368800768,
+    369325055
+   ],
+   "sha256": "09777f2a59d7dfb135ee5525b6d3cd9767473a023a37e2400aa8f82b7097d9c2",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 152,
+     "minimum_mps": -1.466879963874817,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 153,
+     "minimum_mps": -1.3880800008773804,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3f97719e5f5fa2eb",
+   "recording_id": "recording_65f35e0da44d928d",
+   "status": "leido",
+   "byte_range": [
+    233371136,
+    233895423
+   ],
+   "sha256": "c443c17ad29515b8a5564bb8bd30f2ff05d93b3bd4f00c5fcbfd70c60b0413bc",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 172,
+     "minimum_mps": -1.4843699932098389,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 142,
+     "minimum_mps": -1.5783900022506714,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 167,
+     "minimum_mps": -1.4037799835205078,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_43ca6eefe197e50a",
+   "recording_id": "recording_66aea9b2ce36a33b",
+   "status": "leido",
+   "byte_range": [
+    266920960,
+    267445247
+   ],
+   "sha256": "98b7a4a7857bd0255a416a82ccc45d6aea43b09f313dace04d0b73a8e1e41fa8",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 149,
+     "minimum_mps": -1.0168800354003906,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 154,
+     "minimum_mps": -1.0061399936676025,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 151,
+     "minimum_mps": -1.0061399936676025,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b1c2464891611988",
+   "recording_id": "recording_680ab7d0ce5e3ae4",
+   "status": "leido",
+   "byte_range": [
+    501617664,
+    502141951
+   ],
+   "sha256": "66f1a7b2c3ad0835421c3b1dd990328e432f9e115f169641f61f2bf0466cba2a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 141,
+     "minimum_mps": -1.618690013885498,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 144,
+     "minimum_mps": -1.6007800102233887,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c5df14c3218c0ef2",
+   "recording_id": "recording_68ad1e1677917909",
+   "status": "leido",
+   "byte_range": [
+    264510976,
+    265035263
+   ],
+   "sha256": "e1278b06de3d6de4ad672e05d7b7962406cc3b7a885bb4bd03addf9478ced48f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 154,
+     "minimum_mps": -2.7475099563598633,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 154,
+     "minimum_mps": -2.7475099563598633,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ed58f21154eff485",
+   "recording_id": "recording_6a5c3da208d896aa",
+   "status": "leido",
+   "byte_range": [
+    429826048,
+    430350335
+   ],
+   "sha256": "38473c6ac729425655ee783cb4e23cee444bd219e98bdbc8fb9edecf369cd146",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 78,
+     "minimum_mps": -1.5264999866485596,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 85,
+     "minimum_mps": -1.582919955253601,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_bf1e4bf0edb72c1e",
+   "recording_id": "recording_6ba062a1e92de6a6",
+   "status": "leido",
+   "byte_range": [
+    336473088,
+    336997375
+   ],
+   "sha256": "33ad1c9a66131e4c64165fbb880c972677f3abfe43cf3ce5b9ed4e44ae80698e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 146,
+     "minimum_mps": -1.335260033607483,
+     "maximum_mps": 0.0061597698368132114
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 140,
+     "minimum_mps": -1.335260033607483,
+     "maximum_mps": 0.0061597698368132114
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 130,
+     "minimum_mps": -1.335260033607483,
+     "maximum_mps": 0.0061597698368132114
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_723dc92a015c1ea6",
+   "recording_id": "recording_6c8b7b690bc5f7e8",
+   "status": "leido",
+   "byte_range": [
+    635400704,
+    635924991
+   ],
+   "sha256": "a7e7ad832d7ed4b47bee3e9cb6b66fd1c7a0ccbf737e5c15ab61f8ad10548cde",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 149,
+     "minimum_mps": -4.122580051422119,
+     "maximum_mps": 0.004669180139899254
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 139,
+     "minimum_mps": -4.122580051422119,
+     "maximum_mps": 0.004669180139899254
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 146,
+     "minimum_mps": -4.073329925537109,
+     "maximum_mps": 0.004669180139899254
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_bd0eca50e0022822",
+   "recording_id": "recording_6d195fe3f1d6716b",
+   "status": "leido",
+   "byte_range": [
+    474535936,
+    475060223
+   ],
+   "sha256": "f246f8afc736faf95f9c89aa7467f0f00668c1ed75a7e0cb486a85c428cff033",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 140,
+     "minimum_mps": -1.3455699682235718,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_569722dab0b86125",
+   "recording_id": "recording_6d337933cf6d8748",
+   "status": "leido",
+   "byte_range": [
+    211261440,
+    211785727
+   ],
+   "sha256": "31df6ce3ff065ae4fbba9e5580b7b6e877af7d196ff7798222703c426150e763",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 181,
+     "minimum_mps": -2.510629892349243,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 191,
+     "minimum_mps": -2.5419700145721436,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_36fdfce3115c0681",
+   "recording_id": "recording_6da9e007892556fb",
+   "status": "leido",
+   "byte_range": [
+    1030433792,
+    1030958079
+   ],
+   "sha256": "0ff673483d70c1a1d28c17b5e87f6c9687ea0961173260c080eae6fe5233b426",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_e38373165a1c9845",
+   "recording_id": "recording_6e4a357ad764efe8",
+   "status": "leido",
+   "byte_range": [
+    163471360,
+    163995647
+   ],
+   "sha256": "0537d0938454d0c7d5c4fcfb14bf9cbedf992baedc816ffb3909ece78a104356",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 134,
+     "minimum_mps": -1.1086900234222412,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 137,
+     "minimum_mps": -1.0764600038528442,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_83b08aafc238b186",
+   "recording_id": "recording_743eee6c8251e5a1",
+   "status": "leido",
+   "byte_range": [
+    394728448,
+    395252735
+   ],
+   "sha256": "61b09aba2639d37ef8663dff084621717d9e8c8eb9cc9e3288853403cde4b367",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 156,
+     "minimum_mps": -1.2627099752426147,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 162,
+     "minimum_mps": -1.2483899593353271,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 159,
+     "minimum_mps": -1.2340600490570068,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d2c32725b97b7c39",
+   "recording_id": "recording_746b2f305dfa8e27",
+   "status": "leido",
+   "byte_range": [
+    290626560,
+    291150847
+   ],
+   "sha256": "a7dd45b0628ab094ea0547597c524b3ae27641e20a3499f887fd684aa9c409bb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 120,
+     "minimum_mps": -1.867210030555725,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_886d23e33a5af12f",
+   "recording_id": "recording_74d3c287051f12de",
+   "status": "leido",
+   "byte_range": [
+    216007168,
+    216531455
+   ],
+   "sha256": "9200bff988d8632000c9b3e0e73e221035329ed15b6b7b158cd00193b8466749",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 165,
+     "minimum_mps": -3.1231799125671387,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 167,
+     "minimum_mps": -2.9458799362182617,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_40a7fcbd73d4ae1b",
+   "recording_id": "recording_76fdde336f409460",
+   "status": "leido",
+   "byte_range": [
+    29260288,
+    29784575
+   ],
+   "sha256": "3e0e5ab0f5612ab5417e23c214b4b79f40ca3572028b6efbe4df976619e2fb29",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 164,
+     "minimum_mps": -1.4305399656295776,
+     "maximum_mps": 0.002222480019554496
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 164,
+     "minimum_mps": -1.4305399656295776,
+     "maximum_mps": 0.002222480019554496
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_20dfbe4fbc69954a",
+   "recording_id": "recording_777f2404ae93d051",
+   "status": "leido",
+   "byte_range": [
+    171910144,
+    172434431
+   ],
+   "sha256": "e85857fa6ea481b49ba94628af29a7ef92ef1acf41ddbccf350704f42e493ef3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 158,
+     "minimum_mps": -1.3866000175476074,
+     "maximum_mps": 0.0013890500413253903
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 149,
+     "minimum_mps": -1.3642100095748901,
+     "maximum_mps": 0.0013890500413253903
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_0238592fb1e253d1",
+   "recording_id": "recording_788e808054352f79",
+   "status": "leido",
+   "byte_range": [
+    177588736,
+    178113023
+   ],
+   "sha256": "22737de9367001850818e4baacfffb14b7353127be6dd4aac43c240720575906",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 150,
+     "minimum_mps": -1.2800999879837036,
+     "maximum_mps": 0.002222480019554496
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 148,
+     "minimum_mps": -1.2800999879837036,
+     "maximum_mps": 0.002222480019554496
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d638624df96b06e8",
+   "recording_id": "recording_78a2d88464cc0577",
+   "status": "leido",
+   "byte_range": [
+    374400512,
+    374924799
+   ],
+   "sha256": "65719665db1f805bf839d07a8ec4903d11881a890f5edbd20c190c60e4d0bcda",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 154,
+     "minimum_mps": -1.5277800559997559,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 155,
+     "minimum_mps": -1.4812099933624268,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_962deb49543983c9",
+   "recording_id": "recording_798c651596cea8d1",
+   "status": "leido",
+   "byte_range": [
+    240666624,
+    241190911
+   ],
+   "sha256": "ecd664a059e0448c899e8429b3d50b78058054f992979eebc3cffda62ed576c6",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 152,
+     "minimum_mps": -1.4037799835205078,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 151,
+     "minimum_mps": -1.3634799718856812,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 153,
+     "minimum_mps": -1.4037799835205078,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_73c78e78895c5faa",
+   "recording_id": "recording_7b29ef6cc2542760",
+   "status": "leido",
+   "byte_range": [
+    165569024,
+    166093311
+   ],
+   "sha256": "e3d20af48867bb33a654af94b85b0f13636a74fbf628c95dff027e7ab7b267f3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 112,
+     "minimum_mps": -1.6952799558639526,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 123,
+     "minimum_mps": -1.8027299642562866,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_18a2a289d7ebfbab",
+   "recording_id": "recording_7c92bbdc0933a5e6",
+   "status": "leido",
+   "byte_range": [
+    489064448,
+    489588735
+   ],
+   "sha256": "57d0d2255706c3500e9727ddfe99bdcd47b146b6c6bf5125b2c64cf2f22022ce",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 124,
+     "minimum_mps": -3.667210102081299,
+     "maximum_mps": 0.004244709853082895
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d751fd38d2b58378",
+   "recording_id": "recording_7f57a4d8950c971b",
+   "status": "leido",
+   "byte_range": [
+    398196736,
+    398721023
+   ],
+   "sha256": "f330ca0a15b98d1333d6d0ca534728429db903ab87b97452078c61cb7b54ee10",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 92,
+     "minimum_mps": -2.0537900924682617,
+     "maximum_mps": 0.002222480019554496
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_160703d192d52253",
+   "recording_id": "recording_8048bc099b58ca4e",
+   "status": "leido",
+   "byte_range": [
+    153042944,
+    153567231
+   ],
+   "sha256": "5942b33290cebd98e70b53968721b1b260c376d1cc2ba66bf1a58f30f98e14ba",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 114,
+     "minimum_mps": -1.618690013885498,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 112,
+     "minimum_mps": -1.676900029182434,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 109,
+     "minimum_mps": -1.5783900022506714,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_a2e547e7f5b336b7",
+   "recording_id": "recording_808795fbc6243715",
+   "status": "leido",
+   "byte_range": [
+    201900544,
+    202424831
+   ],
+   "sha256": "14fcd0713efd41b6035b2b5967a0ecde10b87983144e26ec68284c347cf75880",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 75,
+     "minimum_mps": -2.03518009185791,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3a509790171c09f5",
+   "recording_id": "recording_80b774514ad07753",
+   "status": "leido",
+   "byte_range": [
+    474368512,
+    474892799
+   ],
+   "sha256": "21fb5a746010e7aef6c24270c17c70747933febebb4d9cccbde6cceb8f6efe07",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 114,
+     "minimum_mps": -1.0921000242233276,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 121,
+     "minimum_mps": -1.1324000358581543,
+     "maximum_mps": 0.006646269932389259
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_40a138a7b2b0b276",
+   "recording_id": "recording_81121472d1ea0b75",
+   "status": "leido",
+   "byte_range": [
+    371607552,
+    372131839
+   ],
+   "sha256": "c79529542028e6f0287f6a55d77a1ba5ed84ce61ba0490517bc322c08c30edbb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 184,
+     "minimum_mps": -1.6589900255203247,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 188,
+     "minimum_mps": -1.676900029182434,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b9c84f4a670405bf",
+   "recording_id": "recording_81637c22e1c26d7c",
+   "status": "leido",
+   "byte_range": [
+    420783616,
+    421307903
+   ],
+   "sha256": "dd67bd0e01a2a83a22bcf225b0e8cfd6c260e7eda551fa669d84644c5751adaf",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 135,
+     "minimum_mps": -1.1205500364303589,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 133,
+     "minimum_mps": -1.079800009727478,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 132,
+     "minimum_mps": -1.1205500364303589,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ce604d39b32b5400",
+   "recording_id": "recording_830ba13061993a35",
+   "status": "leido",
+   "byte_range": [
+    191546368,
+    192070655
+   ],
+   "sha256": "16892eb8b0b19329cc098e7267942744f31c9743b0efc74f5b8a3a57dfbff8f3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 165,
+     "minimum_mps": -1.7933100461959839,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 160,
+     "minimum_mps": -1.7574900388717651,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c839bd050911d398",
+   "recording_id": "recording_8349839acff181d4",
+   "status": "leido",
+   "byte_range": [
+    389803520,
+    390327807
+   ],
+   "sha256": "fb5ea65b66c556232f61e3f40a2ee692e367449424fb7940df594fa01c72fe00",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 121,
+     "minimum_mps": -3.2179698944091797,
+     "maximum_mps": 0.0030559198930859566
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 122,
+     "minimum_mps": -3.129319906234741,
+     "maximum_mps": 0.0030559198930859566
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 122,
+     "minimum_mps": -3.2179698944091797,
+     "maximum_mps": 0.0030559198930859566
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4aefc9260eca3cd2",
+   "recording_id": "recording_8402a43497ec243e",
+   "status": "leido",
+   "byte_range": [
+    386900992,
+    387425279
+   ],
+   "sha256": "3eccbab2aaaeb3a3b838c9cdeab37bb31d8f02ada972f7c278be1f2e240af783",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 143,
+     "minimum_mps": -5.1717000007629395,
+     "maximum_mps": 0.005942590069025755
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7152824b5a38477a",
+   "recording_id": "recording_8544a056b5af72a3",
+   "status": "leido",
+   "byte_range": [
+    360142336,
+    360666623
+   ],
+   "sha256": "cc531e1e79e389f649908176a58af2185238aef4dc74bae5bd4d77d0bb143bd7",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 147,
+     "minimum_mps": -1.2427799701690674,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 147,
+     "minimum_mps": -1.230239987373352,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_0b083f67943785cd",
+   "recording_id": "recording_87172611b2d16a6b",
+   "status": "leido",
+   "byte_range": [
+    322065920,
+    322590207
+   ],
+   "sha256": "af2912007b2514480523706d5d74c4fc917ddfa2c4f53b372871634481eae23c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 105,
+     "minimum_mps": -1.7574900388717651,
+     "maximum_mps": 0.006599729880690575
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 121,
+     "minimum_mps": -1.8291300535202026,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_1d830241f6182816",
+   "recording_id": "recording_8af94115c5312597",
+   "status": "leido",
+   "byte_range": [
+    199088640,
+    199612927
+   ],
+   "sha256": "33f220674fee74fd2c4f9afa9f40bf03fdcb79e1eb91a930afcef6c6cb915300",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 141,
+     "minimum_mps": -1.2873599529266357,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 137,
+     "minimum_mps": -1.3052699565887451,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 140,
+     "minimum_mps": -1.3276599645614624,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_fa6401b5fa96ebf0",
+   "recording_id": "recording_8b881236f9126837",
+   "status": "leido",
+   "byte_range": [
+    350249472,
+    350773759
+   ],
+   "sha256": "8f5f5bec4fc6632f459906680a63c6eca0e7a73a9968ac423c966b6dbd4767f5",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 112,
+     "minimum_mps": -3.1657400131225586,
+     "maximum_mps": 0.013199499808251858
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5bed28e510bd10f0",
+   "recording_id": "recording_8c656eaaa1ebf436",
+   "status": "leido",
+   "byte_range": [
+    320149504,
+    320673791
+   ],
+   "sha256": "e832b9391cb99e21d80d5954b7cde7a755259ec350fc337fb1dd261123894a5b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 124,
+     "minimum_mps": -2.1250998973846436,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ac0a52427c12a28f",
+   "recording_id": "recording_8c7475cf68755298",
+   "status": "leido",
+   "byte_range": [
+    695345152,
+    695869439
+   ],
+   "sha256": "1dff3b4de99b761ed19a7911b76ee84d218dfbc9f1435cf7f2c1a9d3c5a84d1c",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_78e6ec41efa6931f",
+   "recording_id": "recording_8ca2fabe1b63d69e",
+   "status": "leido",
+   "byte_range": [
+    274952192,
+    275476479
+   ],
+   "sha256": "081515c75ed1c80476d495e17b7032a838115674af737a5a9375ea03deccc6fb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 170,
+     "minimum_mps": -1.229159951210022,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 174,
+     "minimum_mps": -1.2694499492645264,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ec8c4e0755efc23c",
+   "recording_id": "recording_8d162243220199b4",
+   "status": "leido",
+   "byte_range": [
+    315790848,
+    316315135
+   ],
+   "sha256": "f2c713f61286acf31b81162a7f3651046181d2fe0d37ca3eccbe0ae19304115f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 140,
+     "minimum_mps": -3.1630098819732666,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_dda885e0399f96b2",
+   "recording_id": "recording_8f34254cd169a999",
+   "status": "leido",
+   "byte_range": [
+    349555200,
+    350079487
+   ],
+   "sha256": "d736accfdd191413d58074ce63663750d5ea5e7d2af9fea7935c5d048b04a480",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 153,
+     "minimum_mps": -3.237380027770996,
+     "maximum_mps": 0.004244709853082895
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 149,
+     "minimum_mps": -3.2015600204467773,
+     "maximum_mps": 0.004244709853082895
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_53c4848e8d0c30c8",
+   "recording_id": "recording_8fa6de5be1f8e499",
+   "status": "leido",
+   "byte_range": [
+    399373312,
+    399897599
+   ],
+   "sha256": "0b80a52fd6b039f7626b71f2060d11baa3e4efe87ba5acf5288f9a093ae995a1",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 125,
+     "minimum_mps": -2.623460054397583,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 138,
+     "minimum_mps": -2.6547999382019043,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_cbcacdda6e52e488",
+   "recording_id": "recording_919515e679e6608c",
+   "status": "leido",
+   "byte_range": [
+    624266752,
+    624791039
+   ],
+   "sha256": "f73edf426a3b0bb47ba6941476dff18823b98576c63a40c6707b3f310b521ff5",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 73,
+     "minimum_mps": -0.9609540104866028,
+     "maximum_mps": -0.015331599861383438
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6f8a6c65cb9f7129",
+   "recording_id": "recording_92430bd50ab0d62c",
+   "status": "leido",
+   "byte_range": [
+    906062336,
+    906586623
+   ],
+   "sha256": "2ada9cfc3cbd587d1644f02ddf55528309a7a50f1e03a9f96c780fca708165ac",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 175,
+     "minimum_mps": -1.7171900272369385,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 173,
+     "minimum_mps": -1.676900029182434,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_269feb6bb9b752b1",
+   "recording_id": "recording_925bcd6ebf329414",
+   "status": "leido",
+   "byte_range": [
+    568305664,
+    568829951
+   ],
+   "sha256": "411aec891b641410d1b6fbf730b020d5550e4e0d80570e3cf46f614223bf0f4e",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_dc98bb6f78cc4635",
+   "recording_id": "recording_92a310d9e5fbe860",
+   "status": "leido",
+   "byte_range": [
+    385434112,
+    385958399
+   ],
+   "sha256": "e939bb6786e2c9571d6db829222f3899c9b762d330e508deef913165d84c5bbe",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 123,
+     "minimum_mps": -2.189579963684082,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5b2353429e590608",
+   "recording_id": "recording_9359b3308e0185c0",
+   "status": "leido",
+   "byte_range": [
+    321811968,
+    322336255
+   ],
+   "sha256": "6e1eeb1ce564068427a6ee59e108ac75788003b9aaf50badc4d934ff7e1d8d24",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 149,
+     "minimum_mps": -3.268249988555908,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 152,
+     "minimum_mps": -3.3730199337005615,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3aefa82aa99c38fe",
+   "recording_id": "recording_938e89b61146e3d7",
+   "status": "leido",
+   "byte_range": [
+    643551744,
+    644076031
+   ],
+   "sha256": "0fbf968465876ca6779bd908133f43fc5c89dcd582baf06022674e4745893107",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 141,
+     "minimum_mps": -1.4758700132369995,
+     "maximum_mps": 0.001666859956458211
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 140,
+     "minimum_mps": -1.3791600465774536,
+     "maximum_mps": 0.001666859956458211
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 142,
+     "minimum_mps": -1.3576699495315552,
+     "maximum_mps": 0.001666859956458211
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_1189f75de924153b",
+   "recording_id": "recording_93cc8ccb3568385d",
+   "status": "leido",
+   "byte_range": [
+    663095296,
+    663619583
+   ],
+   "sha256": "7ab0a21038d585c0b4efb0ffacb43e1317e146cf770d8bf6307724c42e3f8cd6",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 155,
+     "minimum_mps": -1.3276599645614624,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 149,
+     "minimum_mps": -1.3455699682235718,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 148,
+     "minimum_mps": -1.229159951210022,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_eb87bfe30cda5a79",
+   "recording_id": "recording_94e81236ccce8ba1",
+   "status": "leido",
+   "byte_range": [
+    378621440,
+    379145727
+   ],
+   "sha256": "35be28417c2f09ea35a524284a4da3af331055abe343f118ea04c2256a8dff6a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 150,
+     "minimum_mps": -1.676900029182434,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 146,
+     "minimum_mps": -1.7574900388717651,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 149,
+     "minimum_mps": -1.6948000192642212,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d2c32725b97b7c39",
+   "recording_id": "recording_95520f0a55b0027c",
+   "status": "leido",
+   "byte_range": [
+    358560256,
+    359084543
+   ],
+   "sha256": "9ead1aef9a932cfce63ef9e0b3ae0656723d546ff6233e08cb1eee175f1a54bd",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_8d64c23f475a4b3a",
+   "recording_id": "recording_9594e49796cce584",
+   "status": "leido",
+   "byte_range": [
+    591560192,
+    592084479
+   ],
+   "sha256": "1a77ce6e8c09a83e65ed4dce4196310f0dd0530ab1dbf7ee8c5814aafe799e14",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 136,
+     "minimum_mps": -1.072450041770935,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 139,
+     "minimum_mps": -1.0903600454330444,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 147,
+     "minimum_mps": -1.1127500534057617,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_95be975d1b83b4bb",
+   "recording_id": "recording_96397fbf973ab262",
+   "status": "leido",
+   "byte_range": [
+    480790528,
+    481314815
+   ],
+   "sha256": "489612d35c4af55ace4b2cea7506587681926c2845e099c480335590824cf076",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 138,
+     "minimum_mps": -3.945280075073242,
+     "maximum_mps": 0.004669180139899254
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_9225ee4e9ee224d6",
+   "recording_id": "recording_97355318ab37381f",
+   "status": "leido",
+   "byte_range": [
+    312084992,
+    312609279
+   ],
+   "sha256": "5413ac7edf3d2e4cb304b25e8dba148e3a9026812a792fa9596815bf1a3bcd10",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 94,
+     "minimum_mps": -1.1337699890136719,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 94,
+     "minimum_mps": -1.2018200159072876,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_aecc314dfd14ee33",
+   "recording_id": "recording_9a4e5ef71b8263a7",
+   "status": "leido",
+   "byte_range": [
+    328624640,
+    329148927
+   ],
+   "sha256": "a8bce3bf5160dc348eb08feb08b9241c2d5d224c0e16cc9330a7b4f902d94c83",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 113,
+     "minimum_mps": -1.9531699419021606,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_cbc4bf122468872a",
+   "recording_id": "recording_9a79cb5891dbd863",
+   "status": "leido",
+   "byte_range": [
+    361973248,
+    362497535
+   ],
+   "sha256": "eb28cce7aecc4c1f9c52149aa33c70a20c321ca9f2e80c9410922b777731ed84",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 101,
+     "minimum_mps": -1.1122699975967407,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_b49793f678bf23eb",
+   "recording_id": "recording_9abf9f766f54f5ba",
+   "status": "leido",
+   "byte_range": [
+    613576192,
+    614100479
+   ],
+   "sha256": "4a4e56f20d4ce290912fdb9510ec2c83bf9bf94ef57d8a87b3266420b43f5c14",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 148,
+     "minimum_mps": -1.230239987373352,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 151,
+     "minimum_mps": -1.2960599660873413,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 145,
+     "minimum_mps": -1.2427799701690674,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_318aed29ac1eea01",
+   "recording_id": "recording_9b53e915823ab88a",
+   "status": "leido",
+   "byte_range": [
+    473182720,
+    473707007
+   ],
+   "sha256": "3909745066fe7a574fa6db08ce5c4419d6cc0d6a77059194bd2c96e9b19c768e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 177,
+     "minimum_mps": -3.1957199573516846,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 174,
+     "minimum_mps": -3.268249988555908,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_0068f33be3ce3c27",
+   "recording_id": "recording_9c523158ad9a2f3f",
+   "status": "leido",
+   "byte_range": [
+    456754688,
+    457278975
+   ],
+   "sha256": "04168ac27b4aaa982d761e8ad7cb5b6f7af7a87e2966c2d97a2b0492223790cd",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 110,
+     "minimum_mps": -1.6007800102233887,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_febd546a74083714",
+   "recording_id": "recording_9c9a97750907f467",
+   "status": "leido",
+   "byte_range": [
+    501392384,
+    501916671
+   ],
+   "sha256": "d8eaec61ab117be0cd279f4fd66d4b83cd593b012b4e4e1b9c0cd4287d771271",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 166,
+     "minimum_mps": -3.3708200454711914,
+     "maximum_mps": 0.003333729924634099
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 164,
+     "minimum_mps": -3.1774001121520996,
+     "maximum_mps": 0.003333729924634099
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 171,
+     "minimum_mps": -3.4675300121307373,
+     "maximum_mps": 0.003333729924634099
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_26a0ce8181f06e52",
+   "recording_id": "recording_9ce5a444e9cecc72",
+   "status": "leido",
+   "byte_range": [
+    753570816,
+    754095103
+   ],
+   "sha256": "d29c249c1e75cbdba0a3e3be367fc44a0137c7ec7d94857c40e2e8d818605287",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 146,
+     "minimum_mps": -1.7469199895858765,
+     "maximum_mps": 0.0010492400033399463
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 146,
+     "minimum_mps": -1.7755800485610962,
+     "maximum_mps": 0.0010492400033399463
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 153,
+     "minimum_mps": -1.8687000274658203,
+     "maximum_mps": 0.0010492400033399463
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_77196223eeb35e5e",
+   "recording_id": "recording_9edf5e23ec42fb27",
+   "status": "leido",
+   "byte_range": [
+    556496384,
+    557020671
+   ],
+   "sha256": "cba1bec4bf7a01bf8bc9be7e368cc014f77ac52ab61f6e22835fdaec23c04142",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_6c6f83f3789cf5e5",
+   "recording_id": "recording_9f56ad799c58ad1f",
+   "status": "leido",
+   "byte_range": [
+    264617984,
+    265142271
+   ],
+   "sha256": "ca89e8081ea5a139423028f3b40059feb8b55526e1b99c2ba62e6f8f9ad03eb0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 110,
+     "minimum_mps": -3.1657400131225586,
+     "maximum_mps": 0.004244709853082895
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7a533cc42f26ecdf",
+   "recording_id": "recording_a070d79f2afec501",
+   "status": "leido",
+   "byte_range": [
+    576261120,
+    576785407
+   ],
+   "sha256": "38e0c0c9dbb6f16ea4932ec845ecfca127ff08d65c64f7b20a0820d7fcfe4ed3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 163,
+     "minimum_mps": -1.0390599966049194,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 167,
+     "minimum_mps": -1.0390599966049194,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ab81e42b7a05046d",
+   "recording_id": "recording_a126cebeb88af1b8",
+   "status": "leido",
+   "byte_range": [
+    388950016,
+    389474303
+   ],
+   "sha256": "7fd77f939f266326cef4a1817320bc3bdef273809939e722f6a3d73aa5cae7a1",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 100,
+     "minimum_mps": -1.942430019378662,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 105,
+     "minimum_mps": -1.88332998752594,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_747f718eadf45912",
+   "recording_id": "recording_a172f2f1a3eafd72",
+   "status": "leido",
+   "byte_range": [
+    769570816,
+    770095103
+   ],
+   "sha256": "6794016e664db800b39b0b8f638c79a0794a59bc3c9636896cb285865d3ac06e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 148,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 152,
+     "minimum_mps": -1.4843699932098389,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5625f4fd36a142a9",
+   "recording_id": "recording_a18e50ac49aba18b",
+   "status": "leido",
+   "byte_range": [
+    751408128,
+    751932415
+   ],
+   "sha256": "8fd2922284c05e36ebc3bd302c24fa0e2d821d5ec5aaa90fe33fff983a2f5eb9",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 128,
+     "minimum_mps": -5.456550121307373,
+     "maximum_mps": 0.007640469819307327
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_cbeddd5f2e2d9fe0",
+   "recording_id": "recording_a2ce18096fbe5afe",
+   "status": "leido",
+   "byte_range": [
+    478429184,
+    478953471
+   ],
+   "sha256": "b9950c53b11d1de95cef93be151a7d2b6ac01a61240f08c6e419161e65c689d8",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 167,
+     "minimum_mps": -1.1243400573730469,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 168,
+     "minimum_mps": -1.1592600345611572,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6a9409bcee0e2fc9",
+   "recording_id": "recording_a419c8bc31cc9235",
+   "status": "leido",
+   "byte_range": [
+    243034624,
+    243558911
+   ],
+   "sha256": "ac478d7b6428d4df9fc670924988cde3c983dd206c95154c7f553b97d36019c2",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 156,
+     "minimum_mps": -1.3634799718856812,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 159,
+     "minimum_mps": -1.3858699798583984,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 160,
+     "minimum_mps": -1.3858699798583984,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_0457d8b2478d13a6",
+   "recording_id": "recording_a521ebd0a35bdef2",
+   "status": "leido",
+   "byte_range": [
+    629552640,
+    630076927
+   ],
+   "sha256": "c25e9394d37f0a4097ad9e28dd9a2086835c9ce2bc64c4e4094c9dd5a03ff305",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 101,
+     "minimum_mps": -2.246040105819702,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_16927acdc34c395c",
+   "recording_id": "recording_a6203ec6f2621534",
+   "status": "leido",
+   "byte_range": [
+    423004672,
+    423528959
+   ],
+   "sha256": "5f8bd1c06f463da813db38ba3239e55a60dde773b4dabe6d3c63a13e3e353f49",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_81250f1b524d56bb",
+   "recording_id": "recording_a8738dca8401e40e",
+   "status": "leido",
+   "byte_range": [
+    469730816,
+    470255103
+   ],
+   "sha256": "8bc855f886f23601a294172a7667396a9d8b6a009f85f9e65ff24c021990c8b4",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 99,
+     "minimum_mps": -1.7270900011062622,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_72755e34e2af42f3",
+   "recording_id": "recording_a9ab51d7f087017d",
+   "status": "leido",
+   "byte_range": [
+    913376768,
+    913901055
+   ],
+   "sha256": "210e37d88c2b83a093d591c3a3895ea82182b27da2636e5837693c034e14fe4a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 128,
+     "minimum_mps": -1.4209699630737305,
+     "maximum_mps": 0.0019446699880063534
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 131,
+     "minimum_mps": -1.583940029144287,
+     "maximum_mps": 0.0019446699880063534
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 121,
+     "minimum_mps": -1.50246000289917,
+     "maximum_mps": 0.0019446699880063534
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_aada915c5b8c9f69",
+   "recording_id": "recording_a9bcd31990f32481",
+   "status": "leido",
+   "byte_range": [
+    587743232,
+    588267519
+   ],
+   "sha256": "52670e369b438e843a898fa920874208f7ebfe738201a078ecd901e62506efad",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 144,
+     "minimum_mps": -1.4843699932098389,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 172,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_e3cceb7bcc702f5a",
+   "recording_id": "recording_ac352abf15da3a00",
+   "status": "leido",
+   "byte_range": [
+    389983744,
+    390508031
+   ],
+   "sha256": "6d186a18e534a31160787ceb11f77cc48827aa4f53a02e17e067f4e0a5130933",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 108,
+     "minimum_mps": -1.4883699417114258,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 115,
+     "minimum_mps": -1.5170300006866455,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5e4f10383942305a",
+   "recording_id": "recording_acda9e84f90f143b",
+   "status": "leido",
+   "byte_range": [
+    606735360,
+    607259647
+   ],
+   "sha256": "f8f22f04831ddf4e5af2099e143f0d5e325710db8d564e88aafa0575fc2a7c57",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_000_points",
+     "points": 97,
+     "minimum_mps": -1.6679400205612183,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 100,
+     "minimum_mps": -1.7127100229263306,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_16927acdc34c395c",
+   "recording_id": "recording_afc20047c9bd0e96",
+   "status": "leido",
+   "byte_range": [
+    440700928,
+    441225215
+   ],
+   "sha256": "363f944c4e5b0e885a64cb2ce0b5c6890c0e507c07e5f5d4b760b5d001349464",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 121,
+     "minimum_mps": -4.496769905090332,
+     "maximum_mps": 0.003889349987730384
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_26fdca9c130848e5",
+   "recording_id": "recording_b003c232c7d525e5",
+   "status": "leido",
+   "byte_range": [
+    486016512,
+    486540799
+   ],
+   "sha256": "e68e895781708645b76c97cc2142e22f5fcfb15fbe0adf9b8e0f802e2a73b3b9",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 118,
+     "minimum_mps": -1.3415199518203735,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 151,
+     "minimum_mps": -1.4203200340270996,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 148,
+     "minimum_mps": -1.4203200340270996,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_88958aee0761d087",
+   "recording_id": "recording_b00b4e2f221d02a5",
+   "status": "leido",
+   "byte_range": [
+    514692096,
+    515216383
+   ],
+   "sha256": "314ced2a94e67a71452df22df863f3321dcf755b9ce77998f24f918fc2aa8cb3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 149,
+     "minimum_mps": -2.9458799362182617,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 150,
+     "minimum_mps": -2.8411099910736084,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c853bf804a479149",
+   "recording_id": "recording_b068dc15295a9247",
+   "status": "leido",
+   "byte_range": [
+    416055296,
+    416579583
+   ],
+   "sha256": "adf285a4e33a109329f7f92b8a6111c9dcec3020bf7a7478f61def705c6a587f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 161,
+     "minimum_mps": -1.2427799701690674,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 151,
+     "minimum_mps": -1.230239987373352,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ddd7a4abe1927ec3",
+   "recording_id": "recording_b2243fe8e8b70ef7",
+   "status": "leido",
+   "byte_range": [
+    922105856,
+    922630143
+   ],
+   "sha256": "78690d9ac9db1d2d8aa20be0889fae008c11e3373a6ecc14d1edb3b591a55625",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 153,
+     "minimum_mps": -1.5448399782180786,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d53dd022da5e28b7",
+   "recording_id": "recording_b237c05bc685eafc",
+   "status": "leido",
+   "byte_range": [
+    590051328,
+    590575615
+   ],
+   "sha256": "03baf43ba02eb1030f2916fec7564b20a875022914e67fc2a5f58c26e2b09b9d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 161,
+     "minimum_mps": -2.1519699096679688,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 165,
+     "minimum_mps": -2.1519699096679688,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 168,
+     "minimum_mps": -1.942430019378662,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7c7ad05a83a04041",
+   "recording_id": "recording_b2a12e900c0d2a2a",
+   "status": "leido",
+   "byte_range": [
+    827836928,
+    828361215
+   ],
+   "sha256": "95d5c8d90c4238ae1f8e1e257c364841a1eea60bbdf49220e6ebb7ee02fd73f7",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 137,
+     "minimum_mps": -1.072450041770935,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f88a85badc229d0a",
+   "recording_id": "recording_b342e0d31bad41da",
+   "status": "leido",
+   "byte_range": [
+    910068224,
+    910592511
+   ],
+   "sha256": "58cb921faac31e74478eff2ef710cfd6ea7c7b7ba9eda83cde8ed0b4beb34717",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 150,
+     "minimum_mps": -3.0184099674224854,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 146,
+     "minimum_mps": -3.1231799125671387,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 161,
+     "minimum_mps": -3.0184099674224854,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d3dcc55557b19a10",
+   "recording_id": "recording_b390bf519a84e473",
+   "status": "leido",
+   "byte_range": [
+    435415552,
+    435939839
+   ],
+   "sha256": "aa9ff78e5d12ae2b45f7438b4f2ed4c4c766883e6da8170dbf36bb6974f3d990",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_acf71530adba0cc3",
+   "recording_id": "recording_b3bea27161617121",
+   "status": "leido",
+   "byte_range": [
+    221910528,
+    222434815
+   ],
+   "sha256": "d4f3d2d16e5ab4165ad3ab237244e0d5ca0069b3f831cf00e9bee358b3a695a1",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 69,
+     "minimum_mps": -1.0679700374603271,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 92,
+     "minimum_mps": -1.6589900255203247,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ab81e42b7a05046d",
+   "recording_id": "recording_b60cb5346ec21fdf",
+   "status": "leido",
+   "byte_range": [
+    551403520,
+    551927807
+   ],
+   "sha256": "d2b0a6000ddff4e852b907da524d27152e7cda858ebc17cefe92b5aae71a5438",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_ecedecca3346c409",
+   "recording_id": "recording_b62c1d56a8ccadf8",
+   "status": "leido",
+   "byte_range": [
+    399852032,
+    400376319
+   ],
+   "sha256": "6889aed3f1a63960d476c98765397abd1267a844e8516035624450a08d6817c9",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_decc8659828785d0",
+   "recording_id": "recording_b6fc14b72797d03c",
+   "status": "leido",
+   "byte_range": [
+    376811008,
+    377335295
+   ],
+   "sha256": "833625ff7013320a7b72fa9851b6963fbfe0296ef792068860e13bb60743684a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 114,
+     "minimum_mps": -2.683029890060425,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 112,
+     "minimum_mps": -2.7116899490356445,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3b233d1106604c86",
+   "recording_id": "recording_b81da5c7b39c1499",
+   "status": "leido",
+   "byte_range": [
+    483497472,
+    484021759
+   ],
+   "sha256": "b1f558c2175a76f10464caf7176c40ba292ebf6920419a8c41e41000ae30d031",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 119,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 117,
+     "minimum_mps": -1.5022799968719482,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 168,
+     "minimum_mps": -1.5425699949264526,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_769df29041e2324c",
+   "recording_id": "recording_b8effdbb122b6bf3",
+   "status": "leido",
+   "byte_range": [
+    404596224,
+    405120511
+   ],
+   "sha256": "c093d41628308845f0f6605633061bc89cc573e59793963ecad2d558070730de",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 115,
+     "minimum_mps": -2.554080009460449,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 118,
+     "minimum_mps": -2.632889986038208,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_0d49427639960dc7",
+   "recording_id": "recording_b9761a0143e666e1",
+   "status": "leido",
+   "byte_range": [
+    450111488,
+    450635775
+   ],
+   "sha256": "c2a1a516e76193a492645428f8d420c72bd75c2e45a8775a7703f7ffb213695b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 135,
+     "minimum_mps": -3.2924299240112305,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 143,
+     "minimum_mps": -3.364959955215454,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 150,
+     "minimum_mps": -3.445549964904785,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ce604d39b32b5400",
+   "recording_id": "recording_b97ab8433e3b694c",
+   "status": "leido",
+   "byte_range": [
+    410885632,
+    411409919
+   ],
+   "sha256": "86ce2ba0bd25cf14e3516a24dcc876cd2ca5714e78d7ca0f989529bc5afcc1be",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_f4319dcf8ff5dbf1",
+   "recording_id": "recording_b9837fa7f328f869",
+   "status": "leido",
+   "byte_range": [
+    419710464,
+    420234751
+   ],
+   "sha256": "e66dbfefaf325e9da9f5f103217511dd4f21b7c7135f0121f623b0e929e0305c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 161,
+     "minimum_mps": -1.170009970664978,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 156,
+     "minimum_mps": -1.2049299478530884,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 157,
+     "minimum_mps": -1.1834399700164795,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f0c38b935319868d",
+   "recording_id": "recording_bac9ed516a7203f2",
+   "status": "leido",
+   "byte_range": [
+    987779584,
+    988303871
+   ],
+   "sha256": "c310d79d4b1b84dd5df9e7814b5081d8aea6cbdd85cf36fa90ff671a6c812de7",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 123,
+     "minimum_mps": -2.1282598972320557,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 126,
+     "minimum_mps": -2.0467700958251953,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 125,
+     "minimum_mps": -2.1846799850463867,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_d067f327f8910137",
+   "recording_id": "recording_bc19e6205c924e8b",
+   "status": "leido",
+   "byte_range": [
+    393814016,
+    394338303
+   ],
+   "sha256": "cfb12178c74d3e47bc651b5500ca35fd7b94a03d91deea5c62a24d0027bf5dae",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 84,
+     "minimum_mps": -1.3460400104522705,
+     "maximum_mps": 0.007919680327177048
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 87,
+     "minimum_mps": -1.4696199893951416,
+     "maximum_mps": 0.007919680327177048
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3258230215156706",
+   "recording_id": "recording_bdba644184c3c671",
+   "status": "leido",
+   "byte_range": [
+    602155008,
+    602679295
+   ],
+   "sha256": "ce1446e75fdfec7ad3b80bc99c82b915ceab7e2d7a66410e8471c1ae0b051832",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 136,
+     "minimum_mps": -1.2145700454711914,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 131,
+     "minimum_mps": -1.2020299434661865,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f0c38b935319868d",
+   "recording_id": "recording_bef7f54864735dd0",
+   "status": "leido",
+   "byte_range": [
+    988430336,
+    988954623
+   ],
+   "sha256": "3bea2dca09762a8815b309781d32e37200b46cab68989858815813b310d17994",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_5daf5517464ccc62",
+   "recording_id": "recording_c0f55cd5dd0e23ed",
+   "status": "leido",
+   "byte_range": [
+    310884352,
+    311408639
+   ],
+   "sha256": "41541041bddcc49d892c99b5f3a40df931eae2a8b5e1a39ee976c43cf3d49a79",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 133,
+     "minimum_mps": -1.7543799877166748,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 141,
+     "minimum_mps": -1.663040041923523,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7cd4a8f36550b986",
+   "recording_id": "recording_c1075ef4af7766b5",
+   "status": "leido",
+   "byte_range": [
+    805831680,
+    806355967
+   ],
+   "sha256": "bd56dcdff7b0c4a9e0d03e770c998eb6161f4e6e3b81395455cd5e51bdaf66dd",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 164,
+     "minimum_mps": -1.5931899547576904,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 161,
+     "minimum_mps": -1.5663299560546875,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_7c1bf203494207d2",
+   "recording_id": "recording_c352c4e82ee16348",
+   "status": "leido",
+   "byte_range": [
+    366073856,
+    366598143
+   ],
+   "sha256": "93a6d74bd596e6bb5450bb56b869bef4a1ed5f7144fcd4f06b898a936e60ebe8",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 163,
+     "minimum_mps": -4.487040042877197,
+     "maximum_mps": 0.004669180139899254
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c7f6762bcb725aa4",
+   "recording_id": "recording_c3cee88b0019e566",
+   "status": "leido",
+   "byte_range": [
+    396626432,
+    397150719
+   ],
+   "sha256": "88b6fe4687075ae6ef02bf077d3d337a6b979476bce7ed12d9a74018a2d00eb3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 139,
+     "minimum_mps": -1.4525599479675293,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 156,
+     "minimum_mps": -1.466879963874817,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_346b727b478d3201",
+   "recording_id": "recording_c5d421b29ba1a460",
+   "status": "leido",
+   "byte_range": [
+    662970368,
+    663494655
+   ],
+   "sha256": "ca6cbda0659b2a5f2e86137cd5de9f258b00e9fcef71a7790d56ec93e783a849",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 174,
+     "minimum_mps": -1.8242199420928955,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 190,
+     "minimum_mps": -1.6845300197601318,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_003_points",
+     "points": 149,
+     "minimum_mps": -1.732890009880066,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c7cf3bd973273046",
+   "recording_id": "recording_c71ea1c7ab30513e",
+   "status": "leido",
+   "byte_range": [
+    710362112,
+    710886399
+   ],
+   "sha256": "d2c3932ee9a858e16380630adbde894774760193cc31bb8ddebc429405461fa4",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_febd546a74083714",
+   "recording_id": "recording_c7b321e3b397c325",
+   "status": "leido",
+   "byte_range": [
+    640531968,
+    641056255
+   ],
+   "sha256": "426a88ce6b1c07980821350cba69ac2d147447d6951ebc4b4970aab13255a9db",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 168,
+     "minimum_mps": -3.220089912414551,
+     "maximum_mps": 0.0018361599650233984
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 160,
+     "minimum_mps": -3.220089912414551,
+     "maximum_mps": 0.0018361599650233984
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 164,
+     "minimum_mps": -3.006959915161133,
+     "maximum_mps": 0.0018361599650233984
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3dbbbfcf0a3c415a",
+   "recording_id": "recording_cb46471ed0e8c3c3",
+   "status": "leido",
+   "byte_range": [
+    568715776,
+    569240063
+   ],
+   "sha256": "ac7d160570eb86e2de9fee41dd7e3e55b2aaac0cd8943c0b57b0a566d8c55344",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 175,
+     "minimum_mps": -1.2020299434661865,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 181,
+     "minimum_mps": -1.2553199529647827,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_99dab8805f54d391",
+   "recording_id": "recording_cbbde9075913a519",
+   "status": "leido",
+   "byte_range": [
+    667074560,
+    667598847
+   ],
+   "sha256": "51e139c31b94b36555a5180684cfda2772135621b6bbc922fda065114a87856a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 124,
+     "minimum_mps": -2.9458799362182617,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_0c98be015bee26ac",
+   "recording_id": "recording_cd3e308800130e90",
+   "status": "leido",
+   "byte_range": [
+    694974976,
+    695499263
+   ],
+   "sha256": "9b2780279d07fd503870d62ceb1740ac6a4d01d12be43d9af10fef73d4e9a967",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 172,
+     "minimum_mps": -1.229159951210022,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 167,
+     "minimum_mps": -1.0903600454330444,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_83dc17ae3c6be14b",
+   "recording_id": "recording_cd6eba754d19c581",
+   "status": "leido",
+   "byte_range": [
+    407796736,
+    408321023
+   ],
+   "sha256": "00dd22b719b669a43ea4fda6439516feb0fa4c7846121decb9853511fe0b9279",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 165,
+     "minimum_mps": -1.8838000297546387,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 173,
+     "minimum_mps": -1.9903600215911865,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_dae2255fb14cf969",
+   "recording_id": "recording_d0304d2f2445e9c9",
+   "status": "leido",
+   "byte_range": [
+    754240000,
+    754764287
+   ],
+   "sha256": "d688f04462bf4f18f38f4ff72d68f4527844dbcd9f1bbe8ef7eb0c8d568a913d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 161,
+     "minimum_mps": -1.288100004196167,
+     "maximum_mps": 0.0013890500413253903
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 158,
+     "minimum_mps": -1.288100004196167,
+     "maximum_mps": 0.0013890500413253903
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 159,
+     "minimum_mps": -1.4448000192642212,
+     "maximum_mps": 0.0013890500413253903
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_159e509224342f93",
+   "recording_id": "recording_d5ccdcc2d2d0a25f",
+   "status": "leido",
+   "byte_range": [
+    395564544,
+    396088831
+   ],
+   "sha256": "b762f31928d3fe897b4938128325adf8da926b87ad655c34a725577acc4a958a",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 156,
+     "minimum_mps": -2.5267999172210693,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 160,
+     "minimum_mps": -2.599329948425293,
+     "maximum_mps": 0.003820230020210147
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 153,
+     "minimum_mps": -2.599329948425293,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_436cb6c984f13313",
+   "recording_id": "recording_d6c653caeddef936",
+   "status": "leido",
+   "byte_range": [
+    677874176,
+    678398463
+   ],
+   "sha256": "4d8fc1fcd8cc4556a3a80c0fc9ef33dfbcd9eed99c84228ce0b5ad14ba82d1bf",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 175,
+     "minimum_mps": -1.2657099962234497,
+     "maximum_mps": 0.0013890500413253903
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 170,
+     "minimum_mps": -1.2657099962234497,
+     "maximum_mps": 0.0013890500413253903
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 166,
+     "minimum_mps": -1.2657099962234497,
+     "maximum_mps": 0.0013890500413253903
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_dfd2b67e69d740e7",
+   "recording_id": "recording_d98486294ca01773",
+   "status": "leido",
+   "byte_range": [
+    795347968,
+    795872255
+   ],
+   "sha256": "03c8cbd52cf213d28153d17007d8099e4579d353d88aaafc71746cac0edc8096",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_d355ec3aaf91fdb0",
+   "recording_id": "recording_d99e839234892cd2",
+   "status": "leido",
+   "byte_range": [
+    497017856,
+    497542143
+   ],
+   "sha256": "eb3fd39b1d892e187d5245dc37cde900e53bebc645b275ed93205df9cdc8b22e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 137,
+     "minimum_mps": -1.0544899702072144,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 141,
+     "minimum_mps": -1.0544899702072144,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f4f04267f9f2c416",
+   "recording_id": "recording_d9b809d88f537460",
+   "status": "leido",
+   "byte_range": [
+    347604992,
+    348129279
+   ],
+   "sha256": "7594c3cac53664dcf560d82688a8397f83abec1e3ca45655e96c2d8cd141de4d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 157,
+     "minimum_mps": -1.43464994430542,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 153,
+     "minimum_mps": -1.2806199789047241,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 156,
+     "minimum_mps": -1.4059900045394897,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c39d40d8fd1804b9",
+   "recording_id": "recording_dc51360f62d9c163",
+   "status": "leido",
+   "byte_range": [
+    665806848,
+    666331135
+   ],
+   "sha256": "dedf1d22fc74f621e8397ed0b20fd36dff7e1bd0e3c8c2b2ce08ec3709d75f6f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 132,
+     "minimum_mps": -2.246040105819702,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 129,
+     "minimum_mps": -2.2173800468444824,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 114,
+     "minimum_mps": -2.031130075454712,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ec8c4e0755efc23c",
+   "recording_id": "recording_dd626a821c63d1ed",
+   "status": "leido",
+   "byte_range": [
+    464430080,
+    464954367
+   ],
+   "sha256": "f11f5cd850e087f2534043ea893d39bad32a74593b935cd08084f4bfc86d64bb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 125,
+     "minimum_mps": -2.849169969558716,
+     "maximum_mps": 0.003820230020210147
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_114a00000f3afacd",
+   "recording_id": "recording_e2677adb821c7080",
+   "status": "leido",
+   "byte_range": [
+    594638336,
+    595162623
+   ],
+   "sha256": "9ca8fe19760ba6f8c18c2912ac2f7fca5adca7e95c9f744ca75085106e425e56",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 127,
+     "minimum_mps": -2.697360038757324,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_86b28a3a61b661bf",
+   "recording_id": "recording_e2f1c4812953d8b1",
+   "status": "leido",
+   "byte_range": [
+    493441024,
+    493965311
+   ],
+   "sha256": "7d19aaf0ddab7b52c29bb3832e2a6c326ec56dfc61e289024870c2e34413903f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 122,
+     "minimum_mps": -1.663040041923523,
+     "maximum_mps": 0.002546820091083646
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 125,
+     "minimum_mps": -1.7060199975967407,
+     "maximum_mps": 0.002546820091083646
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_4621d0ff0a60cc34",
+   "recording_id": "recording_e41e925c51e13df5",
+   "status": "leido",
+   "byte_range": [
+    634570752,
+    635095039
+   ],
+   "sha256": "ba868e41afec33742400de93a2c0ee484fae197ba59a00ed78e4620936153832",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 110,
+     "minimum_mps": -1.4812099933624268,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 129,
+     "minimum_mps": -1.513450026512146,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_689dde81d058ba58",
+   "recording_id": "recording_e45a4485b10ea166",
+   "status": "leido",
+   "byte_range": [
+    461819904,
+    462344191
+   ],
+   "sha256": "398baa8d856ab535d7e7f37778d267199f7ce9d6e3046c18517ef542df4d612e",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 168,
+     "minimum_mps": -0.9833260178565979,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_5c2a1781028def2d",
+   "recording_id": "recording_e46a563e1339432c",
+   "status": "leido",
+   "byte_range": [
+    441467392,
+    441991679
+   ],
+   "sha256": "cb8b26881afa8590131af09aafc7d2e7740eddf450221b4748fa383665fbab7f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 159,
+     "minimum_mps": -2.843369960784912,
+     "maximum_mps": 0.004244709853082895
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 160,
+     "minimum_mps": -2.843369960784912,
+     "maximum_mps": 0.004244709853082895
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_db65e13f33d46e4e",
+   "recording_id": "recording_e5be42b5fa8c78a6",
+   "status": "leido",
+   "byte_range": [
+    554102272,
+    554626559
+   ],
+   "sha256": "618aab927d3f1b0420760bbceaf46bcc5411ff87aaaca8672f4b11ac288c6ba3",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 114,
+     "minimum_mps": -1.1297099590301514,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 120,
+     "minimum_mps": -1.1189700365066528,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f013d435dd0e9345",
+   "recording_id": "recording_e610884134b8f74d",
+   "status": "leido",
+   "byte_range": [
+    362452480,
+    362976767
+   ],
+   "sha256": "eacae4e8134d143d0adca35333bc37df188c54c5bfeac83e5825023bb971ed3b",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 71,
+     "minimum_mps": -1.1933399438858032,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 85,
+     "minimum_mps": -1.251539945602417,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_6fa411c5efdeb0d7",
+   "recording_id": "recording_e699f0b1ca4cf2b9",
+   "status": "leido",
+   "byte_range": [
+    704713216,
+    705237503
+   ],
+   "sha256": "bd6a71ba48c47ccbf26010a6d895eddfc92690d290c2c846d98962c4b4c8853a",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_a42aa3a9005882ee",
+   "recording_id": "recording_e71dccc2bce7ea69",
+   "status": "leido",
+   "byte_range": [
+    576907264,
+    577431551
+   ],
+   "sha256": "a6079282f79e9fd8aae994a660a04f6a84d370f120fbb08de2c6d36bc095d56c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 128,
+     "minimum_mps": -1.4059900045394897,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 127,
+     "minimum_mps": -1.4203200340270996,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 127,
+     "minimum_mps": -1.4059900045394897,
+     "maximum_mps": 0.001697879983112216
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_3ceea26f1257873d",
+   "recording_id": "recording_e8df63057f99cdb6",
+   "status": "leido",
+   "byte_range": [
+    547961344,
+    548485631
+   ],
+   "sha256": "58c3d564d843bcd79bcf897c7c14609598da706b42e5ada36c82068c6f00592f",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 140,
+     "minimum_mps": -2.152909994125366,
+     "maximum_mps": 0.003395759966224432
+    },
+    {
+     "path": "annotations/measurement_document_00/measurement_002_points",
+     "points": 132,
+     "minimum_mps": -2.08843994140625,
+     "maximum_mps": 0.003395759966224432
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f6726c4b11d18eb0",
+   "recording_id": "recording_e9232208955f5616",
+   "status": "leido",
+   "byte_range": [
+    494271488,
+    494795775
+   ],
+   "sha256": "f5fa86b86ce0b64dfa64035e5595e6bd122eb3cd9f328c31324864d49be2070c",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 150,
+     "minimum_mps": -1.4619799852371216,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 158,
+     "minimum_mps": -1.4843699932098389,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_14391504b39c88aa",
+   "recording_id": "recording_ec06f244a1ffd80b",
+   "status": "leido",
+   "byte_range": [
+    367681536,
+    368205823
+   ],
+   "sha256": "77a58196af2a2a32a6983c2f65535e4beec28964abb6d390abcc4864385acf07",
+   "av_traces": []
+  },
+  {
+   "exam_id": "exam_817349b2f1713080",
+   "recording_id": "recording_ed2b1741b2d88359",
+   "status": "leido",
+   "byte_range": [
+    624737280,
+    625261567
+   ],
+   "sha256": "bd4b80b4cdbf1829866a1ea67c97f8b996110f3469e52ad43da00ce8b0a18ace",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_document_00/measurement_001_points",
+     "points": 169,
+     "minimum_mps": -1.041059970855713,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_35311bb8e8de9e8b",
+   "recording_id": "recording_ede84e5dbcc07563",
+   "status": "leido",
+   "byte_range": [
+    680683520,
+    681207807
+   ],
+   "sha256": "e248cde665be101edb9b429d35971b09970c0c55f819ae6655832f2962062aca",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 165,
+     "minimum_mps": -1.2694499492645264,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 161,
+     "minimum_mps": -1.2873599529266357,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 150,
+     "minimum_mps": -1.2694499492645264,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_f32fe39604bd2f34",
+   "recording_id": "recording_f2c7c2c28ddd279e",
+   "status": "leido",
+   "byte_range": [
+    721773568,
+    722297855
+   ],
+   "sha256": "fc80a1e0ff6ca1958f02630b0534c6ace5db9c7e8bfe67d10712b407a09a91c0",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 152,
+     "minimum_mps": -2.7049500942230225,
+     "maximum_mps": 0.002971289912238717
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 154,
+     "minimum_mps": -2.6485300064086914,
+     "maximum_mps": 0.002971289912238717
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_c8d2431502018d1d",
+   "recording_id": "recording_f4ddbc426adbc468",
+   "status": "leido",
+   "byte_range": [
+    481052160,
+    481576447
+   ],
+   "sha256": "b161d021259b788d07d8e4f719fe8b6498262a72c7263f59b962a22ad73b0b90",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 112,
+     "minimum_mps": -1.4310599565505981,
+     "maximum_mps": 0.00527979014441371
+    },
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 74,
+     "minimum_mps": -1.14451003074646,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 84,
+     "minimum_mps": -1.2447999715805054,
+     "maximum_mps": 0.00527979014441371
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 74,
+     "minimum_mps": -0.9904900193214417,
+     "maximum_mps": 0.001697879983112216
+    },
+    {
+     "path": "annotations/measurement_004_points",
+     "points": 110,
+     "minimum_mps": -1.4418100118637085,
+     "maximum_mps": 0.012443600222468376
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_47380a03a2229ef1",
+   "recording_id": "recording_f5cd02a0ffb9d853",
+   "status": "leido",
+   "byte_range": [
+    964014592,
+    964538879
+   ],
+   "sha256": "515308a5dcca2ebca89092880aa9c17847579410c5ad02db1d5f7dcb422943af",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_000_points",
+     "points": 124,
+     "minimum_mps": -1.761970043182373,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_fb907c3fe9e345af",
+   "recording_id": "recording_f626afc333b3664f",
+   "status": "leido",
+   "byte_range": [
+    609255424,
+    609779711
+   ],
+   "sha256": "0d93474f8c3f3a526af2087d66a9f92e8bdf593ade82eebcb32912905d3700fb",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 125,
+     "minimum_mps": -1.3117300271987915,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 129,
+     "minimum_mps": -1.3242700099945068,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_36aa6189ff22ebb4",
+   "recording_id": "recording_f6f2cb9c8125a2d0",
+   "status": "leido",
+   "byte_range": [
+    584737280,
+    585261567
+   ],
+   "sha256": "229b694839c1902b75aaf6733b1d9bea29184298c2b7d70f97efa4759812c38d",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 126,
+     "minimum_mps": -1.283519983291626,
+     "maximum_mps": 0.001485649961978197
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 114,
+     "minimum_mps": -1.283519983291626,
+     "maximum_mps": 0.001485649961978197
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_fcbf96aa2d20ab22",
+   "recording_id": "recording_fba2f3ad8eac0b53",
+   "status": "leido",
+   "byte_range": [
+    673101312,
+    673625599
+   ],
+   "sha256": "cc957fdcda8f1b1a2052086595e38cc66d8459795eaf4b972e0aa28172887e42",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 111,
+     "minimum_mps": -0.9712139964103699,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 127,
+     "minimum_mps": -1.0759799480438232,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_003_points",
+     "points": 79,
+     "minimum_mps": -0.7025709748268127,
+     "maximum_mps": 0.001273410045541823
+    },
+    {
+     "path": "annotations/measurement_004_points",
+     "points": 105,
+     "minimum_mps": -0.9953910112380981,
+     "maximum_mps": 0.001273410045541823
+    }
+   ]
+  },
+  {
+   "exam_id": "exam_ef527c76e8fcc60e",
+   "recording_id": "recording_fd69fc7f7fec5420",
+   "status": "leido",
+   "byte_range": [
+    847000064,
+    847524351
+   ],
+   "sha256": "9ac78dc5a8e6b8023b4cf34b5f5b7161e494692492f129ed4c21ea982594c8dc",
+   "av_traces": [
+    {
+     "path": "annotations/measurement_001_points",
+     "points": 167,
+     "minimum_mps": -1.5783900022506714,
+     "maximum_mps": 0.002122350037097931
+    },
+    {
+     "path": "annotations/measurement_002_points",
+     "points": 157,
+     "minimum_mps": -1.4440699815750122,
+     "maximum_mps": 0.002122350037097931
+    }
+   ]
+  }
+ ]
+}

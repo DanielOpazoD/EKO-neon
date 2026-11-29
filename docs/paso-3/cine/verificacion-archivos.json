@@ -1,0 +1,637 @@
+{
+  "videos": 126,
+  "frames": 8136,
+  "check": "FFmpeg framemd5 of decoded viewing copies; all frames distinct within each clip.",
+  "files": {
+    "anatomia-basal/aortic-regurgitation-severe/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "8bf23e30e1104727b0e7e875f3860362b21b623def3177a22e527613fbffedae",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/aortic-regurgitation-severe/a4c.mp4": {
+      "sha256Mp4": "dcf540c86805dbb93b3dd59da131c55d9635721c02957e22b216e5f441259c77",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/aortic-regurgitation-severe/plax.mp4": {
+      "sha256Mp4": "a068b6f46da014f42de95a219e4bfc34b473740e504a92816df82ffec442ae4d",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/aortic-regurgitation-severe/psax-av.mp4": {
+      "sha256Mp4": "b4c60541e8d18118c6c24171ff3c744c3eeadf8e16d7bedc59e3b7bb5917e6d0",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/aortic-stenosis-severe/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "b82d73c39a32cd08cd444829f09ff02940ee71dda761c979f04d5e99df564601",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/aortic-stenosis-severe/a4c.mp4": {
+      "sha256Mp4": "3c27c292243ba5208c2b37e08317802e1eec8b8ec523a7b6d48482962b846167",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/aortic-stenosis-severe/plax.mp4": {
+      "sha256Mp4": "9a752858255d462e36713b8df09bb8ee74e18c3841531210762b4177f9a44de3",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/aortic-stenosis-severe/psax-av.mp4": {
+      "sha256Mp4": "98c2def3d9b29fd79d9233a3d1936bea99860b991510b0c918d468f124255758",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/hfref-severe-mr/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "2691c556315371214c50b3fc76212d9dbe26803333f2af5f4311642601860425",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/hfref-severe-mr/a4c.mp4": {
+      "sha256Mp4": "341d7bc44e4bf0fc89f1975181d8f05449a26842e8854ab70bf4f3a8e0123a48",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/hfref-severe-mr/plax.mp4": {
+      "sha256Mp4": "4ecb085415cbeabe4b177bc71537ca6e638608d739000201b9b857796aeaf1be",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/hocm-sam/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "78213516a298862f9a86a92ca68be98e9f9557371339dece8da3a0fed2547738",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/hocm-sam/a4c.mp4": {
+      "sha256Mp4": "43b80d59ca89bd5b8a27ef849057258ae82909cd7abac24a6e49e30c30bccd9f",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/hocm-sam/plax.mp4": {
+      "sha256Mp4": "1527bc447e5f75ec4159214b4ae995480105fe0c1a7171a3b441d6cbb9b67b12",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/inferior-rwma/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "5ce406547fd237e7f9fa0854452c33500177e4b04dbd917905d6b47e21306f81",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/inferior-rwma/a4c.mp4": {
+      "sha256Mp4": "37da960064e288d0be7bc765609ef991b3f0a6f2208ad2dd7448c3a732e011d1",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/inferior-rwma/plax.mp4": {
+      "sha256Mp4": "f0efcb0341018d03264d09506ba8db8a8566a2400b1bdd7e744449331cf62236",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/mitral-stenosis-severe/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "be94d51c00bf8cc9da1629e48b061d24ffe94218c20eef49616c4040fc16fee0",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/mitral-stenosis-severe/a4c.mp4": {
+      "sha256Mp4": "8ac3a0f8d35fa6b9fae8048b6e3472c1fd2b80a2259759800b5821b192ba7828",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/mitral-stenosis-severe/plax.mp4": {
+      "sha256Mp4": "59ec1de8586a55f4c7798b547658f375f40771eda6eea96cdbc74328a8fd1c9c",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/mitral-stenosis-severe/psax-mv.mp4": {
+      "sha256Mp4": "9e8c704ceccab0b41d41ab5c35672bc577dde6be2f54952251f0cb02be8705f7",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/mvp-primary-mr/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "93cbe28937e3f43b9fbca55acb4b7add589d7a142911db8adc3a7c0ded60fad9",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/mvp-primary-mr/a4c.mp4": {
+      "sha256Mp4": "f00b09277650510ad666c40798eb3ab1070271eb39197e0fe316c32a3012fbfe",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/mvp-primary-mr/plax.mp4": {
+      "sha256Mp4": "cb16011fff1f382242ffce808a95fa7137c0bc53156fbac4abf6dc51ad0eb931",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/normal-excellent-window/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "db6df733cbaca224b306faa6c690ab46ed283f19118f207a1217b0d0d3b81976",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/normal-excellent-window/a4c.mp4": {
+      "sha256Mp4": "e6aeef808fb16f388a1cefd573a6788bb5dfc94e8fdbcbdbf1db36bd11bc1158",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/normal-excellent-window/plax.mp4": {
+      "sha256Mp4": "b6607db132b324c5db38db0c868f74d34f8a5f161d69afedce28fcf367e96c11",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/pericardial-effusion-tamponade/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "168f010ec6d9cfb4361b0a9c098454b465f13f47e32e25db35117b8a9d03a5ea",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/pericardial-effusion-tamponade/a4c.mp4": {
+      "sha256Mp4": "3e76e97025b5a5de7ed8461846837520814086265434379712a547dcab5933a8",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/pericardial-effusion-tamponade/plax.mp4": {
+      "sha256Mp4": "7b413fe109a7093098aafb88e8e0e1a5020dae5a15a80be5077a0f5e9199528d",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/pulmonary-hypertension-rv/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "4eef61457d098b0a76bb0b31c532015c03d73238d449741b9c35c2fcff004398",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/pulmonary-hypertension-rv/a4c.mp4": {
+      "sha256Mp4": "4a2158753cc85844811b4338454505074e5399d0d866648bd92499b689b4c07e",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-basal/pulmonary-hypertension-rv/plax.mp4": {
+      "sha256Mp4": "4bed82500249760cd412d214494bbf4556232853e5307c5889d2b62e13e0cf12",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-regurgitation-severe/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "e6dc46c479567d781542ea1e0b2b9552d76938e2f09d2244403d2ff11449e96f",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-regurgitation-severe/a4c.mp4": {
+      "sha256Mp4": "88f3a43c144326441973e448190bf213e095657f64c6dec2ac14546cf2914750",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-regurgitation-severe/plax.mp4": {
+      "sha256Mp4": "8f871ddd999077ecd03edb71da0d87b98bb544dfbcf44f850e2e17b9626d61d2",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-regurgitation-severe/psax-av.mp4": {
+      "sha256Mp4": "be7d64fce7ded7f7f6b98ee8496908bf2d101ed4e330a921ec7a22226608eae8",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-stenosis-severe/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "09ca25b7d35a9fe358955ed550a44f6e60f89a5ca4bfb7aa68002635e0abf33f",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-stenosis-severe/a4c.mp4": {
+      "sha256Mp4": "21c11f9ff95614c6b95aba2c81f11fb6cd59b20be2d1ff4e0f0440312f532098",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-stenosis-severe/plax.mp4": {
+      "sha256Mp4": "6af11eea87b8c39fc27fc8017e2653630c5b09b637db71d95da339a2f9880047",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/aortic-stenosis-severe/psax-av.mp4": {
+      "sha256Mp4": "d5a4b176cae18e77fde4bf6742adb0b8fb324fe363a5d5e3de573a867047f497",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/hfref-severe-mr/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "9b00d43d0f3953fbda6e20834e9a8b738e06c8ca495af2831bfd31dc89b0e764",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/hfref-severe-mr/a4c.mp4": {
+      "sha256Mp4": "3899964a0901c774f487a8b283133955a82dd5b2d37a039e02586440fffb4c65",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/hfref-severe-mr/plax.mp4": {
+      "sha256Mp4": "90acf76b19e9ce6fbf25c6756be6a1fcc20e17fd2fa91f82f4399c98bdfc958c",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/hocm-sam/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "8e84bcc37d6fa31182b9c9cbb0102be32e2b72fe55f699fc31590f494a85cb95",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/hocm-sam/a4c.mp4": {
+      "sha256Mp4": "e67f32f4961cf657baa78e4809154f38e33455d0a6c269829e46ad7c825be10c",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/hocm-sam/plax.mp4": {
+      "sha256Mp4": "8e3914068ff9853f04cd6714a208d837d01a3ff3b8210e7cb1bf51a63a3d24f1",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/inferior-rwma/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "da1c6e137aca9c8d1a899858370cab274ad298db0feb4569bc7880e07121a07d",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/inferior-rwma/a4c.mp4": {
+      "sha256Mp4": "6784cfccee841a44e1555672203a4d4935f976fde5b87db5d8f223e6057a0947",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/inferior-rwma/plax.mp4": {
+      "sha256Mp4": "ce065efaca80972096226412734a4f6bdf336b1b475a9b9d237e55a4be1efc53",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/mitral-stenosis-severe/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "d15b65891ed10b13ca57bcc46a50106493487eec5f98c13eb0924a1677d7c9d9",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/mitral-stenosis-severe/a4c.mp4": {
+      "sha256Mp4": "871051c6f83bccb5401d583b53881e1e2c6edcf04231179b5f3d33026465530a",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/mitral-stenosis-severe/plax.mp4": {
+      "sha256Mp4": "83ff24e89c54c066e2e436c7031f9239f622dc2c8c17df4ae5cff1816f255361",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/mitral-stenosis-severe/psax-mv.mp4": {
+      "sha256Mp4": "e378247cb6d9d933532164facee44f5f63d5fb1ad6cf8ec06104102f15758d3d",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/mvp-primary-mr/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "ea7265c7cae2229af37f2fb477f9de1ffbd8334c7b4dcc616af6993ddd668a60",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/mvp-primary-mr/a4c.mp4": {
+      "sha256Mp4": "5ba45392f5bd3d331222008cc0b4084f5a7c3e74bd31ad06fda294cc47f63b76",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/mvp-primary-mr/plax.mp4": {
+      "sha256Mp4": "01f36ea50cf90f1ce76a1261c2de11faa6386a01794cb520f9b4fe010ea2a36d",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/normal-excellent-window/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "1dc8b93f46842db30da9ebc61f1ede1ae0a21e1db530d18e5898c3a2f5c58c0b",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/normal-excellent-window/a4c.mp4": {
+      "sha256Mp4": "137f26a4d9fc036bb81d6c532d1a0b1e79745cd99a7c7d89a6ea54e85dd174c4",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/normal-excellent-window/plax.mp4": {
+      "sha256Mp4": "a53ce45b93f0a78a066207a681c46033891a712a3712ad6b0c600e0614f15df2",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/pericardial-effusion-tamponade/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "d8ff77e320f89479b74ce23e1f2c997b0889fdafddfd14fb4ebbb054fa07c04e",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/pericardial-effusion-tamponade/a4c.mp4": {
+      "sha256Mp4": "9ccc1a149563111087ee75dea4464304cc5afee88899d9a96c2218295252ae97",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/pericardial-effusion-tamponade/plax.mp4": {
+      "sha256Mp4": "1a72533a85322a14843fbc07aa7774573e5ccb3e0f8e7dcdc5506219cca3480c",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/pulmonary-hypertension-rv/a4c-mitral-oblicua.mp4": {
+      "sha256Mp4": "88136602022bd773b4649f583d7806b7df68198296b2d00c764aa70f38cf1846",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/pulmonary-hypertension-rv/a4c.mp4": {
+      "sha256Mp4": "68cbd0692a35f0b496f21768049ec15eb516b494bf56e86661123968deb28abb",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "anatomia-final/pulmonary-hypertension-rv/plax.mp4": {
+      "sha256Mp4": "5d933fadf66613f7cf7f430da069002ca8800fe675b412a4a2fd3d3e8f34d0ae",
+      "frames": 36,
+      "distinctDecodedFrames": 36
+    },
+    "antes/aortic-regurgitation-severe/a4c-a2c.mp4": {
+      "sha256Mp4": "02b95e286d5e720a84df7ae489371c75be9e5e4f8c6bd0dda1ec8b9f6f875295",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/aortic-regurgitation-severe/a4c-a5c.mp4": {
+      "sha256Mp4": "5770ea9e1cf84de5de8a7dfcdfb32fe5c80366910143e36186311ccb772cd0a4",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/aortic-regurgitation-severe/plax-psax.mp4": {
+      "sha256Mp4": "14d02abe8fb47617dd5f229cb78cd8552f71053c27b14e4e14d6e0f41301ee30",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/aortic-stenosis-severe/a4c-a2c.mp4": {
+      "sha256Mp4": "184ab34ef5a4eaef9938137196d52efb96d04b0e0c938d1a2dbf165af0f28b15",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/aortic-stenosis-severe/a4c-a5c.mp4": {
+      "sha256Mp4": "90bfb6b18f86a1bf99d8ccad0142936c2930c075da65c4bdd998a83f864a6990",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/aortic-stenosis-severe/plax-psax.mp4": {
+      "sha256Mp4": "2c67053214981893207dc09b15d61ae8a0aa1f23b39c2373593200821ca3065c",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/hfref-severe-mr/a4c-a2c.mp4": {
+      "sha256Mp4": "26e48525bb0693a04ca9dd3ca131e997facd4f5aba09563f126d85d67e0f9220",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/hfref-severe-mr/a4c-a5c.mp4": {
+      "sha256Mp4": "4f18808aae5665cf8091b906e5fbe06c9a54de0ee6d233c48f289dacd47ccec8",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/hfref-severe-mr/plax-psax.mp4": {
+      "sha256Mp4": "b65f00790bff1adf8a2984089ed529973625d9a59e65c329260d62c66331a1c1",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/hocm-sam/a4c-a2c.mp4": {
+      "sha256Mp4": "d42b6026f4bc3bfa12dcf02705367785e9e72665288f3757d2c733ac09eb4115",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/hocm-sam/a4c-a5c.mp4": {
+      "sha256Mp4": "cb72ebb22fe0f8d3b9dd7d81a46afdc45c1debaa831371311f0debe804bdaa39",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/hocm-sam/plax-psax.mp4": {
+      "sha256Mp4": "5617b1c7a94bb6ef39c44c0d1b5322bf2f82cb0bc6d71361fcdc2f5b36aade07",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/inferior-rwma/a4c-a2c.mp4": {
+      "sha256Mp4": "77bc743c3a7274c3416f7334bba8df14b5426c32630d8b24a594585931d097b5",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/inferior-rwma/a4c-a5c.mp4": {
+      "sha256Mp4": "6c8818bdc92e3041dad99b000760a5428d174e177d46f565442c62dfcf30a650",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/inferior-rwma/plax-psax.mp4": {
+      "sha256Mp4": "db281940b396bdb6cafd21d3ff4c191547649b31c6b6a89f484f9df55105270b",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/mitral-stenosis-severe/a4c-a2c.mp4": {
+      "sha256Mp4": "ad615116286a33189772857a880fc8519845cea52496440d0a08573e9048def6",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/mitral-stenosis-severe/a4c-a5c.mp4": {
+      "sha256Mp4": "d8eec0f7aa43dd614cca667b04cf90ef655cb080c5de98ae69569214aa3d64e3",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/mitral-stenosis-severe/plax-psax.mp4": {
+      "sha256Mp4": "206e0cc6f1ec4c6fda4c4f7ee75751f63ce2571af45438c35fdf99e2c608a4d8",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/mvp-primary-mr/a4c-a2c.mp4": {
+      "sha256Mp4": "cd71c2e65b23448ca957ae6bc9c68b40e6b24e41ad3727bce8eaba3a1176afa2",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/mvp-primary-mr/a4c-a5c.mp4": {
+      "sha256Mp4": "967409495c57481bfdec73518ed2cb5ffcc703a6cf3047162eeb9162459d1ce1",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/mvp-primary-mr/plax-psax.mp4": {
+      "sha256Mp4": "e2a5f00cf452203b3005b526e10bd1f67d48e16600acaf24b5c23d714ec882ab",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/normal-excellent-window/a4c-a2c.mp4": {
+      "sha256Mp4": "577d464fb01fe6839d6299af2c9d99b804b5e56415e6e5bb42c2a5fc8246716b",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/normal-excellent-window/a4c-a5c.mp4": {
+      "sha256Mp4": "1d1c54418e998ab26eddae27ecffe53c7ed77e8c81b55318e9610bd36844f1bc",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/normal-excellent-window/plax-psax.mp4": {
+      "sha256Mp4": "dd676891974589b999d6071a0204872a71d6451d4e1561ed79e8e0e1b1ebd1c1",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/pericardial-effusion-tamponade/a4c-a2c.mp4": {
+      "sha256Mp4": "cdcb4791eeb12b5326fb56e11a676c58bd267c8f57557caa694cf817d3514f0c",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/pericardial-effusion-tamponade/a4c-a5c.mp4": {
+      "sha256Mp4": "ea48821e7a313c2c22c23c3fb1d633f3f3d53377fa521be9e46f087b04672245",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/pericardial-effusion-tamponade/plax-psax.mp4": {
+      "sha256Mp4": "c1c108958d261c82f547fe27e8e02e26303b2c6dc8ce962d5aa3763c19ceae22",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/pulmonary-hypertension-rv/a4c-a2c.mp4": {
+      "sha256Mp4": "8d2ce8ea12c5f64bb74ca322db02bcea4d3976138f998bcbe2ccd6449af680c7",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "antes/pulmonary-hypertension-rv/a4c-a5c.mp4": {
+      "sha256Mp4": "a17d538b8fbf0ff369872f63aebf86f154693aa0b5b2927e875e7b0364baa951",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "antes/pulmonary-hypertension-rv/plax-psax.mp4": {
+      "sha256Mp4": "4582f213f53df5bcdb1c0fe1b4c403f600a1f8da52492f30175a8a10e6e5bc97",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/aortic-regurgitation-severe/a4c-a2c.mp4": {
+      "sha256Mp4": "6e7e4407632c167f645574805897a5bc2e57d2665ba3b476dc53000bc030b220",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/aortic-regurgitation-severe/a4c-a5c.mp4": {
+      "sha256Mp4": "04c57ac03a51c1abb1cbf3178a3ea08c439b933d4f13792e280bb0fd344b7c12",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/aortic-regurgitation-severe/plax-psax.mp4": {
+      "sha256Mp4": "e0f192b50b392a0b2aa33d32fa2b22f8c596101f3d0dd06c226094f92bcbf63a",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/aortic-stenosis-severe/a4c-a2c.mp4": {
+      "sha256Mp4": "ff74479fee0726e11d35e2887b08ce8aa3be0f04f0903388ee678de078fda7d0",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/aortic-stenosis-severe/a4c-a5c.mp4": {
+      "sha256Mp4": "2b6972b25a73d926c69cdf7ec74a42377156ec6f8a6a86b736f4f1bcbc783d9f",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/aortic-stenosis-severe/plax-psax.mp4": {
+      "sha256Mp4": "922873944f812ac21f9ad23b7bc74b132ecc4003298b6de71012066e22ffd937",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/hfref-severe-mr/a4c-a2c.mp4": {
+      "sha256Mp4": "67d2fc3918423787324d7fef1965e4f2bfe1941ac924d37ecac4b8d6348ea587",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/hfref-severe-mr/a4c-a5c.mp4": {
+      "sha256Mp4": "501d82f6d52de50f664d2d3b02b009141beeda9b7b4ba85160fe1bfffdf55176",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/hfref-severe-mr/plax-psax.mp4": {
+      "sha256Mp4": "268c085071170f44bc3a428e58f122e539201f6784c0ce1b1f6cf50491baf7fd",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/hocm-sam/a4c-a2c.mp4": {
+      "sha256Mp4": "e43b43e26ff17e398f3b0602e6b6fee570e627f071fb701785b0641d6e2876e1",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/hocm-sam/a4c-a5c.mp4": {
+      "sha256Mp4": "5cbc483e184636ccd00405abe2ec9ebcd0ecf57b23b794f062d9d00aae1c0c90",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/hocm-sam/plax-psax.mp4": {
+      "sha256Mp4": "9003f4d09dde7c36db02c15ff267c4559cfbdd209cfc121814bbcca3b7fe4cc4",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/inferior-rwma/a4c-a2c.mp4": {
+      "sha256Mp4": "44f0cd0fb7f14b5a4c41d2c7f8da1c0e0a07418b73ffc24dc80741aa832246a8",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/inferior-rwma/a4c-a5c.mp4": {
+      "sha256Mp4": "c57c675221c1c35336d83b1decfd1aa079da5b91ace7c35f59c9ac837b9b88c4",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/inferior-rwma/plax-psax.mp4": {
+      "sha256Mp4": "e3a32612cef133a064d7625f622244f4e6339aaad63a7b15347182c6f7a8d3b8",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/mitral-stenosis-severe/a4c-a2c.mp4": {
+      "sha256Mp4": "5f518697d0283383adad86b93e7b2fed9a628344e0b15e38004757a6f763308f",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/mitral-stenosis-severe/a4c-a5c.mp4": {
+      "sha256Mp4": "a127efe32e758c3c52eb8a2a7f419b1b79ced26b7ba3af6def61b53bcbbe2b07",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/mitral-stenosis-severe/plax-psax.mp4": {
+      "sha256Mp4": "9abb03177b2edc29890e103907723d82645de742eab9b42e129c6ec255a16a1d",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/mvp-primary-mr/a4c-a2c.mp4": {
+      "sha256Mp4": "6f2bcc38f2e84821d3eb93a652d1472bfb0d4d79291f0365ed1ee28d8398370f",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/mvp-primary-mr/a4c-a5c.mp4": {
+      "sha256Mp4": "5f8a770b832a09fb7a7569ae589504c58e5758d833dea86025dfb5a11c2064b6",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/mvp-primary-mr/plax-psax.mp4": {
+      "sha256Mp4": "68e41ca3eaa7af49cc29f429c084855e262bc23f932c57cde1aebf97f9e5699b",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/normal-excellent-window/a4c-a2c.mp4": {
+      "sha256Mp4": "7c20064fb9e2f804ff7d82970f2f94298ae597f24690f77b4c13b384db78b66c",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/normal-excellent-window/a4c-a5c.mp4": {
+      "sha256Mp4": "9d3dfbafd0bff96189a0fe3d6482c8f3d18227b51ad8aa57ec0bba0406dae158",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/normal-excellent-window/plax-psax.mp4": {
+      "sha256Mp4": "e41ccc715e31f22c8c1982c2277ff204d063eff66d375fe031c2dc1c31be41b8",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/pericardial-effusion-tamponade/a4c-a2c.mp4": {
+      "sha256Mp4": "b2be58984deddc460863cd7ceb80db981caa6c5c8987c3d292abc8d0db8cd98e",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/pericardial-effusion-tamponade/a4c-a5c.mp4": {
+      "sha256Mp4": "af3ee00c80c06970ba75f0470c4d82b6109f4b29dfceb702cd418931b518b721",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/pericardial-effusion-tamponade/plax-psax.mp4": {
+      "sha256Mp4": "b0e9c4556ceb90352392af563e4f9f5efb015eb480d6d493c80dc04640228f5b",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/pulmonary-hypertension-rv/a4c-a2c.mp4": {
+      "sha256Mp4": "9530a8d4ae15b2e6bb06c5036b862dac69f42fb28501d5e930e2d53afc7d8a38",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    },
+    "despues/pulmonary-hypertension-rv/a4c-a5c.mp4": {
+      "sha256Mp4": "aec55abd15b20642e429d3dd7478985a12ae8572058c7bb3d8a82d07563a7e71",
+      "frames": 120,
+      "distinctDecodedFrames": 120
+    },
+    "despues/pulmonary-hypertension-rv/plax-psax.mp4": {
+      "sha256Mp4": "7a2c570f7e016126a9b215e012ac33200d622f179cabe20ae74fa33295b9b811",
+      "frames": 84,
+      "distinctDecodedFrames": 84
+    }
+  }
+}

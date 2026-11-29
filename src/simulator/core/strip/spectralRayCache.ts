@@ -20,6 +20,8 @@ import { sampleSpectralColumn } from './spectralSampler';
 const BREATHING_KEY_CM = PATH_STEP_CM / 2;
 
 interface CwRawBin {
+  range: readonly [number, number];
+  origins: Float32Array;
   rawColumn: Float32Array;
   clickPoints: number[];
   clickPowers: number[];
@@ -56,7 +58,7 @@ export class SpectralRayCache {
     flowSample: FlowSample,
     tissueSample: TissueSample,
     stepTiming: SpectralFrameTiming,
-  ): { column: Float32Array; display: Float32Array } {
+  ): { column: Float32Array; display: Float32Array; origins?: Float32Array; range: readonly [number, number] } {
     const inp = ctx.input;
     const sc = moment.scene;
     const rayKey = [
@@ -126,7 +128,7 @@ export class SpectralRayCache {
         );
         stepTiming.spectrumPresentMs += performance.now() - tPres;
         stepTiming.columns += 1;
-        return { column: this.colScratch, display: this.dispScratch };
+        return { column: this.colScratch, display: this.dispScratch, origins: cached.origins, range: cached.range };
       }
     }
 
@@ -153,18 +155,20 @@ export class SpectralRayCache {
         outDisplay: this.dispScratch,
         ...(isCw
           ? {
-              onRawCw: (rawColumn, clickPoints, clickPowers, rayHeartDir) => {
+              onRawCw: (rawColumn, clickPoints, clickPowers, rayHeartDir, origins, range) => {
                 this.cwRawBins[cwBin] = {
                   rawColumn: rawColumn.slice(),
                   clickPoints: clickPoints.slice(),
                   clickPowers: clickPowers.slice(),
                   rayHeartDir,
+                  origins,
+                  range,
                 };
               },
             }
           : {}),
       },
     );
-    return { column: signal.column, display: signal.display };
+    return signal;
   }
 }

@@ -1,0 +1,1201 @@
+{
+  "baseline": "672cc6c",
+  "cohort": "CPU analytic; verifyBModeMeasurements.ts; matched archived controls",
+  "plax": {
+    "normal-excellent-window__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8749999999999969,
+          "after": 0.8749999999999969,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.3499999999999925,
+          "after": 4.3499999999999925,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.8749999999999969,
+          "after": 0.8749999999999969,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.120000000000002,
+          "after": 3.120000000000002,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.1000000000000014,
+          "after": 2.1000000000000014,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.1499999999999972,
+          "after": 3.1499999999999972,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.799999999999995,
+          "after": 3.799999999999995,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "normal-excellent-window__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8749999999999969,
+          "after": 0.8749999999999969,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.3499999999999925,
+          "after": 4.3499999999999925,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.8749999999999969,
+          "after": 0.8749999999999969,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.2200000000000024,
+          "after": 3.2200000000000024,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.1000000000000014,
+          "after": 2.1000000000000014,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.1499999999999972,
+          "after": 3.1499999999999972,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.799999999999995,
+          "after": 3.799999999999995,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "hfref-severe-mr__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.3102371931570045,
+        "v": 1.409237827374181,
+        "rotationDeg": 1.5,
+        "tiltDeg": 8.75,
+        "rockDeg": -10.25,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.3102371931570045,
+        "v": 1.409237827374181,
+        "rotationDeg": 1.5,
+        "tiltDeg": 8.75,
+        "rockDeg": -10.25,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.7749999999999972,
+          "after": 0.7749999999999972,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 5.849999999999987,
+          "after": 5.849999999999987,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.7249999999999974,
+          "after": 0.7249999999999974,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.2200000000000024,
+          "after": 3.2200000000000024,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.320000000000001,
+          "after": 2.320000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 4.94999999999999,
+          "after": 4.94999999999999,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.8499999999999948,
+          "after": 3.8499999999999948,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "hfref-severe-mr__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.3102371931570045,
+        "v": 1.409237827374181,
+        "rotationDeg": 1.5,
+        "tiltDeg": 8.75,
+        "rockDeg": -10.25,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.3102371931570045,
+        "v": 1.409237827374181,
+        "rotationDeg": 1.5,
+        "tiltDeg": 8.75,
+        "rockDeg": -10.25,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.7749999999999972,
+          "after": 0.7749999999999972,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 5.849999999999987,
+          "after": 5.849999999999987,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.7249999999999974,
+          "after": 0.7249999999999974,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.2200000000000024,
+          "after": 3.2200000000000024,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.320000000000001,
+          "after": 2.320000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 4.94999999999999,
+          "after": 4.94999999999999,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.8499999999999948,
+          "after": 3.8499999999999948,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "inferior-rwma__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.9499999999999966,
+          "after": 0.9499999999999966,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.399999999999993,
+          "after": 4.399999999999993,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.8749999999999969,
+          "after": 0.8749999999999969,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.120000000000002,
+          "after": 3.120000000000002,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.000000000000001,
+          "after": 2.000000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.9249999999999945,
+          "after": 3.9249999999999945,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.9249999999999945,
+          "after": 3.9249999999999945,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "inferior-rwma__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.9499999999999966,
+          "after": 0.9499999999999966,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.399999999999993,
+          "after": 4.399999999999993,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.8749999999999969,
+          "after": 0.8749999999999969,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.120000000000002,
+          "after": 3.120000000000002,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.000000000000001,
+          "after": 2.000000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.9249999999999945,
+          "after": 3.9249999999999945,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.9249999999999945,
+          "after": 3.9249999999999945,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "aortic-stenosis-severe__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 1.3749999999999951,
+          "after": 1.3749999999999951,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.324999999999993,
+          "after": 4.324999999999993,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 1.2749999999999955,
+          "after": 1.2749999999999955,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.4200000000000026,
+          "after": 3.360000000000002,
+          "delta": -0.0600000000000005
+        },
+        "lvot-diameter": {
+          "before": 2.000000000000001,
+          "after": 2.000000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.249999999999997,
+          "after": 3.249999999999997,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.824999999999995,
+          "after": 3.8499999999999948,
+          "delta": 0.02499999999999991
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.600000000000005
+    },
+    "aortic-stenosis-severe__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 1.3749999999999951,
+          "after": 1.3749999999999951,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.324999999999993,
+          "after": 4.324999999999993,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 1.2749999999999955,
+          "after": 1.2749999999999955,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.5200000000000022,
+          "after": 3.3800000000000026,
+          "delta": -0.13999999999999968
+        },
+        "lvot-diameter": {
+          "before": 2.000000000000001,
+          "after": 2.000000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.249999999999997,
+          "after": 3.249999999999997,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.824999999999995,
+          "after": 3.8499999999999948,
+          "delta": 0.02499999999999991
+        }
+      },
+      "largestAbsoluteDeltaMm": 1.3999999999999968
+    },
+    "hocm-sam__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 2.149999999999993,
+          "after": 2.149999999999993,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.074999999999994,
+          "after": 4.074999999999994,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 1.0749999999999962,
+          "after": 1.0749999999999962,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.1000000000000023,
+          "after": 3.1000000000000023,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.920000000000001,
+          "after": 1.920000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 2.7749999999999986,
+          "after": 2.7749999999999986,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.8749999999999947,
+          "after": 3.8749999999999947,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "hocm-sam__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 2.149999999999993,
+          "after": 2.149999999999993,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.074999999999994,
+          "after": 4.074999999999994,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 1.0749999999999962,
+          "after": 1.0749999999999962,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.1400000000000023,
+          "after": 3.1400000000000023,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.920000000000001,
+          "after": 1.920000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 2.7749999999999986,
+          "after": 2.7749999999999986,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.8749999999999947,
+          "after": 3.8749999999999947,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "mvp-primary-mr__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.164695857811054,
+        "v": 1.568676094667915,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -12.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.164695857811054,
+        "v": 1.568676094667915,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -12.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8249999999999971,
+          "after": 0.8249999999999971,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.8999999999999915,
+          "after": 4.94999999999999,
+          "delta": 0.049999999999998934
+        },
+        "lvpwd": {
+          "before": 0.7249999999999974,
+          "after": 0.8249999999999971,
+          "delta": 0.09999999999999964
+        },
+        "aortic-root": {
+          "before": 2.9600000000000017,
+          "after": 2.9600000000000017,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.000000000000001,
+          "after": 2.000000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.6249999999999956,
+          "after": 3.5749999999999957,
+          "delta": -0.04999999999999982
+        },
+        "la-ap": {
+          "before": 3.9999999999999942,
+          "after": 3.8999999999999946,
+          "delta": -0.09999999999999964
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.9999999999999964
+    },
+    "mvp-primary-mr__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.164695857811054,
+        "v": 1.568676094667915,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -12.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.164695857811054,
+        "v": 1.568676094667915,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -12.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8249999999999971,
+          "after": 0.8249999999999971,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.8999999999999915,
+          "after": 4.94999999999999,
+          "delta": 0.049999999999998934
+        },
+        "lvpwd": {
+          "before": 0.7249999999999974,
+          "after": 0.8249999999999971,
+          "delta": 0.09999999999999964
+        },
+        "aortic-root": {
+          "before": 2.9600000000000017,
+          "after": 2.9600000000000017,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.000000000000001,
+          "after": 2.000000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.6249999999999956,
+          "after": 3.5749999999999957,
+          "delta": -0.04999999999999982
+        },
+        "la-ap": {
+          "before": 3.9999999999999942,
+          "after": 3.8999999999999946,
+          "delta": -0.09999999999999964
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.9999999999999964
+    },
+    "pulmonary-hypertension-rv__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.2213798904861863,
+        "v": 1.5708017458932322,
+        "rotationDeg": 2.25,
+        "tiltDeg": 9.5,
+        "rockDeg": -12,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.2213798904861863,
+        "v": 1.5708017458932322,
+        "rotationDeg": 2.25,
+        "tiltDeg": 9.5,
+        "rockDeg": -12,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.7749999999999972,
+          "after": 0.7749999999999972,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 3.9999999999999942,
+          "after": 3.9999999999999942,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.7249999999999974,
+          "after": 0.7249999999999974,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 2.820000000000002,
+          "after": 2.820000000000002,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.800000000000001,
+          "after": 1.800000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 2.999999999999998,
+          "after": 2.999999999999998,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.749999999999995,
+          "after": 3.774999999999995,
+          "delta": 0.02499999999999991
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.2499999999999991
+    },
+    "pulmonary-hypertension-rv__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.2213798904861863,
+        "v": 1.5708017458932322,
+        "rotationDeg": 2.25,
+        "tiltDeg": 9.5,
+        "rockDeg": -12,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.2213798904861863,
+        "v": 1.5708017458932322,
+        "rotationDeg": 2.25,
+        "tiltDeg": 9.5,
+        "rockDeg": -12,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.7749999999999972,
+          "after": 0.7749999999999972,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 3.9999999999999942,
+          "after": 3.9999999999999942,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.7249999999999974,
+          "after": 0.7249999999999974,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 2.9200000000000017,
+          "after": 2.9200000000000017,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.800000000000001,
+          "after": 1.800000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 2.999999999999998,
+          "after": 2.999999999999998,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.749999999999995,
+          "after": 3.774999999999995,
+          "delta": 0.02499999999999991
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.2499999999999991
+    },
+    "pericardial-effusion-tamponade__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8999999999999968,
+          "after": 0.8999999999999968,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 3.9749999999999943,
+          "after": 3.9749999999999943,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.9499999999999966,
+          "after": 0.9499999999999966,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.0600000000000023,
+          "after": 3.0600000000000023,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.900000000000001,
+          "after": 1.900000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.0249999999999977,
+          "after": 3.0249999999999977,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.9749999999999943,
+          "after": 3.9749999999999943,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "pericardial-effusion-tamponade__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.165113303333273,
+        "v": 1.404448739009998,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.75,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8999999999999968,
+          "after": 0.8999999999999968,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 3.9749999999999943,
+          "after": 3.9749999999999943,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.9499999999999966,
+          "after": 0.9499999999999966,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.240000000000002,
+          "after": 3.240000000000002,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.900000000000001,
+          "after": 1.900000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 3.0249999999999977,
+          "after": 3.0249999999999977,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.9749999999999943,
+          "after": 3.9749999999999943,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "aortic-regurgitation-severe__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.1848723844626963,
+        "v": 1.4051007886872695,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.25,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.1848723844626963,
+        "v": 1.4051007886872695,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.25,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.9249999999999967,
+          "after": 0.9249999999999967,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 5.39999999999999,
+          "after": 5.39999999999999,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 1.0749999999999962,
+          "after": 1.0749999999999962,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 4.000000000000003,
+          "after": 4.000000000000003,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.3000000000000016,
+          "after": 2.3000000000000016,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 4.049999999999994,
+          "after": 4.049999999999994,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.6749999999999954,
+          "after": 3.6749999999999954,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "aortic-regurgitation-severe__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.1848723844626963,
+        "v": 1.4051007886872695,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.25,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.1848723844626963,
+        "v": 1.4051007886872695,
+        "rotationDeg": 1.75,
+        "tiltDeg": 9.25,
+        "rockDeg": -11.25,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.9249999999999967,
+          "after": 0.9249999999999967,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 5.39999999999999,
+          "after": 5.39999999999999,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 1.0749999999999962,
+          "after": 1.0749999999999962,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 4.100000000000003,
+          "after": 4.100000000000003,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 2.3000000000000016,
+          "after": 2.3000000000000016,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 4.049999999999994,
+          "after": 4.049999999999994,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.6749999999999954,
+          "after": 3.6749999999999954,
+          "delta": 0.0
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.0
+    },
+    "mitral-stenosis-severe__plax__lattice": {
+      "startProbeBefore": {
+        "u": 3.1451518939792433,
+        "v": 1.5679431960242218,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -13,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.1451518939792433,
+        "v": 1.5679431960242218,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -13,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8999999999999968,
+          "after": 0.8999999999999968,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.024999999999994,
+          "after": 4.024999999999994,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.8249999999999971,
+          "after": 0.8249999999999971,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.0200000000000022,
+          "after": 3.0200000000000022,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.900000000000001,
+          "after": 1.900000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 2.924999999999998,
+          "after": 2.924999999999998,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.8499999999999948,
+          "after": 3.824999999999995,
+          "delta": -0.02499999999999991
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.2499999999999991
+    },
+    "mitral-stenosis-severe__plax__cole": {
+      "startProbeBefore": {
+        "u": 3.1451518939792433,
+        "v": 1.5679431960242218,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -13,
+        "pressure": 0.6
+      },
+      "startProbeAfter": {
+        "u": 3.1451518939792433,
+        "v": 1.5679431960242218,
+        "rotationDeg": 2.5,
+        "tiltDeg": 9.75,
+        "rockDeg": -13,
+        "pressure": 0.6
+      },
+      "calipersCm": {
+        "ivsd": {
+          "before": 0.8999999999999968,
+          "after": 0.8999999999999968,
+          "delta": 0.0
+        },
+        "lv-edd": {
+          "before": 4.024999999999994,
+          "after": 4.024999999999994,
+          "delta": 0.0
+        },
+        "lvpwd": {
+          "before": 0.8249999999999971,
+          "after": 0.8249999999999971,
+          "delta": 0.0
+        },
+        "aortic-root": {
+          "before": 3.0200000000000022,
+          "after": 3.0200000000000022,
+          "delta": 0.0
+        },
+        "lvot-diameter": {
+          "before": 1.900000000000001,
+          "after": 1.900000000000001,
+          "delta": 0.0
+        },
+        "lv-esd": {
+          "before": 2.924999999999998,
+          "after": 2.924999999999998,
+          "delta": 0.0
+        },
+        "la-ap": {
+          "before": 3.8499999999999948,
+          "after": 3.824999999999995,
+          "delta": -0.02499999999999991
+        }
+      },
+      "largestAbsoluteDeltaMm": 0.2499999999999991
+    }
+  },
+  "biplane": {
+    "normal-excellent-window__lattice": {
+      "edvMl": {
+        "before": 118.0191042834739,
+        "after": 118.0191042834739,
+        "delta": 0.0
+      },
+      "esvMl": {
+        "before": 44.71522037275593,
+        "after": 44.71522037275593,
+        "delta": 0.0
+      },
+      "efPercent": {
+        "before": 62.111879560318464,
+        "after": 62.111879560318464,
+        "delta": 0.0
+      }
+    },
+    "normal-excellent-window__cole": {
+      "edvMl": {
+        "before": 118.0191042834739,
+        "after": 118.0191042834739,
+        "delta": 0.0
+      },
+      "esvMl": {
+        "before": 44.71522037275593,
+        "after": 44.71522037275593,
+        "delta": 0.0
+      },
+      "efPercent": {
+        "before": 62.111879560318464,
+        "after": 62.111879560318464,
+        "delta": 0.0
+      }
+    },
+    "hfref-severe-mr__lattice": {
+      "edvMl": {
+        "before": 262.83243341211113,
+        "after": 262.83243341211113,
+        "delta": 0.0
+      },
+      "esvMl": {
+        "before": 200.30140630076644,
+        "after": 200.30140630076644,
+        "delta": 0.0
+      },
+      "efPercent": {
+        "before": 23.791214158603648,
+        "after": 23.791214158603648,
+        "delta": 0.0
+      }
+    },
+    "hfref-severe-mr__cole": {
+      "edvMl": {
+        "before": 262.83243341211113,
+        "after": 262.83243341211113,
+        "delta": 0.0
+      },
+      "esvMl": {
+        "before": 200.30140630076644,
+        "after": 200.30140630076644,
+        "delta": 0.0
+      },
+      "efPercent": {
+        "before": 23.791214158603648,
+        "after": 23.791214158603648,
+        "delta": 0.0
+      }
+    }
+  },
+  "severeAorticGeometricAreaCm2": {
+    "before": 0.9811193857160931,
+    "after": 0.9811193857160931,
+    "delta": 0.0
+  }
+}

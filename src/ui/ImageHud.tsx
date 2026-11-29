@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { viewLabel } from '@/simulator/windows/viewLabels';
+import { trAcquisitionView, viewLabel } from '@/simulator/windows/viewLabels';
 import { useHudStore, useSimStore } from '@/app/store';
 import { EXAM_CASE_NAME, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { listCases } from '@/cases';
@@ -121,14 +121,28 @@ function ViewLine({
   mode: ProductMode;
   placement: 'up-right' | 'down-left';
 }) {
-  const { hasView, bestViewId, score } = useHudStore(
+  const { hasView, bestViewId, score, measuredStrip } = useHudStore(
     useShallow((h) => ({
       hasView: h.hud?.view != null,
+      measuredStrip: h.hud?.frozen && h.hud.acquisition?.modality === 'cw' ? h.hud.acquisition : null,
       bestViewId: h.hud?.view?.bestViewId ?? null,
       score: h.hud?.view?.score ?? 0,
     })),
   );
+  const measurement = useSimStore((st) => measuredStrip?.stripAcquisitionId == null ? null :
+    st.measurements.findLast((m) => (m.trComparison || m.lvotSurvey) &&
+      m.acquisition?.stripAcquisitionId === measuredStrip.stripAcquisitionId &&
+      m.acquisition?.sessionEpoch === measuredStrip.sessionEpoch &&
+      m.acquisition?.caseId === measuredStrip.caseId) ?? null);
+  const measuredView = measurement?.lvotSurvey?.view ?? (measurement?.trComparison ? trAcquisitionView(measurement.trComparison.window) : null);
   if (!modePolicy(mode).showViewFeedback) return null;
+  if (measuredView) {
+    return (
+      <ViewQuickMenu placement={placement} dark currentViewId={null}>
+        <span className="hud-view">{viewLabel(measuredView)}</span>
+      </ViewQuickMenu>
+    );
+  }
   return (
     <ViewQuickMenu placement={placement} dark currentViewId={bestViewId}>
       <span className="hud-view">

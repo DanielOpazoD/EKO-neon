@@ -1,3 +1,4 @@
+import { probeKey } from '@/simulator/core/acquisitionKeys';
 import { useEffect, useRef } from 'react';
 import { frameBus } from '@/app/frameBus';
 import { STRUCTURE_LABELS } from '@/app/review';
@@ -82,9 +83,7 @@ export function CutMapView() {
         latest?.frozen && latest.acquisition
           ? latest.acquisition.probe
           : useSimStore.getState().probe;
-      return [pr.u, pr.v, pr.rotationDeg, pr.tiltDeg, pr.rockDeg, pr.pressure]
-        .map((v) => v.toFixed(3))
-        .join(',');
+      return probeKey(pr);
     };
     // per-sample segment ids of the latest frame in the model shown (recomputed per frame and model)
     let ids: Uint8Array | null = null;
@@ -159,7 +158,7 @@ export function CutMapView() {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const segKey = `${key}|seg|${st.ui.segmentModel}|${st.caseId}|${restKey()}|${fontsReady}`;
-        if (segAnchors.wants(segKey, out.frameId))
+        if (segAnchors.wants(segKey, out))
           segAnchors.add(
             segKey,
             out,
@@ -170,7 +169,7 @@ export function CutMapView() {
               cssW,
               Math.max(12, 0.0008 * cssW * cssH),
               labelBox(ctx),
-              new Set(segAnchors.view().labels.map((l) => l.id)),
+              out.frozen ? undefined : new Set(segAnchors.view().labels.map((l) => l.id)),
               (id) => String(id),
             ),
             null,
@@ -189,7 +188,7 @@ export function CutMapView() {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const structKey = `${key}|${st.caseId}|${restKey()}|${fontsReady}`;
-        if (structAnchors.wants(structKey, out.frameId))
+        if (structAnchors.wants(structKey, out))
           structAnchors.add(
             structKey,
             out,
@@ -200,7 +199,7 @@ export function CutMapView() {
               cssW,
               Math.max(60, 0.004 * cssW * cssH),
               labelBox(ctx),
-              new Set(structAnchors.view().labels.map((l) => l.id)),
+              out.frozen ? undefined : new Set(structAnchors.view().labels.map((l) => l.id)),
             ),
             null,
           );

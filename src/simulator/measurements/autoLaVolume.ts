@@ -1,3 +1,6 @@
+import { endocardialBoundary } from './endocardialBoundary';
+import { checkDisplayFraming, checkSectorFraming } from './chamberFraming';
+import { chamberCineRun } from './acquisitionPose';
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition, PhaseMarks } from '@/simulator/core/protocol';
@@ -8,8 +11,8 @@ import {
   type SectorMapping,
 } from '@/simulator/renderer/scanConvert';
 import type { AcquisitionSettings, PolarFrameSpec } from '@/simulator/renderer/types';
-import { sectorCmToPixel, type AutoChamberFailureReason } from './autoVolume';
-import { cutBySectorDepth, discProfileFromContour, volumeFromProfileMl } from './simpson';
+import { polygonAreaCm2, sectorCmToPixel, type AutoChamberFailureReason } from './autoVolume';
+import { discProfileFromContour, volumeFromProfileMl } from './simpson';
 
 /**
  * Pure 2D polar Left Atrial end-systolic volume (ASE/EACVI 2015 method of discs).
@@ -35,7 +38,6 @@ const MIN_LA_LONG_AXIS_CM = 2.0;
 /** In apical views (A4C/A2C), the LA dome sits deeper than the mitral plane (opposite orientation to LV/RV). */
 const MIN_LA_APICAL_ALIGNMENT = 0.72;
 const MIN_LA_BASE_HORIZONTAL = 0.65;
-const CONTOUR_BINS = 20;
 const MAX_PHASE_DIST = 0.1;
 
 export interface ExtractedLaContour {
@@ -45,7 +47,6 @@ export interface ExtractedLaContour {
   baseSpanCm: number;
   /** Ordered open endocardial contour in un-inverted sector cm: hinge1 -> left wall -> roof -> right wall -> hinge2. */
   contourCm: { x: number; y: number }[];
-  cutByDepth: boolean;
 }
 
 export interface AutoLaVolumeSuccess {
@@ -76,22 +77,6 @@ export interface AutoLaVolumeFailure {
 }
 
 export type AutoLaVolumeResult = AutoLaVolumeSuccess | AutoLaVolumeFailure;
-
-function sameAcquisitionPose(a: FrameAcquisition, b: FrameAcquisition): boolean {
-  if (a.modality !== '2d' && a.modality !== 'color') return false;
-  if (a.modality !== b.modality) return false;
-  if (Math.abs(a.settings.depthCm - b.settings.depthCm) > 0.25) return false;
-  if (Math.abs(a.settings.sectorDeg - b.settings.sectorDeg) > 1) return false;
-  const pa = a.probe;
-  const pb = b.probe;
-  return (
-    Math.abs(pa.u - pb.u) <= 0.15 &&
-    Math.abs(pa.v - pb.v) <= 0.15 &&
-    Math.abs(pa.rotationDeg - pb.rotationDeg) <= 3 &&
-    Math.abs(pa.tiltDeg - pb.tiltDeg) <= 2 &&
-    Math.abs(pa.rockDeg - pb.rockDeg) <= 2
-  );
-}
 
 function pointInPolygon(x: number, y: number, pts: readonly { x: number; y: number }[]): boolean {
   let inside = false;
@@ -299,79 +284,7 @@ export function extractLaContour(
   }
   if (lvShallowCount < 20) return null;
 
-  const ax = (roof.x - bx) / longAxisCm;
-  const ay = (roof.y - by) / longAxisCm;
-  const px = -ay;
-  const py = ax;
-
-  // Order hinges consistently along perpendicular axis
-  if ((h1.x - bx) * px + (h1.y - by) * py > (h2.x - bx) * px + (h2.y - by) * py) {
-    [h1, h2] = [h2, h1];
-  }
-
-  // 4. Trace left & right LA endocardial walls in CONTOUR_BINS slices from mitral base to roof.
-  // Expand each cell center by half its polar lateral footprint so the contour traces the actual
-  // outer LaCavity endocardial pixel boundary rather than the inset cell-center locus.
-  const sMin = new Array<number>(CONTOUR_BINS).fill(Infinity);
-  const sMax = new Array<number>(CONTOUR_BINS).fill(-Infinity);
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i]!;
-    const t = (p.x - bx) * ax + (p.y - by) * ay;
-    if (t < -0.25 || t > longAxisCm + 0.15) continue;
-    const bin = Math.min(CONTOUR_BINS - 1, Math.max(0, Math.floor((t / longAxisCm) * CONTOUR_BINS)));
-    const r = (p.si + 0.5) * dr;
-    const halfCellW = 0.5 * Math.max(dr, r * dth);
-    const s = (p.x - bx) * px + (p.y - by) * py;
-    if (s - halfCellW < sMin[bin]!) sMin[bin] = s - halfCellW;
-    if (s + halfCellW > sMax[bin]!) sMax[bin] = s + halfCellW;
-  }
-
-  const fillGaps = (arr: number[], edgeStart: number, edgeEnd: number): number[] => {
-    const out = [...arr];
-    for (let i = 0; i < out.length; i++) {
-      if (Number.isFinite(out[i]!)) continue;
-      let lo = i - 1;
-      while (lo >= 0 && !Number.isFinite(out[lo]!)) lo--;
-      let hi = i + 1;
-      while (hi < out.length && !Number.isFinite(out[hi]!)) hi++;
-      const vLo = lo >= 0 ? out[lo]! : edgeStart;
-      const vHi = hi < out.length ? out[hi]! : edgeEnd;
-      const span = (hi < out.length ? hi : out.length) - (lo >= 0 ? lo : -1);
-      const frac = (i - (lo >= 0 ? lo : -1)) / Math.max(1, span);
-      out[i] = vLo + (vHi - vLo) * frac;
-    }
-    return out;
-  };
-  const h1S = (h1.x - bx) * px + (h1.y - by) * py;
-  const h2S = (h2.x - bx) * px + (h2.y - by) * py;
-  const leftRaw = fillGaps(sMin, h1S, 0);
-  const rightRaw = fillGaps(sMax, h2S, 0);
-
-  // Light spike-removing filter that preserves convex atrial wall expansion
-  const smoothOuter = (arr: number[], isLeft: boolean): number[] =>
-    arr.map((v, i) => {
-      if (i === 0 || i === arr.length - 1) return v;
-      const avg = 0.2 * arr[i - 1]! + 0.6 * v + 0.2 * arr[i + 1]!;
-      return isLeft ? Math.min(v, avg) : Math.max(v, avg);
-    });
-  const leftS = smoothOuter(leftRaw, true);
-  const rightS = smoothOuter(rightRaw, false);
-
-  let maxWidthCm = 0;
-  const leftWall: { x: number; y: number }[] = [{ x: h1.x, y: h1.y }];
-  const rightWall: { x: number; y: number }[] = [{ x: h2.x, y: h2.y }];
-  for (let i = 0; i < CONTOUR_BINS; i++) {
-    const w = rightS[i]! - leftS[i]!;
-    if (w > maxWidthCm) maxWidthCm = w;
-    if (w <= 0.05) continue;
-    const t = ((i + 0.5) / CONTOUR_BINS) * longAxisCm;
-    leftWall.push({ x: bx + ax * t + px * leftS[i]!, y: by + ay * t + py * leftS[i]! });
-    rightWall.push({ x: bx + ax * t + px * rightS[i]!, y: by + ay * t + py * rightS[i]! });
-  }
-  if (maxWidthCm < 1.2) return null;
-
-  const roofEdge = { x: roof.x + ax * 0.5 * dr, y: roof.y + ay * 0.5 * dr };
-  const contourCm = [...leftWall, roofEdge, ...rightWall.reverse()];
+  const contourCm = endocardialBoundary(bestCells, lines, samples, dth, dr, [h1, h2], roof);
   const prof = discProfileFromContour(contourCm, 1);
   if (!prof) return null;
 
@@ -379,12 +292,11 @@ export function extractLaContour(
   if (!(volumeMl > 0) || !Number.isFinite(volumeMl)) return null;
 
   return {
-    areaCm2,
+    areaCm2: polygonAreaCm2(contourCm, 1),
     volumeMl,
     longAxisCm: prof.longAxisCm,
     baseSpanCm,
     contourCm,
-    cutByDepth: cutBySectorDepth({ structure, polar: spec }, [...LA_CAVITY_SET]),
   };
 }
 
@@ -416,8 +328,7 @@ export function computeAutoLaVolume(
     };
   }
 
-  const refAcq = displayed.acquisition;
-  const matcher = (f: CineFrame) => sameAcquisitionPose(f.acquisition, refAcq);
+  const matcher = chamberCineRun(cine, displayed);
   // Ventricular end-systole = maximal LA volume just before mitral opening
   const esPick = cine.findNearestPhaseOffsetMatching(phaseMarks.endSystole, matcher);
   if (!esPick || esPick.distance > MAX_PHASE_DIST) {
@@ -438,6 +349,8 @@ export function computeAutoLaVolume(
     };
   }
 
+  const framing = checkSectorFraming(esFrame, 'la');
+  if (framing) return { ok: false, ...framing };
   const ext = extractLaContour(esFrame.structure, esFrame.spec);
   if (!ext) {
     return {
@@ -453,6 +366,8 @@ export function computeAutoLaVolume(
   const sectorH = isStripModality(mod) ? Math.round(H * 0.42) : H;
   const sector = computeSectorMapping(esFrame.spec, W, sectorH, settings.invertLR, settings.zoom);
   const contourPx = ext.contourCm.map((pt) => sectorCmToPixel(sector, pt));
+  const cropped = checkDisplayFraming(contourPx, sector);
+  if (cropped) return { ok: false, ...cropped };
   const interiorStructures = sampleInteriorStructures(esFrame, sector, contourPx);
 
   return {
@@ -460,7 +375,7 @@ export function computeAutoLaVolume(
     volumeMl: ext.volumeMl,
     areaCm2: ext.areaCm2,
     longAxisCm: ext.longAxisCm,
-    cutByDepth: ext.cutByDepth,
+    cutByDepth: false,
     offset: esPick.offset,
     frameId: esFrame.frameId,
     phase: esFrame.phase,

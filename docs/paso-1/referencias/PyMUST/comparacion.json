@@ -1,0 +1,54 @@
+{
+  "software": {
+    "pymust": "0.1.9",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "procedure": "2-D focused SIMUS RF for each steering angle; RF2IQ, linear DASMTX, linear envelope; lateral maximum over depth per beam.",
+  "pointDepthMm": 60,
+  "array": {
+    "f0MHz": 2.5,
+    "elements": 64,
+    "apertureMm": 14,
+    "txFocusMm": 60,
+    "apodization": "rect",
+    "rxFNumber": 1
+  },
+  "cMps": 1540.0,
+  "sampleRateHz": 20000000.0,
+  "elementWidthMm": 0.21875,
+  "pitchMm": 0.21875,
+  "txCycles": 2,
+  "pulseEchoBandwidthPct": 75,
+  "axialStepMm": 0.025,
+  "lateralStepMm": 0.1,
+  "fwhmMm": {
+    "axialMm": 0.605278399232593,
+    "lateralMm": 2.395684003410058
+  },
+  "eko": [
+    {
+      "mode": "lattice",
+      "fwhmMm": {
+        "axialMm": 0.6966527282073196,
+        "lateralMm": 1.9140998220273502
+      },
+      "differencePercent": {
+        "axialMm": 15.096248121620782,
+        "lateralMm": -20.102157909691453
+      }
+    },
+    {
+      "mode": "cole",
+      "fwhmMm": {
+        "axialMm": 0.5626174641125891,
+        "lateralMm": 2.3544756678015135
+      },
+      "differencePercent": {
+        "axialMm": -7.048150929240482,
+        "lateralMm": -1.7201073075534201
+      }
+    }
+  ],
+  "interpretation": "One on-axis target, fundamental only. PyMUST has finite elements and a 75% bandwidth model. EKO uses a distinct two-cycle impulse response, point-element DAS reference and a coarser polar grid. Differences are descriptive."
+}

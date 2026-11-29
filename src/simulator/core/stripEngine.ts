@@ -1,3 +1,4 @@
+import type { AnnularDepthAt } from '@/simulator/measurements/tapseCine';
 import type { CaseDefinition } from '@/cases/schema';
 import { aseSweepDurationS } from '@/clinical/formulas';
 import type { HeartModel } from '@/simulator/anatomy/heartModel';
@@ -102,6 +103,8 @@ export interface StripCtx {
  * M-mode columns are formed from lines traced per phase bin (decision 84).
  */
 export class StripEngine {
+  private velocityRanges = new Float32Array(0);
+  private cwOrigins: Array<Float32Array | undefined> = [];
   private stripSpectral: Float32Array | null = null;
   /** What the screen shows of the spectral strip (decision 115): the estimate with its grain; the envelope reads `stripSpectral`. */
   private stripDisplay: Float32Array | null = null;
@@ -286,6 +289,8 @@ export class StripEngine {
       this.acquisitionId++;
       this.headTimeS = undefined;
       this.stripKind = kind;
+      this.velocityRanges = new Float32Array(kind === 'spectral' ? 2 * stripWidth : 0);
+      this.cwOrigins = inp.modality === 'cw' ? new Array<Float32Array | undefined>(stripWidth) : [];
       this.stripCols = stripWidth;
       this.stripHead = 0;
       this.stripSpectral =
@@ -331,7 +336,7 @@ export class StripEngine {
       this.stepTiming.momentSetupMs += performance.now() - tMoment;
       const phase = moment.phase;
       const col = this.stripHead % this.stripCols;
-      const { column: signalColumn, display: signalDisplay } = this.spectralCache.sampleColumn(
+      const { column: signalColumn, display: signalDisplay, origins, range } = this.spectralCache.sampleColumn(
         beam,
         rayDir,
         spec,
@@ -345,6 +350,8 @@ export class StripEngine {
         this.tissueSample,
         this.stepTiming,
       );
+      this.velocityRanges.set(range, col * 2);
+      if (origins) this.cwOrigins[col] = origins;
       this.stripSpectral!.set(signalColumn, col * SPECTRAL_BINS);
       this.stripDisplay!.set(signalDisplay, col * SPECTRAL_BINS);
       this.lastColumn = signalColumn;
@@ -607,12 +614,15 @@ export class StripEngine {
   }
 
   /** Answer an on-demand request (auto-trace between two columns or auto-trace of the newest complete systolic beat). */
-  request(req: SimRequest, phaseMarks?: PhaseMarks): SimResponse | null {
+  request(req: SimRequest, phaseMarks?: PhaseMarks, annulus?: AnnularDepthAt): SimResponse | null {
     return handleStripRequest(
       {
         stripKind: this.stripKind,
         acquired: this.acquired,
         stripSpectral: this.stripSpectral,
+        stripDisplay: this.stripDisplay,
+        cwOrigins: this.cwOrigins,
+        velocityRanges: this.velocityRanges,
         stripMmode: this.stripMmode,
         mmodeSamples: this.mmodeSamples,
         stripCols: this.stripCols,
@@ -624,6 +634,7 @@ export class StripEngine {
       },
       req,
       phaseMarks,
+      annulus,
     );
   }
 

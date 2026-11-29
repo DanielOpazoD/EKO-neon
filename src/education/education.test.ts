@@ -68,6 +68,113 @@ function fakeSimpsonMeasurement(
 }
 
 describe('Educational grading, ASE clinical rules & curriculum', () => {
+  it('derives the dynamic LVOT gradient from the last verified CW caliper and keeps other sources out', () => {
+    const m: Measurement = {
+      ...fakeSimpsonMeasurement('lvot-peak-velocity', 'a4c', 10, 20),
+      sourceViewId: 'a3c',
+      kind: 'velocity',
+      modality: 'cw',
+      units: 'm/s',
+      value: 3.8,
+      derived: { peakEjectionFraction: 0.81 },
+    };
+    const weak = { ...m, value: 2.9, sourceViewId: 'a5c', beatIndex: 2 };
+    const invalid = {
+      ...m,
+      value: 5.0,
+      technique: {
+        score: 0,
+        findings: [{ code: 'placement', level: 'invalid' as const, message: 'IM' }],
+      },
+    };
+    const others = [
+      invalid,
+      { ...m, measurementId: 'av-vmax' },
+      { ...m, modality: 'pw' },
+      { ...m, derived: undefined },
+    ];
+    const row = (items: Measurement[]) =>
+      deriveCalculations(items).find((v) => v.id === 'lvot-dynamic-gradient');
+    assert.equal(row(others), undefined);
+    assert.equal(row([weak, m, ...others])?.value, '58 mmHg');
+    assert.match(row([weak, m, ...others])!.inputs, /3.80 m\/s · A3C · pico al 81/);
+  });
+
+  it('uses the strongest qualified same-window TR series and requires both measured cava diameters for RVSP', () => {
+    const base = fakeSimpsonMeasurement('tr-vmax', 'a4c', 10, 20);
+    const peak = (v: number, view: string, beat: number): Measurement => ({
+      ...base,
+      measurementId: 'tr-vmax',
+      modality: 'cw',
+      kind: 'velocity',
+      units: 'm/s',
+      sourceViewId: view,
+      value: v,
+      beatIndex: beat,
+    });
+    const apical = [peak(2.8, 'rv-focused', 1), peak(3.0, 'rv-focused', 2)];
+    const para = peak(3.74, 'psax-av', 5);
+    para.trComparison = {
+      window: 'parasternal',
+      windows: { apical: 2.9, parasternal: 3.77 },
+      beats: [
+        { beatIndex: 3, speedMps: 3.78 },
+        { beatIndex: 4, speedMps: 3.79 },
+        { beatIndex: 5, speedMps: 3.74 },
+      ],
+    };
+    const curves = [...apical, para];
+    const rep = aggregateProtocolMeasurement(curves, 'tr-vmax');
+    assert.ok(rep && Math.abs(rep.value - 3.77) < 1e-9 && rep.beatCount === 3);
+    const next = aggregateProtocolMeasurement([...curves, peak(3.77, 'psax-av', 5), peak(3.80, 'psax-av', 6)], 'tr-vmax');
+    assert.ok(next && next.beatCount === 4 && Math.abs(next.value - 3.785) < 1e-9);
+    const exp = { ...base, measurementId: 'ivc-diameter', value: 2.5 };
+    const insp = { ...base, measurementId: 'ivc-diameter-inspiration', value: 1.95 };
+    const psvd = (items: Measurement[]) => deriveCalculations(items).find((r) => r.id === 'rvsp');
+    assert.equal(psvd(curves), undefined);
+    assert.equal(psvd([...curves, exp]), undefined);
+    assert.equal(psvd([...curves, insp]), undefined);
+    assert.equal(psvd([...curves, exp, insp])?.value, '72 mmHg');
+    const wrong = {
+      ...para,
+      trComparison: undefined,
+      technique: {
+        score: 0,
+        findings: [{ code: 'placement', level: 'invalid' as const, message: 'Chorro incorrecto.' }],
+      },
+    };
+    assert.equal(psvd([wrong, exp, insp]), undefined);
+  });
+  it('retains a misplaced PW attempt and derives forward flow only from eligible LVOT beats', () => {
+    const pw: Measurement = {
+      id: 'pw', measurementId: 'lvot-vti', kind: 'vti', label: 'VTI TSVI', value: 18,
+      units: 'cm', modality: 'pw', sourceViewId: 'a5c', viewScore: 85, imageQualityScore: 90,
+      frameId: 21, phase: 0.3, timeS: 2, geometry: [], userAssisted: true,
+      referenceGuidelineIds: [], createdAt: '2026-01-01T00:00:00Z', beatIndex: 2,
+    };
+    const misplaced: Measurement = { ...pw, id: 'off', value: 4, beatIndex: 3,
+      technique: { score: 0.25, findings: [{ code: 'placement', level: 'invalid', message: 'Fuera del TSVI' }] } };
+    const cw: Measurement = { ...pw, id: 'cw', measurementId: 'av-vti', modality: 'cw', value: 90 };
+    const diameter: Measurement = { ...pw, id: 'diameter', measurementId: 'lvot-diameter',
+      kind: 'linear', modality: '2d', value: 2 };
+    const derived = (...inputs: Measurement[]) => Object.fromEntries(
+      deriveCalculations(inputs).map((r) => [r.id, r.value]),
+    );
+    const off = derived(diameter, cw, misplaced);
+    assert.equal(aggregateProtocolMeasurement([misplaced], 'lvot-vti')?.value, 4);
+    assert.equal(off['lvot-area'], '3.14 cm²');
+    for (const id of ['sv-doppler', 'ava-continuity', 'velocity-ratio']) assert.equal(off[id], undefined);
+    // Legacy captures without technique and captures with a warning retain their measured value.
+    const warning: Measurement = { ...pw, value: 20, beatIndex: 4,
+      technique: { score: 0.85, findings: [{ code: 'placement', level: 'warn', message: 'Revisar' }] } };
+    assert.equal(derived(pw, cw, misplaced)['velocity-ratio'], '0.20');
+    assert.equal(derived(cw, misplaced, warning)['velocity-ratio'], '0.22');
+    assert.equal(derived(pw, cw)['ava-continuity'], undefined);
+    const corrected = derived(pw, cw, diameter, misplaced);
+    assert.equal(corrected['ava-continuity'], '0.63 cm²');
+    assert.equal(corrected['sv-doppler'], '57 mL');
+  });
+
   it('estimates right atrial pressure from IVC diameter and inspiratory collapse per ASE guidelines', () => {
     // <= 2.1 cm & > 50% collapse => 3 mmHg
     assert.equal(rightAtrialPressure(1.8, 0.6).rapMmHg, 3);

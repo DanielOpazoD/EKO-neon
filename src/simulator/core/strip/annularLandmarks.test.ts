@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { spectralDefaultsFor, spectralRange, SPECTRAL_BINS } from '@/simulator/doppler/spectral/spectrum';
+import {
+  autoMeasureMitralInflow,
+  autoMeasureTapse,
+  autoMeasureTdiEPrime,
+  autoMeasureRvSPrime,
+} from './autoMeasureStrip';
+
+const marks = {
+  ejectionStart: 0.08,
+  ejectionEnd: 0.42,
+  endSystole: 0.49,
+  mitralOpen: 0.54,
+  eEnd: 0.78,
+  aStart: 0.83,
+  aEnd: 0.99,
+  hasAWave: true,
+};
+const cols = 220;
+const phases = Float32Array.from({ length: cols }, (_, i) => i / cols);
+const times = Float64Array.from(phases, (p) => 1 + p);
+const beats = new Uint32Array(cols).fill(7);
+const bump = (p: number, centre: number, width: number) =>
+  Math.exp(-((p - centre) ** 2) / (2 * width ** 2));
+
+test('TDI marks the dense edge at its own time, with inverted polarity, an isolated spike and a taller late wave', () => {
+  for (const invert of [false, true]) {
+    const settings = { ...spectralDefaultsFor('tdi'), invert, baselineShiftMps: 0.012 };
+    const { vMax, vMin } = spectralRange(settings),
+      bin = (vMax - vMin) / SPECTRAL_BINS;
+    const data = new Float32Array(cols * SPECTRAL_BINS),
+      display = data.slice();
+    for (let c = 0; c < cols; c++) {
+      const p = phases[c]!;
+      const ridge =
+        (0.095 * bump(p, 0.27, 0.043) -
+          0.08 * bump(p, 0.65, 0.035) -
+          0.16 * bump(p, 0.89, 0.035) +
+          (c === 34 ? 0.16 : 0)) *
+        (invert ? -1 : 1);
+      for (let b = 0; b < SPECTRAL_BINS; b++) {
+        const v = vMax - (b + 0.5) * bin;
+        data[c * SPECTRAL_BINS + b] = bump(v, ridge, 0.009);
+        display[c * SPECTRAL_BINS + b] = bump(v, ridge, 0.011);
+      }
+    }
+    const args = [
+      data,
+      cols,
+      cols * 2,
+      cols,
+      phases,
+      beats,
+      times,
+      settings,
+      marks,
+      'tdi',
+      display,
+    ] as const;
+    const e = autoMeasureTdiEPrime(...args),
+      s = autoMeasureRvSPrime(...args);
+    assert(e.ok && e.target === 'tdi-e-prime' && s.ok && s.target === 'rv-s-prime');
+    for (const [point, centre, expected] of [
+      [e.ePrime, 0.65, -0.08],
+      [s.sPrime, 0.27, 0.095],
+    ] as const) {
+      const c = Math.floor(point.xPx / 2);
+      assert(Math.abs(phases[c]! - centre) < 0.012);
+      assert.equal(Math.sign(point.velocityMps), Math.sign(expected) * (invert ? -1 : 1));
+      assert(
+        Math.abs(point.velocityMps) >= Math.abs(expected) + 0.005 &&
+          Math.abs(point.velocityMps) <= Math.abs(expected) + 0.014,
+      );
+      const b = Math.floor((vMax - point.velocityMps) / bin);
+      assert(display[c * SPECTRAL_BINS + b]! > 0.6);
+    }
+  }
+});
+
+test('TAPSE marks the same leading edge at its two extrema on one systole', () => {
+  const samples = 500,
+    depth = 16,
+    ed = 12,
+    excursion = 1.65;
+  const grey = new Uint8ClampedArray(samples * cols);
+  const ridge = (p: number) =>
+    ed -
+    excursion *
+      (p < 0.05
+        ? 0
+        : p < 0.32
+          ? 0.5 - 0.5 * Math.cos((Math.PI * (p - 0.05)) / 0.27)
+          : p <= 0.45
+            ? 1
+            : Math.max(0, 1 - (p - 0.45) / 0.25));
+  for (let c = 0; c < cols; c++)
+    for (let s = 0; s < samples; s++) {
+      const z = ((s + 0.5) * depth) / samples;
+      grey[s * cols + c] = 25 + 160 * bump(z, ridge(phases[c]!) + 0.09, 0.09) + 170 * bump(z, 12.6, 0.1);
+    }
+  const r = autoMeasureTapse(
+    grey,
+    samples,
+    cols,
+    2 * cols,
+    cols,
+    depth,
+    ed,
+    phases,
+    times,
+    marks,
+    'm-mode',
+  );
+  assert(r.ok && r.target === 'tapse');
+  assert(r.ed.xPx < r.es.xPx);
+  for (const point of [r.ed, r.es]) {
+    const c = Math.floor(point.xPx / 2);
+    assert(Math.abs(point.depthCm - ridge(phases[c]!)) < 0.09);
+  }
+  assert(Math.abs(r.tapseCm - excursion) < 0.09);
+});
+
+test('one rising transmitral wave across atrial onset cannot yield an E/A ratio', () => {
+  const settings = spectralDefaultsFor('pw');
+  const { vMax, vMin } = spectralRange(settings);
+  const signal = new Float32Array(cols * SPECTRAL_BINS);
+  for (let c = 0; c < cols; c++) {
+    const velocity = 0.88 * bump(phases[c]!, 0.86, 0.082);
+    for (let b = 0; b < SPECTRAL_BINS; b++) {
+      const v = vMax - ((b + 0.5) * (vMax - vMin)) / SPECTRAL_BINS;
+      signal[c * SPECTRAL_BINS + b] = bump(v, velocity, 0.032);
+    }
+  }
+  const fused = { ...marks, mitralOpen: 0.69, aStart: 0.78, eEnd: 1.12 };
+  const result = autoMeasureMitralInflow(
+    signal,
+    cols,
+    cols,
+    cols,
+    phases,
+    beats,
+    times,
+    settings,
+    fused,
+    'pw',
+    signal,
+  );
+  assert(!result.ok && result.reason === 'fused-waves');
+});

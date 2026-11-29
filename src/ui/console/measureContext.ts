@@ -4,14 +4,15 @@ import {
   lvMassDevereuxG,
   relativeWallThickness,
 } from '@/clinical/formulas';
-import { biplaneVolume, rightAtrialPressure } from '@/education/report';
+import { rightAtrialPressure } from '@/education/report';
+import { biplaneVolume, lvAxisNote, lvSimpsonStudy, type SimpsonPlane } from '@/education/simpsonStudy';
 import {
   MEASUREMENT_SPECS,
   type MeasurementSpec,
   type MeasurementTool,
   type PhaseRequirement,
 } from '@/simulator/measurements/protocol';
-import type { Measurement } from '@/simulator/measurements/types';
+import { isTruncatedAutoVolume, type Measurement } from '@/simulator/measurements/types';
 import { isSpectralModality, isStripModality } from '@/simulator/renderer/modality';
 import type { ImagingModality } from '@/simulator/renderer/types';
 
@@ -222,8 +223,12 @@ export interface AutoEfPanelState {
     biplane: boolean;
     a4c: PlaneSimpsonSummary | null;
     a2c: PlaneSimpsonSummary | null;
-    /** True when A4C and A2C ED long axes differ by >10% (ASE/EACVI foreshortening alert). */
+    singleView: SimpsonPlane['view'] | null;
+    needsPair: boolean;
+    /** Differences between the two long axes are checked independently at ED and ES. */
     lengthMismatch: boolean;
+    axisNotes: string[];
+    poseNote: string | undefined;
   };
   la: AutoLaSummary;
   rv: AutoEfChamberSummary & {
@@ -239,7 +244,7 @@ export interface AutoEfPanelState {
 
 function latestByMeasurementId(ms: readonly Measurement[], id: string): Measurement | null {
   for (let i = ms.length - 1; i >= 0; i--) {
-    if (ms[i]!.measurementId === id) return ms[i]!;
+    if (ms[i]!.measurementId === id && !isTruncatedAutoVolume(ms[i]!)) return ms[i]!;
   }
   return null;
 }
@@ -251,22 +256,18 @@ function latestByIdAndView(
 ): Measurement | null {
   for (let i = ms.length - 1; i >= 0; i--) {
     const m = ms[i]!;
-    if (m.measurementId === id && m.sourceViewId === view) return m;
+    if (m.measurementId === id && m.sourceViewId === view && !isTruncatedAutoVolume(m)) return m;
   }
   return null;
 }
 
-function planeSimpsonSummary(
-  ms: readonly Measurement[],
-  view: 'a4c' | 'a2c',
-): PlaneSimpsonSummary | null {
-  const ed = latestByIdAndView(ms, 'lv-edv-simpson', view);
-  const es = latestByIdAndView(ms, 'lv-esv-simpson', view);
-  if (!ed || !es || !(ed.value > 0)) return null;
+function planeSimpsonSummary(pair: SimpsonPlane | null): PlaneSimpsonSummary | null {
+  if (!pair) return null;
+  const { ed, es, efPct } = pair;
   return {
     edvMl: ed.value,
     esvMl: es.value,
-    efPct: ((ed.value - es.value) / ed.value) * 100,
+    efPct,
     edLengthCm: ed.derived?.longAxisCm ?? null,
     esLengthCm: es.derived?.longAxisCm ?? null,
     edFrameId: ed.frameId,
@@ -325,26 +326,20 @@ export function summarizeAutoEf(
     ivsdM || lvEddM || lvpwdM || lvEsdM || lvotM || aoRootM || laApM,
   );
 
-  const lvEdvM = latestByMeasurementId(measurements, 'lv-edv-simpson');
-  const lvEsvM = latestByMeasurementId(measurements, 'lv-esv-simpson');
-  const lvEdvBi = biplaneVolume(measurements as Measurement[], 'lv-edv-simpson');
-  const lvEsvBi = biplaneVolume(measurements as Measurement[], 'lv-esv-simpson');
-  const biplane = Boolean(lvEdvBi && lvEsvBi && lvEdvBi.volumeMl > 0);
-  const lvEdv = biplane ? lvEdvBi!.volumeMl : (lvEdvM?.value ?? null);
-  const lvEsv = biplane ? lvEsvBi!.volumeMl : (lvEsvM?.value ?? null);
-  const lvEf = lvEdv !== null && lvEsv !== null && lvEdv > 0 ? ((lvEdv - lvEsv) / lvEdv) * 100 : null;
-  const a4c = planeSimpsonSummary(measurements, 'a4c');
-  const a2c = planeSimpsonSummary(measurements, 'a2c');
-  const a4cDone = a4c !== null;
-  const a2cDone = a2c !== null;
-  const lengthMismatch = Boolean(
-    lvEdvBi &&
-      Math.abs(lvEdvBi.a4cLongAxisCm - lvEdvBi.a2cLongAxisCm) >
-        0.1 * Math.max(lvEdvBi.a4cLongAxisCm, lvEdvBi.a2cLongAxisCm),
-  );
+  const lv = lvSimpsonStudy(measurements);
+  const lvEdv = lv.biplane?.edvMl ?? lv.single?.ed.value ?? null;
+  const lvEsv = lv.biplane?.esvMl ?? lv.single?.es.value ?? null;
+  const lvEf = lv.biplane?.efPct ?? lv.single?.efPct ?? null;
+  const a4c = planeSimpsonSummary(lv.a4c);
+  const a2c = planeSimpsonSummary(lv.a2c);
+  const axisNotes = showViewFeedback ? [
+    lvAxisNote(lv.edBiplane, 'telediástole'),
+    lvAxisNote(lv.esBiplane, 'telesístole'),
+  ].filter((note): note is string => note !== undefined) : [];
+  const reviewPlane = (currentViewId === 'a4c' ? lv.a4c : currentViewId === 'a2c' ? lv.a2c : null) ?? lv.single;
 
   const laLatest = latestByMeasurementId(measurements, 'la-volume');
-  const laBi = biplaneVolume(measurements as Measurement[], 'la-volume');
+  const laBi = biplaneVolume(measurements, 'la-volume');
   const laBiplane = Boolean(laBi && laBi.volumeMl > 0);
   const laVolMl = laBiplane ? laBi!.volumeMl : (laLatest?.value ?? null);
   const laA4c = planeLaSummary(measurements, 'a4c');
@@ -417,17 +412,21 @@ export function summarizeAutoEf(
       esvMl: lvEsv,
       svMl: lvEdv !== null && lvEsv !== null ? lvEdv - lvEsv : null,
       efPct: lvEf,
-      edFrameId: lvEdvM?.frameId ?? null,
-      esFrameId: lvEsvM?.frameId ?? null,
-      edTimeS: lvEdvM?.timeS ?? null,
-      esTimeS: lvEsvM?.timeS ?? null,
+      edFrameId: reviewPlane?.ed.frameId ?? null,
+      esFrameId: reviewPlane?.es.frameId ?? null,
+      edTimeS: reviewPlane?.ed.timeS ?? null,
+      esTimeS: reviewPlane?.es.timeS ?? null,
       viewReady: lvViewReady,
-      a4cDone,
-      a2cDone,
-      biplane,
+      a4cDone: a4c !== null,
+      a2cDone: a2c !== null,
+      biplane: lv.biplane !== null,
+      singleView: lv.biplane ? null : lv.single?.view ?? null,
+      needsPair: lv.started && lv.single === null && lv.biplane === null,
       a4c,
       a2c,
-      lengthMismatch,
+      lengthMismatch: axisNotes.length > 0,
+      axisNotes,
+      poseNote: showViewFeedback ? lv.poseNote : undefined,
     },
     la: {
       hasResult: laVolMl !== null && laVolMl > 0,
@@ -517,12 +516,10 @@ export function computeQuickStudySteps(
 
   const plaxDone = hasAny(PLAX_MEASUREMENT_IDS);
 
-  const a4cDone = planeSimpsonSummary(measurements, 'a4c') !== null;
-  const a2cDone = planeSimpsonSummary(measurements, 'a2c') !== null;
-  const anyLvPair = ids.has('lv-edv-simpson') && ids.has('lv-esv-simpson');
-  const lvEfStatus: QuickStudyStep['status'] =
-    a4cDone && a2cDone ? 'done' : a4cDone || a2cDone || anyLvPair ? 'partial' : 'pending';
-  const lvEfTarget = a4cDone && !a2cDone ? 'a2c' : 'a4c';
+  const lv = lvSimpsonStudy(measurements);
+  const completeViews = Number(lv.a4c !== null) + Number(lv.a2c !== null);
+  const lvEfStatus: QuickStudyStep['status'] = lv.biplane ? 'done' : lv.started ? 'partial' : 'pending';
+  const lvEfTarget = lv.a4c && !lv.a2c ? 'a2c' : 'a4c';
 
   const lvotDone = hasAny(LVOT_MEASUREMENT_IDS);
 
@@ -544,7 +541,7 @@ export function computeQuickStudySteps(
       label: '2. VI FE',
       targetViewId: lvEfTarget,
       status: lvEfStatus,
-      detail: lvEfStatus === 'partial' ? '1/2' : null,
+      detail: lvEfStatus === 'partial' ? (completeViews === 2 ? 'Revisar contornos' : `${completeViews}/2`) : null,
       active: currentViewId === 'a4c' || currentViewId === 'a2c',
       tip:
         lvEfStatus === 'partial' && lvEfTarget === 'a2c'

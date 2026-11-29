@@ -1,0 +1,2271 @@
+{
+  "lagFrames": 1,
+  "lagMs": 41.666666666666664,
+  "highPassSigmaPx": 2,
+  "wallStructureIDs": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "erosionSourcePx": 3,
+  "erosionTargetPx": 2,
+  "mode": {
+    "lattice": {
+      "summary": {
+        "fija": {
+          "pairs": 83,
+          "pixelsPerPair": {
+            "p25": 4728.0,
+            "p50": 4898.0,
+            "p75": 5136.0
+          },
+          "fixedPixelNcc": {
+            "p25": 0.3692996984307337,
+            "p50": 0.48828496617055134,
+            "p75": 0.8987608090429977
+          },
+          "anatomicalWarpNcc": {
+            "p25": 0.1940690068770639,
+            "p50": 0.4582413350156982,
+            "p75": 0.8564226228474322
+          }
+        },
+        "tilt": {
+          "pairs": 72,
+          "pixelsPerPair": {
+            "p25": 4848.5,
+            "p50": 5440.5,
+            "p75": 6002.75
+          },
+          "fixedPixelNcc": {
+            "p25": 0.34628404594082696,
+            "p50": 0.43936925062066756,
+            "p75": 0.5887638348780266
+          },
+          "anatomicalWarpNcc": {
+            "p25": 0.1389668772707363,
+            "p50": 0.25649212336117183,
+            "p75": 0.4406293932054274
+          }
+        }
+      },
+      "pairs": [
+        {
+          "frame": 1,
+          "probe": "fija",
+          "pixels": 4503,
+          "fixedPixelNcc": 0.9822347818252831,
+          "anatomicalWarpNcc": 0.9785686408491396
+        },
+        {
+          "frame": 2,
+          "probe": "fija",
+          "pixels": 4506,
+          "fixedPixelNcc": 0.8919819146234541,
+          "anatomicalWarpNcc": 0.8714940942132661
+        },
+        {
+          "frame": 3,
+          "probe": "fija",
+          "pixels": 4436,
+          "fixedPixelNcc": 0.45786274690086376,
+          "anatomicalWarpNcc": 0.5409478981925231
+        },
+        {
+          "frame": 4,
+          "probe": "fija",
+          "pixels": 4489,
+          "fixedPixelNcc": 0.345585750805701,
+          "anatomicalWarpNcc": 0.26807240729648063
+        },
+        {
+          "frame": 5,
+          "probe": "fija",
+          "pixels": 4721,
+          "fixedPixelNcc": 0.33007494302158374,
+          "anatomicalWarpNcc": 0.19145354038186346
+        },
+        {
+          "frame": 6,
+          "probe": "fija",
+          "pixels": 5030,
+          "fixedPixelNcc": 0.3417176220669939,
+          "anatomicalWarpNcc": 0.11990066111711344
+        },
+        {
+          "frame": 7,
+          "probe": "fija",
+          "pixels": 5483,
+          "fixedPixelNcc": 0.3123347407799656,
+          "anatomicalWarpNcc": 0.17282304622613828
+        },
+        {
+          "frame": 8,
+          "probe": "fija",
+          "pixels": 5867,
+          "fixedPixelNcc": 0.3709964670721453,
+          "anatomicalWarpNcc": 0.18197762837836684
+        },
+        {
+          "frame": 9,
+          "probe": "fija",
+          "pixels": 6135,
+          "fixedPixelNcc": 0.49159698926560813,
+          "anatomicalWarpNcc": 0.45575909777261064
+        },
+        {
+          "frame": 10,
+          "probe": "fija",
+          "pixels": 6267,
+          "fixedPixelNcc": 0.9098521116812506,
+          "anatomicalWarpNcc": 0.9098521116812506
+        },
+        {
+          "frame": 11,
+          "probe": "fija",
+          "pixels": 6262,
+          "fixedPixelNcc": 0.9661490492550027,
+          "anatomicalWarpNcc": 0.9661490492550027
+        },
+        {
+          "frame": 12,
+          "probe": "fija",
+          "pixels": 5962,
+          "fixedPixelNcc": 0.4360076010086651,
+          "anatomicalWarpNcc": 0.24770202603727998
+        },
+        {
+          "frame": 13,
+          "probe": "fija",
+          "pixels": 5244,
+          "fixedPixelNcc": 0.3812700532969709,
+          "anatomicalWarpNcc": 0.06977742170747264
+        },
+        {
+          "frame": 14,
+          "probe": "fija",
+          "pixels": 5063,
+          "fixedPixelNcc": 0.3301558871531114,
+          "anatomicalWarpNcc": 0.04339760688842154
+        },
+        {
+          "frame": 15,
+          "probe": "fija",
+          "pixels": 5073,
+          "fixedPixelNcc": 0.374016867755005,
+          "anatomicalWarpNcc": 0.3069356096535957
+        },
+        {
+          "frame": 16,
+          "probe": "fija",
+          "pixels": 5001,
+          "fixedPixelNcc": 0.5087710825367415,
+          "anatomicalWarpNcc": 0.583971482985463
+        },
+        {
+          "frame": 17,
+          "probe": "fija",
+          "pixels": 4895,
+          "fixedPixelNcc": 0.63199666086239,
+          "anatomicalWarpNcc": 0.6196614581984318
+        },
+        {
+          "frame": 18,
+          "probe": "fija",
+          "pixels": 4975,
+          "fixedPixelNcc": 0.959477623931814,
+          "anatomicalWarpNcc": 0.959477623931814
+        },
+        {
+          "frame": 19,
+          "probe": "fija",
+          "pixels": 4975,
+          "fixedPixelNcc": 0.9801542413044867,
+          "anatomicalWarpNcc": 0.979799553780498
+        },
+        {
+          "frame": 20,
+          "probe": "fija",
+          "pixels": 4832,
+          "fixedPixelNcc": 0.4505363903761852,
+          "anatomicalWarpNcc": 0.5334630459610541
+        },
+        {
+          "frame": 21,
+          "probe": "fija",
+          "pixels": 4472,
+          "fixedPixelNcc": 0.3441311824977325,
+          "anatomicalWarpNcc": 0.37815296898074136
+        },
+        {
+          "frame": 22,
+          "probe": "fija",
+          "pixels": 4524,
+          "fixedPixelNcc": 0.5563991751361713,
+          "anatomicalWarpNcc": 0.5461244711868768
+        },
+        {
+          "frame": 23,
+          "probe": "fija",
+          "pixels": 4501,
+          "fixedPixelNcc": 0.928672739610775,
+          "anatomicalWarpNcc": 0.919916323854367
+        },
+        {
+          "frame": 24,
+          "probe": "fija",
+          "pixels": 4501,
+          "fixedPixelNcc": 0.9766706949061346,
+          "anatomicalWarpNcc": 0.9728440047739723
+        },
+        {
+          "frame": 25,
+          "probe": "tilt",
+          "pixels": 4504,
+          "fixedPixelNcc": 0.717472536756416,
+          "anatomicalWarpNcc": 0.6994506064642139
+        },
+        {
+          "frame": 26,
+          "probe": "tilt",
+          "pixels": 4402,
+          "fixedPixelNcc": 0.3881675526395896,
+          "anatomicalWarpNcc": 0.3977314235080557
+        },
+        {
+          "frame": 27,
+          "probe": "tilt",
+          "pixels": 4467,
+          "fixedPixelNcc": 0.3377385927932319,
+          "anatomicalWarpNcc": 0.15539587451036924
+        },
+        {
+          "frame": 28,
+          "probe": "tilt",
+          "pixels": 4692,
+          "fixedPixelNcc": 0.29955118990323376,
+          "anatomicalWarpNcc": 0.14797077650132884
+        },
+        {
+          "frame": 29,
+          "probe": "tilt",
+          "pixels": 5072,
+          "fixedPixelNcc": 0.32179809051284064,
+          "anatomicalWarpNcc": 0.10672471912066885
+        },
+        {
+          "frame": 30,
+          "probe": "tilt",
+          "pixels": 5468,
+          "fixedPixelNcc": 0.36487756960982404,
+          "anatomicalWarpNcc": 0.07293053665286503
+        },
+        {
+          "frame": 31,
+          "probe": "tilt",
+          "pixels": 5833,
+          "fixedPixelNcc": 0.3396958463290494,
+          "anatomicalWarpNcc": 0.25691335461511533
+        },
+        {
+          "frame": 32,
+          "probe": "tilt",
+          "pixels": 6084,
+          "fixedPixelNcc": 0.5773809712210154,
+          "anatomicalWarpNcc": 0.45584349921191614
+        },
+        {
+          "frame": 33,
+          "probe": "tilt",
+          "pixels": 6158,
+          "fixedPixelNcc": 0.742978221431365,
+          "anatomicalWarpNcc": 0.7386579764513896
+        },
+        {
+          "frame": 34,
+          "probe": "tilt",
+          "pixels": 6138,
+          "fixedPixelNcc": 0.6637162865833768,
+          "anatomicalWarpNcc": 0.576428264661015
+        },
+        {
+          "frame": 35,
+          "probe": "tilt",
+          "pixels": 5430,
+          "fixedPixelNcc": 0.35688850347463663,
+          "anatomicalWarpNcc": 0.08545897890996927
+        },
+        {
+          "frame": 36,
+          "probe": "tilt",
+          "pixels": 4949,
+          "fixedPixelNcc": 0.4219524170249272,
+          "anatomicalWarpNcc": 0.06213094595574935
+        },
+        {
+          "frame": 37,
+          "probe": "tilt",
+          "pixels": 4854,
+          "fixedPixelNcc": 0.3459800411926683,
+          "anatomicalWarpNcc": 0.06897632593581375
+        },
+        {
+          "frame": 38,
+          "probe": "tilt",
+          "pixels": 4935,
+          "fixedPixelNcc": 0.4570493447006219,
+          "anatomicalWarpNcc": 0.35423131527983853
+        },
+        {
+          "frame": 39,
+          "probe": "tilt",
+          "pixels": 4864,
+          "fixedPixelNcc": 0.5131259762118441,
+          "anatomicalWarpNcc": 0.48379135799362183
+        },
+        {
+          "frame": 40,
+          "probe": "tilt",
+          "pixels": 4867,
+          "fixedPixelNcc": 0.7055950166931597,
+          "anatomicalWarpNcc": 0.6259207775249102
+        },
+        {
+          "frame": 41,
+          "probe": "tilt",
+          "pixels": 4860,
+          "fixedPixelNcc": 0.7632007774590318,
+          "anatomicalWarpNcc": 0.6325303761813983
+        },
+        {
+          "frame": 42,
+          "probe": "tilt",
+          "pixels": 4844,
+          "fixedPixelNcc": 0.6444312282364608,
+          "anatomicalWarpNcc": 0.5541387532713524
+        },
+        {
+          "frame": 43,
+          "probe": "tilt",
+          "pixels": 4593,
+          "fixedPixelNcc": 0.30626942627599724,
+          "anatomicalWarpNcc": 0.2802699348243364
+        },
+        {
+          "frame": 44,
+          "probe": "tilt",
+          "pixels": 4451,
+          "fixedPixelNcc": 0.4855708896218213,
+          "anatomicalWarpNcc": 0.4423013402529932
+        },
+        {
+          "frame": 45,
+          "probe": "tilt",
+          "pixels": 4468,
+          "fixedPixelNcc": 0.724359348780047,
+          "anatomicalWarpNcc": 0.6637983089074799
+        },
+        {
+          "frame": 46,
+          "probe": "tilt",
+          "pixels": 4492,
+          "fixedPixelNcc": 0.7411988690535269,
+          "anatomicalWarpNcc": 0.644614451590496
+        },
+        {
+          "frame": 47,
+          "probe": "tilt",
+          "pixels": 4505,
+          "fixedPixelNcc": 0.7371560105902539,
+          "anatomicalWarpNcc": 0.6497806948847139
+        },
+        {
+          "frame": 48,
+          "probe": "tilt",
+          "pixels": 4479,
+          "fixedPixelNcc": 0.5324177099508238,
+          "anatomicalWarpNcc": 0.41435995904543726
+        },
+        {
+          "frame": 49,
+          "probe": "tilt",
+          "pixels": 4427,
+          "fixedPixelNcc": 0.35356164808458107,
+          "anatomicalWarpNcc": 0.2536175127353913
+        },
+        {
+          "frame": 50,
+          "probe": "tilt",
+          "pixels": 4650,
+          "fixedPixelNcc": 0.3024393186805109,
+          "anatomicalWarpNcc": 0.18927071333851334
+        },
+        {
+          "frame": 51,
+          "probe": "tilt",
+          "pixels": 4990,
+          "fixedPixelNcc": 0.3656753573095102,
+          "anatomicalWarpNcc": 0.08182774467332286
+        },
+        {
+          "frame": 52,
+          "probe": "tilt",
+          "pixels": 5444,
+          "fixedPixelNcc": 0.3524198486839632,
+          "anatomicalWarpNcc": 0.11025587275961019
+        },
+        {
+          "frame": 53,
+          "probe": "tilt",
+          "pixels": 5865,
+          "fixedPixelNcc": 0.36445669252194396,
+          "anatomicalWarpNcc": 0.125525267067816
+        },
+        {
+          "frame": 54,
+          "probe": "tilt",
+          "pixels": 6057,
+          "fixedPixelNcc": 0.4503669127320819,
+          "anatomicalWarpNcc": 0.3770115148706898
+        },
+        {
+          "frame": 55,
+          "probe": "tilt",
+          "pixels": 6098,
+          "fixedPixelNcc": 0.7169453387718953,
+          "anatomicalWarpNcc": 0.6190107269903443
+        },
+        {
+          "frame": 56,
+          "probe": "tilt",
+          "pixels": 5912,
+          "fixedPixelNcc": 0.7654390613956364,
+          "anatomicalWarpNcc": 0.39229868434223397
+        },
+        {
+          "frame": 57,
+          "probe": "tilt",
+          "pixels": 5399,
+          "fixedPixelNcc": 0.4563479347346064,
+          "anatomicalWarpNcc": 0.17142809634049005
+        },
+        {
+          "frame": 58,
+          "probe": "tilt",
+          "pixels": 4815,
+          "fixedPixelNcc": 0.38728240982125645,
+          "anatomicalWarpNcc": 0.020931766760335636
+        },
+        {
+          "frame": 59,
+          "probe": "tilt",
+          "pixels": 4850,
+          "fixedPixelNcc": 0.3576039110006762,
+          "anatomicalWarpNcc": 0.04573577522618314
+        },
+        {
+          "frame": 60,
+          "probe": "tilt",
+          "pixels": 5067,
+          "fixedPixelNcc": 0.3238262064026527,
+          "anatomicalWarpNcc": 0.25607089210722833
+        },
+        {
+          "frame": 61,
+          "probe": "fija",
+          "pixels": 5049,
+          "fixedPixelNcc": 0.4956456067266803,
+          "anatomicalWarpNcc": 0.5100977720928379
+        },
+        {
+          "frame": 62,
+          "probe": "fija",
+          "pixels": 5141,
+          "fixedPixelNcc": 0.6950894565923719,
+          "anatomicalWarpNcc": 0.6884790126733823
+        },
+        {
+          "frame": 63,
+          "probe": "fija",
+          "pixels": 5086,
+          "fixedPixelNcc": 0.9650468056588148,
+          "anatomicalWarpNcc": 0.8719554036398071
+        },
+        {
+          "frame": 64,
+          "probe": "fija",
+          "pixels": 5085,
+          "fixedPixelNcc": 0.9400638652041794,
+          "anatomicalWarpNcc": 0.8272008156745085
+        },
+        {
+          "frame": 65,
+          "probe": "fija",
+          "pixels": 4898,
+          "fixedPixelNcc": 0.4296013661589049,
+          "anatomicalWarpNcc": 0.4187867081835541
+        },
+        {
+          "frame": 66,
+          "probe": "fija",
+          "pixels": 4615,
+          "fixedPixelNcc": 0.338620964068278,
+          "anatomicalWarpNcc": 0.38160129842507107
+        },
+        {
+          "frame": 67,
+          "probe": "fija",
+          "pixels": 4816,
+          "fixedPixelNcc": 0.7775144026952205,
+          "anatomicalWarpNcc": 0.7817216371744464
+        },
+        {
+          "frame": 68,
+          "probe": "fija",
+          "pixels": 4788,
+          "fixedPixelNcc": 0.9523577362362488,
+          "anatomicalWarpNcc": 0.8829989320660716
+        },
+        {
+          "frame": 69,
+          "probe": "fija",
+          "pixels": 4803,
+          "fixedPixelNcc": 0.9817004029338777,
+          "anatomicalWarpNcc": 0.9811689863936419
+        },
+        {
+          "frame": 70,
+          "probe": "fija",
+          "pixels": 4732,
+          "fixedPixelNcc": 0.5898950129022071,
+          "anatomicalWarpNcc": 0.5407035407989244
+        },
+        {
+          "frame": 71,
+          "probe": "fija",
+          "pixels": 4589,
+          "fixedPixelNcc": 0.3287476459022046,
+          "anatomicalWarpNcc": 0.38425353752556524
+        },
+        {
+          "frame": 72,
+          "probe": "fija",
+          "pixels": 4639,
+          "fixedPixelNcc": 0.2589283076088394,
+          "anatomicalWarpNcc": 0.16690447381818793
+        },
+        {
+          "frame": 73,
+          "probe": "fija",
+          "pixels": 4834,
+          "fixedPixelNcc": 0.3691175305133903,
+          "anatomicalWarpNcc": 0.17462196480406586
+        },
+        {
+          "frame": 74,
+          "probe": "fija",
+          "pixels": 5324,
+          "fixedPixelNcc": 0.40205195178452185,
+          "anatomicalWarpNcc": 0.09928042650941601
+        },
+        {
+          "frame": 75,
+          "probe": "fija",
+          "pixels": 5713,
+          "fixedPixelNcc": 0.34866753367622516,
+          "anatomicalWarpNcc": 0.057226607796342824
+        },
+        {
+          "frame": 76,
+          "probe": "fija",
+          "pixels": 5997,
+          "fixedPixelNcc": 0.42254510515874216,
+          "anatomicalWarpNcc": 0.32894908027023934
+        },
+        {
+          "frame": 77,
+          "probe": "fija",
+          "pixels": 6159,
+          "fixedPixelNcc": 0.9151075794892325,
+          "anatomicalWarpNcc": 0.9130219117871
+        },
+        {
+          "frame": 78,
+          "probe": "fija",
+          "pixels": 6146,
+          "fixedPixelNcc": 0.9538276368471594,
+          "anatomicalWarpNcc": 0.9461144205493361
+        },
+        {
+          "frame": 79,
+          "probe": "fija",
+          "pixels": 5131,
+          "fixedPixelNcc": 0.4332612904396195,
+          "anatomicalWarpNcc": 0.06785094601775467
+        },
+        {
+          "frame": 80,
+          "probe": "fija",
+          "pixels": 4640,
+          "fixedPixelNcc": 0.4193730042785737,
+          "anatomicalWarpNcc": -0.03188680651988583
+        },
+        {
+          "frame": 81,
+          "probe": "fija",
+          "pixels": 4706,
+          "fixedPixelNcc": 0.3283235440023569,
+          "anatomicalWarpNcc": 0.13970701547509132
+        },
+        {
+          "frame": 82,
+          "probe": "fija",
+          "pixels": 4944,
+          "fixedPixelNcc": 0.39279099332836176,
+          "anatomicalWarpNcc": 0.24868881906589047
+        },
+        {
+          "frame": 83,
+          "probe": "fija",
+          "pixels": 5052,
+          "fixedPixelNcc": 0.5415433925027638,
+          "anatomicalWarpNcc": 0.5277661837636833
+        },
+        {
+          "frame": 84,
+          "probe": "fija",
+          "pixels": 5123,
+          "fixedPixelNcc": 0.8793057567265238,
+          "anatomicalWarpNcc": 0.7892067814724781
+        },
+        {
+          "frame": 85,
+          "probe": "fija",
+          "pixels": 5110,
+          "fixedPixelNcc": 0.9755836079708098,
+          "anatomicalWarpNcc": 0.9750518737939288
+        },
+        {
+          "frame": 86,
+          "probe": "fija",
+          "pixels": 5028,
+          "fixedPixelNcc": 0.4905662714351279,
+          "anatomicalWarpNcc": 0.4303531197225262
+        },
+        {
+          "frame": 87,
+          "probe": "fija",
+          "pixels": 4678,
+          "fixedPixelNcc": 0.3101397171200026,
+          "anatomicalWarpNcc": 0.3423725601712919
+        },
+        {
+          "frame": 88,
+          "probe": "fija",
+          "pixels": 4756,
+          "fixedPixelNcc": 0.4970031453035089,
+          "anatomicalWarpNcc": 0.4578984226184198
+        },
+        {
+          "frame": 89,
+          "probe": "fija",
+          "pixels": 4788,
+          "fixedPixelNcc": 0.9055397034625413,
+          "anatomicalWarpNcc": 0.897505282814998
+        },
+        {
+          "frame": 90,
+          "probe": "fija",
+          "pixels": 4791,
+          "fixedPixelNcc": 0.9717085319883585,
+          "anatomicalWarpNcc": 0.8772784466839968
+        },
+        {
+          "frame": 91,
+          "probe": "fija",
+          "pixels": 4791,
+          "fixedPixelNcc": 0.8751639943742798,
+          "anatomicalWarpNcc": 0.7791993132343872
+        },
+        {
+          "frame": 92,
+          "probe": "fija",
+          "pixels": 4701,
+          "fixedPixelNcc": 0.4219634340830183,
+          "anatomicalWarpNcc": 0.48494815086781606
+        },
+        {
+          "frame": 93,
+          "probe": "fija",
+          "pixels": 4592,
+          "fixedPixelNcc": 0.34323601373986234,
+          "anatomicalWarpNcc": 0.19107642541565417
+        },
+        {
+          "frame": 94,
+          "probe": "fija",
+          "pixels": 4780,
+          "fixedPixelNcc": 0.36948186634807706,
+          "anatomicalWarpNcc": 0.14663799547294723
+        },
+        {
+          "frame": 95,
+          "probe": "fija",
+          "pixels": 5108,
+          "fixedPixelNcc": 0.4162416455779856,
+          "anatomicalWarpNcc": 0.23639011756645628
+        },
+        {
+          "frame": 96,
+          "probe": "fija",
+          "pixels": 5537,
+          "fixedPixelNcc": 0.3248675100388449,
+          "anatomicalWarpNcc": 0.10514319042493575
+        },
+        {
+          "frame": 97,
+          "probe": "tilt",
+          "pixels": 5714,
+          "fixedPixelNcc": 0.3861106670762465,
+          "anatomicalWarpNcc": 0.06875540350871394
+        },
+        {
+          "frame": 98,
+          "probe": "tilt",
+          "pixels": 5975,
+          "fixedPixelNcc": 0.5544562186648618,
+          "anatomicalWarpNcc": 0.45078316889267767
+        },
+        {
+          "frame": 99,
+          "probe": "tilt",
+          "pixels": 5999,
+          "fixedPixelNcc": 0.635638059962232,
+          "anatomicalWarpNcc": 0.4935767667769781
+        },
+        {
+          "frame": 100,
+          "probe": "tilt",
+          "pixels": 6083,
+          "fixedPixelNcc": 0.5879325094504431,
+          "anatomicalWarpNcc": 0.5094341679035528
+        },
+        {
+          "frame": 101,
+          "probe": "tilt",
+          "pixels": 5386,
+          "fixedPixelNcc": 0.3217322124623448,
+          "anatomicalWarpNcc": 0.07576019985872982
+        },
+        {
+          "frame": 102,
+          "probe": "tilt",
+          "pixels": 5252,
+          "fixedPixelNcc": 0.3463853808568798,
+          "anatomicalWarpNcc": 0.03307580171604828
+        },
+        {
+          "frame": 103,
+          "probe": "tilt",
+          "pixels": 5623,
+          "fixedPixelNcc": 0.36854942137085217,
+          "anatomicalWarpNcc": 0.11314218164452433
+        },
+        {
+          "frame": 104,
+          "probe": "tilt",
+          "pixels": 5708,
+          "fixedPixelNcc": 0.4551191765234932,
+          "anatomicalWarpNcc": 0.3996688574042891
+        },
+        {
+          "frame": 105,
+          "probe": "tilt",
+          "pixels": 5591,
+          "fixedPixelNcc": 0.506474106046296,
+          "anatomicalWarpNcc": 0.43646055237225023
+        },
+        {
+          "frame": 106,
+          "probe": "tilt",
+          "pixels": 5687,
+          "fixedPixelNcc": 0.5912578111607775,
+          "anatomicalWarpNcc": 0.40167021061419317
+        },
+        {
+          "frame": 107,
+          "probe": "tilt",
+          "pixels": 5831,
+          "fixedPixelNcc": 0.5999437198539649,
+          "anatomicalWarpNcc": 0.4873271640809578
+        },
+        {
+          "frame": 108,
+          "probe": "tilt",
+          "pixels": 5975,
+          "fixedPixelNcc": 0.42099339395145435,
+          "anatomicalWarpNcc": 0.21319610473393544
+        },
+        {
+          "frame": 109,
+          "probe": "tilt",
+          "pixels": 5632,
+          "fixedPixelNcc": 0.29799109948383046,
+          "anatomicalWarpNcc": 0.2528763224500207
+        },
+        {
+          "frame": 110,
+          "probe": "tilt",
+          "pixels": 5884,
+          "fixedPixelNcc": 0.5168937958475329,
+          "anatomicalWarpNcc": 0.1604805769353332
+        },
+        {
+          "frame": 111,
+          "probe": "tilt",
+          "pixels": 5987,
+          "fixedPixelNcc": 0.6138979977084642,
+          "anatomicalWarpNcc": 0.3004987420732829
+        },
+        {
+          "frame": 112,
+          "probe": "tilt",
+          "pixels": 6376,
+          "fixedPixelNcc": 0.5842493216077956,
+          "anatomicalWarpNcc": 0.33235119545548153
+        },
+        {
+          "frame": 113,
+          "probe": "tilt",
+          "pixels": 6549,
+          "fixedPixelNcc": 0.5097730500437417,
+          "anatomicalWarpNcc": 0.2659167421952803
+        },
+        {
+          "frame": 114,
+          "probe": "tilt",
+          "pixels": 6718,
+          "fixedPixelNcc": 0.3441856770321251,
+          "anatomicalWarpNcc": 0.19649616323629862
+        },
+        {
+          "frame": 115,
+          "probe": "tilt",
+          "pixels": 7485,
+          "fixedPixelNcc": 0.2756201748513546,
+          "anatomicalWarpNcc": 0.1487320915263307
+        },
+        {
+          "frame": 116,
+          "probe": "tilt",
+          "pixels": 7659,
+          "fixedPixelNcc": 0.342610575112249,
+          "anatomicalWarpNcc": 0.1430002605866689
+        },
+        {
+          "frame": 117,
+          "probe": "tilt",
+          "pixels": 7845,
+          "fixedPixelNcc": 0.34173589549352085,
+          "anatomicalWarpNcc": 0.134290904412622
+        },
+        {
+          "frame": 118,
+          "probe": "tilt",
+          "pixels": 8120,
+          "fixedPixelNcc": 0.2988212738529634,
+          "anatomicalWarpNcc": 0.14420473273302897
+        },
+        {
+          "frame": 119,
+          "probe": "tilt",
+          "pixels": 8310,
+          "fixedPixelNcc": 0.40925742890894107,
+          "anatomicalWarpNcc": 0.1946329320632837
+        },
+        {
+          "frame": 120,
+          "probe": "tilt",
+          "pixels": 8096,
+          "fixedPixelNcc": 0.550257682285819,
+          "anatomicalWarpNcc": 0.4400720775229054
+        },
+        {
+          "frame": 121,
+          "probe": "tilt",
+          "pixels": 7704,
+          "fixedPixelNcc": 0.6214885010433273,
+          "anatomicalWarpNcc": 0.5254010497756392
+        },
+        {
+          "frame": 122,
+          "probe": "tilt",
+          "pixels": 7372,
+          "fixedPixelNcc": 0.5206028736328611,
+          "anatomicalWarpNcc": 0.4014979038826482
+        },
+        {
+          "frame": 123,
+          "probe": "tilt",
+          "pixels": 6014,
+          "fixedPixelNcc": 0.3346800275526346,
+          "anatomicalWarpNcc": 0.0002063606305395739
+        },
+        {
+          "frame": 124,
+          "probe": "tilt",
+          "pixels": 5497,
+          "fixedPixelNcc": 0.3395993548659589,
+          "anatomicalWarpNcc": 0.013816901922119762
+        },
+        {
+          "frame": 125,
+          "probe": "tilt",
+          "pixels": 5437,
+          "fixedPixelNcc": 0.362833689730221,
+          "anatomicalWarpNcc": 0.14052553489010775
+        },
+        {
+          "frame": 126,
+          "probe": "tilt",
+          "pixels": 5250,
+          "fixedPixelNcc": 0.41277419320127945,
+          "anatomicalWarpNcc": 0.2174043464632729
+        },
+        {
+          "frame": 127,
+          "probe": "tilt",
+          "pixels": 4626,
+          "fixedPixelNcc": 0.5211710392601507,
+          "anatomicalWarpNcc": 0.1140009048894275
+        },
+        {
+          "frame": 128,
+          "probe": "tilt",
+          "pixels": 5025,
+          "fixedPixelNcc": 0.6316189899421911,
+          "anatomicalWarpNcc": 0.3671343128761134
+        },
+        {
+          "frame": 129,
+          "probe": "tilt",
+          "pixels": 4865,
+          "fixedPixelNcc": 0.6190193859683648,
+          "anatomicalWarpNcc": 0.1734532699523064
+        },
+        {
+          "frame": 130,
+          "probe": "tilt",
+          "pixels": 4704,
+          "fixedPixelNcc": 0.42837158850925317,
+          "anatomicalWarpNcc": 0.26266646581916897
+        },
+        {
+          "frame": 131,
+          "probe": "tilt",
+          "pixels": 4034,
+          "fixedPixelNcc": 0.32187120811016645,
+          "anatomicalWarpNcc": 0.1696762963878658
+        },
+        {
+          "frame": 132,
+          "probe": "tilt",
+          "pixels": 4553,
+          "fixedPixelNcc": 0.5303815878802998,
+          "anatomicalWarpNcc": 0.3497631503606125
+        },
+        {
+          "frame": 133,
+          "probe": "fija",
+          "pixels": 4782,
+          "fixedPixelNcc": 0.9216801934612928,
+          "anatomicalWarpNcc": 0.84806309589086
+        },
+        {
+          "frame": 134,
+          "probe": "fija",
+          "pixels": 4799,
+          "fixedPixelNcc": 0.9768904875523239,
+          "anatomicalWarpNcc": 0.9759012631550051
+        },
+        {
+          "frame": 135,
+          "probe": "fija",
+          "pixels": 4785,
+          "fixedPixelNcc": 0.727324975764831,
+          "anatomicalWarpNcc": 0.6495654991330213
+        },
+        {
+          "frame": 136,
+          "probe": "fija",
+          "pixels": 4646,
+          "fixedPixelNcc": 0.33565256620193884,
+          "anatomicalWarpNcc": 0.41255470021694723
+        },
+        {
+          "frame": 137,
+          "probe": "fija",
+          "pixels": 4619,
+          "fixedPixelNcc": 0.33598165869107677,
+          "anatomicalWarpNcc": 0.19668447337226436
+        },
+        {
+          "frame": 138,
+          "probe": "fija",
+          "pixels": 4724,
+          "fixedPixelNcc": 0.3878113104707701,
+          "anatomicalWarpNcc": 0.20245756154986866
+        },
+        {
+          "frame": 139,
+          "probe": "fija",
+          "pixels": 5183,
+          "fixedPixelNcc": 0.38459913464114415,
+          "anatomicalWarpNcc": 0.03932374092768748
+        },
+        {
+          "frame": 140,
+          "probe": "fija",
+          "pixels": 5590,
+          "fixedPixelNcc": 0.34617187835203034,
+          "anatomicalWarpNcc": 0.13697815993726933
+        },
+        {
+          "frame": 141,
+          "probe": "fija",
+          "pixels": 5911,
+          "fixedPixelNcc": 0.41355712919365056,
+          "anatomicalWarpNcc": 0.16291563524773597
+        },
+        {
+          "frame": 142,
+          "probe": "fija",
+          "pixels": 6137,
+          "fixedPixelNcc": 0.7547895155409916,
+          "anatomicalWarpNcc": 0.7091441559326512
+        },
+        {
+          "frame": 143,
+          "probe": "fija",
+          "pixels": 6153,
+          "fixedPixelNcc": 0.9490033447957119,
+          "anatomicalWarpNcc": 0.9490033447957119
+        },
+        {
+          "frame": 144,
+          "probe": "fija",
+          "pixels": 5511,
+          "fixedPixelNcc": 0.5009403325276166,
+          "anatomicalWarpNcc": 0.19963076457485573
+        },
+        {
+          "frame": 145,
+          "probe": "fija",
+          "pixels": 4867,
+          "fixedPixelNcc": 0.3883363402894456,
+          "anatomicalWarpNcc": -0.06357419355210903
+        },
+        {
+          "frame": 146,
+          "probe": "fija",
+          "pixels": 4735,
+          "fixedPixelNcc": 0.3859528827625564,
+          "anatomicalWarpNcc": 0.18941517444740424
+        },
+        {
+          "frame": 147,
+          "probe": "fija",
+          "pixels": 4904,
+          "fixedPixelNcc": 0.30919491711409414,
+          "anatomicalWarpNcc": 0.22639074473246035
+        },
+        {
+          "frame": 148,
+          "probe": "fija",
+          "pixels": 5041,
+          "fixedPixelNcc": 0.48828496617055134,
+          "anatomicalWarpNcc": 0.5124114986377166
+        },
+        {
+          "frame": 149,
+          "probe": "fija",
+          "pixels": 5143,
+          "fixedPixelNcc": 0.6983861479889972,
+          "anatomicalWarpNcc": 0.6918570062838891
+        },
+        {
+          "frame": 150,
+          "probe": "fija",
+          "pixels": 5086,
+          "fixedPixelNcc": 0.9661406180998379,
+          "anatomicalWarpNcc": 0.8647821498040044
+        },
+        {
+          "frame": 151,
+          "probe": "fija",
+          "pixels": 5106,
+          "fixedPixelNcc": 0.8719589104796212,
+          "anatomicalWarpNcc": 0.8696866460057988
+        },
+        {
+          "frame": 152,
+          "probe": "fija",
+          "pixels": 4842,
+          "fixedPixelNcc": 0.36300864443463227,
+          "anatomicalWarpNcc": 0.3256366045642853
+        },
+        {
+          "frame": 153,
+          "probe": "fija",
+          "pixels": 4652,
+          "fixedPixelNcc": 0.3573014667036823,
+          "anatomicalWarpNcc": 0.4582413350156982
+        },
+        {
+          "frame": 154,
+          "probe": "fija",
+          "pixels": 4805,
+          "fixedPixelNcc": 0.8352473802155737,
+          "anatomicalWarpNcc": 0.83415170299984
+        },
+        {
+          "frame": 155,
+          "probe": "fija",
+          "pixels": 4792,
+          "fixedPixelNcc": 0.9575180368098528,
+          "anatomicalWarpNcc": 0.8768516111329805
+        }
+      ],
+      "sourceSha256Rgba": "69bea75cc4f46bb209730fe543b20b54e486178ab9ce9c0318f4c33dbf440fbb"
+    },
+    "cole": {
+      "summary": {
+        "fija": {
+          "pairs": 83,
+          "pixelsPerPair": {
+            "p25": 4728.0,
+            "p50": 4898.0,
+            "p75": 5136.0
+          },
+          "fixedPixelNcc": {
+            "p25": 0.37337068843770527,
+            "p50": 0.4330453882537322,
+            "p75": 0.8569635276914962
+          },
+          "anatomicalWarpNcc": {
+            "p25": 0.1321036540797945,
+            "p50": 0.44812118906876736,
+            "p75": 0.7923300999104659
+          }
+        },
+        "tilt": {
+          "pairs": 72,
+          "pixelsPerPair": {
+            "p25": 4848.5,
+            "p50": 5440.5,
+            "p75": 6002.75
+          },
+          "fixedPixelNcc": {
+            "p25": 0.3528159654201637,
+            "p50": 0.42706924234381416,
+            "p75": 0.6408845135747179
+          },
+          "anatomicalWarpNcc": {
+            "p25": 0.08589284661721092,
+            "p50": 0.24947166518945268,
+            "p75": 0.43766673143138446
+          }
+        }
+      },
+      "pairs": [
+        {
+          "frame": 1,
+          "probe": "fija",
+          "pixels": 4503,
+          "fixedPixelNcc": 0.9804410384921396,
+          "anatomicalWarpNcc": 0.9736884040770653
+        },
+        {
+          "frame": 2,
+          "probe": "fija",
+          "pixels": 4506,
+          "fixedPixelNcc": 0.875239213213293,
+          "anatomicalWarpNcc": 0.8483752804544838
+        },
+        {
+          "frame": 3,
+          "probe": "fija",
+          "pixels": 4436,
+          "fixedPixelNcc": 0.34406994759094417,
+          "anatomicalWarpNcc": 0.45401197555368733
+        },
+        {
+          "frame": 4,
+          "probe": "fija",
+          "pixels": 4489,
+          "fixedPixelNcc": 0.3107349844418404,
+          "anatomicalWarpNcc": 0.22105390344811096
+        },
+        {
+          "frame": 5,
+          "probe": "fija",
+          "pixels": 4721,
+          "fixedPixelNcc": 0.35545129430267175,
+          "anatomicalWarpNcc": 0.1766792127160329
+        },
+        {
+          "frame": 6,
+          "probe": "fija",
+          "pixels": 5030,
+          "fixedPixelNcc": 0.3735364550525238,
+          "anatomicalWarpNcc": 0.10207240738107162
+        },
+        {
+          "frame": 7,
+          "probe": "fija",
+          "pixels": 5483,
+          "fixedPixelNcc": 0.42631438180795644,
+          "anatomicalWarpNcc": 0.09860088841696374
+        },
+        {
+          "frame": 8,
+          "probe": "fija",
+          "pixels": 5867,
+          "fixedPixelNcc": 0.42379854778248827,
+          "anatomicalWarpNcc": 0.057171010733668585
+        },
+        {
+          "frame": 9,
+          "probe": "fija",
+          "pixels": 6135,
+          "fixedPixelNcc": 0.40882230357816923,
+          "anatomicalWarpNcc": 0.33695021502647676
+        },
+        {
+          "frame": 10,
+          "probe": "fija",
+          "pixels": 6267,
+          "fixedPixelNcc": 0.7933532496678232,
+          "anatomicalWarpNcc": 0.7933532496678232
+        },
+        {
+          "frame": 11,
+          "probe": "fija",
+          "pixels": 6262,
+          "fixedPixelNcc": 0.958295645979898,
+          "anatomicalWarpNcc": 0.958295645979898
+        },
+        {
+          "frame": 12,
+          "probe": "fija",
+          "pixels": 5962,
+          "fixedPixelNcc": 0.4004582358565117,
+          "anatomicalWarpNcc": 0.085060342108157
+        },
+        {
+          "frame": 13,
+          "probe": "fija",
+          "pixels": 5244,
+          "fixedPixelNcc": 0.43249482732916317,
+          "anatomicalWarpNcc": 0.09641147165972085
+        },
+        {
+          "frame": 14,
+          "probe": "fija",
+          "pixels": 5063,
+          "fixedPixelNcc": 0.3488690057545046,
+          "anatomicalWarpNcc": 0.02348146148485543
+        },
+        {
+          "frame": 15,
+          "probe": "fija",
+          "pixels": 5073,
+          "fixedPixelNcc": 0.3157458143388381,
+          "anatomicalWarpNcc": 0.18684924372433337
+        },
+        {
+          "frame": 16,
+          "probe": "fija",
+          "pixels": 5001,
+          "fixedPixelNcc": 0.434031617355718,
+          "anatomicalWarpNcc": 0.5309608812410122
+        },
+        {
+          "frame": 17,
+          "probe": "fija",
+          "pixels": 4895,
+          "fixedPixelNcc": 0.7838807670501565,
+          "anatomicalWarpNcc": 0.752008608440227
+        },
+        {
+          "frame": 18,
+          "probe": "fija",
+          "pixels": 4975,
+          "fixedPixelNcc": 0.9653252175981172,
+          "anatomicalWarpNcc": 0.9653252175981172
+        },
+        {
+          "frame": 19,
+          "probe": "fija",
+          "pixels": 4975,
+          "fixedPixelNcc": 0.9825931625315537,
+          "anatomicalWarpNcc": 0.9820284958291464
+        },
+        {
+          "frame": 20,
+          "probe": "fija",
+          "pixels": 4832,
+          "fixedPixelNcc": 0.3815825358712037,
+          "anatomicalWarpNcc": 0.5151871316871234
+        },
+        {
+          "frame": 21,
+          "probe": "fija",
+          "pixels": 4472,
+          "fixedPixelNcc": 0.27542673811158175,
+          "anatomicalWarpNcc": 0.25520877204096354
+        },
+        {
+          "frame": 22,
+          "probe": "fija",
+          "pixels": 4524,
+          "fixedPixelNcc": 0.5548633787935635,
+          "anatomicalWarpNcc": 0.6770598505152606
+        },
+        {
+          "frame": 23,
+          "probe": "fija",
+          "pixels": 4501,
+          "fixedPixelNcc": 0.8835952573128574,
+          "anatomicalWarpNcc": 0.8742582096586399
+        },
+        {
+          "frame": 24,
+          "probe": "fija",
+          "pixels": 4501,
+          "fixedPixelNcc": 0.9710852563764684,
+          "anatomicalWarpNcc": 0.9664452737432287
+        },
+        {
+          "frame": 25,
+          "probe": "tilt",
+          "pixels": 4504,
+          "fixedPixelNcc": 0.8515577194193266,
+          "anatomicalWarpNcc": 0.825962767801594
+        },
+        {
+          "frame": 26,
+          "probe": "tilt",
+          "pixels": 4402,
+          "fixedPixelNcc": 0.30240587101338057,
+          "anatomicalWarpNcc": 0.4401476613371451
+        },
+        {
+          "frame": 27,
+          "probe": "tilt",
+          "pixels": 4467,
+          "fixedPixelNcc": 0.3041045467930115,
+          "anatomicalWarpNcc": 0.21531995838547682
+        },
+        {
+          "frame": 28,
+          "probe": "tilt",
+          "pixels": 4692,
+          "fixedPixelNcc": 0.3110991208166821,
+          "anatomicalWarpNcc": 0.13769070125017274
+        },
+        {
+          "frame": 29,
+          "probe": "tilt",
+          "pixels": 5072,
+          "fixedPixelNcc": 0.3616248314256435,
+          "anatomicalWarpNcc": 0.0408336782112036
+        },
+        {
+          "frame": 30,
+          "probe": "tilt",
+          "pixels": 5468,
+          "fixedPixelNcc": 0.42863677609183837,
+          "anatomicalWarpNcc": 0.02925967362866395
+        },
+        {
+          "frame": 31,
+          "probe": "tilt",
+          "pixels": 5833,
+          "fixedPixelNcc": 0.40581176823930454,
+          "anatomicalWarpNcc": 0.1000631127439861
+        },
+        {
+          "frame": 32,
+          "probe": "tilt",
+          "pixels": 6084,
+          "fixedPixelNcc": 0.46023158977029355,
+          "anatomicalWarpNcc": 0.35474825876487637
+        },
+        {
+          "frame": 33,
+          "probe": "tilt",
+          "pixels": 6158,
+          "fixedPixelNcc": 0.9271670884744977,
+          "anatomicalWarpNcc": 0.917148364991989
+        },
+        {
+          "frame": 34,
+          "probe": "tilt",
+          "pixels": 6138,
+          "fixedPixelNcc": 0.6401225324973464,
+          "anatomicalWarpNcc": 0.5057957538080979
+        },
+        {
+          "frame": 35,
+          "probe": "tilt",
+          "pixels": 5430,
+          "fixedPixelNcc": 0.39419003661922025,
+          "anatomicalWarpNcc": 0.01949466313236245
+        },
+        {
+          "frame": 36,
+          "probe": "tilt",
+          "pixels": 4949,
+          "fixedPixelNcc": 0.39857204804259166,
+          "anatomicalWarpNcc": 0.011320150134764076
+        },
+        {
+          "frame": 37,
+          "probe": "tilt",
+          "pixels": 4854,
+          "fixedPixelNcc": 0.35096399521058685,
+          "anatomicalWarpNcc": 0.1553791567486996
+        },
+        {
+          "frame": 38,
+          "probe": "tilt",
+          "pixels": 4935,
+          "fixedPixelNcc": 0.3054377132521641,
+          "anatomicalWarpNcc": 0.25532199168477165
+        },
+        {
+          "frame": 39,
+          "probe": "tilt",
+          "pixels": 4864,
+          "fixedPixelNcc": 0.5639762165360157,
+          "anatomicalWarpNcc": 0.5133374292074054
+        },
+        {
+          "frame": 40,
+          "probe": "tilt",
+          "pixels": 4867,
+          "fixedPixelNcc": 0.7909164307749953,
+          "anatomicalWarpNcc": 0.6684536976749382
+        },
+        {
+          "frame": 41,
+          "probe": "tilt",
+          "pixels": 4860,
+          "fixedPixelNcc": 0.9683511888690417,
+          "anatomicalWarpNcc": 0.6093564514707656
+        },
+        {
+          "frame": 42,
+          "probe": "tilt",
+          "pixels": 4844,
+          "fixedPixelNcc": 0.5536607528128652,
+          "anatomicalWarpNcc": 0.61874589623116
+        },
+        {
+          "frame": 43,
+          "probe": "tilt",
+          "pixels": 4593,
+          "fixedPixelNcc": 0.3187013667974642,
+          "anatomicalWarpNcc": 0.17551701774543024
+        },
+        {
+          "frame": 44,
+          "probe": "tilt",
+          "pixels": 4451,
+          "fixedPixelNcc": 0.32049100144834347,
+          "anatomicalWarpNcc": 0.4786053333472785
+        },
+        {
+          "frame": 45,
+          "probe": "tilt",
+          "pixels": 4468,
+          "fixedPixelNcc": 0.7859308469993438,
+          "anatomicalWarpNcc": 0.7431125885836073
+        },
+        {
+          "frame": 46,
+          "probe": "tilt",
+          "pixels": 4492,
+          "fixedPixelNcc": 0.963037035019289,
+          "anatomicalWarpNcc": 0.798521102262401
+        },
+        {
+          "frame": 47,
+          "probe": "tilt",
+          "pixels": 4505,
+          "fixedPixelNcc": 0.9829104752776485,
+          "anatomicalWarpNcc": 0.7946016132799987
+        },
+        {
+          "frame": 48,
+          "probe": "tilt",
+          "pixels": 4479,
+          "fixedPixelNcc": 0.4773564472010146,
+          "anatomicalWarpNcc": 0.4109326946034334
+        },
+        {
+          "frame": 49,
+          "probe": "tilt",
+          "pixels": 4427,
+          "fixedPixelNcc": 0.3288327372570936,
+          "anatomicalWarpNcc": 0.36212662519796346
+        },
+        {
+          "frame": 50,
+          "probe": "tilt",
+          "pixels": 4650,
+          "fixedPixelNcc": 0.3389467884624488,
+          "anatomicalWarpNcc": 0.24338664353344167
+        },
+        {
+          "frame": 51,
+          "probe": "tilt",
+          "pixels": 4990,
+          "fixedPixelNcc": 0.4166169698974807,
+          "anatomicalWarpNcc": 0.06335840505124239
+        },
+        {
+          "frame": 52,
+          "probe": "tilt",
+          "pixels": 5444,
+          "fixedPixelNcc": 0.4312399059213519,
+          "anatomicalWarpNcc": 0.08161576241798199
+        },
+        {
+          "frame": 53,
+          "probe": "tilt",
+          "pixels": 5865,
+          "fixedPixelNcc": 0.44910852724630523,
+          "anatomicalWarpNcc": 0.05751390416032937
+        },
+        {
+          "frame": 54,
+          "probe": "tilt",
+          "pixels": 6057,
+          "fixedPixelNcc": 0.425358250160699,
+          "anatomicalWarpNcc": 0.271752912871656
+        },
+        {
+          "frame": 55,
+          "probe": "tilt",
+          "pixels": 6098,
+          "fixedPixelNcc": 0.6431704568068322,
+          "anatomicalWarpNcc": 0.4140992127692987
+        },
+        {
+          "frame": 56,
+          "probe": "tilt",
+          "pixels": 5912,
+          "fixedPixelNcc": 0.8515393008329443,
+          "anatomicalWarpNcc": 0.4133856789320056
+        },
+        {
+          "frame": 57,
+          "probe": "tilt",
+          "pixels": 5399,
+          "fixedPixelNcc": 0.44922069201159454,
+          "anatomicalWarpNcc": 0.07678997821931856
+        },
+        {
+          "frame": 58,
+          "probe": "tilt",
+          "pixels": 4815,
+          "fixedPixelNcc": 0.40825024219517736,
+          "anatomicalWarpNcc": -0.0010622296595120884
+        },
+        {
+          "frame": 59,
+          "probe": "tilt",
+          "pixels": 4850,
+          "fixedPixelNcc": 0.38954122574279243,
+          "anatomicalWarpNcc": 0.014831552223787941
+        },
+        {
+          "frame": 60,
+          "probe": "tilt",
+          "pixels": 5067,
+          "fixedPixelNcc": 0.284749787246222,
+          "anatomicalWarpNcc": 0.3191569650143843
+        },
+        {
+          "frame": 61,
+          "probe": "fija",
+          "pixels": 5049,
+          "fixedPixelNcc": 0.4881560508908455,
+          "anatomicalWarpNcc": 0.45122808306351936
+        },
+        {
+          "frame": 62,
+          "probe": "fija",
+          "pixels": 5141,
+          "fixedPixelNcc": 0.7756538866556016,
+          "anatomicalWarpNcc": 0.7488863036806275
+        },
+        {
+          "frame": 63,
+          "probe": "fija",
+          "pixels": 5086,
+          "fixedPixelNcc": 0.9723584446270056,
+          "anatomicalWarpNcc": 0.81964245068404
+        },
+        {
+          "frame": 64,
+          "probe": "fija",
+          "pixels": 5085,
+          "fixedPixelNcc": 0.863594196022701,
+          "anatomicalWarpNcc": 0.7155527534500669
+        },
+        {
+          "frame": 65,
+          "probe": "fija",
+          "pixels": 4898,
+          "fixedPixelNcc": 0.3621853252606656,
+          "anatomicalWarpNcc": 0.437301946790636
+        },
+        {
+          "frame": 66,
+          "probe": "fija",
+          "pixels": 4615,
+          "fixedPixelNcc": 0.2409406632772159,
+          "anatomicalWarpNcc": 0.3554152950354318
+        },
+        {
+          "frame": 67,
+          "probe": "fija",
+          "pixels": 4816,
+          "fixedPixelNcc": 0.7411351206041912,
+          "anatomicalWarpNcc": 0.7315475068207175
+        },
+        {
+          "frame": 68,
+          "probe": "fija",
+          "pixels": 4788,
+          "fixedPixelNcc": 0.9339491782871335,
+          "anatomicalWarpNcc": 0.8256075721819089
+        },
+        {
+          "frame": 69,
+          "probe": "fija",
+          "pixels": 4803,
+          "fixedPixelNcc": 0.9782314683248619,
+          "anatomicalWarpNcc": 0.9776039728097541
+        },
+        {
+          "frame": 70,
+          "probe": "fija",
+          "pixels": 4732,
+          "fixedPixelNcc": 0.5944140959972241,
+          "anatomicalWarpNcc": 0.6664391360576675
+        },
+        {
+          "frame": 71,
+          "probe": "fija",
+          "pixels": 4589,
+          "fixedPixelNcc": 0.33967532056880234,
+          "anatomicalWarpNcc": 0.35830799032761496
+        },
+        {
+          "frame": 72,
+          "probe": "fija",
+          "pixels": 4639,
+          "fixedPixelNcc": 0.35913496304798764,
+          "anatomicalWarpNcc": 0.1820955389705434
+        },
+        {
+          "frame": 73,
+          "probe": "fija",
+          "pixels": 4834,
+          "fixedPixelNcc": 0.3813383044255857,
+          "anatomicalWarpNcc": 0.1339739006868618
+        },
+        {
+          "frame": 74,
+          "probe": "fija",
+          "pixels": 5324,
+          "fixedPixelNcc": 0.4077109638463627,
+          "anatomicalWarpNcc": 0.0377854823479906
+        },
+        {
+          "frame": 75,
+          "probe": "fija",
+          "pixels": 5713,
+          "fixedPixelNcc": 0.42375200673805713,
+          "anatomicalWarpNcc": 0.06662010450072822
+        },
+        {
+          "frame": 76,
+          "probe": "fija",
+          "pixels": 5997,
+          "fixedPixelNcc": 0.40915668809427824,
+          "anatomicalWarpNcc": 0.22760225567064976
+        },
+        {
+          "frame": 77,
+          "probe": "fija",
+          "pixels": 6159,
+          "fixedPixelNcc": 0.7950018119633124,
+          "anatomicalWarpNcc": 0.7929608881816248
+        },
+        {
+          "frame": 78,
+          "probe": "fija",
+          "pixels": 6146,
+          "fixedPixelNcc": 0.9215366478580406,
+          "anatomicalWarpNcc": 0.9130393901483973
+        },
+        {
+          "frame": 79,
+          "probe": "fija",
+          "pixels": 5131,
+          "fixedPixelNcc": 0.4979714456868172,
+          "anatomicalWarpNcc": -0.0008329004534312941
+        },
+        {
+          "frame": 80,
+          "probe": "fija",
+          "pixels": 4640,
+          "fixedPixelNcc": 0.3797041229362222,
+          "anatomicalWarpNcc": -0.012620132527723574
+        },
+        {
+          "frame": 81,
+          "probe": "fija",
+          "pixels": 4706,
+          "fixedPixelNcc": 0.34114158853236587,
+          "anatomicalWarpNcc": 0.1302334074727272
+        },
+        {
+          "frame": 82,
+          "probe": "fija",
+          "pixels": 4944,
+          "fixedPixelNcc": 0.31877205642810114,
+          "anatomicalWarpNcc": 0.19670862137171408
+        },
+        {
+          "frame": 83,
+          "probe": "fija",
+          "pixels": 5052,
+          "fixedPixelNcc": 0.5438748948117555,
+          "anatomicalWarpNcc": 0.4946303577044436
+        },
+        {
+          "frame": 84,
+          "probe": "fija",
+          "pixels": 5123,
+          "fixedPixelNcc": 0.7889429158601993,
+          "anatomicalWarpNcc": 0.6749957438651304
+        },
+        {
+          "frame": 85,
+          "probe": "fija",
+          "pixels": 5110,
+          "fixedPixelNcc": 0.9712579738256946,
+          "anatomicalWarpNcc": 0.9701455145696485
+        },
+        {
+          "frame": 86,
+          "probe": "fija",
+          "pixels": 5028,
+          "fixedPixelNcc": 0.3850576827969085,
+          "anatomicalWarpNcc": 0.38623578483566584
+        },
+        {
+          "frame": 87,
+          "probe": "fija",
+          "pixels": 4678,
+          "fixedPixelNcc": 0.2916913449384424,
+          "anatomicalWarpNcc": 0.32076078218465104
+        },
+        {
+          "frame": 88,
+          "probe": "fija",
+          "pixels": 4756,
+          "fixedPixelNcc": 0.4666856588211073,
+          "anatomicalWarpNcc": 0.6626442529732471
+        },
+        {
+          "frame": 89,
+          "probe": "fija",
+          "pixels": 4788,
+          "fixedPixelNcc": 0.8619110855955481,
+          "anatomicalWarpNcc": 0.8512542134259644
+        },
+        {
+          "frame": 90,
+          "probe": "fija",
+          "pixels": 4791,
+          "fixedPixelNcc": 0.9647093031910174,
+          "anatomicalWarpNcc": 0.8436793082858843
+        },
+        {
+          "frame": 91,
+          "probe": "fija",
+          "pixels": 4791,
+          "fixedPixelNcc": 0.8557326422299435,
+          "anatomicalWarpNcc": 0.712428743546054
+        },
+        {
+          "frame": 92,
+          "probe": "fija",
+          "pixels": 4701,
+          "fixedPixelNcc": 0.27588347308442474,
+          "anatomicalWarpNcc": 0.44955176086216225
+        },
+        {
+          "frame": 93,
+          "probe": "fija",
+          "pixels": 4592,
+          "fixedPixelNcc": 0.3537156502976935,
+          "anatomicalWarpNcc": 0.16572375825032018
+        },
+        {
+          "frame": 94,
+          "probe": "fija",
+          "pixels": 4780,
+          "fixedPixelNcc": 0.3890195486976382,
+          "anatomicalWarpNcc": 0.0870200037229588
+        },
+        {
+          "frame": 95,
+          "probe": "fija",
+          "pixels": 5108,
+          "fixedPixelNcc": 0.35615873400836107,
+          "anatomicalWarpNcc": 0.20639572592026284
+        },
+        {
+          "frame": 96,
+          "probe": "fija",
+          "pixels": 5537,
+          "fixedPixelNcc": 0.38745092062042646,
+          "anatomicalWarpNcc": 0.031129782997612657
+        },
+        {
+          "frame": 97,
+          "probe": "tilt",
+          "pixels": 5714,
+          "fixedPixelNcc": 0.4255017085957899,
+          "anatomicalWarpNcc": 0.07230635236207494
+        },
+        {
+          "frame": 98,
+          "probe": "tilt",
+          "pixels": 5975,
+          "fixedPixelNcc": 0.4973595375946293,
+          "anatomicalWarpNcc": 0.3908689463685522
+        },
+        {
+          "frame": 99,
+          "probe": "tilt",
+          "pixels": 5999,
+          "fixedPixelNcc": 0.6181842857763183,
+          "anatomicalWarpNcc": 0.47487032082823677
+        },
+        {
+          "frame": 100,
+          "probe": "tilt",
+          "pixels": 6083,
+          "fixedPixelNcc": 0.5970527421138756,
+          "anatomicalWarpNcc": 0.4678762937726719
+        },
+        {
+          "frame": 101,
+          "probe": "tilt",
+          "pixels": 5386,
+          "fixedPixelNcc": 0.42954122621786733,
+          "anatomicalWarpNcc": 0.00011577713335451236
+        },
+        {
+          "frame": 102,
+          "probe": "tilt",
+          "pixels": 5252,
+          "fixedPixelNcc": 0.4157715004703138,
+          "anatomicalWarpNcc": 0.04189572839354024
+        },
+        {
+          "frame": 103,
+          "probe": "tilt",
+          "pixels": 5623,
+          "fixedPixelNcc": 0.30083802819896643,
+          "anatomicalWarpNcc": 0.11924987161326195
+        },
+        {
+          "frame": 104,
+          "probe": "tilt",
+          "pixels": 5708,
+          "fixedPixelNcc": 0.40481953718377733,
+          "anatomicalWarpNcc": 0.40917083001310267
+        },
+        {
+          "frame": 105,
+          "probe": "tilt",
+          "pixels": 5591,
+          "fixedPixelNcc": 0.6935664556805927,
+          "anatomicalWarpNcc": 0.5392928368028664
+        },
+        {
+          "frame": 106,
+          "probe": "tilt",
+          "pixels": 5687,
+          "fixedPixelNcc": 0.9303520774312835,
+          "anatomicalWarpNcc": 0.4832731098270545
+        },
+        {
+          "frame": 107,
+          "probe": "tilt",
+          "pixels": 5831,
+          "fixedPixelNcc": 0.8821498658687006,
+          "anatomicalWarpNcc": 0.5218802871081583
+        },
+        {
+          "frame": 108,
+          "probe": "tilt",
+          "pixels": 5975,
+          "fixedPixelNcc": 0.3550957147160788,
+          "anatomicalWarpNcc": 0.19729936983713606
+        },
+        {
+          "frame": 109,
+          "probe": "tilt",
+          "pixels": 5632,
+          "fixedPixelNcc": 0.2646377316915592,
+          "anatomicalWarpNcc": 0.3516783949614774
+        },
+        {
+          "frame": 110,
+          "probe": "tilt",
+          "pixels": 5884,
+          "fixedPixelNcc": 0.6195327975888519,
+          "anatomicalWarpNcc": 0.18235257838033103
+        },
+        {
+          "frame": 111,
+          "probe": "tilt",
+          "pixels": 5987,
+          "fixedPixelNcc": 0.9184407162955404,
+          "anatomicalWarpNcc": 0.33598871029070126
+        },
+        {
+          "frame": 112,
+          "probe": "tilt",
+          "pixels": 6376,
+          "fixedPixelNcc": 0.931310010893186,
+          "anatomicalWarpNcc": 0.22050422733972874
+        },
+        {
+          "frame": 113,
+          "probe": "tilt",
+          "pixels": 6549,
+          "fixedPixelNcc": 0.8158262774760557,
+          "anatomicalWarpNcc": 0.3364619081710925
+        },
+        {
+          "frame": 114,
+          "probe": "tilt",
+          "pixels": 6718,
+          "fixedPixelNcc": 0.30658005652197867,
+          "anatomicalWarpNcc": 0.1880373843824529
+        },
+        {
+          "frame": 115,
+          "probe": "tilt",
+          "pixels": 7485,
+          "fixedPixelNcc": 0.3494788320077294,
+          "anatomicalWarpNcc": 0.14123395616156495
+        },
+        {
+          "frame": 116,
+          "probe": "tilt",
+          "pixels": 7659,
+          "fixedPixelNcc": 0.3467311369407325,
+          "anatomicalWarpNcc": 0.0609465194973329
+        },
+        {
+          "frame": 117,
+          "probe": "tilt",
+          "pixels": 7845,
+          "fixedPixelNcc": 0.33725381294769985,
+          "anatomicalWarpNcc": 0.0899653206939295
+        },
+        {
+          "frame": 118,
+          "probe": "tilt",
+          "pixels": 8120,
+          "fixedPixelNcc": 0.3679384435633983,
+          "anatomicalWarpNcc": 0.05555303317771645
+        },
+        {
+          "frame": 119,
+          "probe": "tilt",
+          "pixels": 8310,
+          "fixedPixelNcc": 0.3784529567442144,
+          "anatomicalWarpNcc": 0.11273188334675467
+        },
+        {
+          "frame": 120,
+          "probe": "tilt",
+          "pixels": 8096,
+          "fixedPixelNcc": 0.5372456527711161,
+          "anatomicalWarpNcc": 0.4056808445946169
+        },
+        {
+          "frame": 121,
+          "probe": "tilt",
+          "pixels": 7704,
+          "fixedPixelNcc": 0.649486531410829,
+          "anatomicalWarpNcc": 0.44091801191559743
+        },
+        {
+          "frame": 122,
+          "probe": "tilt",
+          "pixels": 7372,
+          "fixedPixelNcc": 0.4561950496760229,
+          "anatomicalWarpNcc": 0.33028279672953176
+        },
+        {
+          "frame": 123,
+          "probe": "tilt",
+          "pixels": 6014,
+          "fixedPixelNcc": 0.3699533925027712,
+          "anatomicalWarpNcc": -0.005908115006007344
+        },
+        {
+          "frame": 124,
+          "probe": "tilt",
+          "pixels": 5497,
+          "fixedPixelNcc": 0.42136627491228945,
+          "anatomicalWarpNcc": 0.012582868506560761
+        },
+        {
+          "frame": 125,
+          "probe": "tilt",
+          "pixels": 5437,
+          "fixedPixelNcc": 0.3116358134644727,
+          "anatomicalWarpNcc": 0.11224410194043723
+        },
+        {
+          "frame": 126,
+          "probe": "tilt",
+          "pixels": 5250,
+          "fixedPixelNcc": 0.35343328882335595,
+          "anatomicalWarpNcc": 0.2436213386941337
+        },
+        {
+          "frame": 127,
+          "probe": "tilt",
+          "pixels": 4626,
+          "fixedPixelNcc": 0.6013172565912346,
+          "anatomicalWarpNcc": 0.08731854135028722
+        },
+        {
+          "frame": 128,
+          "probe": "tilt",
+          "pixels": 5025,
+          "fixedPixelNcc": 0.8312330702968237,
+          "anatomicalWarpNcc": 0.4368397547961309
+        },
+        {
+          "frame": 129,
+          "probe": "tilt",
+          "pixels": 4865,
+          "fixedPixelNcc": 0.8955303612950503,
+          "anatomicalWarpNcc": -0.024329670848430598
+        },
+        {
+          "frame": 130,
+          "probe": "tilt",
+          "pixels": 4704,
+          "fixedPixelNcc": 0.3616402776678589,
+          "anatomicalWarpNcc": 0.3748589289997961
+        },
+        {
+          "frame": 131,
+          "probe": "tilt",
+          "pixels": 4034,
+          "fixedPixelNcc": 0.24712872951698925,
+          "anatomicalWarpNcc": 0.15668816173590863
+        },
+        {
+          "frame": 132,
+          "probe": "tilt",
+          "pixels": 4553,
+          "fixedPixelNcc": 0.568582746541422,
+          "anatomicalWarpNcc": 0.33281095995381266
+        },
+        {
+          "frame": 133,
+          "probe": "fija",
+          "pixels": 4782,
+          "fixedPixelNcc": 0.8832361661771022,
+          "anatomicalWarpNcc": 0.8146561375026581
+        },
+        {
+          "frame": 134,
+          "probe": "fija",
+          "pixels": 4799,
+          "fixedPixelNcc": 0.9722227775013979,
+          "anatomicalWarpNcc": 0.9712460943646509
+        },
+        {
+          "frame": 135,
+          "probe": "fija",
+          "pixels": 4785,
+          "fixedPixelNcc": 0.8581944131530489,
+          "anatomicalWarpNcc": 0.7425748694641405
+        },
+        {
+          "frame": 136,
+          "probe": "fija",
+          "pixels": 4646,
+          "fixedPixelNcc": 0.3146192670554868,
+          "anatomicalWarpNcc": 0.39026019707674414
+        },
+        {
+          "frame": 137,
+          "probe": "fija",
+          "pixels": 4619,
+          "fixedPixelNcc": 0.3732049218228867,
+          "anatomicalWarpNcc": 0.23931758170323478
+        },
+        {
+          "frame": 138,
+          "probe": "fija",
+          "pixels": 4724,
+          "fixedPixelNcc": 0.38044401409340367,
+          "anatomicalWarpNcc": 0.06627292502669349
+        },
+        {
+          "frame": 139,
+          "probe": "fija",
+          "pixels": 5183,
+          "fixedPixelNcc": 0.403828156480694,
+          "anatomicalWarpNcc": 0.01961270997679001
+        },
+        {
+          "frame": 140,
+          "probe": "fija",
+          "pixels": 5590,
+          "fixedPixelNcc": 0.398816713520331,
+          "anatomicalWarpNcc": 0.032073638927594385
+        },
+        {
+          "frame": 141,
+          "probe": "fija",
+          "pixels": 5911,
+          "fixedPixelNcc": 0.40816793966977105,
+          "anatomicalWarpNcc": 0.07814120498413854
+        },
+        {
+          "frame": 142,
+          "probe": "fija",
+          "pixels": 6137,
+          "fixedPixelNcc": 0.6008404632510083,
+          "anatomicalWarpNcc": 0.5553992621579701
+        },
+        {
+          "frame": 143,
+          "probe": "fija",
+          "pixels": 6153,
+          "fixedPixelNcc": 0.9341630558297276,
+          "anatomicalWarpNcc": 0.9341630558297276
+        },
+        {
+          "frame": 144,
+          "probe": "fija",
+          "pixels": 5511,
+          "fixedPixelNcc": 0.4408621150274275,
+          "anatomicalWarpNcc": 0.11941045075249526
+        },
+        {
+          "frame": 145,
+          "probe": "fija",
+          "pixels": 4867,
+          "fixedPixelNcc": 0.4330453882537322,
+          "anatomicalWarpNcc": 0.01983152407288297
+        },
+        {
+          "frame": 146,
+          "probe": "fija",
+          "pixels": 4735,
+          "fixedPixelNcc": 0.3636685894093611,
+          "anatomicalWarpNcc": 0.12051266057384807
+        },
+        {
+          "frame": 147,
+          "probe": "fija",
+          "pixels": 4904,
+          "fixedPixelNcc": 0.2879444177449893,
+          "anatomicalWarpNcc": 0.06620583894385182
+        },
+        {
+          "frame": 148,
+          "probe": "fija",
+          "pixels": 5041,
+          "fixedPixelNcc": 0.46797391971574465,
+          "anatomicalWarpNcc": 0.44812118906876736
+        },
+        {
+          "frame": 149,
+          "probe": "fija",
+          "pixels": 5143,
+          "fixedPixelNcc": 0.7800872449610583,
+          "anatomicalWarpNcc": 0.750490400957801
+        },
+        {
+          "frame": 150,
+          "probe": "fija",
+          "pixels": 5086,
+          "fixedPixelNcc": 0.9689841322258209,
+          "anatomicalWarpNcc": 0.8200438029499262
+        },
+        {
+          "frame": 151,
+          "probe": "fija",
+          "pixels": 5106,
+          "fixedPixelNcc": 0.7983395058335968,
+          "anatomicalWarpNcc": 0.7916993116393071
+        },
+        {
+          "frame": 152,
+          "probe": "fija",
+          "pixels": 4842,
+          "fixedPixelNcc": 0.3767446794759169,
+          "anatomicalWarpNcc": 0.3168320529290535
+        },
+        {
+          "frame": 153,
+          "probe": "fija",
+          "pixels": 4652,
+          "fixedPixelNcc": 0.262933668165071,
+          "anatomicalWarpNcc": 0.4324061443588901
+        },
+        {
+          "frame": 154,
+          "probe": "fija",
+          "pixels": 4805,
+          "fixedPixelNcc": 0.7664591575078219,
+          "anatomicalWarpNcc": 0.7582410990842274
+        },
+        {
+          "frame": 155,
+          "probe": "fija",
+          "pixels": 4792,
+          "fixedPixelNcc": 0.9485881179919738,
+          "anatomicalWarpNcc": 0.8302785827135138
+        }
+      ],
+      "sourceSha256Rgba": "712d01abd4b82be3dccc46418ccda17a40cd030686c4590f7b9be7aaed29bde7"
+    }
+  }
+}

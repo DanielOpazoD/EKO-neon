@@ -1,0 +1,279 @@
+PARIDAD CPU / WEBGL2 · EKO-OPENAI · 28 de noviembre de 2026
+
+Se ejecutó scripts/verifyGpuParityCi.mjs sobre el renderer y los shaders del simulador
+con el gancho QA de Vite. La comprobación compara el formador de red en PLAX normal,
+la consola y su presentación, Doppler color en cuatro escenarios y las etiquetas
+anatómicas en doce combinaciones de caso, vista y fase. No mide el rendimiento del cine.
+
+La copia de trabajo de la suite seleccionó Chrome local headless con --use-gl=angle,
+--use-angle=metal y --disable-software-rasterizer. Registró el adaptador WebGL2
+desenmascarado y contó las llamadas a check. Conservó los casos, aserciones y umbrales
+del archivo original. SHA-256 de la suite original
+eaccb177a6ffb070e66e2068e05dc999e3f592af9941b1bed49ca3dc07ac2af6
+
+El servidor Vite ordinario dio 201/202 en la basal 767eb13 y en el paso 2.
+El único fallo fue el contador de errores de consola. El servidor registró la petición
+automática GET /favicon.ico de Chrome, con respuesta 404. El HTML de la aplicación
+carece de una declaración de favicon. Todos los controles de imagen pasaron en estas
+dos primeras corridas. Se repitieron las mediciones con una única ruta local de
+auditoría que devolvió 204 a GET /favicon.ico. La basal y el paso 2 pasaron 202/202.
+No se modificó la aplicación para esta verificación.
+
+Primera ejecución · basal 767eb13
+
+Chrome 158.0.8127.89 · Google Inc. (Apple) · ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version) · WebGL 2.0 (OpenGL ES 3.0 Chromium)
+HTTP 404 GET /favicon.ico
+=== REAL WEBGL2 CPU <-> GPU PARITY SUMMARY ===
+B-mode: {
+  structAgree: 0.9998611111111111,
+  tissueAgree: 0.9998611111111111,
+  ampRelDiff: 0.00082,
+  transDiff: 0.000104
+}
+ImageChain: {
+  idsAgree: 1,
+  displayMaxDiff: [ 1, 1, 1, 1 ],
+  presentFracOver1: 0.000044
+}
+Doppler PLAX normal: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00011,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.196,
+  gpuBloodFill: 0.196,
+  gpuClutterFill: 0
+}
+Doppler A4C MR (+6dB, +0.20m/s): {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00152,
+  detPresentOver1: 0.000026,
+  cpuBloodFill: 0.402,
+  gpuBloodFill: 0.402,
+  gpuClutterFill: 0.03
+}
+Doppler PLAX severe AR: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.0025,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.166,
+  gpuBloodFill: 0.166,
+  gpuClutterFill: 0.014
+}
+Doppler PLAX severe MS: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00018,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.068,
+  gpuBloodFill: 0.068,
+  gpuClutterFill: 0
+}
+Wiring (12 views): all >= 0.999
+  pericardial-effusion-tamponade psax-pm endSystole @0.570: 0.99993
+  pericardial-effusion-tamponade subcostal-4c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade a2c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade psax-pm swing @0.250: 1.00000
+  pericardial-effusion-tamponade subcostal-4c swing @0.250: 1.00000
+  pericardial-effusion-tamponade a2c swing @0.250: 1.00000
+  inferior-rwma psax-mv endSystole @0.573: 0.99993
+  inferior-rwma psax-pm endSystole @0.573: 1.00000
+  inferior-rwma a2c endSystole @0.573: 1.00000
+  aortic-stenosis-severe psax-av avOpen @0.280: 0.99993
+  pulmonary-hypertension-rv a4c endSystole @0.515: 0.99993
+  pulmonary-hypertension-rv psax-pm endSystole @0.515: 1.00000
+Checks: 201 / 202
+GPU PARITY CHECK FAILED:
+ - Browser console reported 1 error(s):
+Failed to load resource: the server responded with a status of 404 (Not Found)
+
+Primera ejecución · paso 2
+
+Chrome 158.0.8127.89 · Google Inc. (Apple) · ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version) · WebGL 2.0 (OpenGL ES 3.0 Chromium)
+=== REAL WEBGL2 CPU <-> GPU PARITY SUMMARY ===
+B-mode: {
+  structAgree: 0.9998611111111111,
+  tissueAgree: 0.9998611111111111,
+  ampRelDiff: 0.00081,
+  transDiff: 0.000104
+}
+ImageChain: {
+  idsAgree: 1,
+  displayMaxDiff: [ 1, 1, 1, 1 ],
+  presentFracOver1: 0.000044
+}
+Doppler PLAX normal: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00011,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.196,
+  gpuBloodFill: 0.196,
+  gpuClutterFill: 0
+}
+Doppler A4C MR (+6dB, +0.20m/s): {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00152,
+  detPresentOver1: 0.000039,
+  cpuBloodFill: 0.402,
+  gpuBloodFill: 0.402,
+  gpuClutterFill: 0.03
+}
+Doppler PLAX severe AR: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.0025,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.166,
+  gpuBloodFill: 0.166,
+  gpuClutterFill: 0.014
+}
+Doppler PLAX severe MS: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00018,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.068,
+  gpuBloodFill: 0.068,
+  gpuClutterFill: 0
+}
+Wiring (12 views): all >= 0.999
+  pericardial-effusion-tamponade psax-pm endSystole @0.570: 0.99993
+  pericardial-effusion-tamponade subcostal-4c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade a2c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade psax-pm swing @0.250: 1.00000
+  pericardial-effusion-tamponade subcostal-4c swing @0.250: 1.00000
+  pericardial-effusion-tamponade a2c swing @0.250: 1.00000
+  inferior-rwma psax-mv endSystole @0.573: 0.99993
+  inferior-rwma psax-pm endSystole @0.573: 1.00000
+  inferior-rwma a2c endSystole @0.573: 1.00000
+  aortic-stenosis-severe psax-av avOpen @0.280: 0.99993
+  pulmonary-hypertension-rv a4c endSystole @0.515: 0.99993
+  pulmonary-hypertension-rv psax-pm endSystole @0.515: 1.00000
+Checks: 201 / 202
+GPU PARITY CHECK FAILED:
+ - Browser console reported 1 error(s):
+Failed to load resource: the server responded with a status of 404 (Not Found)
+
+Repetición con 204 en el servidor QA · basal 767eb13
+
+Chrome 158.0.8127.89 · Google Inc. (Apple) · ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version) · WebGL 2.0 (OpenGL ES 3.0 Chromium)
+HTTP 204 GET /favicon.ico (autodiscovery by Chrome)
+=== REAL WEBGL2 CPU <-> GPU PARITY SUMMARY ===
+B-mode: {
+  structAgree: 0.9998611111111111,
+  tissueAgree: 0.9998611111111111,
+  ampRelDiff: 0.00082,
+  transDiff: 0.000104
+}
+ImageChain: {
+  idsAgree: 1,
+  displayMaxDiff: [ 1, 1, 1, 1 ],
+  presentFracOver1: 0.000044
+}
+Doppler PLAX normal: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00011,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.196,
+  gpuBloodFill: 0.196,
+  gpuClutterFill: 0
+}
+Doppler A4C MR (+6dB, +0.20m/s): {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00152,
+  detPresentOver1: 0.000026,
+  cpuBloodFill: 0.402,
+  gpuBloodFill: 0.402,
+  gpuClutterFill: 0.03
+}
+Doppler PLAX severe AR: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.0025,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.166,
+  gpuBloodFill: 0.166,
+  gpuClutterFill: 0.014
+}
+Doppler PLAX severe MS: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00018,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.068,
+  gpuBloodFill: 0.068,
+  gpuClutterFill: 0
+}
+Wiring (12 views): all >= 0.999
+  pericardial-effusion-tamponade psax-pm endSystole @0.570: 0.99993
+  pericardial-effusion-tamponade subcostal-4c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade a2c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade psax-pm swing @0.250: 1.00000
+  pericardial-effusion-tamponade subcostal-4c swing @0.250: 1.00000
+  pericardial-effusion-tamponade a2c swing @0.250: 1.00000
+  inferior-rwma psax-mv endSystole @0.573: 0.99993
+  inferior-rwma psax-pm endSystole @0.573: 1.00000
+  inferior-rwma a2c endSystole @0.573: 1.00000
+  aortic-stenosis-severe psax-av avOpen @0.280: 0.99993
+  pulmonary-hypertension-rv a4c endSystole @0.515: 0.99993
+  pulmonary-hypertension-rv psax-pm endSystole @0.515: 1.00000
+Checks: 202 / 202
+GPU PARITY CHECK PASSED
+
+Repetición con 204 en el servidor QA · paso 2
+
+Chrome 158.0.8127.89 · Google Inc. (Apple) · ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version) · WebGL 2.0 (OpenGL ES 3.0 Chromium)
+HTTP 204 GET /favicon.ico (autodiscovery by Chrome)
+=== REAL WEBGL2 CPU <-> GPU PARITY SUMMARY ===
+B-mode: {
+  structAgree: 0.9998611111111111,
+  tissueAgree: 0.9998611111111111,
+  ampRelDiff: 0.00081,
+  transDiff: 0.000104
+}
+ImageChain: {
+  idsAgree: 1,
+  displayMaxDiff: [ 1, 1, 1, 1 ],
+  presentFracOver1: 0.000044
+}
+Doppler PLAX normal: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00011,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.196,
+  gpuBloodFill: 0.196,
+  gpuClutterFill: 0
+}
+Doppler A4C MR (+6dB, +0.20m/s): {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00152,
+  detPresentOver1: 0.000039,
+  cpuBloodFill: 0.402,
+  gpuBloodFill: 0.402,
+  gpuClutterFill: 0.03
+}
+Doppler PLAX severe AR: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.0025,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.166,
+  gpuBloodFill: 0.166,
+  gpuClutterFill: 0.014
+}
+Doppler PLAX severe MS: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00018,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.068,
+  gpuBloodFill: 0.068,
+  gpuClutterFill: 0
+}
+Wiring (12 views): all >= 0.999
+  pericardial-effusion-tamponade psax-pm endSystole @0.570: 0.99993
+  pericardial-effusion-tamponade subcostal-4c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade a2c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade psax-pm swing @0.250: 1.00000
+  pericardial-effusion-tamponade subcostal-4c swing @0.250: 1.00000
+  pericardial-effusion-tamponade a2c swing @0.250: 1.00000
+  inferior-rwma psax-mv endSystole @0.573: 0.99993
+  inferior-rwma psax-pm endSystole @0.573: 1.00000
+  inferior-rwma a2c endSystole @0.573: 1.00000
+  aortic-stenosis-severe psax-av avOpen @0.280: 0.99993
+  pulmonary-hypertension-rv a4c endSystole @0.515: 0.99993
+  pulmonary-hypertension-rv psax-pm endSystole @0.515: 1.00000
+Checks: 202 / 202
+GPU PARITY CHECK PASSED

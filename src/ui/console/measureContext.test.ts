@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { buildEducationalReport, deriveCalculations } from '@/education/report';
+import { baseInput } from '@/simulator/core/baseInput';
 import { MEASUREMENT_SPECS } from '@/simulator/measurements/protocol';
 import type { Measurement } from '@/simulator/measurements/types';
 import {
@@ -176,6 +178,94 @@ describe('measurement context & compatibility helpers', () => {
     assert.equal(sExam.ivc.viewReady, null);
   });
 
+  it('uses a complete apical pair for Simpson across the console, worksheet and report', () => {
+    const ed4 = makeSimp('lv-edv-simpson', 'a4c', 120, 10);
+    const es4 = makeSimp('lv-esv-simpson', 'a4c', 45, 20);
+    const ed2 = makeSimp('lv-edv-simpson', 'a2c', 90, 30);
+    const es2 = makeSimp('lv-esv-simpson', 'a2c', 30, 40);
+    for (const mixed of [[ed4, es2], [ed2, es4], [es4, ed2]]) {
+      const panel = summarizeAutoEf(mixed, 'a4c', '2d', true);
+      assert.equal(panel.lv.efPct, null);
+      assert.equal(panel.lv.svMl, null);
+      assert.equal(panel.lv.needsPair, true);
+      const report = buildEducationalReport(mixed, null, false);
+      assert.equal(report.rows.length, 2);
+      assert.deepEqual(report.derived, []);
+      assert.equal(computeQuickStudySteps(mixed, null).steps[1]!.detail, '0/2');
+    }
+    const partial = [ed4, es4, ed2];
+    const panel = summarizeAutoEf(partial, 'a2c', '2d', true);
+    assert.equal(panel.lv.efPct, 62.5);
+    assert.equal(panel.lv.svMl, 75);
+    assert.equal(panel.lv.edFrameId, ed4.frameId);
+    assert.equal(panel.lv.esFrameId, es4.frameId);
+    assert.equal(panel.lv.singleView, 'a4c');
+    const row = deriveCalculations(partial).find(r => r.id === 'ef-simpson')!;
+    assert.match(row.label, /monoplano A4C/);
+    assert.equal(row.value, '63 %');
+    assert.ok(deriveCalculations(partial).some(r => r.id === 'lv-edv-biplane'));
+    assert.ok(!deriveCalculations(partial).some(r => r.id === 'ef-biplane'));
+    const complete = [...partial, es2];
+    assert.ok(deriveCalculations(complete).some(r => r.id === 'ef-biplane'));
+    assert.ok(deriveCalculations(complete).some(r => r.id === 'sv-biplane'));
+    assert.equal(summarizeAutoEf([ed2, es2, ed4], 'a4c', '2d', true).lv.singleView, 'a2c');
+    const historical = complete.map(m => ({ ...m, captureSector: undefined }));
+    assert.equal(summarizeAutoEf(historical, null, '2d', true).lv.singleView, 'a2c');
+    assert.ok(!deriveCalculations(historical).some(r => r.id === 'ef-biplane'));
+    assert.deepEqual(deriveCalculations(historical.map(m => ({ ...m, sourceViewId: null }))), []);
+  });
+
+  it('locates an isolated end-systolic axis discrepancy, keeps the measured volumes and respects the blind exam', () => {
+    const measurements = [
+      makeSimp('lv-edv-simpson', 'a4c', 120, 10), makeSimp('lv-esv-simpson', 'a4c', 45, 20),
+      makeSimp('lv-edv-simpson', 'a2c', 118, 30), makeSimp('lv-esv-simpson', 'a2c', 42, 40),
+    ];
+    const short = { ...measurements[3]!, geometry: measurements[3]!.geometry.map(p => ({ x: p.x, y: 200 + 0.65 * (p.y - 200) })) };
+    const ms = [...measurements, short];
+    const lv = summarizeAutoEf(ms, 'a2c', '2d', true).lv;
+    assert.ok(lv.biplane);
+    assert.equal(lv.axisNotes.length, 1);
+    assert.match(lv.axisNotes[0]!, /telesístole.*7,0 cm en A4C.*4,5 cm en A2C.*ápex en A2C/);
+    const report = buildEducationalReport(ms, null, false);
+    assert.deepEqual(report.derived.flatMap(r => r.qualityNote ?? []), lv.axisNotes);
+    const exam = buildEducationalReport(ms, null, true);
+    assert.ok(exam.derived.some(r => r.id === 'ef-biplane'));
+    assert.doesNotMatch(JSON.stringify(exam.derived), /A[24]C|Revisa el ápex/);
+    assert.deepEqual(summarizeAutoEf(ms, null, '2d', false).lv.axisNotes, []);
+    assert.deepEqual(summarizeAutoEf(measurements, 'a2c', '2d', true).lv.axisNotes, []);
+    const latestUnscaled = [...ms, { ...short, captureSector: undefined }];
+    assert.equal(summarizeAutoEf(latestUnscaled, 'a2c', '2d', true).lv.biplane, false);
+  });
+
+  it('flags a recorded probe move within one apical pair even when the axes agree', () => {
+    const base = baseInput();
+    const acquisition = {
+      ...base, modelVersion: 1, tablesVersion: 1, stripAcquisitionId: null, colorTimeS: null,
+      phaseMarks: { ejectionStart: 0.08, ejectionEnd: 0.4, endSystole: 0.4,
+        mitralOpen: 0.45, eEnd: 0.63, aStart: 0.84, aEnd: 0.96, hasAWave: true },
+    };
+    const ed = { ...makeSimp('lv-edv-simpson', 'a4c', 120, 1), acquisition };
+    const es = { ...makeSimp('lv-esv-simpson', 'a4c', 45, 2), acquisition: {
+      ...acquisition, probe: { ...base.probe, v: base.probe.v + 2.2, tiltDeg: base.probe.tiltDeg - 14 },
+    } };
+    const other = [makeSimp('lv-edv-simpson', 'a2c', 118, 3), makeSimp('lv-esv-simpson', 'a2c', 42, 4)];
+    for (const study of [[ed, es], [ed, es, ...other]]) {
+      const lv = summarizeAutoEf(study, 'a4c', '2d', true).lv;
+      assert.equal(lv.lengthMismatch, false);
+      assert.match(lv.poseNote!, /sonda.*telediástole.*telesístole en A4C/);
+      assert.deepEqual(deriveCalculations(study).flatMap(r => r.qualityNote ?? []), [lv.poseNote]);
+      assert.ok(!JSON.stringify(buildEducationalReport(study, null, true)).includes(lv.poseNote!));
+    }
+    const recovered = { ...es, acquisition: {
+      ...acquisition, settings: { ...base.settings, depthCm: 18 }, probe: { ...base.probe, v: base.probe.v + 0.05 },
+    } };
+    assert.equal(summarizeAutoEf([ed, es, ...other, recovered], 'a4c', '2d', true).lv.poseNote, undefined);
+    const atDial = (m: Measurement, rotationDeg: number) => ({
+      ...m, acquisition: { ...acquisition, probe: { ...base.probe, rotationDeg } },
+    });
+    assert.equal(summarizeAutoEf([atDial(ed, 179), atDial(es, -179)], 'a4c', '2d', true).lv.poseNote, undefined);
+  });
+
   it('summarizes IVC expiratory/inspiratory collapse, ASE RAP (3 vs 15 mmHg), and RV basal diameter', () => {
     const mkIvc = (id: 'ivc-diameter' | 'ivc-diameter-inspiration', value: number, frameId: number): Measurement => ({
       ...makeSimp('rv-edv', 'subcostal-ivc', value, frameId),
@@ -285,6 +375,14 @@ describe('measurement context & compatibility helpers', () => {
     assert.equal(sPlax.la.a2cDone, false);
     assert.equal(sPlax.la.biplane, false);
     assert.equal(sPlax.la.volumeMl, 52);
+
+    const oldClipped = { ...mkLa('a2c', 32, 34), userAssisted: true,
+      technique: { score: 0.4, findings: [{ code: 'depth', level: 'invalid' as const, message: 'Techo recortado' }] } };
+    const oldPanel = summarizeAutoEf([...ms, oldClipped], 'a2c', '2d', true);
+    assert.equal(oldPanel.la.biplane, false);
+    assert.equal(oldPanel.la.a2cDone, false);
+    assert.equal(oldPanel.la.volumeMl, 52);
+    assert(!deriveCalculations([oldClipped], 1.9).some(r => r.id === 'la-volume-index'));
 
     // Add A2C LA with matching length -> biplane LA
     const sLaBi = summarizeAutoEf([...ms, mkLa('a2c', 48, 35, 104)], 'a2c', '2d', true);

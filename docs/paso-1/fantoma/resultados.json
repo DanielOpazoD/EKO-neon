@@ -1,0 +1,738 @@
+{
+  "phantomVersion": 1,
+  "stage": "CPU single-look PSF filtering of synthetic complex polar samples, linear amplitude.",
+  "spec": {
+    "lines": 173,
+    "samples": 277,
+    "sectorRad": 1.0471975511965976,
+    "depthCm": 12,
+    "elevationSamples": 3,
+    "focusCm": 6
+  },
+  "frequencyMHz": 2.5,
+  "harmonics": false,
+  "referenceArray": {
+    "f0MHz": 2.5,
+    "elements": 64,
+    "apertureMm": 14,
+    "txFocusMm": 60,
+    "apodization": "rect",
+    "rxFNumber": 1
+  },
+  "geometryMm": {
+    "pointDepth": 60,
+    "cystRadius": 6,
+    "roiRadius": 4,
+    "cystCentreXZ": [
+      0,
+      60
+    ],
+    "backgroundCentresXZ": [
+      [
+        -15,
+        58.09475019311125
+      ],
+      [
+        15,
+        58.09475019311125
+      ]
+    ]
+  },
+  "input": "Gaussian I and Q with variance 0.5, exact zero inside the circular cyst. No receiver noise, gain, log compression, anatomical propagation or compounding.",
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503,
+    601,
+    701,
+    809,
+    907,
+    1009,
+    1103,
+    1201,
+    1301,
+    1409,
+    1511,
+    1601
+  ],
+  "expectedRayleighSnr": 1.9130583802711008,
+  "results": [
+    {
+      "mode": "lattice",
+      "widths": {
+        "axialMm": 0.6966527282073196,
+        "lateralMm": 1.9140998220273502
+      },
+      "firstLateralSidelobe": {
+        "status": "resolved",
+        "levelDb": -35.32562348085954,
+        "offsetMm": 3.995088923640199,
+        "valleyBeforeMm": 2.542329315043763
+      },
+      "pooled": {
+        "cyst": {
+          "n": 5168,
+          "mean": 0.023296470433886628,
+          "variance": 0.00013260499083840626,
+          "meanSquare": 0.0006753305255153601
+        },
+        "background": {
+          "n": 10304,
+          "mean": 1.0057825040406083,
+          "variance": 0.275062333965127,
+          "meanSquare": 1.2866607793993232
+        },
+        "contrastToNoise": 1.872863665165119,
+        "backgroundSnr": 1.9177346478928932,
+        "fittedRayleighSigma": 0.8020787927003566,
+        "empiricalCdfDistance": 0.006697966182571791
+      },
+      "realizations": [
+        {
+          "seed": 101,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02238396479749631,
+            "variance": 0.00009798475361726068,
+            "meanSquare": 0.0005990266336728147
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0115550080406832,
+            "variance": 0.2865289221385463,
+            "meanSquare": 1.309772456430733
+          },
+          "contrastToNoise": 1.8476211111918812,
+          "backgroundSnr": 1.889753992331622,
+          "fittedRayleighSigma": 0.8092504113161553,
+          "empiricalCdfDistance": 0.027519131936165953
+        },
+        {
+          "seed": 211,
+          "cyst": {
+            "n": 323,
+            "mean": 0.022515258101253387,
+            "variance": 0.00012520608618966846,
+            "meanSquare": 0.0006321429335557247
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.063911220053014,
+            "variance": 0.2670146034077241,
+            "meanSquare": 1.398921687562417
+          },
+          "contrastToNoise": 2.0148679253187525,
+          "backgroundSnr": 2.05891246023513,
+          "fittedRayleighSigma": 0.836337756998456,
+          "empiricalCdfDistance": 0.049563592047167204
+        },
+        {
+          "seed": 307,
+          "cyst": {
+            "n": 323,
+            "mean": 0.0223272221599743,
+            "variance": 0.00012029457912157379,
+            "meanSquare": 0.0006187994285024211
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0815214335987842,
+            "variance": 0.339829945742389,
+            "meanSquare": 1.5095185570759584
+          },
+          "contrastToNoise": 1.8166360255468328,
+          "backgroundSnr": 1.855257977189684,
+          "fittedRayleighSigma": 0.868768829170326,
+          "empiricalCdfDistance": 0.0446025741313697
+        },
+        {
+          "seed": 401,
+          "cyst": {
+            "n": 323,
+            "mean": 0.023183684579843523,
+            "variance": 0.00012656677536074788,
+            "meanSquare": 0.0006640500060584222
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.9211686437614031,
+            "variance": 0.23417381157646122,
+            "meanSquare": 1.082725481825684
+          },
+          "contrastToNoise": 1.8551651082932876,
+          "backgroundSnr": 1.9035749622451772,
+          "fittedRayleighSigma": 0.7357735663319538,
+          "empiricalCdfDistance": 0.02612560387637386
+        },
+        {
+          "seed": 503,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02255475602145869,
+            "variance": 0.00012554951095246965,
+            "meanSquare": 0.0006342665301399968
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.014668869754149,
+            "variance": 0.2496374239892376,
+            "meanSquare": 1.2791903392374
+          },
+          "contrastToNoise": 1.9851695261996825,
+          "backgroundSnr": 2.0308109204865126,
+          "fittedRayleighSigma": 0.7997469409873976,
+          "empiricalCdfDistance": 0.031153858214139074
+        },
+        {
+          "seed": 601,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02751600221534701,
+            "variance": 0.0001885224760215375,
+            "meanSquare": 0.000945652853936519
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.008961301114734,
+            "variance": 0.27242195153374826,
+            "meanSquare": 1.2904248586808853
+          },
+          "contrastToNoise": 1.8797272188319467,
+          "backgroundSnr": 1.933096164995093,
+          "fittedRayleighSigma": 0.8032511620535899,
+          "empiricalCdfDistance": 0.04682066176119126
+        },
+        {
+          "seed": 701,
+          "cyst": {
+            "n": 323,
+            "mean": 0.024826642435444836,
+            "variance": 0.00014079589421599572,
+            "meanSquare": 0.000757158068833426
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.9638148886860227,
+            "variance": 0.28951197827096276,
+            "meanSquare": 1.218451117923813
+          },
+          "contrastToNoise": 1.7447022047067176,
+          "backgroundSnr": 1.7912671538032905,
+          "fittedRayleighSigma": 0.7805290250605076,
+          "empiricalCdfDistance": 0.052067667181118216
+        },
+        {
+          "seed": 809,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02305244562077702,
+            "variance": 0.00011160835971910554,
+            "meanSquare": 0.0006430236088179872
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.8573402150111816,
+            "variance": 0.22413063693003177,
+            "meanSquare": 0.9591628812054509
+          },
+          "contrastToNoise": 1.761802249895935,
+          "backgroundSnr": 1.810933834304767,
+          "fittedRayleighSigma": 0.6925181879219675,
+          "empiricalCdfDistance": 0.05156382161255868
+        },
+        {
+          "seed": 907,
+          "cyst": {
+            "n": 323,
+            "mean": 0.024217534072166626,
+            "variance": 0.00011651645935491033,
+            "meanSquare": 0.0007030054158914617
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.9700821898993313,
+            "variance": 0.2534534351561645,
+            "meanSquare": 1.1945128903160467
+          },
+          "contrastToNoise": 1.8783655027726194,
+          "backgroundSnr": 1.9269011698526275,
+          "fittedRayleighSigma": 0.7728236830985599,
+          "empiricalCdfDistance": 0.023777683355828305
+        },
+        {
+          "seed": 1009,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02292898518102526,
+            "variance": 0.00013057222405172934,
+            "meanSquare": 0.0006563105854834053
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0482880442362765,
+            "variance": 0.2759649518054199,
+            "meanSquare": 1.3748727754941377
+          },
+          "contrastToNoise": 1.9513999509590834,
+          "backgroundSnr": 1.9955088954964817,
+          "fittedRayleighSigma": 0.8291178370696586,
+          "empiricalCdfDistance": 0.03195994161241694
+        },
+        {
+          "seed": 1103,
+          "cyst": {
+            "n": 323,
+            "mean": 0.01897516531073964,
+            "variance": 0.00008340416856968417,
+            "meanSquare": 0.0004434610671395812
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0165754852365263,
+            "variance": 0.3171396392845274,
+            "meanSquare": 1.3505653564684064
+          },
+          "contrastToNoise": 1.7712269681656847,
+          "backgroundSnr": 1.8051544592003952,
+          "fittedRayleighSigma": 0.8217558507453434,
+          "empiricalCdfDistance": 0.033973307982627765
+        },
+        {
+          "seed": 1201,
+          "cyst": {
+            "n": 323,
+            "mean": 0.023810223258268405,
+            "variance": 0.00012466441681113262,
+            "meanSquare": 0.0006915911484197183
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0335113406759797,
+            "variance": 0.2789617788904679,
+            "meanSquare": 1.3471074701963288
+          },
+          "contrastToNoise": 1.911276264009332,
+          "backgroundSnr": 1.956784026885346,
+          "fittedRayleighSigma": 0.8207031954964988,
+          "empiricalCdfDistance": 0.04047318431787683
+        },
+        {
+          "seed": 1301,
+          "cyst": {
+            "n": 323,
+            "mean": 0.022963733836898908,
+            "variance": 0.00014071678238564622,
+            "meanSquare": 0.0006680498541175821
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0465606302138626,
+            "variance": 0.2256777381271431,
+            "meanSquare": 1.3209668908407803
+          },
+          "contrastToNoise": 2.154017585740297,
+          "backgroundSnr": 2.203028081809539,
+          "fittedRayleighSigma": 0.8127013260850448,
+          "empiricalCdfDistance": 0.07231892179812571
+        },
+        {
+          "seed": 1409,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02648514639564585,
+            "variance": 0.00016499922555167552,
+            "meanSquare": 0.0008664622051504679
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0939188901543246,
+            "variance": 0.32260977119240697,
+            "meanSquare": 1.5192683094288764
+          },
+          "contrastToNoise": 1.8788457951541822,
+          "backgroundSnr": 1.9259560100534554,
+          "fittedRayleighSigma": 0.8715699367890325,
+          "empiricalCdfDistance": 0.03025909100985036
+        },
+        {
+          "seed": 1511,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02281263016666006,
+            "variance": 0.0001237525759572786,
+            "meanSquare": 0.0006441686710780873
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.9370605986079444,
+            "variance": 0.25033448396071556,
+            "meanSquare": 1.1284170494241947
+          },
+          "contrastToNoise": 1.826822469771939,
+          "backgroundSnr": 1.8728687269077333,
+          "fittedRayleighSigma": 0.7511381528800793,
+          "empiricalCdfDistance": 0.023079641780508475
+        },
+        {
+          "seed": 1601,
+          "cyst": {
+            "n": 323,
+            "mean": 0.022190132789186204,
+            "variance": 0.00014571740424635347,
+            "meanSquare": 0.0006381193974480701
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0235813056055156,
+            "variance": 0.25497565909263953,
+            "meanSquare": 1.3026943482777316
+          },
+          "contrastToNoise": 1.9825782347773764,
+          "backgroundSnr": 2.0270897793330347,
+          "fittedRayleighSigma": 0.8070608243118147,
+          "empiricalCdfDistance": 0.044803242670134386
+        }
+      ]
+    },
+    {
+      "mode": "cole",
+      "widths": {
+        "axialMm": 0.5626174641125891,
+        "lateralMm": 2.3544756678015135
+      },
+      "firstLateralSidelobe": {
+        "status": "resolved",
+        "levelDb": -26.67754850573914,
+        "offsetMm": 3.63189902149109,
+        "valleyBeforeMm": 2.542329315043763
+      },
+      "pooled": {
+        "cyst": {
+          "n": 5168,
+          "mean": 0.027689243069754264,
+          "variance": 0.0003380228540701696,
+          "meanSquare": 0.0011047170358461041
+        },
+        "background": {
+          "n": 10304,
+          "mean": 1.0089506411465399,
+          "variance": 0.27440423752126564,
+          "meanSquare": 1.2923856337912796
+        },
+        "contrastToNoise": 1.8720695568803423,
+        "backgroundSnr": 1.926080852108403,
+        "fittedRayleighSigma": 0.803861192554809,
+        "empiricalCdfDistance": 0.006499592421720934
+      },
+      "realizations": [
+        {
+          "seed": 101,
+          "cyst": {
+            "n": 323,
+            "mean": 0.024885667242623734,
+            "variance": 0.00032215087219741086,
+            "meanSquare": 0.0009414473063080068
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0135550789812706,
+            "variance": 0.30932049139892137,
+            "meanSquare": 1.336614389527651
+          },
+          "contrastToNoise": 1.7767270543402904,
+          "backgroundSnr": 1.8223970702062993,
+          "fittedRayleighSigma": 0.8175005778369979,
+          "empiricalCdfDistance": 0.04593823131992042
+        },
+        {
+          "seed": 211,
+          "cyst": {
+            "n": 323,
+            "mean": 0.025078078232714244,
+            "variance": 0.00028701834638882604,
+            "meanSquare": 0.000915928354234962
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0519114054265137,
+            "variance": 0.26908941153886956,
+            "meanSquare": 1.375607016405253
+          },
+          "contrastToNoise": 1.9784275881691193,
+          "backgroundSnr": 2.027826805080052,
+          "fittedRayleighSigma": 0.82933919972628,
+          "empiricalCdfDistance": 0.060278872837855824
+        },
+        {
+          "seed": 307,
+          "cyst": {
+            "n": 323,
+            "mean": 0.032631067253848185,
+            "variance": 0.0004243308364625068,
+            "meanSquare": 0.0014891173865876702
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0552386147843569,
+            "variance": 0.33931270147257964,
+            "meanSquare": 1.4528412356045879
+          },
+          "contrastToNoise": 1.7544360774086354,
+          "backgroundSnr": 1.8115512153199906,
+          "fittedRayleighSigma": 0.852303125538264,
+          "empiricalCdfDistance": 0.056659967952787604
+        },
+        {
+          "seed": 401,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02394317599747261,
+            "variance": 0.00023902140003901034,
+            "meanSquare": 0.0008122970768849588
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.9385972876457486,
+            "variance": 0.25218145220901955,
+            "meanSquare": 1.1331463205849757
+          },
+          "contrastToNoise": 1.8205164284038757,
+          "backgroundSnr": 1.8690577664116677,
+          "fittedRayleighSigma": 0.7527105421690916,
+          "empiricalCdfDistance": 0.020009495717366724
+        },
+        {
+          "seed": 503,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02820087877071921,
+            "variance": 0.0003168961353349233,
+            "meanSquare": 0.0011121856987757247
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0264085915560766,
+            "variance": 0.24610933587840989,
+            "meanSquare": 1.2996239326985386
+          },
+          "contrastToNoise": 2.010839709324523,
+          "backgroundSnr": 2.0689797230592095,
+          "fittedRayleighSigma": 0.80610915287526,
+          "empiricalCdfDistance": 0.03920592129565864
+        },
+        {
+          "seed": 601,
+          "cyst": {
+            "n": 323,
+            "mean": 0.027684182575947083,
+            "variance": 0.0003916508059050092,
+            "meanSquare": 0.0011580647708033813
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0139513293177074,
+            "variance": 0.24482953320767042,
+            "meanSquare": 1.2729268314328164
+          },
+          "contrastToNoise": 1.9916617105740366,
+          "backgroundSnr": 2.0492040552680404,
+          "fittedRayleighSigma": 0.7977865727852332,
+          "empiricalCdfDistance": 0.04835725550587533
+        },
+        {
+          "seed": 701,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02815736120245232,
+            "variance": 0.00035220480184090764,
+            "meanSquare": 0.0011450417917262749
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.9879518141796501,
+            "variance": 0.3096706798215275,
+            "meanSquare": 1.2857194669623893
+          },
+          "contrastToNoise": 1.7237781014533105,
+          "backgroundSnr": 1.7753570917872614,
+          "fittedRayleighSigma": 0.8017853412735821,
+          "empiricalCdfDistance": 0.05821962436025188
+        },
+        {
+          "seed": 809,
+          "cyst": {
+            "n": 323,
+            "mean": 0.03052643001196335,
+            "variance": 0.0003922933641954949,
+            "meanSquare": 0.0013241562934707917
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.883584110523279,
+            "variance": 0.23209211991583645,
+            "meanSquare": 1.0128130002850506
+          },
+          "contrastToNoise": 1.769218519912275,
+          "backgroundSnr": 1.834077570068314,
+          "fittedRayleighSigma": 0.7116224421296207,
+          "empiricalCdfDistance": 0.04686954027488621
+        },
+        {
+          "seed": 907,
+          "cyst": {
+            "n": 323,
+            "mean": 0.0290367992626555,
+            "variance": 0.00043593127731816536,
+            "meanSquare": 0.0012790669887379163
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.977847120059388,
+            "variance": 0.25664681942395284,
+            "meanSquare": 1.212831809632392
+          },
+          "contrastToNoise": 1.8712979037933815,
+          "backgroundSnr": 1.9302031399381285,
+          "fittedRayleighSigma": 0.778727105484454,
+          "empiricalCdfDistance": 0.031759200766657475
+        },
+        {
+          "seed": 1009,
+          "cyst": {
+            "n": 323,
+            "mean": 0.029453125778706773,
+            "variance": 0.00035824515181511396,
+            "meanSquare": 0.0012257317699514354
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0473268027272746,
+            "variance": 0.26804208266510265,
+            "meanSquare": 1.3649355143760382
+          },
+          "contrastToNoise": 1.9647276736477723,
+          "backgroundSnr": 2.0229293994699664,
+          "fittedRayleighSigma": 0.8261160676248944,
+          "empiricalCdfDistance": 0.039889206763735974
+        },
+        {
+          "seed": 1103,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02728687432012881,
+            "variance": 0.00033149085623995593,
+            "meanSquare": 0.0010760643664024612
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.01458485813823,
+            "variance": 0.30289713751751957,
+            "meanSquare": 1.3322795718808917
+          },
+          "contrastToNoise": 1.7929292376932089,
+          "backgroundSnr": 1.8434900248483814,
+          "fittedRayleighSigma": 0.8161738699201573,
+          "empiricalCdfDistance": 0.029245701951808534
+        },
+        {
+          "seed": 1201,
+          "cyst": {
+            "n": 323,
+            "mean": 0.02831489308600259,
+            "variance": 0.0003165309804710422,
+            "meanSquare": 0.0011182641509427996
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0047566047522547,
+            "variance": 0.2856293432518424,
+            "meanSquare": 1.295165178045121
+          },
+          "contrastToNoise": 1.8260152742078286,
+          "backgroundSnr": 1.8800069685518837,
+          "fittedRayleighSigma": 0.8047251636568602,
+          "empiricalCdfDistance": 0.03517030122695075
+        },
+        {
+          "seed": 1301,
+          "cyst": {
+            "n": 323,
+            "mean": 0.024524746637145524,
+            "variance": 0.0002523743536953103,
+            "meanSquare": 0.000853837551311491
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0402975025361183,
+            "variance": 0.23516685270518645,
+            "meanSquare": 1.3173857464880716
+          },
+          "contrastToNoise": 2.093512680015814,
+          "backgroundSnr": 2.1452084668698412,
+          "fittedRayleighSigma": 0.8115989608446008,
+          "empiricalCdfDistance": 0.057048622813179906
+        },
+        {
+          "seed": 1409,
+          "cyst": {
+            "n": 323,
+            "mean": 0.026780463680524044,
+            "variance": 0.00028311009307239836,
+            "meanSquare": 0.0010003033280162658
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.0913701853888422,
+            "variance": 0.30599640253345406,
+            "meanSquare": 1.49708528408913
+          },
+          "contrastToNoise": 1.9236377677318224,
+          "backgroundSnr": 1.9729402137811216,
+          "fittedRayleighSigma": 0.8651835886357098,
+          "empiricalCdfDistance": 0.03274696788421316
+        },
+        {
+          "seed": 1511,
+          "cyst": {
+            "n": 323,
+            "mean": 0.027948938598841913,
+            "variance": 0.00032380135515374785,
+            "meanSquare": 0.0011049445239555832
+          },
+          "background": {
+            "n": 644,
+            "mean": 0.956687712573348,
+            "variance": 0.245101703084605,
+            "meanSquare": 1.1603530824734298
+          },
+          "contrastToNoise": 1.8747084251662849,
+          "backgroundSnr": 1.9324000122518454,
+          "fittedRayleighSigma": 0.7616932067681285,
+          "empiricalCdfDistance": 0.022093820903149874
+        },
+        {
+          "seed": 1601,
+          "cyst": {
+            "n": 323,
+            "mean": 0.0285752064643223,
+            "variance": 0.00030247879094919537,
+            "meanSquare": 0.0011190212154278424
+          },
+          "background": {
+            "n": 644,
+            "mean": 1.039141239754578,
+            "variance": 0.249027244015265,
+            "meanSquare": 1.3288417601739464
+          },
+          "contrastToNoise": 2.023846964463996,
+          "backgroundSnr": 2.082337640841042,
+          "fittedRayleighSigma": 0.8151201629741306,
+          "empiricalCdfDistance": 0.055654781424562205
+        }
+      ]
+    }
+  ],
+  "failures": []
+}

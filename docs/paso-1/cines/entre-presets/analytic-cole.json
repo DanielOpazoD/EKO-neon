@@ -1,0 +1,2029 @@
+{
+  "caseId": "normal-excellent-window",
+  "seed": 101,
+  "anatomy": "analytic",
+  "imageFormation": "cole",
+  "actualBackend": "procedural",
+  "actualAnatomy": "analítica",
+  "actualImageFormation": "convolución",
+  "tier": "high",
+  "patient": {
+    "position": "left-lateral",
+    "respiration": "expiration",
+    "headElevationDeg": 0
+  },
+  "settings": {
+    "depthCm": 16,
+    "sectorDeg": 80,
+    "gainDb": 0,
+    "tgcDb": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "dynamicRangeDb": 70,
+    "frequencyMHz": 2.5,
+    "harmonics": true,
+    "focusCm": 9,
+    "lineDensity": "medium",
+    "persistence": 0.35,
+    "edgeEnhance": 0.1,
+    "sri": 0.35,
+    "spatialCompound": 0.4,
+    "grayMap": "clinical",
+    "tintMap": "gray",
+    "invertLR": false,
+    "zoom": 1
+  },
+  "display": {
+    "width": 480,
+    "height": 400
+  },
+  "polar": {
+    "lines": 161,
+    "samples": 320,
+    "sectorRad": 1.3962634015954636,
+    "depthCm": 16
+  },
+  "fps": 24,
+  "frames": 96,
+  "stream": {
+    "codec_name": "h264",
+    "width": 480,
+    "height": 400,
+    "r_frame_rate": "24/1",
+    "duration": "4.000000",
+    "nb_read_frames": "96"
+  },
+  "initialA4C": {
+    "u": 9.451883121036532,
+    "v": -5.362581623887492,
+    "rotationDeg": 126.75,
+    "tiltDeg": 28,
+    "rockDeg": -19.75,
+    "pressure": 0.6
+  },
+  "canonicalA5C": {
+    "u": 9.451883121036532,
+    "v": -5.662581623887492,
+    "rotationDeg": 164,
+    "tiltDeg": 18,
+    "rockDeg": -38,
+    "pressure": 0.6
+  },
+  "trajectory": {
+    "interpolator": "lerpControl(A4C,A5C,easeInOut((time-1)/1.5))",
+    "rampStartS": 1,
+    "rampEndS": 2.5
+  },
+  "offsetReference": "Playback t=0 is the first acquisition after one simulation tick of 1/fps.",
+  "mask": {
+    "file": "analytic-cole-structure.u8.gz",
+    "layout": "uint8 [frame,line,sample] in native polar coordinates",
+    "labels": {
+      "aorticValve": 15,
+      "aorticRoot": 17,
+      "lvot": 18
+    }
+  },
+  "stills": [
+    {
+      "name": "analytic-cole-a4c.png",
+      "index": 0
+    },
+    {
+      "name": "analytic-cole-a5c.png",
+      "index": 95
+    }
+  ],
+  "sha256RawRgba": "96454cd08bf3484f71e90b837a2e17211cd1d483e14bc7b319c0b93d2fb477a1",
+  "sha256Mp4": "550384c2abbf7536a6be5026c40fa95e40e730c05b7871f83c5e1ccd7d943621",
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "trace": [
+    {
+      "frame": 0,
+      "cineTimeS": 0,
+      "acquisitionTimeS": 0.041666666666666664,
+      "cardiacPhase": 0.04355228600489472,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 1,
+      "cineTimeS": 0.041666666666666664,
+      "acquisitionTimeS": 0.08333333333333333,
+      "cardiacPhase": 0.08710457200978944,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 2,
+      "cineTimeS": 0.08333333333333333,
+      "acquisitionTimeS": 0.125,
+      "cardiacPhase": 0.13065685801468416,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 3,
+      "cineTimeS": 0.125,
+      "acquisitionTimeS": 0.16666666666666666,
+      "cardiacPhase": 0.17420914401957888,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 4,
+      "cineTimeS": 0.16666666666666666,
+      "acquisitionTimeS": 0.20833333333333331,
+      "cardiacPhase": 0.2177614300244736,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 5,
+      "cineTimeS": 0.20833333333333334,
+      "acquisitionTimeS": 0.24999999999999997,
+      "cardiacPhase": 0.2613137160293683,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 6,
+      "cineTimeS": 0.25,
+      "acquisitionTimeS": 0.29166666666666663,
+      "cardiacPhase": 0.304866002034263,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 7,
+      "cineTimeS": 0.2916666666666667,
+      "acquisitionTimeS": 0.3333333333333333,
+      "cardiacPhase": 0.34841828803915775,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 8,
+      "cineTimeS": 0.3333333333333333,
+      "acquisitionTimeS": 0.375,
+      "cardiacPhase": 0.3919705740440525,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 5,
+      "lvot": 0
+    },
+    {
+      "frame": 9,
+      "cineTimeS": 0.375,
+      "acquisitionTimeS": 0.4166666666666667,
+      "cardiacPhase": 0.43552286004894725,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 13,
+      "lvot": 0
+    },
+    {
+      "frame": 10,
+      "cineTimeS": 0.4166666666666667,
+      "acquisitionTimeS": 0.45833333333333337,
+      "cardiacPhase": 0.479075146053842,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 10,
+      "lvot": 0
+    },
+    {
+      "frame": 11,
+      "cineTimeS": 0.4583333333333333,
+      "acquisitionTimeS": 0.5,
+      "cardiacPhase": 0.5226274320587366,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 9,
+      "lvot": 0
+    },
+    {
+      "frame": 12,
+      "cineTimeS": 0.5,
+      "acquisitionTimeS": 0.5416666666666666,
+      "cardiacPhase": 0.5661797180636313,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 13,
+      "cineTimeS": 0.5416666666666666,
+      "acquisitionTimeS": 0.5833333333333333,
+      "cardiacPhase": 0.609732004068526,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 14,
+      "cineTimeS": 0.5833333333333334,
+      "acquisitionTimeS": 0.6249999999999999,
+      "cardiacPhase": 0.6532842900734207,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 15,
+      "cineTimeS": 0.625,
+      "acquisitionTimeS": 0.6666666666666665,
+      "cardiacPhase": 0.6968365760783154,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 16,
+      "cineTimeS": 0.6666666666666666,
+      "acquisitionTimeS": 0.7083333333333331,
+      "cardiacPhase": 0.7403888620832101,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 17,
+      "cineTimeS": 0.7083333333333334,
+      "acquisitionTimeS": 0.7499999999999998,
+      "cardiacPhase": 0.7839411480881048,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 18,
+      "cineTimeS": 0.75,
+      "acquisitionTimeS": 0.7916666666666664,
+      "cardiacPhase": 0.8274934340929995,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 19,
+      "cineTimeS": 0.7916666666666666,
+      "acquisitionTimeS": 0.833333333333333,
+      "cardiacPhase": 0.8710457200978942,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 20,
+      "cineTimeS": 0.8333333333333334,
+      "acquisitionTimeS": 0.8749999999999997,
+      "cardiacPhase": 0.9145980061027889,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 21,
+      "cineTimeS": 0.875,
+      "acquisitionTimeS": 0.9166666666666663,
+      "cardiacPhase": 0.9581502921076835,
+      "beat": 0,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 22,
+      "cineTimeS": 0.9166666666666666,
+      "acquisitionTimeS": 0.9583333333333329,
+      "cardiacPhase": 0.0017428997928785749,
+      "beat": 1,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 23,
+      "cineTimeS": 0.9583333333333334,
+      "acquisitionTimeS": 0.9999999999999996,
+      "cardiacPhase": 0.04632662238189631,
+      "beat": 1,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 24,
+      "cineTimeS": 1,
+      "acquisitionTimeS": 1.0416666666666663,
+      "cardiacPhase": 0.09091034497091405,
+      "beat": 1,
+      "tiltOffsetDeg": 0,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362581623887492,
+        "rotationDeg": 126.75,
+        "tiltDeg": 28,
+        "rockDeg": -19.75,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 25,
+      "cineTimeS": 1.0416666666666667,
+      "acquisitionTimeS": 1.083333333333333,
+      "cardiacPhase": 0.1354940675599318,
+      "beat": 1,
+      "tiltOffsetDeg": -0.000857338820303255,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362607344052101,
+        "rotationDeg": 126.75319358710563,
+        "tiltDeg": 27.999142661179697,
+        "rockDeg": -19.751564643347052,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.0000857338820301788,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 26,
+      "cineTimeS": 1.0833333333333333,
+      "acquisitionTimeS": 1.1249999999999998,
+      "cardiacPhase": 0.18007779014894953,
+      "beat": 1,
+      "tiltOffsetDeg": -0.006858710562415382,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.362787385204364,
+        "rotationDeg": 126.775548696845,
+        "tiltDeg": 27.993141289437585,
+        "rockDeg": -19.762517146776407,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.0006858710562414247,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 27,
+      "cineTimeS": 1.125,
+      "acquisitionTimeS": 1.1666666666666665,
+      "cardiacPhase": 0.22466151273796725,
+      "beat": 1,
+      "tiltOffsetDeg": -0.023148148148148806,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.3632760683319365,
+        "rotationDeg": 126.83622685185185,
+        "tiltDeg": 27.97685185185185,
+        "rockDeg": -19.79224537037037,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.0023148148148148147,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 28,
+      "cineTimeS": 1.1666666666666667,
+      "acquisitionTimeS": 1.2083333333333333,
+      "cardiacPhase": 0.269245235326985,
+      "beat": 1,
+      "tiltOffsetDeg": -0.05486968449931595,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.364227714422472,
+        "rotationDeg": 126.95438957475994,
+        "tiltDeg": 27.945130315500684,
+        "rockDeg": -19.85013717421125,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.00548696844993142,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 29,
+      "cineTimeS": 1.2083333333333333,
+      "acquisitionTimeS": 1.25,
+      "cardiacPhase": 0.3138289579160028,
+      "beat": 1,
+      "tiltOffsetDeg": -0.10716735253772214,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.365796644463624,
+        "rotationDeg": 127.14919838820302,
+        "tiltDeg": 27.892832647462278,
+        "rockDeg": -19.945580418381343,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.010716735253772279,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 30,
+      "cineTimeS": 1.25,
+      "acquisitionTimeS": 1.2916666666666667,
+      "cardiacPhase": 0.35841268050502056,
+      "beat": 1,
+      "tiltOffsetDeg": -0.1851851851851869,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.368137179443048,
+        "rotationDeg": 127.43981481481481,
+        "tiltDeg": 27.814814814814813,
+        "rockDeg": -20.087962962962962,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.018518518518518517,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 31,
+      "cineTimeS": 1.2916666666666667,
+      "acquisitionTimeS": 1.3333333333333335,
+      "cardiacPhase": 0.4029964030940383,
+      "beat": 1,
+      "tiltOffsetDeg": -0.294067215363512,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.371403640348397,
+        "rotationDeg": 127.84540037722908,
+        "tiltDeg": 27.705932784636488,
+        "rockDeg": -20.28667266803841,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.029406721536351193,
+      "aorticValve": 0,
+      "aorticRoot": 6,
+      "lvot": 0
+    },
+    {
+      "frame": 32,
+      "cineTimeS": 1.3333333333333333,
+      "acquisitionTimeS": 1.3750000000000002,
+      "cardiacPhase": 0.44758012568305605,
+      "beat": 1,
+      "tiltOffsetDeg": -0.4389574759945134,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.375750348167328,
+        "rotationDeg": 128.38511659807955,
+        "tiltDeg": 27.561042524005487,
+        "rockDeg": -20.551097393689986,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.04389574759945128,
+      "aorticValve": 0,
+      "aorticRoot": 11,
+      "lvot": 0
+    },
+    {
+      "frame": 33,
+      "cineTimeS": 1.375,
+      "acquisitionTimeS": 1.416666666666667,
+      "cardiacPhase": 0.4921638482720738,
+      "beat": 1,
+      "tiltOffsetDeg": -0.625,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.381331623887492,
+        "rotationDeg": 129.078125,
+        "tiltDeg": 27.375,
+        "rockDeg": -20.890625,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.0625,
+      "aorticValve": 0,
+      "aorticRoot": 12,
+      "lvot": 0
+    },
+    {
+      "frame": 34,
+      "cineTimeS": 1.4166666666666667,
+      "acquisitionTimeS": 1.4583333333333337,
+      "cardiacPhase": 0.5367475708610916,
+      "beat": 1,
+      "tiltOffsetDeg": -0.8573388203017842,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.388301788496546,
+        "rotationDeg": 129.94358710562415,
+        "tiltDeg": 27.142661179698216,
+        "rockDeg": -21.314643347050755,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.08573388203017838,
+      "aorticValve": 0,
+      "aorticRoot": 10,
+      "lvot": 0
+    },
+    {
+      "frame": 35,
+      "cineTimeS": 1.4583333333333333,
+      "acquisitionTimeS": 1.5000000000000004,
+      "cardiacPhase": 0.5813312934501093,
+      "beat": 1,
+      "tiltOffsetDeg": -1.1411179698216714,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.396815162982143,
+        "rotationDeg": 131.00066443758573,
+        "tiltDeg": 26.85888203017833,
+        "rockDeg": -21.832540294924552,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.11411179698216732,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 36,
+      "cineTimeS": 1.5,
+      "acquisitionTimeS": 1.5416666666666672,
+      "cardiacPhase": 0.625915016039127,
+      "beat": 1,
+      "tiltOffsetDeg": -1.481481481481481,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.407026068331937,
+        "rotationDeg": 132.2685185185185,
+        "tiltDeg": 26.51851851851852,
+        "rockDeg": -22.453703703703702,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.14814814814814814,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 37,
+      "cineTimeS": 1.5416666666666667,
+      "acquisitionTimeS": 1.583333333333334,
+      "cardiacPhase": 0.6704987386281447,
+      "beat": 1,
+      "tiltOffsetDeg": -1.8835733882030183,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.419088825533583,
+        "rotationDeg": 133.76631087105625,
+        "tiltDeg": 26.11642661179698,
+        "rockDeg": -23.187521433470508,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.18835733882030184,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 38,
+      "cineTimeS": 1.5833333333333333,
+      "acquisitionTimeS": 1.6250000000000007,
+      "cardiacPhase": 0.7150824612171623,
+      "beat": 1,
+      "tiltOffsetDeg": -2.3525377229080924,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.433157755574735,
+        "rotationDeg": 135.51320301783264,
+        "tiltDeg": 25.647462277091908,
+        "rockDeg": -24.043381344307267,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.2352537722908092,
+      "aorticValve": 0,
+      "aorticRoot": 0,
+      "lvot": 0
+    },
+    {
+      "frame": 39,
+      "cineTimeS": 1.625,
+      "acquisitionTimeS": 1.6666666666666674,
+      "cardiacPhase": 0.7596661838061801,
+      "beat": 1,
+      "tiltOffsetDeg": -2.893518518518519,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.449387179443048,
+        "rotationDeg": 137.5283564814815,
+        "tiltDeg": 25.10648148148148,
+        "rockDeg": -25.030671296296298,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.2893518518518519,
+      "aorticValve": 0,
+      "aorticRoot": 2,
+      "lvot": 0
+    },
+    {
+      "frame": 40,
+      "cineTimeS": 1.6666666666666667,
+      "acquisitionTimeS": 1.7083333333333341,
+      "cardiacPhase": 0.8042499063951978,
+      "beat": 1,
+      "tiltOffsetDeg": -3.5116598079561037,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.467931418126176,
+        "rotationDeg": 139.8309327846365,
+        "tiltDeg": 24.488340192043896,
+        "rockDeg": -26.15877914951989,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.35116598079561046,
+      "aorticValve": 0,
+      "aorticRoot": 16,
+      "lvot": 0
+    },
+    {
+      "frame": 41,
+      "cineTimeS": 1.7083333333333333,
+      "acquisitionTimeS": 1.7500000000000009,
+      "cardiacPhase": 0.8488336289842154,
+      "beat": 1,
+      "tiltOffsetDeg": -4.212105624142659,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.488944792611772,
+        "rotationDeg": 142.4400934499314,
+        "tiltDeg": 23.78789437585734,
+        "rockDeg": -27.437092764060353,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.4212105624142659,
+      "aorticValve": 0,
+      "aorticRoot": 46,
+      "lvot": 0
+    },
+    {
+      "frame": 42,
+      "cineTimeS": 1.75,
+      "acquisitionTimeS": 1.7916666666666676,
+      "cardiacPhase": 0.8934173515732332,
+      "beat": 1,
+      "tiltOffsetDeg": -5,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.512581623887492,
+        "rotationDeg": 145.375,
+        "tiltDeg": 23,
+        "rockDeg": -28.875,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.5,
+      "aorticValve": 0,
+      "aorticRoot": 86,
+      "lvot": 6
+    },
+    {
+      "frame": 43,
+      "cineTimeS": 1.7916666666666667,
+      "acquisitionTimeS": 1.8333333333333344,
+      "cardiacPhase": 0.9380010741622509,
+      "beat": 1,
+      "tiltOffsetDeg": -5.787894375857338,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.536218455163213,
+        "rotationDeg": 148.30990655006858,
+        "tiltDeg": 22.212105624142662,
+        "rockDeg": -30.312907235939644,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.5787894375857339,
+      "aorticValve": 0,
+      "aorticRoot": 362,
+      "lvot": 44
+    },
+    {
+      "frame": 44,
+      "cineTimeS": 1.8333333333333333,
+      "acquisitionTimeS": 1.875000000000001,
+      "cardiacPhase": 0.9825847967512686,
+      "beat": 1,
+      "tiltOffsetDeg": -6.488340192043893,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.557231829648809,
+        "rotationDeg": 150.9190672153635,
+        "tiltDeg": 21.511659807956107,
+        "rockDeg": -31.591220850480106,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.6488340192043893,
+      "aorticValve": 7,
+      "aorticRoot": 528,
+      "lvot": 123
+    },
+    {
+      "frame": 45,
+      "cineTimeS": 1.875,
+      "acquisitionTimeS": 1.9166666666666679,
+      "cardiacPhase": 0.027381428650272505,
+      "beat": 2,
+      "tiltOffsetDeg": -7.106481481481481,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.575776068331937,
+        "rotationDeg": 153.22164351851853,
+        "tiltDeg": 20.89351851851852,
+        "rockDeg": -32.71932870370371,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.7106481481481483,
+      "aorticValve": 18,
+      "aorticRoot": 647,
+      "lvot": 202
+    },
+    {
+      "frame": 46,
+      "cineTimeS": 1.9166666666666667,
+      "acquisitionTimeS": 1.9583333333333346,
+      "cardiacPhase": 0.0723145368459975,
+      "beat": 2,
+      "tiltOffsetDeg": -7.647462277091908,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.59200549220025,
+        "rotationDeg": 155.23679698216736,
+        "tiltDeg": 20.352537722908092,
+        "rockDeg": -33.70661865569273,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.7647462277091908,
+      "aorticValve": 31,
+      "aorticRoot": 767,
+      "lvot": 236
+    },
+    {
+      "frame": 47,
+      "cineTimeS": 1.9583333333333333,
+      "acquisitionTimeS": 2.0000000000000013,
+      "cardiacPhase": 0.11724764504172251,
+      "beat": 2,
+      "tiltOffsetDeg": -8.116426611796982,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.606074422241401,
+        "rotationDeg": 156.98368912894375,
+        "tiltDeg": 19.88357338820302,
+        "rockDeg": -34.56247856652949,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.8116426611796981,
+      "aorticValve": 26,
+      "aorticRoot": 924,
+      "lvot": 253
+    },
+    {
+      "frame": 48,
+      "cineTimeS": 2,
+      "acquisitionTimeS": 2.041666666666668,
+      "cardiacPhase": 0.16218075323744752,
+      "beat": 2,
+      "tiltOffsetDeg": -8.518518518518519,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.618137179443048,
+        "rotationDeg": 158.48148148148147,
+        "tiltDeg": 19.48148148148148,
+        "rockDeg": -35.2962962962963,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.8518518518518519,
+      "aorticValve": 52,
+      "aorticRoot": 993,
+      "lvot": 268
+    },
+    {
+      "frame": 49,
+      "cineTimeS": 2.0416666666666665,
+      "acquisitionTimeS": 2.0833333333333344,
+      "cardiacPhase": 0.20711386143317254,
+      "beat": 2,
+      "tiltOffsetDeg": -8.858882030178325,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.628348084792842,
+        "rotationDeg": 159.74933556241427,
+        "tiltDeg": 19.141117969821675,
+        "rockDeg": -35.917459705075444,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.8858882030178326,
+      "aorticValve": 69,
+      "aorticRoot": 1043,
+      "lvot": 293
+    },
+    {
+      "frame": 50,
+      "cineTimeS": 2.0833333333333335,
+      "acquisitionTimeS": 2.125000000000001,
+      "cardiacPhase": 0.25204696962889755,
+      "beat": 2,
+      "tiltOffsetDeg": -9.142661179698216,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.636861459278439,
+        "rotationDeg": 160.80641289437585,
+        "tiltDeg": 18.857338820301784,
+        "rockDeg": -36.435356652949245,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9142661179698217,
+      "aorticValve": 64,
+      "aorticRoot": 1109,
+      "lvot": 336
+    },
+    {
+      "frame": 51,
+      "cineTimeS": 2.125,
+      "acquisitionTimeS": 2.1666666666666674,
+      "cardiacPhase": 0.29698007782462255,
+      "beat": 2,
+      "tiltOffsetDeg": -9.375,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.643831623887492,
+        "rotationDeg": 161.671875,
+        "tiltDeg": 18.625,
+        "rockDeg": -36.859375,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9375,
+      "aorticValve": 70,
+      "aorticRoot": 1142,
+      "lvot": 385
+    },
+    {
+      "frame": 52,
+      "cineTimeS": 2.1666666666666665,
+      "acquisitionTimeS": 2.208333333333334,
+      "cardiacPhase": 0.3419131860203476,
+      "beat": 2,
+      "tiltOffsetDeg": -9.561042524005487,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.649412899607657,
+        "rotationDeg": 162.36488340192045,
+        "tiltDeg": 18.438957475994513,
+        "rockDeg": -37.198902606310014,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9561042524005486,
+      "aorticValve": 61,
+      "aorticRoot": 1196,
+      "lvot": 446
+    },
+    {
+      "frame": 53,
+      "cineTimeS": 2.2083333333333335,
+      "acquisitionTimeS": 2.2500000000000004,
+      "cardiacPhase": 0.38684629421607264,
+      "beat": 2,
+      "tiltOffsetDeg": -9.705932784636488,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.653759607426587,
+        "rotationDeg": 162.90459962277092,
+        "tiltDeg": 18.294067215363512,
+        "rockDeg": -37.463327331961594,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9705932784636488,
+      "aorticValve": 60,
+      "aorticRoot": 1238,
+      "lvot": 495
+    },
+    {
+      "frame": 54,
+      "cineTimeS": 2.25,
+      "acquisitionTimeS": 2.291666666666667,
+      "cardiacPhase": 0.43177940241179763,
+      "beat": 2,
+      "tiltOffsetDeg": -9.814814814814817,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.657026068331937,
+        "rotationDeg": 163.3101851851852,
+        "tiltDeg": 18.185185185185183,
+        "rockDeg": -37.66203703703704,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9814814814814815,
+      "aorticValve": 45,
+      "aorticRoot": 1265,
+      "lvot": 517
+    },
+    {
+      "frame": 55,
+      "cineTimeS": 2.2916666666666665,
+      "acquisitionTimeS": 2.3333333333333335,
+      "cardiacPhase": 0.4767125106075227,
+      "beat": 2,
+      "tiltOffsetDeg": -9.892832647462278,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.65936660331136,
+        "rotationDeg": 163.60080161179698,
+        "tiltDeg": 18.107167352537722,
+        "rockDeg": -37.80441958161866,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9892832647462277,
+      "aorticValve": 47,
+      "aorticRoot": 1269,
+      "lvot": 513
+    },
+    {
+      "frame": 56,
+      "cineTimeS": 2.3333333333333335,
+      "acquisitionTimeS": 2.375,
+      "cardiacPhase": 0.5216456188032477,
+      "beat": 2,
+      "tiltOffsetDeg": -9.945130315500684,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.660935533352513,
+        "rotationDeg": 163.79561042524006,
+        "tiltDeg": 18.054869684499316,
+        "rockDeg": -37.89986282578875,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9945130315500686,
+      "aorticValve": 48,
+      "aorticRoot": 1279,
+      "lvot": 514
+    },
+    {
+      "frame": 57,
+      "cineTimeS": 2.375,
+      "acquisitionTimeS": 2.4166666666666665,
+      "cardiacPhase": 0.5665787269989727,
+      "beat": 2,
+      "tiltOffsetDeg": -9.976851851851855,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.661887179443048,
+        "rotationDeg": 163.91377314814815,
+        "tiltDeg": 18.023148148148145,
+        "rockDeg": -37.95775462962963,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9976851851851852,
+      "aorticValve": 42,
+      "aorticRoot": 1272,
+      "lvot": 474
+    },
+    {
+      "frame": 58,
+      "cineTimeS": 2.4166666666666665,
+      "acquisitionTimeS": 2.458333333333333,
+      "cardiacPhase": 0.6115118351946977,
+      "beat": 2,
+      "tiltOffsetDeg": -9.993141289437588,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.66237586257062,
+        "rotationDeg": 163.974451303155,
+        "tiltDeg": 18.006858710562412,
+        "rockDeg": -37.9874828532236,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9993141289437586,
+      "aorticValve": 47,
+      "aorticRoot": 1235,
+      "lvot": 383
+    },
+    {
+      "frame": 59,
+      "cineTimeS": 2.4583333333333335,
+      "acquisitionTimeS": 2.4999999999999996,
+      "cardiacPhase": 0.6564449433904227,
+      "beat": 2,
+      "tiltOffsetDeg": -9.999142661179697,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662555903722883,
+        "rotationDeg": 163.9968064128944,
+        "tiltDeg": 18.000857338820303,
+        "rockDeg": -37.99843535665295,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 0.9999142661179699,
+      "aorticValve": 41,
+      "aorticRoot": 1221,
+      "lvot": 331
+    },
+    {
+      "frame": 60,
+      "cineTimeS": 2.5,
+      "acquisitionTimeS": 2.541666666666666,
+      "cardiacPhase": 0.7013780515861476,
+      "beat": 2,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 42,
+      "aorticRoot": 1213,
+      "lvot": 311
+    },
+    {
+      "frame": 61,
+      "cineTimeS": 2.5416666666666665,
+      "acquisitionTimeS": 2.5833333333333326,
+      "cardiacPhase": 0.7463111597818726,
+      "beat": 2,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 41,
+      "aorticRoot": 1215,
+      "lvot": 299
+    },
+    {
+      "frame": 62,
+      "cineTimeS": 2.5833333333333335,
+      "acquisitionTimeS": 2.624999999999999,
+      "cardiacPhase": 0.7912442679775976,
+      "beat": 2,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 43,
+      "aorticRoot": 1211,
+      "lvot": 294
+    },
+    {
+      "frame": 63,
+      "cineTimeS": 2.625,
+      "acquisitionTimeS": 2.6666666666666656,
+      "cardiacPhase": 0.8361773761733226,
+      "beat": 2,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 43,
+      "aorticRoot": 1211,
+      "lvot": 296
+    },
+    {
+      "frame": 64,
+      "cineTimeS": 2.6666666666666665,
+      "acquisitionTimeS": 2.708333333333332,
+      "cardiacPhase": 0.8811104843690475,
+      "beat": 2,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 44,
+      "aorticRoot": 1208,
+      "lvot": 296
+    },
+    {
+      "frame": 65,
+      "cineTimeS": 2.7083333333333335,
+      "acquisitionTimeS": 2.7499999999999987,
+      "cardiacPhase": 0.9260435925647725,
+      "beat": 2,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 46,
+      "aorticRoot": 1190,
+      "lvot": 270
+    },
+    {
+      "frame": 66,
+      "cineTimeS": 2.75,
+      "acquisitionTimeS": 2.791666666666665,
+      "cardiacPhase": 0.9709767007604975,
+      "beat": 2,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 43,
+      "aorticRoot": 1183,
+      "lvot": 248
+    },
+    {
+      "frame": 67,
+      "cineTimeS": 2.7916666666666665,
+      "acquisitionTimeS": 2.8333333333333317,
+      "cardiacPhase": 0.016494824164816662,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 41,
+      "aorticRoot": 1184,
+      "lvot": 246
+    },
+    {
+      "frame": 68,
+      "cineTimeS": 2.8333333333333335,
+      "acquisitionTimeS": 2.8749999999999982,
+      "cardiacPhase": 0.06308015532162424,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 45,
+      "aorticRoot": 1181,
+      "lvot": 248
+    },
+    {
+      "frame": 69,
+      "cineTimeS": 2.875,
+      "acquisitionTimeS": 2.9166666666666647,
+      "cardiacPhase": 0.10966548647843181,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 45,
+      "aorticRoot": 1182,
+      "lvot": 247
+    },
+    {
+      "frame": 70,
+      "cineTimeS": 2.9166666666666665,
+      "acquisitionTimeS": 2.9583333333333313,
+      "cardiacPhase": 0.1562508176352394,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 50,
+      "aorticRoot": 1175,
+      "lvot": 256
+    },
+    {
+      "frame": 71,
+      "cineTimeS": 2.9583333333333335,
+      "acquisitionTimeS": 2.999999999999998,
+      "cardiacPhase": 0.20283614879204698,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 63,
+      "aorticRoot": 1180,
+      "lvot": 286
+    },
+    {
+      "frame": 72,
+      "cineTimeS": 3,
+      "acquisitionTimeS": 3.0416666666666643,
+      "cardiacPhase": 0.24942147994885455,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 62,
+      "aorticRoot": 1194,
+      "lvot": 329
+    },
+    {
+      "frame": 73,
+      "cineTimeS": 3.0416666666666665,
+      "acquisitionTimeS": 3.083333333333331,
+      "cardiacPhase": 0.2960068111056621,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 65,
+      "aorticRoot": 1213,
+      "lvot": 387
+    },
+    {
+      "frame": 74,
+      "cineTimeS": 3.0833333333333335,
+      "acquisitionTimeS": 3.1249999999999973,
+      "cardiacPhase": 0.34259214226246976,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 62,
+      "aorticRoot": 1235,
+      "lvot": 441
+    },
+    {
+      "frame": 75,
+      "cineTimeS": 3.125,
+      "acquisitionTimeS": 3.166666666666664,
+      "cardiacPhase": 0.38917747341927733,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 55,
+      "aorticRoot": 1259,
+      "lvot": 496
+    },
+    {
+      "frame": 76,
+      "cineTimeS": 3.1666666666666665,
+      "acquisitionTimeS": 3.2083333333333304,
+      "cardiacPhase": 0.43576280457608496,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 48,
+      "aorticRoot": 1277,
+      "lvot": 515
+    },
+    {
+      "frame": 77,
+      "cineTimeS": 3.2083333333333335,
+      "acquisitionTimeS": 3.249999999999997,
+      "cardiacPhase": 0.48234813573289254,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 46,
+      "aorticRoot": 1286,
+      "lvot": 513
+    },
+    {
+      "frame": 78,
+      "cineTimeS": 3.25,
+      "acquisitionTimeS": 3.2916666666666634,
+      "cardiacPhase": 0.5289334668897001,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 46,
+      "aorticRoot": 1286,
+      "lvot": 512
+    },
+    {
+      "frame": 79,
+      "cineTimeS": 3.2916666666666665,
+      "acquisitionTimeS": 3.33333333333333,
+      "cardiacPhase": 0.5755187980465077,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 47,
+      "aorticRoot": 1262,
+      "lvot": 452
+    },
+    {
+      "frame": 80,
+      "cineTimeS": 3.3333333333333335,
+      "acquisitionTimeS": 3.3749999999999964,
+      "cardiacPhase": 0.6221041292033153,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 44,
+      "aorticRoot": 1232,
+      "lvot": 372
+    },
+    {
+      "frame": 81,
+      "cineTimeS": 3.375,
+      "acquisitionTimeS": 3.416666666666663,
+      "cardiacPhase": 0.6686894603601228,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 41,
+      "aorticRoot": 1217,
+      "lvot": 326
+    },
+    {
+      "frame": 82,
+      "cineTimeS": 3.4166666666666665,
+      "acquisitionTimeS": 3.4583333333333295,
+      "cardiacPhase": 0.7152747915169304,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 39,
+      "aorticRoot": 1216,
+      "lvot": 301
+    },
+    {
+      "frame": 83,
+      "cineTimeS": 3.4583333333333335,
+      "acquisitionTimeS": 3.499999999999996,
+      "cardiacPhase": 0.7618601226737379,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 41,
+      "aorticRoot": 1213,
+      "lvot": 296
+    },
+    {
+      "frame": 84,
+      "cineTimeS": 3.5,
+      "acquisitionTimeS": 3.5416666666666625,
+      "cardiacPhase": 0.8084454538305454,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 43,
+      "aorticRoot": 1210,
+      "lvot": 296
+    },
+    {
+      "frame": 85,
+      "cineTimeS": 3.5416666666666665,
+      "acquisitionTimeS": 3.583333333333329,
+      "cardiacPhase": 0.855030784987353,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 43,
+      "aorticRoot": 1211,
+      "lvot": 296
+    },
+    {
+      "frame": 86,
+      "cineTimeS": 3.5833333333333335,
+      "acquisitionTimeS": 3.6249999999999956,
+      "cardiacPhase": 0.9016161161441605,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 44,
+      "aorticRoot": 1206,
+      "lvot": 284
+    },
+    {
+      "frame": 87,
+      "cineTimeS": 3.625,
+      "acquisitionTimeS": 3.666666666666662,
+      "cardiacPhase": 0.9482014473009681,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 42,
+      "aorticRoot": 1187,
+      "lvot": 259
+    },
+    {
+      "frame": 88,
+      "cineTimeS": 3.6666666666666665,
+      "acquisitionTimeS": 3.7083333333333286,
+      "cardiacPhase": 0.9947867784577756,
+      "beat": 3,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 41,
+      "aorticRoot": 1178,
+      "lvot": 251
+    },
+    {
+      "frame": 89,
+      "cineTimeS": 3.7083333333333335,
+      "acquisitionTimeS": 3.749999999999995,
+      "cardiacPhase": 0.040760005159154955,
+      "beat": 4,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 43,
+      "aorticRoot": 1184,
+      "lvot": 247
+    },
+    {
+      "frame": 90,
+      "cineTimeS": 3.75,
+      "acquisitionTimeS": 3.7916666666666616,
+      "cardiacPhase": 0.08665610173198017,
+      "beat": 4,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 45,
+      "aorticRoot": 1182,
+      "lvot": 247
+    },
+    {
+      "frame": 91,
+      "cineTimeS": 3.7916666666666665,
+      "acquisitionTimeS": 3.833333333333328,
+      "cardiacPhase": 0.13255219830480539,
+      "beat": 4,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 50,
+      "aorticRoot": 1176,
+      "lvot": 251
+    },
+    {
+      "frame": 92,
+      "cineTimeS": 3.8333333333333335,
+      "acquisitionTimeS": 3.8749999999999947,
+      "cardiacPhase": 0.17844829487763061,
+      "beat": 4,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 42,
+      "aorticRoot": 1188,
+      "lvot": 268
+    },
+    {
+      "frame": 93,
+      "cineTimeS": 3.875,
+      "acquisitionTimeS": 3.916666666666661,
+      "cardiacPhase": 0.22434439145045582,
+      "beat": 4,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 54,
+      "aorticRoot": 1195,
+      "lvot": 306
+    },
+    {
+      "frame": 94,
+      "cineTimeS": 3.9166666666666665,
+      "acquisitionTimeS": 3.9583333333333277,
+      "cardiacPhase": 0.27024048802328104,
+      "beat": 4,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 60,
+      "aorticRoot": 1205,
+      "lvot": 357
+    },
+    {
+      "frame": 95,
+      "cineTimeS": 3.9583333333333335,
+      "acquisitionTimeS": 3.9999999999999942,
+      "cardiacPhase": 0.3161365845961063,
+      "beat": 4,
+      "tiltOffsetDeg": -10,
+      "probeControl": {
+        "u": 9.451883121036532,
+        "v": -5.662581623887492,
+        "rotationDeg": 164,
+        "tiltDeg": 18,
+        "rockDeg": -38,
+        "pressure": 0.6
+      },
+      "fractionBetweenPresets": 1,
+      "aorticValve": 64,
+      "aorticRoot": 1225,
+      "lvot": 408
+    }
+  ]
+}

@@ -1,0 +1,796 @@
+{
+  "caseId": "normal-excellent-window",
+  "seed": 101,
+  "anatomy": "analytic",
+  "formation": "lattice",
+  "backend": "CPU procedural",
+  "quality": "high",
+  "display": {
+    "width": 480,
+    "height": 400
+  },
+  "acquisition": {
+    "depthCm": 16,
+    "sectorDeg": 80,
+    "gainDb": 0,
+    "tgcDb": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "dynamicRangeDb": 70,
+    "frequencyMHz": 2.5,
+    "harmonics": true,
+    "focusCm": 9,
+    "lineDensity": "medium",
+    "persistence": 0.35,
+    "edgeEnhance": 0.1,
+    "sri": 0.35,
+    "spatialCompound": 0.4,
+    "grayMap": "clinical",
+    "tintMap": "gray",
+    "invertLR": false,
+    "zoom": 1
+  },
+  "convention": "Degrees of the production control; positive rotation is clockwise as viewed by the operator. Zero is the start preset.",
+  "interpretation": "One phase. Counts are polar-grid labels, not visible areas or clinical recognition. Plane angles compare orientation; probe displacement and marker remain separate.",
+  "sweeps": [
+    {
+      "from": "a4c",
+      "to": "a5c",
+      "axis": "tilt",
+      "target": {
+        "probe": {
+          "u": 9.451883121036532,
+          "v": -5.662581623887492,
+          "rotationDeg": 164,
+          "tiltDeg": 18,
+          "rockDeg": -38,
+          "pressure": 0.6
+        },
+        "phase": 0.03484182880391578,
+        "polarSamples": 51520,
+        "normal": [
+          -0.5619738195320891,
+          -0.8174391455774864,
+          -0.12640676183679292
+        ],
+        "marker": [
+          0.530876600178758,
+          -0.23925103900353184,
+          -0.8129753844480001
+        ],
+        "counts": {
+          "lv": 11105,
+          "rv": 4105,
+          "la": 882,
+          "ra": 0,
+          "lvot": 247,
+          "aorticValve": 43,
+          "root": 1184,
+          "anteriorWall": 0,
+          "inferiorWall": 934,
+          "papillary": 568
+        }
+      },
+      "samples": [
+        {
+          "offsetDeg": -15,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 13,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            0.027902281199275736,
+            -0.9680850845409726,
+            -0.24906371030958074
+          ],
+          "marker": [
+            0.7605379767075562,
+            0.1822514225262464,
+            -0.623190504559189
+          ],
+          "counts": {
+            "lv": 4940,
+            "rv": 1264,
+            "la": 0,
+            "ra": 0,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 0,
+            "inferiorWall": 5516,
+            "papillary": 30
+          },
+          "planeAngleToTargetDeg": 36.18124167828725,
+          "markerAngleToTargetDeg": 29.91266797019166
+        },
+        {
+          "offsetDeg": -10,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 18,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.0030166234184736684,
+            -0.9449219154570113,
+            -0.32728194828344004
+          ],
+          "marker": [
+            0.7601708196221914,
+            0.21047547352737045,
+            -0.614687237575627
+          ],
+          "counts": {
+            "lv": 8427,
+            "rv": 3477,
+            "la": 1588,
+            "ra": 1,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 0,
+            "inferiorWall": 3716,
+            "papillary": 393
+          },
+          "planeAngleToTargetDeg": 35.36494342214349,
+          "markerAngleToTargetDeg": 31.468640074157996
+        },
+        {
+          "offsetDeg": -5,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 23,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.033912569710521395,
+            -0.91456732003697,
+            -0.4030093730126187
+          ],
+          "marker": [
+            0.7607156641681364,
+            0.23790993613972808,
+            -0.6039126928416246
+          ],
+          "counts": {
+            "lv": 10542,
+            "rv": 3964,
+            "la": 2065,
+            "ra": 2156,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 0,
+            "inferiorWall": 396,
+            "papillary": 639
+          },
+          "planeAngleToTargetDeg": 35.15431939060601,
+          "markerAngleToTargetDeg": 33.08180460590574
+        },
+        {
+          "offsetDeg": 0,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 28,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.06455042087010274,
+            -0.8772523150806011,
+            -0.4756696530694588
+          ],
+          "marker": [
+            0.7621683637494101,
+            0.2643460175374579,
+            -0.5909488711484555
+          ],
+          "counts": {
+            "lv": 12147,
+            "rv": 4205,
+            "la": 1937,
+            "ra": 2611,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 0,
+            "inferiorWall": 0,
+            "papillary": 34
+          },
+          "planeAngleToTargetDeg": 35.56030259365377,
+          "markerAngleToTargetDeg": 34.73469415506724
+        },
+        {
+          "offsetDeg": 5,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 33,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.09469700435025269,
+            -0.8332608903070379,
+            -0.5447097998492509
+          ],
+          "marker": [
+            0.764517862445035,
+            0.28958252317858096,
+            -0.5758944350069739
+          ],
+          "counts": {
+            "lv": 12118,
+            "rv": 4667,
+            "la": 95,
+            "ra": 1924,
+            "lvot": 239,
+            "aorticValve": 23,
+            "root": 618,
+            "anteriorWall": 0,
+            "inferiorWall": 0,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 36.56204044695546,
+          "markerAngleToTargetDeg": 36.41197785708938
+        },
+        {
+          "offsetDeg": 10,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 38,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.12412288644768274,
+            -0.7829278470215568,
+            -0.6096043761474206
+          ],
+          "marker": [
+            0.7677462791512719,
+            0.31342738801694925,
+            -0.5588639577663339
+          ],
+          "counts": {
+            "lv": 10742,
+            "rv": 4880,
+            "la": 0,
+            "ra": 745,
+            "lvot": 196,
+            "aorticValve": 72,
+            "root": 1225,
+            "anteriorWall": 1281,
+            "inferiorWall": 0,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 38.11181200751165,
+          "markerAngleToTargetDeg": 38.1001555159143
+        },
+        {
+          "offsetDeg": 15,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 43,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.15260411843179783,
+            -0.7266362500754824,
+            -0.6698594950539222
+          ],
+          "marker": [
+            0.7718290436676145,
+            0.33569913823321995,
+            -0.5399870516416202
+          ],
+          "counts": {
+            "lv": 7771,
+            "rv": 5243,
+            "la": 0,
+            "ra": 1,
+            "lvot": 0,
+            "aorticValve": 17,
+            "root": 1144,
+            "anteriorWall": 3083,
+            "inferiorWall": 0,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 40.14500596837293,
+          "markerAngleToTargetDeg": 39.78726396148163
+        }
+      ]
+    },
+    {
+      "from": "a4c",
+      "to": "a2c",
+      "axis": "rotation",
+      "target": {
+        "probe": {
+          "u": 9.451883121036532,
+          "v": -5.362581623887492,
+          "rotationDeg": 54,
+          "tiltDeg": 25.75,
+          "rockDeg": 20.25,
+          "pressure": 0.6
+        },
+        "phase": 0.03484182880391578,
+        "polarSamples": 51520,
+        "normal": [
+          0.6858510022082343,
+          -0.16782882060774024,
+          -0.7081256172059984
+        ],
+        "marker": [
+          0.4089765147210823,
+          0.8937421286011764,
+          0.18429112287366167
+        ],
+        "counts": {
+          "lv": 11780,
+          "rv": 0,
+          "la": 1959,
+          "ra": 0,
+          "lvot": 0,
+          "aorticValve": 0,
+          "root": 0,
+          "anteriorWall": 2236,
+          "inferiorWall": 2229,
+          "papillary": 0
+        }
+      },
+      "samples": [
+        {
+          "offsetDeg": -60,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 66.75,
+            "tiltDeg": 28,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            0.6032933990562648,
+            -0.35191617791958424,
+            -0.7156759590580152
+          ],
+          "marker": [
+            0.11519065622131075,
+            0.926418334904564,
+            -0.3584413222160062
+          ],
+          "counts": {
+            "lv": 7467,
+            "rv": 0,
+            "la": 2117,
+            "ra": 0,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 0,
+            "inferiorWall": 2267,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 11.587373063328567,
+          "markerAngleToTargetDeg": 35.998555399589485
+        },
+        {
+          "offsetDeg": -30,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 96.75,
+            "tiltDeg": 28,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            0.33560592659934163,
+            -0.7096607603130637,
+            -0.6194758004178065
+          ],
+          "marker": [
+            0.5221536600148228,
+            0.6874881194238116,
+            -0.5046936110000164
+          ],
+          "counts": {
+            "lv": 10729,
+            "rv": 0,
+            "la": 2340,
+            "ra": 0,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 0,
+            "inferiorWall": 2408,
+            "papillary": 443
+          },
+          "planeAngleToTargetDeg": 38.0062237238005,
+          "markerAngleToTargetDeg": 42.69488559022272
+        },
+        {
+          "offsetDeg": 0,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 126.75,
+            "tiltDeg": 28,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.06455042087010274,
+            -0.8772523150806011,
+            -0.4756696530694588
+          ],
+          "marker": [
+            0.7621683637494101,
+            0.2643460175374579,
+            -0.5909488711484555
+          ],
+          "counts": {
+            "lv": 12147,
+            "rv": 4205,
+            "la": 1937,
+            "ra": 2611,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 0,
+            "inferiorWall": 0,
+            "papillary": 34
+          },
+          "planeAngleToTargetDeg": 63.90950943959648,
+          "markerAngleToTargetDeg": 63.95611091886917
+        },
+        {
+          "offsetDeg": 30,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": 156.75,
+            "tiltDeg": 28,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.48995407320144346,
+            -0.8097848204639583,
+            -0.32279025806159284
+          ],
+          "marker": [
+            0.7709230213877947,
+            -0.2296273862704411,
+            -0.5940950753616124
+          ],
+          "counts": {
+            "lv": 10284,
+            "rv": 2218,
+            "la": 0,
+            "ra": 0,
+            "lvot": 108,
+            "aorticValve": 30,
+            "root": 1207,
+            "anteriorWall": 28,
+            "inferiorWall": 0,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 88.36995641254744,
+          "markerAngleToTargetDeg": 89.96703814401036
+        },
+        {
+          "offsetDeg": 60,
+          "probe": {
+            "u": 9.451883121036532,
+            "v": -5.362581623887492,
+            "rotationDeg": -173.25,
+            "tiltDeg": 28,
+            "rockDeg": -19.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.8266184652952479,
+            -0.525336137161016,
+            -0.20180152582592473
+          ],
+          "marker": [
+            0.5460718294857604,
+            -0.6620723173671065,
+            -0.5132892007613488
+          ],
+          "counts": {
+            "lv": 0,
+            "rv": 0,
+            "la": 0,
+            "ra": 0,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 4289,
+            "inferiorWall": 0,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 70.37456564154218,
+          "markerAngleToTargetDeg": 117.5799578715988
+        }
+      ]
+    },
+    {
+      "from": "plax",
+      "to": "psax-pm",
+      "axis": "rotation",
+      "target": {
+        "probe": {
+          "u": 4.194811690902126,
+          "v": 1.4384287857997704,
+          "rotationDeg": 87.25,
+          "tiltDeg": -33.5,
+          "rockDeg": -15.5,
+          "pressure": 0.6
+        },
+        "phase": 0.03484182880391578,
+        "polarSamples": 51520,
+        "normal": [
+          0.6631254593482709,
+          -0.5619212687712934,
+          0.4944786273102246
+        ],
+        "marker": [
+          0.7352999299569718,
+          0.612594850150759,
+          -0.28993372100195763
+        ],
+        "counts": {
+          "lv": 5874,
+          "rv": 4671,
+          "la": 0,
+          "ra": 0,
+          "lvot": 0,
+          "aorticValve": 0,
+          "root": 0,
+          "anteriorWall": 1009,
+          "inferiorWall": 1373,
+          "papillary": 318
+        }
+      },
+      "samples": [
+        {
+          "offsetDeg": -90,
+          "probe": {
+            "u": 3.165113303333273,
+            "v": 1.404448739009998,
+            "rotationDeg": -88.25,
+            "tiltDeg": 9.25,
+            "rockDeg": -11.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            -0.6838784279813186,
+            0.7194739554667037,
+            -0.121109550188644
+          ],
+          "marker": [
+            -0.7018044615477892,
+            -0.6940805170893789,
+            -0.16038308373565374
+          ],
+          "counts": {
+            "lv": 3446,
+            "rv": 5078,
+            "la": 2361,
+            "ra": 0,
+            "lvot": 0,
+            "aorticValve": 0,
+            "root": 0,
+            "anteriorWall": 1016,
+            "inferiorWall": 92,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 23.412061769816237,
+          "markerAngleToTargetDeg": 153.47331572395146
+        },
+        {
+          "offsetDeg": -45,
+          "probe": {
+            "u": 3.165113303333273,
+            "v": 1.404448739009998,
+            "rotationDeg": -43.25,
+            "tiltDeg": 9.25,
+            "rockDeg": -11.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            0.02156325958438572,
+            0.9865100512329105,
+            -0.16227428832854845
+          ],
+          "marker": [
+            -0.989635669000465,
+            -0.0019875565705981223,
+            -0.14358722875270263
+          ],
+          "counts": {
+            "lv": 3492,
+            "rv": 7761,
+            "la": 2582,
+            "ra": 844,
+            "lvot": 481,
+            "aorticValve": 13,
+            "root": 363,
+            "anteriorWall": 1765,
+            "inferiorWall": 0,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 51.663196379591376,
+          "markerAngleToTargetDeg": 133.4140630628778
+        },
+        {
+          "offsetDeg": 0,
+          "probe": {
+            "u": 3.165113303333273,
+            "v": 1.404448739009998,
+            "rotationDeg": 1.75,
+            "tiltDeg": 9.25,
+            "rockDeg": -11.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            0.7088882337865324,
+            0.675661938404255,
+            -0.2023818593422231
+          ],
+          "marker": [
+            -0.704610517630489,
+            0.6912696876312557,
+            -0.16021934154989098
+          ],
+          "counts": {
+            "lv": 8835,
+            "rv": 9119,
+            "la": 1807,
+            "ra": 0,
+            "lvot": 365,
+            "aorticValve": 74,
+            "root": 1884,
+            "anteriorWall": 0,
+            "inferiorWall": 1188,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 89.44648654182444,
+          "markerAngleToTargetDeg": 92.76151229886722
+        },
+        {
+          "offsetDeg": 45,
+          "probe": {
+            "u": 3.165113303333273,
+            "v": 1.404448739009998,
+            "rotationDeg": 46.75,
+            "tiltDeg": 9.25,
+            "rockDeg": -11.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            0.9754708464952411,
+            -0.030979774362318,
+            -0.21793779208369934
+          ],
+          "marker": [
+            -0.013692875492949286,
+            0.9795905240761327,
+            -0.20053655602154502
+          ],
+          "counts": {
+            "lv": 1079,
+            "rv": 9728,
+            "la": 2335,
+            "ra": 0,
+            "lvot": 468,
+            "aorticValve": 111,
+            "root": 2112,
+            "anteriorWall": 0,
+            "inferiorWall": 618,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 56.18575723720154,
+          "markerAngleToTargetDeg": 49.59652782276068
+        },
+        {
+          "offsetDeg": 90,
+          "probe": {
+            "u": 3.165113303333273,
+            "v": 1.404448739009998,
+            "rotationDeg": 91.75,
+            "tiltDeg": 9.25,
+            "rockDeg": -11.75,
+            "pressure": 0.6
+          },
+          "phase": 0.03484182880391578,
+          "polarSamples": 51520,
+          "normal": [
+            0.6651506186786044,
+            -0.7194739554667037,
+            -0.19982963212838395
+          ],
+          "marker": [
+            0.6783870731308246,
+            0.694080517089379,
+            -0.24092159472727462
+          ],
+          "counts": {
+            "lv": 0,
+            "rv": 11131,
+            "la": 0,
+            "ra": 3614,
+            "lvot": 0,
+            "aorticValve": 18,
+            "root": 2772,
+            "anteriorWall": 0,
+            "inferiorWall": 0,
+            "papillary": 0
+          },
+          "planeAngleToTargetDeg": 41.707203084589125,
+          "markerAngleToTargetDeg": 6.352798651148266
+        }
+      ]
+    }
+  ]
+}

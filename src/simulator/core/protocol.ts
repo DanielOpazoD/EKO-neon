@@ -1,4 +1,8 @@
+import type { LvotSurveyAim, LvotView } from '@/simulator/measurements/lvotSurvey';
+import type { TrWindow } from '@/simulator/measurements/types';
+import type { TrWindowAim } from '@/simulator/measurements/tricuspidWindow';
 import type { EchoSourceId } from '@/simulator/renderer/scenePhysics';
+import type { WallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import type { PatientState } from '@/simulator/anatomy/thoraxModel';
 import type { AcquisitionSettings, ImagingModality } from '@/simulator/renderer/types';
@@ -18,7 +22,9 @@ import type {
   AutoDopplerTargetResult,
   DopplerTargetId,
 } from '@/simulator/measurements/autoDopplerTarget';
-import type { AutoTraceBeatResult } from './strip/autoTrace';
+import type { ScaleTarget, AutoStripScale } from './strip/autoScale';
+import type { OutflowTarget } from './strip/outflowQuality';
+import type { AutoTraceBeatFailure, AutoTraceBeatResult } from './strip/autoTrace';
 import type {
   AutoStripMeasureResult,
   AutoStripMeasureTarget,
@@ -260,9 +266,13 @@ export interface PhaseMarks {
 
 /** On-demand requests answered by the simulator (rare events, not per frame). */
 export type SimRequest =
-  | { kind: 'autoTrace'; x0: number; x1: number }
+  | { kind: 'wallMotionBeat' }
+  | { kind: 'autoStripScale'; target: ScaleTarget }
+  | { kind: 'autoTrace'; x0: number; x1: number; outflow?: OutflowTarget }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
   | { kind: 'canonicalControl'; viewId: string }
+  | { kind: 'lvotSurvey'; view: LvotView }
+  | { kind: 'trWindow'; window: TrWindow }
   /** What the model holds at one point of the displayed frame — polar in the image, or a torso point of the 3D
    *  navigator (review mode, decisions 134 and 135). */
   | {
@@ -276,7 +286,7 @@ export type SimRequest =
   /** One-touch Auto-Optimization (iScan): analyzes current polar frame bands to optimize gain & TGC. */
   | { kind: 'autoOpt' }
   /** Jump to the cine frame matching `frameId` (when given) or closest to end-diastole ('ed') / end-systole ('es'). */
-  | { kind: 'cinePhaseJump'; target: 'ed' | 'es'; frameId?: number }
+  | { kind: 'cinePhaseJump'; target: 'ed' | 'es'; frameId?: number; exact?: boolean }
   /** Automatic 2D endocardial contour tracing, EDV/ESV volume, EF, and RV FAC over the acquired cine loop. */
   | { kind: 'autoChamberVolume'; chamber: ChamberId }
   /** Automatic 2D end-systolic LA contour & Simpson volume (ASE/EACVI) over the acquired apical cine loop. */
@@ -284,23 +294,26 @@ export type SimRequest =
   /** Automatic 2D PLAX linear dimensions across ED, mid-systole (LVOT), and ES over the acquired cine loop. */
   | { kind: 'autoPlax' }
   /** Automatic 2D subcostal IVC lumen diameter (expiration or sniff inspiration) from the displayed frame. */
-  | { kind: 'autoIvc' }
+  | { kind: 'autoIvc'; respiratoryCine?: boolean }
   /** Locate the optimal ASE LVOT PW gate position from the rendered 2D polar structure map. */
   | { kind: 'autoLvotGate' }
   /** Locate a clinical Doppler/M-mode gate or cursor target from the rendered 2D polar structure map. */
   | { kind: 'autoDopplerTarget'; target: DopplerTargetId }
   /** Automatically locate the newest complete systolic beat on the spectral strip and trace its envelope. */
-  | { kind: 'autoTraceBeat'; window?: 'ejection' | 'holosystolic' }
+  | { kind: 'autoTraceBeat'; outflow?: OutflowTarget; window?: 'ejection' | 'holosystolic' }
   /** Automatically measure Mitral E/A/TD, TDI e′, TR Vmax, or M-mode TAPSE from the acquired strip. */
-  | { kind: 'autoMeasureStrip'; target: AutoStripMeasureTarget }
+  | { kind: 'autoMeasureStrip'; target: AutoStripMeasureTarget; checkScale?: boolean }
   /**
    * Dev hook (`__echotwin.frameBus.request`): lose the GPU port's WebGL context, or restore the one so lost, through
    * WEBGL_lose_context, to check the recovery in a browser (`core/gpuRecovery.ts`).
    */
   | { kind: 'gpuContext'; action: 'lose' | 'restore' };
 export type SimResponse =
+  | { kind: 'autoStripScale'; setup: AutoStripScale | null }
+  | { kind: 'wallMotionBeat'; beat: WallMotionBeat | null }
   | {
       kind: 'autoTrace';
+      failure?: AutoTraceBeatFailure;
       velocitiesMps: number[];
       secondsPerColumn: number;
       /** Display position and spacing of the original acquisition columns. */
@@ -308,6 +321,8 @@ export type SimResponse =
       pixelsPerColumn: number;
     }
   | { kind: 'canonicalControl'; control: ProbeControl }
+  | { kind: 'lvotSurvey'; aim: LvotSurveyAim }
+  | { kind: 'trWindow'; aim: TrWindowAim }
   | { kind: 'probePoint'; point: ProbePointInfo }
   | { kind: 'explainPoint'; explain: PointExplanation }
   | { kind: 'autoOpt'; gainDb: number; tgcDb: number[] }

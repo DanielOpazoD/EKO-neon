@@ -1,0 +1,66 @@
+Paso 3 · Paridad de la CPU y WebGL2 físico
+Suite de aserciones: scripts/verifyGpuParityCi.mjs
+SHA-256 de la suite: eaccb177a6ffb070e66e2068e05dc999e3f592af9941b1bed49ca3dc07ac2af6
+Mismos umbrales y casos de CI. Chrome local con --use-angle=metal y --disable-software-rasterizer. Se verificó el nombre del renderizador ANGLE y se rechazó el software. El servidor local respondió 204 al favicon automático de Chrome.
+
+Chrome 158.0.8127.89 · Google Inc. (Apple) · ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version) · WebGL 2.0 (OpenGL ES 3.0 Chromium)
+HTTP 204 GET /favicon.ico (autodiscovery by Chrome)
+=== REAL WEBGL2 CPU <-> GPU PARITY SUMMARY ===
+B-mode: {
+  structAgree: 1,
+  tissueAgree: 1,
+  ampRelDiff: 0.00041,
+  transDiff: 0.000049
+}
+ImageChain: {
+  idsAgree: 1,
+  displayMaxDiff: [ 1, 1, 1, 1 ],
+  presentFracOver1: 0.000044
+}
+Doppler PLAX normal: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00011,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.048,
+  gpuBloodFill: 0.048,
+  gpuClutterFill: 0
+}
+Doppler A4C MR (+6dB, +0.20m/s): {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00804,
+  detPresentOver1: 0.000078,
+  cpuBloodFill: 0.438,
+  gpuBloodFill: 0.438,
+  gpuClutterFill: 0.042
+}
+Doppler PLAX severe AR: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.0028,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.028,
+  gpuBloodFill: 0.028,
+  gpuClutterFill: 0
+}
+Doppler PLAX severe MS: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00024,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.162,
+  gpuBloodFill: 0.162,
+  gpuClutterFill: 0
+}
+Wiring (12 views): all >= 0.999
+  pericardial-effusion-tamponade psax-pm endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade subcostal-4c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade a2c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade psax-pm swing @0.250: 1.00000
+  pericardial-effusion-tamponade subcostal-4c swing @0.250: 1.00000
+  pericardial-effusion-tamponade a2c swing @0.250: 1.00000
+  inferior-rwma psax-mv endSystole @0.573: 0.99993
+  inferior-rwma psax-pm endSystole @0.573: 0.99986
+  inferior-rwma a2c endSystole @0.573: 1.00000
+  aortic-stenosis-severe psax-av avOpen @0.280: 0.99986
+  pulmonary-hypertension-rv a4c endSystole @0.515: 1.00000
+  pulmonary-hypertension-rv psax-pm endSystole @0.515: 1.00000
+Checks: 206 / 206
+GPU PARITY CHECK PASSED

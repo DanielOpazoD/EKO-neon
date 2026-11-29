@@ -1,0 +1,76 @@
+[
+  {
+    "acquisition": "antes",
+    "beamAngleRad": -0.09054045040283534,
+    "depthCm": 11.989647871057768,
+    "beats": [
+      {
+        "beat_index": 2,
+        "time_to_peak_pct": 45.833333333333336,
+        "peak_velocity_mps": 4.167706110703618,
+        "vti_cm": 91.7891034738069
+      },
+      {
+        "beat_index": 3,
+        "time_to_peak_pct": 46.808510638297875,
+        "peak_velocity_mps": 4.171760320960697,
+        "vti_cm": 90.00909087528441
+      },
+      {
+        "beat_index": 4,
+        "time_to_peak_pct": 46.93877551020408,
+        "peak_velocity_mps": 4.156333891143035,
+        "vti_cm": 93.00437683196785
+      },
+      {
+        "beat_index": 5,
+        "time_to_peak_pct": 44.89795918367347,
+        "peak_velocity_mps": 4.158011392432741,
+        "vti_cm": 93.94183918149275
+      },
+      {
+        "beat_index": 6,
+        "time_to_peak_pct": 46.808510638297875,
+        "peak_velocity_mps": 4.172433359985039,
+        "vti_cm": 90.80472782981876
+      }
+    ]
+  },
+  {
+    "acquisition": "despues",
+    "beamAngleRad": -0.08629827012096623,
+    "depthCm": 11.937472042814127,
+    "beats": [
+      {
+        "beat_index": 2,
+        "time_to_peak_pct": 31.25,
+        "peak_velocity_mps": 4.162245909506007,
+        "vti_cm": 91.81375466018406
+      },
+      {
+        "beat_index": 3,
+        "time_to_peak_pct": 31.914893617021278,
+        "peak_velocity_mps": 4.192579425813349,
+        "vti_cm": 89.13362935190291
+      },
+      {
+        "beat_index": 4,
+        "time_to_peak_pct": 30.612244897959183,
+        "peak_velocity_mps": 4.189332082585693,
+        "vti_cm": 92.3242657209833
+      },
+      {
+        "beat_index": 5,
+        "time_to_peak_pct": 30.612244897959183,
+        "peak_velocity_mps": 4.185440390014929,
+        "vti_cm": 93.31618820100252
+      },
+      {
+        "beat_index": 6,
+        "time_to_peak_pct": 31.914893617021278,
+        "peak_velocity_mps": 4.154862551128895,
+        "vti_cm": 89.97912073067522
+      }
+    ]
+  }
+]

@@ -3,10 +3,10 @@ import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { makeSample, Tissue } from '@/simulator/anatomy/tissue';
 import type { Vec3 } from '@/core/vec3';
-import { add, cross, dot, normalize, scale, sub, v3 } from '@/core/vec3';
+import { add, cross, degToRad, dot, normalize, radToDeg, scale, sub, v3 } from '@/core/vec3';
 import type { HeartModel } from '@/simulator/anatomy/heartModel';
 import { lvProfileG } from '@/simulator/anatomy/lvShape';
-import { AV_COAPTATION_HEIGHT } from '@/simulator/anatomy/aorticValve';
+import { AV_COAPTATION_HEIGHT, ROOT_SINUS_T } from '@/simulator/anatomy/aorticValve';
 import {
   anchorsCached,
   heartDirToTorso,
@@ -27,6 +27,8 @@ import {
 import {
   beamFrameFromPose,
   controlAimingAt,
+  gripAt,
+  nudgedControl,
   poseFromControl,
   probeCompressionCm,
   type BeamFrame,
@@ -651,12 +653,75 @@ function solveSuprasternalPlane(heart: HeartModel, thorax: ThoraxModel) {
   return { control, target: aim, right: beam.lateral, down: beam.forward, normal: beam.normal };
 }
 
+function turnFromApicalFour(viewId: 'a2c' | 'a5c', apical: ProbeControl): ProbeControl {
+  return viewId === 'a2c' ? nudgedControl(apical, 0, -64) : nudgedControl(apical, 8.5, 0);
+}
+
+function centrePlax(control: ProbeControl, heart: HeartModel, thorax: ThoraxModel, maxRock: number): ProbeControl {
+  const beam = beamFrameFromPose(poseFromControl(thorax, control));
+  const mid = sub(canonicalPlane(getViewTarget('psax-pm'), heart).target, beam.origin);
+  const angle = radToDeg(Math.atan2(dot(mid, beam.lateral), dot(mid, beam.forward)));
+  return { ...control, rockDeg: control.rockDeg + Math.max(-maxRock, Math.min(maxRock, angle)) };
+}
+
+/** Largest absolute screen angle made by the two sinus walls at their widest station in PLAX. */
+function sinusEdgeAngle(control: ProbeControl, heart: HeartModel, thorax: ThoraxModel): number {
+  const beam = beamFrameFromPose(poseFromControl(thorax, control));
+  const a = anchorsCached(heart);
+  const sinus = heartToTorso(heart.frame, add(a.avCenter, scale(a.avAxis, ROOT_SINUS_T)));
+  const centre = sub(sinus, beam.origin);
+  const across = normalize(cross(heartDirToTorso(heart.frame, a.avAxis), beam.normal));
+  const angle = (p: Vec3) => Math.abs(radToDeg(Math.atan2(dot(p, beam.lateral), dot(p, beam.forward))));
+  const radius = scale(across, a.sinusR);
+  return Math.max(angle(add(centre, radius)), angle(sub(centre, radius)));
+}
+
 /** Canonical probe control for a view target, computed from the case anatomy (for scoring/ghost only). */
 export function canonicalControl(
   view: ViewTarget,
   heart: HeartModel,
   thorax: ThoraxModel,
 ): ProbeControl {
+  if (view.id === 'a2c' || view.id === 'a5c') {
+    const apical = canonicalControl(getViewTarget('a4c'), heart, thorax);
+    return turnFromApicalFour(view.id, apical);
+  }
+  if (view.id === 'psax-pm') {
+    return nudgedControl(canonicalControl(getViewTarget('plax'), heart, thorax), 0, 90);
+  }
+  let control = aimedControl(view, heart, thorax);
+  if (view.id === 'plax') {
+    // Rock within the same long-axis plane toward the papillary level. Limit the excursion
+    // so the far aortic root remains inside the PLAX sector. Turning the shaft then cuts
+    // the mid ventricle in short axis without moving the footprint or changing the tilt.
+    control = centrePlax(control, heart, thorax, 15.5);
+    const edge = sinusEdgeAngle(control, heart, thorax);
+    // When the sinus wall extends over one coarse scan line outside the 80° reference sector,
+    // try the next higher interspace at the left sternal edge before beginning the manoeuvre.
+    if (edge > 41) {
+      const u = 2.2;
+      const ribAbove = Math.floor(ribIndexAt(thorax, control.u, control.v));
+      const v = (ribCenterY(thorax, ribAbove, u) + ribCenterY(thorax, ribAbove - 1, u)) / 2;
+      const plane = canonicalPlane(view, heart);
+      const upper = centrePlax(controlAimingAt(thorax, u, v, plane.target, plane.right, control.pressure),
+        heart, thorax, 16);
+      if (sinusEdgeAngle(upper, heart, thorax) < edge) control = upper;
+    }
+    // Centre the physical axis of the probe in the part of the mid LV shared by ED
+    // and ES. The phased array steers the long-axis sector back toward the root.
+    // A quarter-turn then cuts the papillary ring from the same acoustic window.
+    const beam = beamFrameFromPose(poseFromControl(thorax, control));
+    const level = heart.lv.lengthCm / 2 + heart.physiology.mapseCm / 3;
+    const mid = sub(heartToTorso(heart.frame, v3(0, 0, level)), beam.origin);
+    const steerDeg = -radToDeg(Math.atan2(dot(mid, beam.lateral), dot(mid, beam.forward)));
+    const rotation = degToRad(control.rotationDeg);
+    const steering = { at0: steerDeg * Math.cos(rotation), at90: steerDeg * Math.sin(rotation) };
+    return { ...control, grip: { ...gripAt(control), steering } };
+  }
+  return { ...control, grip: gripAt(control) };
+}
+
+function aimedControl(view: ViewTarget, heart: HeartModel, thorax: ThoraxModel): ProbeControl {
   if (view.window === 'suprasternal') return suprasternalPlane(heart, thorax).control;
   if (view.id === 'subcostal-4c') {
     const sub4 = subcostalFourChamber(heart, thorax);
@@ -668,9 +733,8 @@ export function canonicalControl(
   if (view.window === 'apical') {
     const w = apicalSkinPoint(heart, thorax);
     skin = { u: w.u, v: w.v };
-    // on the axis the four-, two- and three-chamber planes turn about it; the five-chamber view (a tilt toward the root)
-    // and the RV-focused view (a slide toward the right ventricle) keep aiming at their targets, as every view does from
-    // an off-axis window
+    // The four- and three-chamber starting planes use the long axis. The RV-focused
+    // view has its own target and can slide within the rib-free window.
     if (w.onAxis && TURNS_ABOUT_AXIS.has(view.id))
       return apicalAxisControl(view, heart, thorax, skin);
     skin = clearedApicalSkin(thorax, skin, plane.target, plane.right);
@@ -828,6 +892,9 @@ export function controlThroughCrux(
   thorax: ThoraxModel,
   crux: Vec3 | null,
 ): ProbeControl {
+  if (crux && (view.id === 'a2c' || view.id === 'a5c')) {
+    return turnFromApicalFour(view.id, controlThroughCrux(getViewTarget('a4c'), heart, thorax, crux));
+  }
   const declared = canonicalControl(view, heart, thorax);
   if (!crux || view.id !== 'a4c') return declared;
   // the LV's long axis in the heart frame, as `apicalAxis` draws it, and two directions across it

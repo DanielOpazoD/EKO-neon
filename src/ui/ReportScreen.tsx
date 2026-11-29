@@ -14,6 +14,7 @@ import {
   type FindingDomain,
 } from '@/education/impression';
 import { buildEducationalReport } from '@/education/report';
+import { beatLabel, motionLabel, wallMotionStudy } from '@/education/wallMotionStudy';
 import { scoreAcquisition } from '@/education/scoring/scoring';
 import { modalityLabel } from '@/simulator/renderer/modality';
 import { viewLabel } from '@/simulator/windows/viewLabels';
@@ -74,6 +75,7 @@ export function ReportScreen() {
       impressionChecked: st.impressionChecked,
       impressionSelection: st.impressionSelection,
       measurements: st.measurements,
+      wallMotionReadings: st.wallMotionReadings,
       mode: st.mode,
       redoImpression: st.redoImpression,
       removeCapture: st.removeCapture,
@@ -98,7 +100,8 @@ export function ReportScreen() {
   const acquisition = summary?.acquisition ?? scoreAcquisition(caseDef, s.viewProgress);
   const corrected = impressionCorrected(s);
   const isExam = s.mode === 'exam';
-  const hasStudyData = report.rows.length > 0 || s.captures.length > 0;
+  const motion = wallMotionStudy(s.wallMotionReadings);
+  const hasStudyData = report.rows.length > 0 || s.captures.length > 0 || motion.rows.length > 0;
 
   const rhythmText = !revealed
     ? 'Ritmo a informar'
@@ -122,7 +125,10 @@ export function ReportScreen() {
     ];
     if (report.derived.length) {
       lines.push('Cálculos:');
-      for (const d of report.derived) lines.push(`- ${d.label}: ${d.value}`);
+      for (const d of report.derived) {
+        lines.push(`- ${d.label}: ${d.value}`);
+        if (d.qualityNote) lines.push(d.qualityNote);
+      }
       lines.push('');
     }
     if (report.rows.length) {
@@ -130,6 +136,13 @@ export function ReportScreen() {
       for (const r of report.rows) {
         const flag = r.rangeFlag && r.rangeFlag !== 'normal' ? ` (${r.rangeFlag === 'high' ? 'alto' : 'bajo'})` : '';
         lines.push(`- ${r.label}: ${r.value}${flag}`);
+      }
+    }
+    if (motion.rows.length) {
+      lines.push('', 'Motilidad regional del VI · lectura del alumno', motion.heading);
+      for (const r of motion.rows) {
+        lines.push(`- ${r.name} · ${r.result}`);
+        for (const entry of r.entries) lines.push(`  ${viewLabel(entry.viewId)} · ${motionLabel(entry.score)} · ${beatLabel(entry.beat)}`);
       }
     }
     if (s.impressionSelection.length) {
@@ -189,7 +202,7 @@ export function ReportScreen() {
 
         {!hasStudyData ? (
           <section className="cr-section cr-empty-box">
-            <p className="small">Todavía no has tomado mediciones ni capturas en este caso.</p>
+            <p className="small">El estudio aún está vacío.</p>
             <button
               type="button"
               className="btn-primary-soft no-print"
@@ -209,12 +222,14 @@ export function ReportScreen() {
                       className="cr-kpi"
                       data-derived={d.id}
                       data-tip={`${d.formula} (${d.inputs})`}
+                      aria-describedby={d.qualityNote ? `informe-nota-${d.id}` : undefined}
                     >
                       <span className="cr-kpi-label">{d.label}</span>
                       <span className="cr-kpi-val">{d.value}</span>
                     </div>
                   ))}
                 </div>
+                {report.derived.map(d => d.qualityNote && <p className="small" key={d.id} id={`informe-nota-${d.id}`}>{d.qualityNote}</p>)}
               </section>
             )}
 
@@ -262,6 +277,22 @@ export function ReportScreen() {
               </section>
             )}
 
+            {motion.rows.length > 0 && (
+              <section className="cr-section" aria-label="Motilidad regional del VI">
+                <h3>Motilidad regional del VI · lectura del alumno</h3>
+                <p><strong data-motion-index>{motion.heading}</strong></p>
+                <table>
+                  <thead><tr><th>Segmento</th><th>Valoración</th><th>Vistas declaradas y cine</th></tr></thead>
+                  <tbody>{motion.rows.map(r => <tr key={r.id}>
+                    <th scope="row">{r.name}</th><td>{r.result}</td>
+                    <td>{r.entries.map(entry => <div key={entry.viewId}>
+                      {viewLabel(entry.viewId)} · {motionLabel(entry.score)}<br />
+                      <small>{beatLabel(entry.beat)}</small>
+                    </div>)}</td>
+                  </tr>)}</tbody>
+                </table>
+              </section>
+            )}
             {s.captures.length > 0 && (
               <section className="cr-section cr-captures" aria-label="Imágenes guardadas">
                 <h3>Imágenes ({s.captures.length})</h3>

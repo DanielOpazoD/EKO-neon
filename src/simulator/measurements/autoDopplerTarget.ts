@@ -166,13 +166,13 @@ function clampPolar(lut: PolarLookup, x: number, y: number): { rCm: number; thet
 /**
  * Pure 2D polar locator for the highest-frequency clinical Doppler & M-mode targets (LVOT PW,
  * mitral inflow PW, septal/lateral TDI e′, lateral tricuspid TAPSE M-mode, and TR CW).
- * Reads exclusively from the rendered 2D polar `structure` map — zero cheating from ground truth.
+ * Uses the acquired anatomy and, for mitral PW, the local simulated jet to avoid mixed spectra.
  */
 export function findDopplerTargetFromPolar(
   structure: Uint8Array,
   spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
   target: DopplerTargetId,
-  opts?: { systolicFrame?: boolean },
+  opts?: { systolicFrame?: boolean; mitralGateInterference?: (x: number, y: number) => number; adjacentWalls?: Uint8Array[] },
 ): AutoDopplerTargetResult {
   const total = spec.lines * spec.samples;
   if (structure.length < total || spec.lines < 8 || spec.samples < 16) {
@@ -365,9 +365,17 @@ export function findDopplerTargetFromPolar(
     const uInY = dy / dist;
 
     if (target === 'mitral-inflow') {
-      // Place PW sample volume at the mitral leaflet tips (~1.0 cm apical to annulus along LA->LV axis)
-      const targetX = annX + uInX * 1.05;
-      const targetY = annY + uInY * 1.05;
+      // Centre the sample between the open leaflet tips on this patient's slice.
+      // A fixed offset from the leaflet centroid changes the sampling station as the valve remodels.
+      const tip = (id: Structure) => {
+        const leaflet = mvCells.filter(c => structure[c.li * lut.samples + c.si] === id);
+        const along = (c: PolarCell) => (c.x - annX) * uInX + (c.y - annY) * uInY;
+        const end = leaflet.reduce((v, c) => Math.max(v, along(c)), -Infinity);
+        return areaCentroid(leaflet.filter(c => along(c) >= end - Math.max(lut.dr, 0.12)));
+      };
+      const anterior = tip(Structure.MitralAnterior), posterior = tip(Structure.MitralPosterior);
+      const targetX = anterior && posterior ? (anterior.x + posterior.x) / 2 : annX + uInX * 1.05;
+      const targetY = anterior && posterior ? (anterior.y + posterior.y) / 2 : annY + uInY * 1.05;
       let best = lvCells[0]!;
       let bestScore = Infinity;
       for (const c of lvCells) {
@@ -378,6 +386,23 @@ export function findDopplerTargetFromPolar(
         if (score < bestScore) {
           bestScore = score;
           best = c;
+        }
+      }
+      const interference = opts?.mitralGateInterference;
+      const centralJet = interference?.(best.x, best.y) ?? 0;
+      if (anterior && posterior && interference && centralJet > 0.3) {
+        // Stay inside the open orifice. A truly stenotic transmitral signal remains measurable
+        // at the same central station (or aliases); never walk down its velocity gradient.
+        const margin = Math.min(0.95, 0.4 * Math.hypot(anterior.x - posterior.x, anterior.y - posterior.y));
+        let cleanScore = Infinity;
+        for (const c of lvCells) {
+          const dx = c.x - targetX, dy = c.y - targetY;
+          const along = dx * uInX + dy * uInY, across = Math.abs(dx * uInY - dy * uInX);
+          if (Math.abs(along) > 0.45 || across > margin || sameStructClearance(structure,lut,c.li,c.si,Structure.LvCavity) < 1) continue;
+          const jetVelocity = interference(c.x, c.y);
+          if (jetVelocity > Math.min(1, 0.55 * centralJet)) continue;
+          const score = 3 * across * across + along * along + 0.15 * jetVelocity * jetVelocity;
+          if (score < cleanScore) { cleanScore = score; best = c; }
         }
       }
       const p = clampPolar(lut, best.x, best.y);
@@ -440,7 +465,8 @@ export function findDopplerTargetFromPolar(
       const dy2 = (c.y - desiredY) ** 2;
       const dx2 = (c.x - midWallX) ** 2;
       const wallPen = clear >= 2 ? 0 : clear === 1 ? 0.25 : 1.0;
-      const score = dy2 * 2.0 + dx2 * 3.5 + wallPen;
+      const dropout = opts?.adjacentWalls?.filter(w => w[c.li * lut.samples + c.si] !== wallStruct).length ?? 0;
+      const score = dy2 * 2.0 + dx2 * 3.5 + wallPen + dropout;
       if (score < bestScore) {
         bestScore = score;
         best = c;
@@ -554,7 +580,8 @@ export function findDopplerTargetFromPolar(
           (s) => s === Structure.EpicardialFat || s === Structure.Pericardium,
         );
         const wallPen = (clear >= 1 ? 0 : 0.35) + (nearFat ? 0.5 : 0);
-        const score = (c.y - desiredY) ** 2 * 2.5 + (c.x - midWallX) ** 2 * 2.0 + wallPen;
+        const dropout = opts?.adjacentWalls?.filter(w => w[c.li * lut.samples + c.si] !== Structure.RvWall).length ?? 0;
+        const score = (c.y - desiredY) ** 2 * 2.5 + (c.x - midWallX) ** 2 * 2.0 + wallPen + dropout;
         if (score < bestRvScore) {
           bestRvScore = score;
           bestRv = c;
@@ -597,7 +624,12 @@ export function findDopplerTargetFromPolar(
         bestTapse = c;
       }
     }
-    const p = clampPolar(lut, bestTapse.x, bestTapse.y);
+    // Centre the cursor on the basal lateral hinge across neighbouring scanlines. An
+    // single deep cell can sit on the hinge's edge and lose it in systole.
+    const hinge = areaCentroid(tapsePool.filter(c =>
+      Math.hypot(c.x - bestTapse.x, c.y - bestTapse.y) <= 0.3,
+    )) ?? bestTapse;
+    const p = clampPolar(lut, hinge.x, hinge.y);
     return {
       ok: true,
       target,

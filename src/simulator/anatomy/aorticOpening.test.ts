@@ -3,6 +3,7 @@ import test from 'node:test';
 import { CASE_INPUTS, loadCaseById } from '@/cases';
 import { AORTIC_STENOSIS_RULES as AS } from '@/clinical/reference-values';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
+import { buildAorticExtension } from './aorticExtension';
 import { anchorsCached } from './anchors';
 import {
   AV_CONTRACTION_COEFFICIENT,
@@ -248,5 +249,21 @@ test('canonical PSAX-AV stays perpendicular to the aortic root so stenotic plani
       grade(eoa),
       `${id}: canonical PSAX-AV planimetry ${minArea.toFixed(3)} cm² graded ${grade(minArea)}, expected ${grade(eoa)} (EOA ${eoa.toFixed(2)})`,
     );
+  }
+});
+
+
+test('a dilated aorta retains a continuous arch in all three positions at expiration and inspiration', () => {
+  const patient = loadCaseById('aortic-regurgitation-severe');
+  for (const position of ['supine','subcostal-supine','left-lateral'] as const) {
+    for (const respiration of ['expiration','inspiration','free-breathing','breath-hold'] as const) {
+      const {heart,tables} = buildCaseModels(patient, {...REST_PATIENT,position,respiration});
+      for(const phase of [0,0.35]) {
+        const pose = computeHeartPose(heart,cycleStateAt(tables,phase));
+        const {arch,branches} = buildAorticExtension(heart,pose).geometry;
+        assert(arch.length > 32 && branches.length === 3, position + ' ' + respiration);
+        assert(arch.every(({p, radiusCm})=>radiusCm > 0 && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)));
+      }
+    }
   }
 });

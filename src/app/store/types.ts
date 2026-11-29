@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand';
+import type { WallMotionReading } from '@/education/wallMotionStudy';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import type { PatientState } from '@/simulator/anatomy/thoraxModel';
 import type { AcquisitionSettings, ImagingModality } from '@/simulator/renderer/types';
@@ -151,8 +152,8 @@ export interface AcquisitionSlice {
   artifactLab: ArtifactLabOverrides | null;
   /** Preset view in progress: the probe is moved continuously to the canonical pose (never teleported). */
   presetAnim: PresetAnimationState | null;
-  setProbe: (p: Partial<ProbeControl>) => void;
-  nudgeProbe: (p: Partial<ProbeControl>) => void;
+  setProbe: (p: Partial<Omit<ProbeControl, 'grip'>>) => void;
+  nudgeProbe: (p: Partial<Omit<ProbeControl, 'grip'>>) => void;
   setPatient: (p: Partial<PatientState>) => void;
   setSettings: (s: Partial<AcquisitionSettings>) => void;
   setTgc: (band: number, db: number) => void;
@@ -165,7 +166,7 @@ export interface AcquisitionSlice {
   stepCine: () => void;
   setCinePlaying: (p: boolean) => void;
   setCineSpeed: (sp: 0.25 | 0.5 | 1) => void;
-  jumpCinePhase: (target: 'ed' | 'es', frameId?: number) => void;
+  jumpCinePhase: (target: 'ed' | 'es', frameId?: number, exact?: boolean) => void;
   setColor: (c: Partial<ColorSettings>) => void;
   /** Re-frame the Color ROI box to the active view's anatomical preset and clear manual override. */
   resetColorBox: () => void;
@@ -177,7 +178,7 @@ export interface AcquisitionSlice {
   setImageFormation: (f: ImageFormationChoice) => void;
   setArtifactLab: (v: ArtifactLabOverrides | null) => void;
   /** Start moving the probe to a predefined view (disabled in exam mode). */
-  startPresetView: (viewId: string, opts?: { instant?: boolean }) => void;
+  startPresetView: (viewId: string, opts?: { instant?: boolean; aorticOutflow?: boolean }) => void;
   /**
    * Free practice opens on the canonical parasternal long axis (decision 343): when a case has loaded in sandbox mode and
    * the probe is still at START_PROBE, it goes there at once. It does not count as acquired by hand until the learner
@@ -201,6 +202,9 @@ export interface EducationSlice {
   targetViewId: string | null;
   truth: StructuredEchoTruth | null;
   measurements: Measurement[];
+  wallMotionReadings: WallMotionReading[];
+  saveWallMotionReading: (reading: WallMotionReading) => void;
+  removeWallMotionReading: (viewId: WallMotionReading['viewId'], segmentId: WallMotionReading['segmentId']) => void;
   /** Ultrasound stills stored into this study via «Guardar» (Store). Cleared on freshSession. */
   captures: StudyCapture[];
   activeTool:
