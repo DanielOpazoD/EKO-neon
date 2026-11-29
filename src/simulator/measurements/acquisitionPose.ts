@@ -1,5 +1,16 @@
 import type { FrameAcquisition } from '@/simulator/core/protocol';
+import type { ProbeControl } from '@/simulator/probe/pose';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
+
+/** Probe stability tolerance used to select frames within a single 2D cine. */
+export function sameCineProbePosition(a: ProbeControl, b: ProbeControl): boolean {
+  const d = probeAngleDifferences(a, b);
+  // A legacy rotation dial can cross +180°/−180° while the probe moves only a few degrees.
+  const rotation = d.twist % 360;
+  const twist = Math.min(rotation, 360 - rotation);
+  return Math.abs(a.u - b.u) <= 0.15 && Math.abs(a.v - b.v) <= 0.15 &&
+    twist <= 3 + 1e-9 && d.fan <= 2 + 1e-9 && d.rock <= 2 + 1e-9;
+}
 
 /** Select frames acquired in the same 2D or color sector and physical probe window. */
 export function sameAcquisitionPose(a: FrameAcquisition, b: FrameAcquisition): boolean {
@@ -7,7 +18,5 @@ export function sameAcquisitionPose(a: FrameAcquisition, b: FrameAcquisition): b
   if (a.modality !== b.modality) return false;
   if (Math.abs(a.settings.depthCm - b.settings.depthCm) > 0.25) return false;
   if (Math.abs(a.settings.sectorDeg - b.settings.sectorDeg) > 1) return false;
-  const d = probeAngleDifferences(a.probe, b.probe);
-  return Math.abs(a.probe.u - b.probe.u) <= 0.15 && Math.abs(a.probe.v - b.probe.v) <= 0.15 &&
-    d.twist <= 3 + 1e-9 && d.fan <= 2 + 1e-9 && d.rock <= 2 + 1e-9;
+  return sameCineProbePosition(a.probe, b.probe);
 }

@@ -34,6 +34,14 @@ En el panel Vistas, A5C muestra las cuatro cavidades y la salida aórtica. Desde
 
 [Resultados de los diez casos](docs/paso-3/RESULTADOS.md) · [Protocolo y reproducción de los cines](docs/paso-3/cine/PROTOCOLO.md) · [Cambios en valvas, cuerdas y anillos](docs/paso-3/anatomia/README.md)
 
+## Medir la FEVI por Simpson
+
+En **Medir → VI y AI · Volúmenes**, adquiere telediástole y telesístole en A4C o A2C para obtener la FEVI de esa vista. Al completar los cuatro contornos calibrados, la consola y el informe muestran también la FEVI y el volumen sistólico biplanos. Si las dos fases disponibles pertenecen a vistas distintas, ambas quedan en **Capturas** hasta que completes una pareja.
+
+En práctica, EKO indica en qué fase y vista conviene revisar el ápex cuando las longitudes difieren más del 10 % respecto del eje mayor. Cuando las dos capturas de una vista guardan la posición de la sonda, comprueba también si cambió entre fases. Los avisos acompañan los valores medidos en la hoja, en el informe y al copiarlo. El 10 % es un umbral docente de EKO. [Método de discos y adquisición apical en la guía ASE/EACVI](https://www.asecho.org/wp-content/uploads/2016/02/2015_ChamberQuantificationREV.pdf)
+
+En la carpeta del proyecto se guardaron la comprobación en los diez casos y el recorrido con los controles del simulador. [Resultados de la verificación](build/simpson/RESULTADOS.md)
+
 ## Doppler espectral del paso 4
 
 Se compararon las tiras de la consola en dos adquisiciones, PW del TSVI del caso normal y CW aórtico del caso de estenosis severa, con espectros clínicos y trazas del operador de EchoXFlow. El informe incluye la forma de las envolventes, VTI, gradientes y fondo visible, junto con la respuesta al tilt en el simulador.

@@ -13,7 +13,8 @@ import {
   formatClinical,
   RIGHT_HEART_RULES,
 } from '@/clinical/reference-values';
-import { discProfileFromContour } from '@/simulator/measurements/simpson';
+import { biplaneVolume, lvAxisNote, lvSimpsonStudy } from './simpsonStudy';
+export { biplaneVolume } from './simpsonStudy';
 import {
   aggregateProtocolMeasurement,
   lvotVtiForFlow,
@@ -31,7 +32,6 @@ import {
   pisaEroaCm2,
   relativeWallThickness,
   rvspFromTr,
-  simpsonBiplaneVolume,
 } from '@/clinical/formulas';
 
 /**
@@ -61,6 +61,7 @@ export interface DerivedRow {
   value: string;
   formula: string;
   inputs: string;
+  qualityNote?: string;
 }
 
 export interface EducationalReport {
@@ -130,7 +131,7 @@ export function buildEducationalReport(
         : lowQuality
           ? `${lowQuality} de ${measurements.length} mediciones tienen problemas de técnica que invalidan el valor (vista, fase, posición o alineación); su validez es limitada.`
           : 'Mediciones obtenidas con técnica adecuada.';
-  const derived = deriveCalculations(measurements, truth?.bsaM2 ?? null);
+  const derived = deriveCalculations(measurements, truth?.bsaM2 ?? null, !hideTruth);
   const impression: string[] = [];
   if (hideTruth)
     impression.push(
@@ -158,42 +159,6 @@ function latest(ms: Measurement[], id: string): Measurement | null {
   return null;
 }
 
-/**
- * The biplane method of discs (decision 180): the latest trace of a measurement in the four-chamber view and the latest
- * in the two-chamber view, each cut into 20 discs from its contour at the scale it was captured with, combined as
- * elliptical discs over the longer of the two long axes (ASE/EACVI 2015). Null without a trace in both views.
- */
-export function biplaneVolume(
-  ms: Measurement[],
-  id: string,
-): { volumeMl: number; a4cLongAxisCm: number; a2cLongAxisCm: number } | null {
-  const trace = (view: string) => {
-    for (let i = ms.length - 1; i >= 0; i--) {
-      const m = ms[i]!;
-      if (
-        m.measurementId === id &&
-        m.sourceViewId === view &&
-        m.captureSector &&
-        m.geometry.length >= 5
-      )
-        return discProfileFromContour(m.geometry, m.captureSector.pxPerCm);
-    }
-    return null;
-  };
-  const a4c = trace('a4c'),
-    a2c = trace('a2c');
-  if (!a4c || !a2c) return null;
-  return {
-    volumeMl: simpsonBiplaneVolume(
-      a4c.diametersCm,
-      a2c.diametersCm,
-      Math.max(a4c.longAxisCm, a2c.longAxisCm),
-    ),
-    a4cLongAxisCm: a4c.longAxisCm,
-    a2cLongAxisCm: a2c.longAxisCm,
-  };
-}
-
 /** Upper limit of the normal LA volume index, both sexes (mL/m², ASE/EACVI 2015). */
 const LA_VOLUME_INDEX_MAX = 34;
 
@@ -201,69 +166,63 @@ const LA_VOLUME_INDEX_MAX = 34;
  * Composite calculations from the user's measurements (spec 26.3): each row states its formula and inputs. The body
  * surface area is a demographic of the patient, like the sex, and indexes the atrial volume.
  */
-export function deriveCalculations(ms: Measurement[], bsaM2: number | null = null): DerivedRow[] {
+export function deriveCalculations(
+  ms: Measurement[],
+  bsaM2: number | null = null,
+  showViewFeedback = true,
+): DerivedRow[] {
   const rows: DerivedRow[] = [];
   const agg = (id: string) => aggregateProtocolMeasurement(ms, id);
   const v = (id: string) => agg(id)?.value ?? null;
   const beatNote = (a: MeasurementAggregate | null) =>
     a && a.isAveraged ? ` (prom. ${a.beatCount} lat.)` : '';
-  const edv = v('lv-edv-simpson'),
-    esv = v('lv-esv-simpson');
-  if (edv !== null && esv !== null && edv > 0) {
-    rows.push({
-      id: 'ef-simpson',
-      label: 'FEVI (Simpson)',
-      value: `${(((edv - esv) / edv) * 100).toFixed(0)} %`,
-      formula: '(VTD − VTS) / VTD',
-      inputs: `VTD ${edv.toFixed(0)} mL, VTS ${esv.toFixed(0)} mL`,
-    });
-    rows.push({
-      id: 'sv-simpson',
-      label: 'Volumen sistólico (Simpson)',
-      value: `${(edv - esv).toFixed(0)} mL`,
-      formula: 'VTD − VTS',
-      inputs: `VTD ${edv.toFixed(0)} mL, VTS ${esv.toFixed(0)} mL`,
+  const lv = lvSimpsonStudy(ms);
+  const lengths = (b: { a4cLongAxisCm: number; a2cLongAxisCm: number }) =>
+    showViewFeedback
+      ? `Eje A4C ${b.a4cLongAxisCm.toFixed(1)} cm, A2C ${b.a2cLongAxisCm.toFixed(1)} cm`
+      : `Ejes de ${b.a4cLongAxisCm.toFixed(1)} y ${b.a2cLongAxisCm.toFixed(1)} cm`;
+  const discFormula = 'Σ π/4 · a·b · L/20 (discos elípticos, L la mayor)';
+  for (const [id, label, volume, phase] of [
+    ['lv-edv-biplane', 'VTD biplano', lv.edBiplane, 'telediástole'],
+    ['lv-esv-biplane', 'VTS biplano', lv.esBiplane, 'telesístole'],
+  ] as const) {
+    if (volume) rows.push({
+      id, label, value: `${volume.volumeMl.toFixed(0)} mL`, formula: discFormula,
+      inputs: lengths(volume),
+      qualityNote: showViewFeedback ? lvAxisNote(volume, phase) : undefined,
     });
   }
-  // decision 180: the two apical planes combined, and the lengths they were traced with
-  const lengths = (b: { a4cLongAxisCm: number; a2cLongAxisCm: number }, maxGapCm: number) =>
-    `L A4C ${b.a4cLongAxisCm.toFixed(1)} cm, A2C ${b.a2cLongAxisCm.toFixed(1)} cm` +
-    (Math.abs(b.a4cLongAxisCm - b.a2cLongAxisCm) > maxGapCm
-      ? ' — longitudes dispares: revisa el acortamiento'
-      : '');
-  const lvGap = (b: { a4cLongAxisCm: number; a2cLongAxisCm: number }) =>
-    0.1 * Math.max(b.a4cLongAxisCm, b.a2cLongAxisCm);
-  const edvBi = biplaneVolume(ms, 'lv-edv-simpson'),
-    esvBi = biplaneVolume(ms, 'lv-esv-simpson');
-  for (const [id, label, b] of [
-    ['lv-edv-biplane', 'VTD biplano', edvBi],
-    ['lv-esv-biplane', 'VTS biplano', esvBi],
-  ] as const)
-    if (b)
-      rows.push({
-        id,
-        label,
-        value: `${b.volumeMl.toFixed(0)} mL`,
-        formula: 'Σ π/4 · a·b · L/20 (discos elípticos A4C × A2C, L la mayor)',
-        inputs: lengths(b, lvGap(b)),
-      });
-  if (edvBi && esvBi && edvBi.volumeMl > 0)
-    rows.push({
-      id: 'ef-biplane',
-      label: 'FEVI (Simpson biplano)',
-      value: `${(((edvBi.volumeMl - esvBi.volumeMl) / edvBi.volumeMl) * 100).toFixed(0)} %`,
-      formula: '(VTD − VTS) / VTD, biplanos',
-      inputs: `VTD ${edvBi.volumeMl.toFixed(0)} mL, VTS ${esvBi.volumeMl.toFixed(0)} mL`,
-    });
+  if (lv.biplane) {
+    const { edvMl, esvMl, efPct } = lv.biplane;
+    const inputs = `VTD ${edvMl.toFixed(0)} mL, VTS ${esvMl.toFixed(0)} mL`;
+    rows.push(
+      { id: 'ef-biplane', label: 'FEVI (Simpson biplano)', value: `${efPct.toFixed(0)} %`,
+        formula: '(VTD − VTS) / VTD, biplanos', inputs, qualityNote: showViewFeedback ? lv.poseNote : undefined },
+      { id: 'sv-biplane', label: 'Volumen sistólico (Simpson biplano)', value: `${(edvMl - esvMl).toFixed(0)} mL`,
+        formula: 'VTD − VTS, biplanos', inputs },
+    );
+  }
+  if (lv.single) {
+    const { ed, es, efPct, view } = lv.single;
+    const method = showViewFeedback ? `Simpson monoplano ${view.toUpperCase()}` : 'Simpson monoplano';
+    const inputs = `VTD ${ed.value.toFixed(0)} mL, VTS ${es.value.toFixed(0)} mL`;
+    rows.push(
+      { id: 'ef-simpson', label: `FEVI (${method})`, value: `${efPct.toFixed(0)} %`,
+        formula: '(VTD − VTS) / VTD', inputs, qualityNote: showViewFeedback && !lv.biplane ? lv.poseNote : undefined },
+      { id: 'sv-simpson', label: `Volumen sistólico (${method})`, value: `${(ed.value - es.value).toFixed(0)} mL`,
+        formula: 'VTD − VTS', inputs },
+    );
+  }
   const laBi = biplaneVolume(ms, 'la-volume');
   if (laBi)
     rows.push({
       id: 'la-volume-biplane',
       label: 'Volumen de la AI (biplano)',
       value: `${laBi.volumeMl.toFixed(0)} mL`,
-      formula: 'Σ π/4 · a·b · L/20 (discos elípticos A4C × A2C, L la mayor)',
+      formula: discFormula,
       // the two atrial lengths should agree within 5 mm (ASE/EACVI 2015)
-      inputs: lengths(laBi, 0.5),
+      inputs: lengths(laBi) + (showViewFeedback && Math.abs(laBi.a4cLongAxisCm - laBi.a2cLongAxisCm) > 0.5
+        ? ' — longitudes dispares: revisa el acortamiento' : ''),
     });
   const laVolume = laBi?.volumeMl ?? v('la-volume');
   if (laVolume !== null && bsaM2 !== null && bsaM2 > 0) {

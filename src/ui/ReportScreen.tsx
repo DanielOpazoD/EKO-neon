@@ -122,7 +122,10 @@ export function ReportScreen() {
     ];
     if (report.derived.length) {
       lines.push('Cálculos:');
-      for (const d of report.derived) lines.push(`- ${d.label}: ${d.value}`);
+      for (const d of report.derived) {
+        lines.push(`- ${d.label}: ${d.value}`);
+        if (d.qualityNote) lines.push(d.qualityNote);
+      }
       lines.push('');
     }
     if (report.rows.length) {
@@ -209,12 +212,14 @@ export function ReportScreen() {
                       className="cr-kpi"
                       data-derived={d.id}
                       data-tip={`${d.formula} (${d.inputs})`}
+                      aria-describedby={d.qualityNote ? `informe-nota-${d.id}` : undefined}
                     >
                       <span className="cr-kpi-label">{d.label}</span>
                       <span className="cr-kpi-val">{d.value}</span>
                     </div>
                   ))}
                 </div>
+                {report.derived.map(d => d.qualityNote && <p className="small" key={d.id} id={`informe-nota-${d.id}`}>{d.qualityNote}</p>)}
               </section>
             )}
 

@@ -42,7 +42,7 @@ Las 524 pruebas del proyecto pasaron. Se repitieron las once adquisiciones de re
 
 ## Entrega y reproducción
 
-El paquete general de escritorio incorpora la corrección. La edición ciega de lectores tiene sus propios ZIP y su correspondiente clave. [Paquete de terreno](../../../build/EKO-OPENAI-offline-macOS.zip) · [Cincuenta PNG, manifiestos e índice de adquisición](../../../build/decision-tecnica/barrido-cinco-casos.zip)
+El paquete de escritorio verificado en esta revisión incorpora la corrección. La edición ciega de lectores tiene sus propios ZIP y su correspondiente clave. [Paquete de terreno de esta revisión](../../../build/decision-tecnica/EKO-OPENAI-offline-macOS.zip) · [Cincuenta PNG, manifiestos e índice de adquisición](../../../build/decision-tecnica/barrido-cinco-casos.zip)
 
 Los comandos se ejecutan desde la raíz del repositorio con el entorno de Chrome/Metal y Python del paso 4.
 

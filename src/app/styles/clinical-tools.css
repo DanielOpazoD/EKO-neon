@@ -481,11 +481,18 @@
   padding: 1px 5px;
   line-height: 1.25;
 }
+.simpson-notes {
+  display: grid;
+  gap: 4px;
+}
+.auto-group-kpi.review-simpson,
 .biplane-warn {
-  font-size: 11px;
-  color: var(--warn);
-  line-height: 1.3;
-  margin-top: 2px;
+  color: color-mix(in srgb, var(--warn) 55%, var(--text));
+}
+.biplane-warn {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
 }
 .auto-ef-helper {
   display: flex;

@@ -544,6 +544,7 @@ function OneClickAutoHub({
       ? agg.flowVti.value / agg.avVti.value
       : null;
   const reviewLvotPlacement = Boolean(showViewFeedback && agg.lvotVti && !agg.flowVti);
+  const reviewSimpson = summary.lv.lengthMismatch || Boolean(summary.lv.poseNote);
 
   const eaRatio =
     agg.mitralE && agg.mitralA && agg.mitralA.value > 0
@@ -705,9 +706,11 @@ function OneClickAutoHub({
         <div className="auto-group-head">
           <span className="auto-group-title">VI y AI · Volúmenes</span>
           {summary.lv.hasResult && summary.lv.efPct !== null ? (
-            <span className="auto-group-kpi">
-              FEVI {summary.lv.biplane ? 'bipl. ' : ''}
-              {summary.lv.efPct.toFixed(0)}%
+            <span
+              className={reviewSimpson ? 'auto-group-kpi review-simpson' : 'auto-group-kpi'}
+              aria-describedby={reviewSimpson ? 'lv-simpson-calidad' : undefined}
+            >
+              FEVI {summary.lv.biplane ? 'biplana' : showViewFeedback ? summary.lv.singleView?.toUpperCase() : 'monoplana'} {summary.lv.efPct.toFixed(0)}%
             </span>
           ) : lavi !== null ? (
             <span className="auto-group-kpi">LAVI {lavi.toFixed(0)} mL/m²</span>
@@ -727,7 +730,10 @@ function OneClickAutoHub({
             value: summary.la.a2c ? `${summary.la.a2c.volumeMl.toFixed(0)} mL` : null,
           })}
         </div>
-        {(summary.lv.hasResult || summary.la.hasResult) && (
+        {(showViewFeedback && summary.lv.needsPair) && (
+          <p className="small" role="status">Para calcular la FEVI, completa la telediástole y la telesístole de una misma vista.</p>
+        )}
+        {(summary.lv.hasResult || summary.la.hasResult || summary.lv.lengthMismatch) && (
           <div className="auto-group-foot">
             <div className="auto-ef-metrics">
               {summary.lv.edvMl !== null && summary.lv.esvMl !== null && (
@@ -745,10 +751,14 @@ function OneClickAutoHub({
                 </span>
               )}
             </div>
-            {(summary.lv.lengthMismatch || summary.la.lengthMismatch) && (
-              <div className="biplane-warn" role="status">
-                ⚠ Longitud dispar entre A4C y A2C (revisa acortamiento apical).
+            {reviewSimpson && (
+              <div id="lv-simpson-calidad" role="status" className="simpson-notes">
+                {summary.lv.axisNotes.map(note => <p key={note} className="biplane-warn">{note}</p>)}
+                {summary.lv.poseNote && <p className="biplane-warn">{summary.lv.poseNote}</p>}
               </div>
+            )}
+            {showViewFeedback && summary.la.lengthMismatch && (
+              <p className="biplane-warn" role="status">Las longitudes de la aurícula izquierda difieren entre A4C y A2C. Revisa el eje auricular.</p>
             )}
             {(lvEdReady || lvEsReady || laEsReady) && (
               <div className="auto-ef-jump">
@@ -1117,8 +1127,8 @@ function CapturasWorksheet({
   onOpenReport: () => void;
 }) {
   const derived = useMemo(
-    () => deriveCalculations(s.measurements, s.truth?.bsaM2 ?? null),
-    [s.measurements, s.truth?.bsaM2],
+    () => deriveCalculations(s.measurements, s.truth?.bsaM2 ?? null, showView),
+    [s.measurements, s.truth?.bsaM2, showView],
   );
   const showAfTip = showIdentity && s.truth?.rhythm === 'atrial-fibrillation';
 
@@ -1187,12 +1197,14 @@ function CapturasWorksheet({
         <Section title="Cálculos derivados">
           <div className="derived-kpi-grid">
             {derived.map((d) => (
-              <div key={d.id} className="derived-kpi" data-tip={`${d.formula} (${d.inputs})`}>
+              <div key={d.id} className="derived-kpi" data-tip={`${d.formula} (${d.inputs})`}
+                aria-describedby={d.qualityNote ? `hoja-nota-${d.id}` : undefined}>
                 <span className="derived-kpi-label">{d.label}</span>
                 <span className="derived-kpi-val">{d.value}</span>
               </div>
             ))}
           </div>
+          {derived.map(d => d.qualityNote && <p className="small" key={d.id} id={`hoja-nota-${d.id}`}>{d.qualityNote}</p>)}
         </Section>
       )}
       {s.measurements.length > 0 && (
@@ -1203,7 +1215,7 @@ function CapturasWorksheet({
             displayedFrameId={displayedFrameId}
             cineWindow={cineWindow}
             onInspect={onInspect}
-            derivedText={derived.map((d) => `${d.label}: ${d.value}`).join('\n')}
+            derivedText={derived.map((d) => [`${d.label}: ${d.value}`, d.qualityNote].filter(Boolean).join(' · ')).join('\n')}
             onOpenReport={onOpenReport}
           />
         </Section>
