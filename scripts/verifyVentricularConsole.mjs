@@ -163,8 +163,9 @@ try {
         const report = page.getByRole('article', { name: 'Informe ecocardiográfico' });
         const pressure = report.locator('[data-derived="rvsp"]');
         const mean = report.locator('[data-derived="avg-tr-vmax"] .cr-kpi-val');
+        await report.locator('[data-derived="rvsp"]').waitFor();
         const measuredRow = report.locator('tbody tr').filter({ hasText: trViewLabel });
-        assert.equal(await measuredRow.count(), 1, 'La tira y el informe deben indicar la misma ventana de IT');
+        assert.equal(await measuredRow.count(), 1, 'Ventana en el informe: ' + (await report.innerText()));
         trReport = {
           windowLabel: trViewLabel,
           mean: await mean.innerText(),
