@@ -422,7 +422,7 @@ export function sampleSpectralColumn(
     timing.columns += 1;
   }
 
-  const range = receivedVelocityRange(samples);
+  const range = receivedVelocityRange(samples, inp.modality === 'pw');
   const column = options?.outColumn ?? new Float32Array(SPECTRAL_BINS);
   const display = options?.outDisplay ?? new Float32Array(SPECTRAL_BINS);
   const tClicks = timing ? performance.now() : 0;

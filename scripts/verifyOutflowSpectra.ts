@@ -93,11 +93,12 @@ for (const { id } of CASE_INPUTS.filter((c) => !filter || filter.split(',').incl
             ? 'mixed-jet'
             : mode === 'cw' && id === 'hocm-sam'
               ? 'subvalvular-flow'
-              : mode === 'pw' && (id === 'hocm-sam' || id === 'aortic-regurgitation-severe')
+              : mode === 'pw' &&
+                  (id === 'hocm-sam' ||
+                    (!adaptive && ['aortic-regurgitation-severe', 'aortic-stenosis-severe'].includes(id)))
                 ? 'aliased'
                 : undefined;
-      if (!adaptive || mode === 'cw')
-        assert.equal(r.result.ok ? undefined : r.result.reason, failure, id + ' ' + mode + ' ' + test);
+      assert.equal(r.result.ok ? undefined : r.result.reason, failure, id + ' ' + mode + ' ' + test);
       if (id === 'aortic-stenosis-severe' && mode === 'cw' && !failure) {
         assert(
           r.result.ok &&

@@ -20,7 +20,23 @@ export interface AutoStripScale {
 
 // Unfolded velocities of returning scatterers in this actual beam, before sampling and display limits.
 // These values set the acquisition controls. The measurement itself comes from the new, calibrated strip.
-export function receivedVelocityRange(samples: readonly VelocitySample[]): readonly [number, number] {
+export function receivedVelocityRange(
+  samples: readonly VelocitySample[],
+  modal = false,
+): readonly [number, number] {
+  if (modal && samples.length) {
+    // The PW measurement follows the dense band. A few weak taps across a nearby stenotic valve
+    // must not set the PRF for a sample volume containing mainly proximal LVOT blood.
+    const sorted = samples.slice().sort((a, b) => a.v - b.v);
+    const tail = sorted.reduce((sum, s) => sum + s.weight, 0) * 0.08;
+    let i = 0,
+      j = sorted.length - 1,
+      weight = 0;
+    while (i < j && weight + sorted[i]!.weight <= tail) weight += sorted[i++]!.weight;
+    weight = 0;
+    while (j > i && weight + sorted[j]!.weight <= tail) weight += sorted[j--]!.weight;
+    return [Math.min(0, sorted[i]!.v), Math.max(0, sorted[j]!.v)];
+  }
   let power = 0,
     low = 0,
     high = 0;

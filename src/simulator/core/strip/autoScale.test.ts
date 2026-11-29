@@ -56,3 +56,12 @@ test('TDI retains both directions for the annular waves and negligible echoes ca
       s.scaleMps + s.baselineShiftMps > 0.12,
   );
 });
+
+test('a small high-velocity contribution does not set the PW modal range, but remains visible to CW', () => {
+  const samples = [
+    { v: -0.88, weight: 0.95, dispersion: 0.02 },
+    { v: -3.5, weight: 0.05, dispersion: 0.5 },
+  ];
+  assert.deepEqual(receivedVelocityRange(samples, true), [-0.88, 0]);
+  assert.deepEqual(receivedVelocityRange(samples), [-3.5, 0]);
+});

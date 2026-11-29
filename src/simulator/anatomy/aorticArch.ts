@@ -142,7 +142,7 @@ function minBendRadius(ps: Vec3[]): number {
  * systolic descent, so it does not change from frame to frame.
  */
 const STERNUM_GAP = CT_MEDIASTINUM.sternumToAscendingAorta;
-const APEX_BEHIND_NOTCH_CM = CT_MEDIASTINUM.archApexBehindNotch.median;
+const APEX_BEHIND_NOTCH = CT_MEDIASTINUM.archApexBehindNotch;
 /**
  * Share of the root's rightward course the ascending aorta keeps up to the arch onset. The root alone leans 36° to the
  * right; the CT's root and first 4 cm of ascending aorta lean 22° (11-29°): above the junction the vessel runs nearly
@@ -298,20 +298,20 @@ function designCourse(
   const up: Vec3 = { x: 0, y: 1, z: 0 };
   const descR = DESC_AORTA_MAX_OUTER_R;
   // the course for an apex height and a gap from the sternum, or null when every onset height and arrival folds
-  const tryAt = (apexY: number, gap: number): CourseDesign | null => {
+  const tryAt = (apexY: number, gap: number, behindNotch: number, rightwardShare: number): CourseDesign | null => {
     for (const share of ONSET_SHARES) {
       const onsetY = rest.y + share * (apexY - rest.y);
       const sternumBackZ =
         neckSkinZ(onsetY) - (STERNUM_DEPTH_FRACTION * chestWall + STERNUM_THICKNESS_CM);
       const onset: Vec3 = {
-        x: rest.x + (dir.x / Math.max(0.3, dir.y)) * (onsetY - rest.y) * ASCENDING_RIGHTWARD_SHARE,
+        x: rest.x + (dir.x / Math.max(0.3, dir.y)) * (onsetY - rest.y) * rightwardShare,
         y: onsetY,
         z: sternumBackZ - gap - ascR,
       };
       const apex: Vec3 = {
         x: (onset.x + DESC_AORTA_X) / 2,
         y: apexY,
-        z: neckSkinZ(NOTCH_V_CM) - APEX_BEHIND_NOTCH_CM,
+        z: neckSkinZ(NOTCH_V_CM) - behindNotch,
       };
       // the arch comes down into the descending aorta where it did, at the old top of the descending aorta, and only as
       // much lower as its turn needs: lowered further, its posterior limb closed the way of the right pulmonary artery
@@ -403,24 +403,31 @@ function designCourse(
     return null;
   };
   // the smallest gap that fits: feasibility only grows with the gap, so 0.4 cm strides, then 0.1 cm within the last one
-  for (let apexY = apexAt; apexY <= apexMax + 1e-9; apexY += apexStep) {
-    let fit: CourseDesign | null = null,
-      lo = STERNUM_GAP.median - 0.1;
-    for (let gap = STERNUM_GAP.median; gap <= STERNUM_GAP.p90 + 0.4 - 1e-9 && !fit; gap += 0.4) {
-      fit = tryAt(apexY, Math.min(gap, STERNUM_GAP.p90));
-      if (!fit) lo = gap;
-    }
-    if (!fit) continue;
-    for (let gap = lo + 0.1; gap < fit.gapCm - 1e-9; gap += 0.1) {
-      const finer = tryAt(apexY, gap);
-      if (finer) {
-        fit = finer;
-        break;
+  // A dilated ascending aorta in supine expiration may also need a different arch depth or rightward course.
+  // Search the observed CT range while keeping all curvature and pulmonary-trunk clearance tests.
+  for (const rightwardShare of [ASCENDING_RIGHTWARD_SHARE, 0.35, 0.65, 1]) {
+    for (const behindNotch of [APEX_BEHIND_NOTCH.median, APEX_BEHIND_NOTCH.q1, APEX_BEHIND_NOTCH.q3,
+      APEX_BEHIND_NOTCH.p10, APEX_BEHIND_NOTCH.p90]) {
+      for (let apexY = apexAt; apexY <= apexMax + 1e-9; apexY += apexStep) {
+        let fit: CourseDesign | null = null,
+          lo = STERNUM_GAP.median - 0.1;
+        for (let gap = STERNUM_GAP.median; gap <= STERNUM_GAP.p90 + 0.4 - 1e-9 && !fit; gap += 0.4) {
+          fit = tryAt(apexY, Math.min(gap, STERNUM_GAP.p90), behindNotch, rightwardShare);
+          if (!fit) lo = gap;
+        }
+        if (!fit) continue;
+        for (let gap = lo + 0.1; gap < fit.gapCm - 1e-9; gap += 0.1) {
+          const finer = tryAt(apexY, gap, behindNotch, rightwardShare);
+          if (finer) {
+            fit = finer;
+            break;
+          }
+        }
+        courseCache.set(heart, fit);
+        courseMemo.set(key, fit);
+        return fit;
       }
     }
-    courseCache.set(heart, fit);
-    courseMemo.set(key, fit);
-    return fit;
   }
   throw new Error('No course of the ascending aorta and arch that does not fold');
 }
