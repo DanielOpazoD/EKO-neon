@@ -31,6 +31,7 @@ import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { softTissueTransmission } from '@/simulator/renderer/acoustic/acoustics';
 import { mrWallJetCentre } from '@/simulator/doppler/flow-primitives/regurgitantJets';
 import { loadCaseById } from '@/cases';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { normalExcellentCase } from '@/cases/normal-excellent';
 import { normalizeCase } from '@/cases/normalizeCase';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
@@ -1481,7 +1482,7 @@ test('IVC and hepatic vein exhibit triphasic S/D/Ar return, TR systolic reversal
   assert.ok(vSysT > 0.3 && vDiaT < 0.16 && vSysT > 2 * vDiaT, `Expected tamponade systolic-dominant venous return (S=${vSysT.toFixed(2)}, D=${vDiaT.toFixed(2)})`);
 
   // 4. AF: no atrial Ar reversal
-  const afCase = loadCaseById('af-diastolic');
+  const afCase = makeAfTestCase();
   const afModels = buildCaseModels(afCase, REST_PATIENT);
   const afFlow = buildFlowParams(afCase, afModels.heart, afModels.tables, afModels.thorax);
   const hpLateAf = computeHeartPose(afModels.heart, cycleStateAt(afModels.tables, 0.92, afFlow.flowPeaks));

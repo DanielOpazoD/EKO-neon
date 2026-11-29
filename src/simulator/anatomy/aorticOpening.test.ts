@@ -180,7 +180,7 @@ test('short-axis planimetry of the drawn stenotic valves grades like the continu
   const stenoses = CASE_INPUTS.map((c) => c.id).filter(
     (id) => loadCaseById(id).hemodynamics.avEffectiveAreaCm2 <= AS.moderateAva.value.hi,
   );
-  assert.deepEqual(stenoses, ['aortic-stenosis-moderate', 'aortic-stenosis-severe', 'artifact-challenge']);
+  assert.deepEqual(stenoses, ['aortic-stenosis-severe']);
   for (const id of stenoses) {
     const { heart, pose, eoa } = peakOf(id);
     const { slice, projected } = planimetry(heart, pose);
@@ -201,7 +201,7 @@ test('short-axis planimetry of the drawn stenotic valves grades like the continu
 test('canonical PSAX-AV stays perpendicular to the aortic root so stenotic planimetry grades like EOA', () => {
   const view = getViewTarget('psax-av')!;
   const s = makeSample();
-  for (const id of ['aortic-stenosis-severe', 'aortic-stenosis-moderate', 'artifact-challenge'] as const) {
+  for (const id of ['aortic-stenosis-severe'] as const) {
     const c = loadCaseById(id);
     const { heart, thorax } = buildCaseModels(c, REST_PATIENT);
     const { pose, eoa } = peakOf(id);

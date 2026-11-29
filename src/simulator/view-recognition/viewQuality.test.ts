@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
+import { makeDifficultWindowTestCase } from '@/cases/testFixtures';
 import { baseInput } from '@/simulator/core/baseInput';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { getViewTarget } from '@/simulator/windows/viewDefinitions';
@@ -88,7 +89,7 @@ describe('View recognition & canonical window classification', () => {
 
     // 2. Difficult-window curriculum targets (PLAX & A4C >= 55) are achievable in expiration + left-lateral,
     //    while genuine focal lung/rib shadowing (PSAX-PM) is still flagged with high shadowFraction
-    const diff = loadCaseById('normal-difficult-window');
+    const diff = makeDifficultWindowTestCase();
     const diffCore = new SimulatorCore(diff, inp);
     try {
       for (const viewId of ['plax', 'a4c'] as const) {

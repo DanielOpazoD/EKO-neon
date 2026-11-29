@@ -42,6 +42,7 @@ import {
   type PolarFrameSpec,
 } from '../types';
 import { loadCaseById } from '@/cases';
+import { makeDifficultWindowTestCase } from '@/cases/testFixtures';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
@@ -163,7 +164,7 @@ test('buildPsfKernels produces symmetric, unit-energy axial and lateral kernels'
 });
 
 test('habitus chest-wall attenuation reduces myocardial transmission and lowering frequency recovers signal', () => {
-  const diffCase = loadCaseById('normal-difficult-window');
+  const diffCase = makeDifficultWindowTestCase();
   const { heart, thorax, tables } = buildCaseModels(diffCase, REST_PATIENT);
   const hp = computeHeartPose(heart, cycleStateAt(tables, 0));
   const renderer = new ProceduralSliceRenderer();
@@ -207,7 +208,7 @@ test('habitus chest-wall attenuation reduces myocardial transmission and lowerin
 });
 
 test('free-breathing mode modulates lung curtain continuously over the respiratory cycle', () => {
-  const c = loadCaseById('normal-difficult-window');
+  const c = makeDifficultWindowTestCase();
   const inp = baseInput();
   inp.rendererBackend = 'procedural';
   inp.quality = 'low';
@@ -264,7 +265,7 @@ test('two-regime Kirchhoff/Beckmann interfaceEcho eliminates sub-sample Moiré a
   assert.ok(interfaceTailSource(0.2, 0.9) > 0.15);
 
   // 4) Trans-thoracic phase aberration raises beamWidth & sideLobe in difficult habitus and THI suppresses it
-  const diffCase = loadCaseById('normal-difficult-window');
+  const diffCase = makeDifficultWindowTestCase();
   const physFund = scenePhysicsFor(diffCase, { frequencyMHz: 2.5, harmonics: false, spatialCompound: 0.5 });
   const physThi = scenePhysicsFor(diffCase, { frequencyMHz: 2.5, harmonics: true, spatialCompound: 0.5 });
   assert.ok((physFund.beamWidth ?? 0) > (physThi.beamWidth ?? 0));
@@ -272,7 +273,7 @@ test('two-regime Kirchhoff/Beckmann interfaceEcho eliminates sub-sample Moiré a
 });
 
 test('finite-aperture lung-curtain penumbra softens transmission and echoes across the pleural edge', () => {
-  const diffCase = loadCaseById('normal-difficult-window');
+  const diffCase = makeDifficultWindowTestCase();
   const { heart, thorax, tables } = buildCaseModels(diffCase, REST_PATIENT);
   const hp = computeHeartPose(heart, cycleStateAt(tables, 0));
   const renderer = new ProceduralSliceRenderer();

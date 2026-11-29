@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
+import type { CaseDefinition } from '@/cases/schema';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { evaluateTechnique } from '@/education/technique';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { computeHeartPose, heartAnchors } from '@/simulator/anatomy/heartModel';
@@ -22,8 +24,8 @@ import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { MEASUREMENT_SPECS } from '@/simulator/measurements/protocol';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
 
-function coreAtView(caseId: string, viewId: string) {
-  const c = loadCaseById(caseId);
+function coreAtView(caseOrId: string | CaseDefinition, viewId: string) {
+  const c = typeof caseOrId === 'string' ? loadCaseById(caseOrId) : caseOrId;
   const { heart, thorax } = buildCaseModels(c, REST_PATIENT);
   const ctrl = canonicalControl(getViewTarget(viewId), heart, thorax);
   const inp: SimInput = {
@@ -109,7 +111,7 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
 
     // 2. Atrial fibrillation: detects E wave, and omits A wave strictly from signal (no phantom A wave!)
     {
-      const { core, inp, truth } = coreAtView('af-diastolic', 'a4c');
+      const { core, inp, truth } = coreAtView(makeAfTestCase(), 'a4c');
       try {
         for (let i = 0; i < 18; i++) core.step(0.05);
         const tgt = core.request({ kind: 'autoDopplerTarget', target: 'mitral-inflow' });

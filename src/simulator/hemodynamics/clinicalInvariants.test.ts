@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CASE_INPUTS, loadCaseById } from '@/cases';
+import type { CaseDefinition } from '@/cases/schema';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { measureModel } from '@/simulator/anatomy/measureModel';
 import { computeGroundTruth, type StructuredEchoTruth } from './groundTruth';
@@ -29,14 +31,14 @@ import {
   GLSL_HEART_VALVES,
 } from '@/simulator/renderer/gpu/glslHeart';
 
-function truthFor(id: string): StructuredEchoTruth {
-  const c = loadCaseById(id);
+function truthFor(caseOrId: string | CaseDefinition): StructuredEchoTruth {
+  const c = typeof caseOrId === 'string' ? loadCaseById(caseOrId) : caseOrId;
   const { tables } = buildCaseModels(c, REST_PATIENT);
   return computeGroundTruth(c, tables);
 }
 
 test('all clinical cases produce finite, physiologically consistent hemodynamic ground truth', () => {
-  assert.equal(CASE_INPUTS.length, 14, 'expected 14 clinical cases');
+  assert.equal(CASE_INPUTS.length, 10, 'expected 10 clinical cases');
   for (const input of CASE_INPUTS) {
     const t = truthFor(input.id);
     assert.ok(Number.isFinite(t.bsaM2) && t.bsaM2 > 1.0 && t.bsaM2 < 3.0, `${input.id}: BSA`);
@@ -52,25 +54,23 @@ test('all clinical cases produce finite, physiologically consistent hemodynamic 
 
 test('clinical pathology invariants hold across severity tiers and hemodynamic phenotypes', () => {
   const normal = truthFor('normal-excellent');
-  const modAs = truthFor('aortic-stenosis-moderate');
   const sevAs = truthFor('aortic-stenosis-severe');
   const hfrefMr = truthFor('hfref-severe-mr');
   const mvpMr = truthFor('mvp-primary-mr');
   const hocm = truthFor('hocm-sam');
   const ph = truthFor('pulmonary-hypertension-rv');
   const tamp = truthFor('pericardial-effusion-tamponade');
-  const af = truthFor('af-diastolic');
+  const af = truthFor(makeAfTestCase());
   const rwma = truthFor('inferior-rwma');
 
   // Normal baseline
   assert.ok(normal.lv.efPct >= 55 && normal.lv.efPct <= 72, `normal EF=${normal.lv.efPct}`);
   assert.ok(normal.aorticValve.vmaxMps < 2.0, `normal AV Vmax=${normal.aorticValve.vmaxMps}`);
 
-  // Aortic stenosis progression: normal < moderate < severe
+  // Aortic stenosis progression: normal < severe
   assert.ok(
-    normal.aorticValve.vmaxMps < modAs.aorticValve.vmaxMps &&
-      modAs.aorticValve.vmaxMps < sevAs.aorticValve.vmaxMps,
-    'AV Vmax must increase monotonically from normal -> moderate AS -> severe AS',
+    normal.aorticValve.vmaxMps < sevAs.aorticValve.vmaxMps,
+    'AV Vmax must increase markedly from normal -> severe AS',
   );
   assert.ok(sevAs.aorticValve.vmaxMps >= 4.0, `severe AS Vmax=${sevAs.aorticValve.vmaxMps}`);
   assert.ok(
@@ -330,8 +330,8 @@ test('ASE 2025 sinus-rhythm LAP tie-breaker uses PV S/D < 1 in non-MR ties and s
 });
 
 test('ground truth matches chained AF and free-breathing beat ensembles and updates when toggling respiration', () => {
-  const meanChainedLvotVti = (caseId: string, breathing: boolean) => {
-    const c = loadCaseById(caseId);
+  const meanChainedLvotVti = (caseOrId: string | CaseDefinition, breathing: boolean) => {
+    const c = typeof caseOrId === 'string' ? loadCaseById(caseOrId) : caseOrId;
     const { tables: nom } = buildCaseModels(c, REST_PATIENT);
     const clock = new CardiacClock(c.rhythm, c.seed ^ 0x5555);
     const lvotArea = caseOutflow(c).lvotAreaCm2;
@@ -360,9 +360,9 @@ test('ground truth matches chained AF and free-breathing beat ensembles and upda
   };
 
   // AF default expiration: nominal beat overstated LVOT VTI by ~11%; ensemble truth matches independent-seed beats within 2.5%
-  const afCase = loadCaseById('af-diastolic');
+  const afCase = makeAfTestCase();
   const afTruth = computeGroundTruth(afCase);
-  const afSimVti = meanChainedLvotVti('af-diastolic', false);
+  const afSimVti = meanChainedLvotVti(afCase, false);
   assert.ok(
     Math.abs(afTruth.lvot.vtiCm - afSimVti) / afSimVti < 0.025,
     `AF truth LVOT VTI (${afTruth.lvot.vtiCm.toFixed(2)}) drifted from visible chained mean (${afSimVti.toFixed(2)})`,

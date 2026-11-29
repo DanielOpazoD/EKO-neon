@@ -212,10 +212,10 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
     }
   });
 
-  it('traces end-systolic LA volume & biplane LAVI accurately across normal, AF diastolic, and severe MS', () => {
+  it('traces end-systolic LA volume & biplane LAVI accurately across normal, primary MR, and severe MS', () => {
     const cases = [
       { id: 'normal-excellent-window', depthCm: 16 },
-      { id: 'af-diastolic', depthCm: 18 },
+      { id: 'mvp-primary-mr', depthCm: 18 },
       { id: 'mitral-stenosis-severe', depthCm: 18 },
     ] as const;
 

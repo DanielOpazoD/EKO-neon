@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { Structure } from '@/simulator/anatomy/tissue';
@@ -49,7 +50,7 @@ describe('PR C: Spontaneous Echo Contrast (SEC) & Color write-priority physics',
     assert.ok(ms.secLa > 0.55, `Expected marked LA SEC in severe MS, got ${ms.secLa}`);
     assert.equal(ms.secLv, 0);
 
-    const af = computeChamberStasis(loadCaseById('af-diastolic'));
+    const af = computeChamberStasis(makeAfTestCase());
     assert.ok(af.secLa > 0.35, `Expected LA SEC in AF with dilated LA, got ${af.secLa}`);
     assert.equal(af.secLv, 0);
 
