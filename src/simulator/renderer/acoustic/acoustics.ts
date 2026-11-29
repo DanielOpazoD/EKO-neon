@@ -555,6 +555,22 @@ export function beamAttenWindowLines(rCm: number, focusCm: number, dTheta: numbe
 export const BEAM_ATTEN_MIN_ARC_CM = 1e-6;
 
 /**
+ * Peak-to-trough myocardial Cyclic Variation of Integrated Backscatter (dB; Mimbs/Miller/Pérez):
+ * viable contracting myocardium peaks in end-diastole (+1.2 dB) and troughs in end-systole (-1.2 dB),
+ * centered around 0 dB across the beat so mean myocardial brightness stays CAMUS-calibrated.
+ * Akinetic/infarcted segments (`segMotion -> 0`) show blunted cyclic variation.
+ */
+export const MYO_CVIB_DB = 2.4;
+
+/** Linear amplitude multiplier from myocardial CVIB given cardiac contraction (0..1) and local wall motion (0..1). */
+export function myoCvibGain(contraction: number, segMotion: number): number {
+  const c = Math.max(0, Math.min(1, contraction));
+  const m = Math.max(0, Math.min(1, segMotion));
+  const db = MYO_CVIB_DB * (0.5 - c) * m;
+  return Math.pow(10, db / 20);
+}
+
+/**
  * Lateral edge refraction shadowing (Szabo §3.6; Kremkau): rays grazing a curved acoustic-speed boundary
  * (vessel wall/blood, fibrous annulus/blood, epicardial fat/pericardium/myocardium) diverge laterally over the
  * tangent arc, casting a subtle 2–4 dB distal edge shadow that multi-angle spatial compounding partially fills in.
@@ -775,6 +791,7 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   VALVE_SNAP_SPEC_DROP,
   VALVE_SNAP_DIFFUSE_BOOST,
   VALVE_SNAP_TRAIL_GAIN,
+  MYO_CVIB_DB,
 };
 
 /** A number as a GLSL float literal (`1` → `1.0`, `1e-4` → `1e-4`). */

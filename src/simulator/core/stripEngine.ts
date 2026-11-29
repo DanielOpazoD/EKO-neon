@@ -758,12 +758,15 @@ export class StripEngine {
       }
       drawSweepMarker(rgba, W, y0, h, head);
       this.stepTiming.stripRasterMs += performance.now() - tRaster;
+      const hprf = acquired.modality === 'pw' && Boolean(acquired.spectral.hprf);
       const pulsedTiming = acquired.aliasing
         ? depthLimitedPulsedAcquisition(
             acquired.gateDepthCm,
             acquired.spectral.gateLengthCm,
             acquired.frequencyMHz,
             acquired.spectral.scaleMps,
+            undefined,
+            hprf,
           )
         : null;
       return {
@@ -784,6 +787,7 @@ export class StripEngine {
         nyquistMps: pulsedTiming?.effectiveScaleMps,
         gateDepthCm: acquired.aliasing ? acquired.gateDepthCm : undefined,
         aliasing: acquired.aliasing,
+        hprfActive: pulsedTiming?.hprfActive,
         estimatorIntervalS: secondsShown / cols,
         topValue: vMax,
         bottomValue: vMin,

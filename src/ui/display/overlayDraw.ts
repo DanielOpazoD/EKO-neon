@@ -384,7 +384,8 @@ export function drawOverlay(
         strip.aliasing && strip.gateDepthCm !== undefined
           ? `  ±${Math.round((strip.nyquistMps ?? scaleHalf) * 100)} cm/s${prfKhz}  gate ${strip.gateDepthCm.toFixed(1)} cm`
           : `  ±${scaleHalf.toFixed(2)} m/s`;
-      const headerText = `${modality.toUpperCase()}  ${strip.sweepSpeedMmPerS ?? '—'} mm/s (200 ms/div)${pulsedMeta}  WF ${wfText} cm/s`;
+      const modeTag = strip.hprfActive ? 'HPRF' : modality.toUpperCase();
+      const headerText = `${modeTag}  ${strip.sweepSpeedMmPerS ?? '—'} mm/s (200 ms/div)${pulsedMeta}  WF ${wfText} cm/s`;
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.8)';
       ctx.strokeText(headerText, 6, strip.y + 8);

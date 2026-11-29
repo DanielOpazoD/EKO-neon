@@ -348,4 +348,14 @@ test('HPRF raises deep PW Nyquist ceiling up to 3x and reports physical range-am
   for (const rGhost of hprf.ghostDepthsCm) {
     assert.ok(rGhost >= 1.2 && rGhost < 11.0, `ghost gate depth ${rGhost.toFixed(2)} cm out of physical range`);
   }
+
+  // Enabling HPRF at 9 cm while still on default 1.0 m/s scale keeps single-gate mode until raised,
+  // yet immediately unlocks maxScaleMps > 2.5 m/s so the console Escala slider can move above 1.1 m/s.
+  const hprfStandby = depthLimitedPulsedAcquisition(9.0, 0.4, 2.5, 1.0, undefined, true);
+  assert.equal(hprfStandby.hprfActive, false);
+  assert.equal(hprfStandby.ghostDepthsCm.length, 0);
+  assert.ok(
+    hprfStandby.maxScaleMps > 2.5,
+    `HPRF standby at 9 cm must immediately report expanded maxScaleMps > 2.5 m/s, got ${hprfStandby.maxScaleMps.toFixed(2)}`,
+  );
 });

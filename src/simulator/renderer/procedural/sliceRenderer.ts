@@ -15,11 +15,12 @@ import { contactQuality } from '@/simulator/probe/pose';
 import {
   buildLineKernels,
   buildPsfKernels,
+  effectiveBeamWidthBoost,
+  effectiveSideLobeDb,
   formEnvelope,
   lineKernelKey,
   psfKey,
   sectorLineCos,
-  sideLobeLevelDb,
   sliceHalfWidthCm,
   type LineKernels,
   type PsfKernels,
@@ -58,6 +59,7 @@ import {
   heteroDb,
   MYO_ANISO_FLOOR,
   MYO_ANISO_RADIAL_EPS,
+  myoCvibGain,
   myoHelixGain,
   papillaryFibreGain,
   PHASOR_IM_A,
@@ -195,9 +197,9 @@ export class ProceduralSliceRenderer implements RendererBackend {
   kernels(scene: Scene, spec: PolarFrameSpec): PsfKernels {
     const f = scene.imageFormation ?? this.formation;
     if (f.kernels) return f.kernels(spec, scene.physics.frequencyMHz, scene.physics.harmonics);
-    const { frequencyMHz, harmonics } = scene.physics;
-    const bw = scene.physics.beamWidth ?? 0;
-    const lobes = sideLobeLevelDb(scene.physics.sideLobe);
+    const { frequencyMHz, harmonics, windowAttenuation } = scene.physics;
+    const bw = effectiveBeamWidthBoost(scene.physics.beamWidth, windowAttenuation, harmonics);
+    const lobes = effectiveSideLobeDb(scene.physics.sideLobe, windowAttenuation, harmonics);
     if (!this.psf || this.psf.key !== psfKey(spec, frequencyMHz, harmonics, bw, lobes))
       this.psf = buildPsfKernels(spec, frequencyMHz, harmonics, bw, lobes);
     return this.psf;
@@ -324,8 +326,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
 
   /** Kernels and level scales of an M-mode line of `samples` samples drawn under the frame geometry `frame` (decision 84). */
   lineKernels(scene: Scene, frame: PolarFrameSpec, samples: number): LineKernels {
-    const { frequencyMHz, harmonics } = scene.physics;
-    const bw = scene.physics.beamWidth ?? 0;
+    const { frequencyMHz, harmonics, windowAttenuation } = scene.physics;
+    const bw = effectiveBeamWidthBoost(scene.physics.beamWidth, windowAttenuation, harmonics);
     if (
       !this.linePsf ||
       this.linePsf.key !== lineKernelKey(frame, samples, frequencyMHz, harmonics, bw)
@@ -778,6 +780,15 @@ export class ProceduralSliceRenderer implements RendererBackend {
       if (vSnap > 0) {
         specular *= 1 - VALVE_SNAP_SPEC_DROP * vSnap;
         sigma *= 1 + VALVE_SNAP_DIFFUSE_BOOST * vSnap;
+      }
+      // Myocardial Cyclic Variation of Integrated Backscatter (CVIB): mirrors GLSL_PASS_B_MAIN
+      if (tissue === Tissue.Myocardium) {
+        const segId = s.segment;
+        const segMotion =
+          segId >= 1 && segId <= 17 && heart.regionalMeanFrac > 0
+            ? Math.min(1, heart.segAmp[segId] ?? 1)
+            : 1;
+        sigma *= myoCvibGain(ctx.scene.heartPose.state.contraction, segMotion);
       }
       const fg = focusingGain(r, focus) * steer;
       sigma *= fg;

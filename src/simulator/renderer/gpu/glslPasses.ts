@@ -493,6 +493,14 @@ void main() {
       sigma *= 1.0 + VALVE_SNAP_DIFFUSE_BOOST * vSnap;
     }
   }
+  // Myocardial Cyclic Variation of Integrated Backscatter (CVIB): +1.2 dB ED -> -1.2 dB ES, blunted in akinetic segments
+  if (tid == T_MYO) {
+    int segId = int(b.w * 255.0 + 0.5);
+    float segMotion = (segId >= 1 && segId <= 17 && P(SEG_AMP_BASE) > 0.0)
+      ? min(1.0, P(SEG_AMP_BASE + segId))
+      : 1.0;
+    sigma *= myoCvibGain(CONTRACTION, segMotion);
+  }
   // the beam's on-axis sensitivity at this depth: wide near the face, narrowest at the focus (decision 144), and the
   // elements' directivity as the line is steered (acoustics.ts steeringGain)
   float fg = focusingGain(r, FOCUS) * steerG;
