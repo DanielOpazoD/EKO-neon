@@ -2,6 +2,7 @@ import { sameAcquisitionPose } from './acquisitionPose';
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition, PhaseMarks } from '@/simulator/core/protocol';
+import { checkDisplayFraming } from './chamberFraming';
 import { isStripModality } from '@/simulator/renderer/modality';
 import {
   computeSectorMapping,
@@ -66,7 +67,7 @@ export interface AutoPlaxSuccess {
 
 export interface AutoPlaxFailure {
   ok: false;
-  reason: 'no-frame' | 'wrong-modality' | 'incomplete-cycle' | 'not-plax' | 'no-calipers';
+  reason: 'no-frame' | 'wrong-modality' | 'incomplete-cycle' | 'not-plax' | 'no-calipers' | 'display-clipped';
   message: string;
 }
 
@@ -789,6 +790,7 @@ export function extractPlaxLaAp(
     if (!isTissue(e1)) continue;
     // Prefer rays whose anterior edge lies behind the aortic root wall (classic ASE LA AP station)
     const e0 = sampleAtCm(g, ox + pLv.px * (run.s0 - 0.16), oy + pLv.py * (run.s0 - 0.16));
+    if (e0 === Structure.None) continue;
     const behindAo = e0 === Structure.AorticRoot || e0 === Structure.LaWall;
 
     const score = len * 0.45 + (behindAo ? 1.5 : 0) - Math.abs(t - aoT) * 0.9;
@@ -949,7 +951,6 @@ export function computeAutoPlaxMeasurements(
   if (aoRoot) calipers.push(makeCaliper('aortic-root', 'ed', edFrame, edPick.offset, aoRoot));
 
   // 2. Mid-systole: LVOT diameter (0.5 cm proximal to open AV annulus)
-  let midSysFrameId: number | null = null;
   if (midSysFrame && midSysPick) {
     const lvotSeg = extractPlaxLvotDiameter(
       midSysFrame.structure,
@@ -960,24 +961,20 @@ export function computeAutoPlaxMeasurements(
       calipers.push(
         makeCaliper('lvot-diameter', 'mid-systole', midSysFrame, midSysPick.offset, lvotSeg),
       );
-      midSysFrameId = midSysFrame.frameId;
     }
   }
 
   // 3. End-systole: LVESD on the exact same ED transect line & perpendicularity + LA AP diameter
-  let esFrameId: number | null = null;
   const esCavity =
     (edLv?.transect
       ? extractPlaxLvEsAtTransect(esFrame.structure, esFrame.spec, edLv.transect, esFrame.display)
       : null) ?? extractPlaxLvTransect(esFrame.structure, esFrame.spec, false, esFrame.display)?.cavity;
   if (esCavity) {
     calipers.push(makeCaliper('lv-esd', 'es', esFrame, esPick.offset, esCavity));
-    esFrameId = esFrame.frameId;
   }
   const laAp = extractPlaxLaAp(esFrame.structure, esFrame.spec, esFrame.display);
   if (laAp) {
     calipers.push(makeCaliper('la-ap', 'es', esFrame, esPick.offset, laAp));
-    esFrameId = esFrame.frameId;
   }
 
   if (!calipers.length) {
@@ -988,12 +985,14 @@ export function computeAutoPlaxMeasurements(
     };
   }
 
+  const visible = calipers.filter(c => !checkDisplayFraming([c.aPx, c.bPx], c.sector));
+  if (!visible.length) return { ok: false, reason: 'display-clipped', message: 'Reduce el zoom hasta ver los dos extremos de los diámetros y repite la medición.' };
   return {
     ok: true,
-    calipers,
+    calipers: visible,
     edFrameId: edFrame.frameId,
-    midSysFrameId,
-    esFrameId,
+    midSysFrameId: visible.find(c => c.phaseBucket === 'mid-systole')?.frameId ?? null,
+    esFrameId: visible.find(c => c.phaseBucket === 'es')?.frameId ?? null,
     edOffset: edPick.offset,
   };
 }

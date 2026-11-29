@@ -1,3 +1,4 @@
+import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
@@ -20,4 +21,23 @@ export function sameAcquisitionPose(a: AcquisitionPose, b: AcquisitionPose): boo
   if (Math.abs(a.settings.depthCm - b.settings.depthCm) > 0.25) return false;
   if (Math.abs(a.settings.sectorDeg - b.settings.sectorDeg) > 1) return false;
   return sameCineProbePosition(a.probe, b.probe);
+}
+
+/** Restrict phase selection to the uninterrupted acquisition containing the displayed frame.
+ * Returning to a previous depth or pose must not borrow a better-matching phase from the earlier visit. */
+export function chamberCineRun(cine: CineBuffer, reference: CineFrame): (f: CineFrame) => boolean {
+  const anchor = cine.findFrameOffset(reference.frameId);
+  if (!anchor) return () => false;
+  const matches = (f: CineFrame) =>
+    f.acquisition.modelVersion === reference.acquisition.modelVersion &&
+    f.acquisition.sessionEpoch === reference.acquisition.sessionEpoch &&
+    f.formation.anatomy === reference.formation.anatomy &&
+    f.acquisition.settings.zoom === reference.acquisition.settings.zoom &&
+    sameAcquisitionPose(f.acquisition, reference.acquisition);
+  let first = anchor.offset;
+  let last = anchor.offset;
+  while (first > 1 - cine.length && matches(cine.select(first - 1)!)) first--;
+  while (last < 0 && matches(cine.select(last + 1)!)) last++;
+  const firstId = cine.select(first)!.frameId, lastId = cine.select(last)!.frameId;
+  return f => f.frameId >= firstId && f.frameId <= lastId;
 }

@@ -140,11 +140,12 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
     }),
   setCinePlaying: (p) => set({ cinePlaying: p }),
   setCineSpeed: (sp) => set({ cineSpeed: sp }),
-  jumpCinePhase: (target, frameId) => {
+  jumpCinePhase: (target, frameId, exact) => {
+    const session = get().sessionEpoch;
     void frameBus
-      .request({ kind: 'cinePhaseJump', target, ...(frameId !== undefined ? { frameId } : {}) })
+      .request({ kind: 'cinePhaseJump', target, ...(frameId !== undefined ? { frameId, exact } : {}) })
       .then((res) => {
-        if (res && res.kind === 'cinePhaseJump') {
+        if (res && res.kind === 'cinePhaseJump' && get().sessionEpoch === session) {
           get().setCineOffset(res.offset);
         }
       })

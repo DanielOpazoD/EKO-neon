@@ -1,6 +1,7 @@
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
+import { checkDisplayFraming } from './chamberFraming';
 import { isStripModality } from '@/simulator/renderer/modality';
 import {
   computeSectorMapping,
@@ -46,7 +47,7 @@ export interface AutoIvcSuccess {
 
 export interface AutoIvcFailure {
   ok: false;
-  reason: 'no-frame' | 'wrong-modality' | 'not-ivc';
+  reason: 'no-frame' | 'wrong-modality' | 'not-ivc' | 'display-clipped';
   message: string;
 }
 
@@ -472,6 +473,8 @@ export function computeAutoIvc(
   const sector = computeSectorMapping(cf.spec, W, sectorH, settings.invertLR, settings.zoom);
   const aPx = sectorCmToPixel(sector, ext.a);
   const bPx = sectorCmToPixel(sector, ext.b);
+  const cropped = checkDisplayFraming([aPx, bPx], sector);
+  if (cropped) return { ok: false, ...cropped };
   const sampled = sampleSegmentOnFrame(cf, sector, aPx, bPx);
   const respiration = cf.acquisition.patient.respiration;
   const measurementId: IvcMeasurementId =

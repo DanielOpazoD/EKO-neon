@@ -1,4 +1,4 @@
-import type { Measurement } from '@/simulator/measurements/types';
+import { isTruncatedAutoVolume, type Measurement } from '@/simulator/measurements/types';
 
 /**
  * Multi-beat ASE averaging (particularly essential in atrial fibrillation with variable R–R).
@@ -51,7 +51,7 @@ export function aggregateProtocolMeasurement(
   ms: Measurement[],
   id: string,
 ): MeasurementAggregate | null {
-  const all = ms.filter((m) => m.measurementId === id);
+  const all = ms.filter((m) => m.measurementId === id && !isTruncatedAutoVolume(m));
   if (all.length === 0) return null;
   const lastAll = all[all.length - 1]!;
   if (NON_BEAT_AVERAGED_IDS.has(id)) {

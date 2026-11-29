@@ -1,7 +1,7 @@
 import { simpsonBiplaneVolume } from '@/clinical/formulas';
 import { sameCineProbePosition } from '@/simulator/measurements/acquisitionPose';
 import { discProfileFromContour, type DiscProfile } from '@/simulator/measurements/simpson';
-import type { Measurement } from '@/simulator/measurements/types';
+import { isTruncatedAutoVolume, type Measurement } from '@/simulator/measurements/types';
 
 type ApicalView = 'a4c' | 'a2c';
 type PhaseTraces = Record<ApicalView, Measurement | null>;
@@ -59,6 +59,7 @@ export function lvSimpsonStudy(measurements: readonly Measurement[]) {
   const es: PhaseTraces = { a4c: null, a2c: null };
   let lastView: ApicalView | null = null;
   for (const m of measurements) {
+    if (isTruncatedAutoVolume(m)) continue;
     const view = m.sourceViewId;
     if (view !== 'a4c' && view !== 'a2c') continue;
     if (m.measurementId === 'lv-edv-simpson') ed[view] = m;
@@ -96,6 +97,7 @@ export function biplaneVolume(measurements: readonly Measurement[], id: string):
   const traces: PhaseTraces = { a4c: null, a2c: null };
   const lv = id === 'lv-edv-simpson' || id === 'lv-esv-simpson';
   for (const m of measurements) {
+    if (isTruncatedAutoVolume(m)) continue;
     if (m.measurementId !== id || (m.sourceViewId !== 'a4c' && m.sourceViewId !== 'a2c')) continue;
     if (lv || (m.captureSector && m.geometry.length >= 5)) traces[m.sourceViewId] = m;
   }

@@ -1,3 +1,4 @@
+import { formatAtrialSize } from '../format';
 import { markerLabel, structureLabel, type ReviewMarker } from '@/app/review';
 import {
   imageAnatomyLabelsOn,
@@ -603,7 +604,9 @@ export function drawOverlay(
         ms.kind === 'time' || ms.kind === 'volume' ? 0 : ms.kind === 'vti' || ms.units === 'cm/s' ? 1 : 2;
       drawValueChip(
         ctx,
-        `${ms.label} ${ms.value.toFixed(decimals)} ${ms.units}${vmaxText}${gradText}`,
+        ms.measurementId === 'la-volume' && ms.derived?.areaCm2 !== undefined
+          ? 'AI · ' + formatAtrialSize(ms.derived.areaCm2, ms.value)
+          : `${ms.label} ${ms.value.toFixed(decimals)} ${ms.units}${vmaxText}${gradText}`,
         anchor.x,
         anchor.y,
         '#ffc857',

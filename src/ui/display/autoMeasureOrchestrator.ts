@@ -1,5 +1,9 @@
+import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useHudStore, useSimStore } from '@/app/store';
+import { clampSettings } from '@/app/store/helpers';
+import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import type { AutoChamberFailureReason } from '@/simulator/measurements/autoVolume';
 import type { AutoStripMeasureTarget } from '@/simulator/core/strip/autoMeasureStrip';
 import type { DopplerTargetId } from '@/simulator/measurements/autoDopplerTarget';
 import type { ImagingModality } from '@/simulator/renderer/types';
@@ -14,6 +18,15 @@ import {
   runAutoSpectralVti,
   runAutoStripMeasure,
 } from './measurementTools';
+
+function examChamberWarning(reason: AutoChamberFailureReason, message: string): string {
+  const state = useSimStore.getState();
+  const depth = useHudStore.getState().hud?.acquisition?.settings.depthCm;
+  if (reason === 'insufficient-depth' && state.frozen && depth !== undefined && state.settings.depthCm > depth) {
+    return `El cine congelado se adquirió a ${depth} cm. Reanuda la imagen para adquirir un latido a ${state.settings.depthCm} cm y repite la medición.`;
+  }
+  return message;
+}
 
 /** Every clinical 1-click automatic measurement supported by the guided orchestrator. */
 export type AutoMeasureActionId =
@@ -78,23 +91,23 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
   },
   'la-a4c': {
     id: 'la-a4c',
-    label: 'Vol AI · A4C',
-    shortLabel: 'Vol AI A4C',
+    label: 'Área y volumen AI · A4C',
+    shortLabel: 'AI A4C',
     modalityBadge: '2D',
     targetViewId: 'a4c',
     targetModality: '2d',
     posture: 'left-lateral',
-    tip: 'Cambia a A4C 2D y mide el volumen de la aurícula izquierda en telesístole.',
+    tip: 'Mide el área y el volumen de la aurícula izquierda completa en telesístole.',
   },
   'la-a2c': {
     id: 'la-a2c',
-    label: 'Vol AI · A2C',
-    shortLabel: 'Vol AI A2C',
+    label: 'Área y volumen AI · A2C',
+    shortLabel: 'AI A2C',
     modalityBadge: '2D',
     targetViewId: 'a2c',
     targetModality: '2d',
     posture: 'left-lateral',
-    tip: 'Cambia a A2C 2D y completa el volumen biplano indexado de la AI (LAVI).',
+    tip: 'Traza la aurícula completa en A2C para medir su área y completar el volumen biplano.',
   },
   'lvot-vti': {
     id: 'lvot-vti',
@@ -327,6 +340,78 @@ async function waitNextHudFrames(count: number, token: number, timeoutMs = 2500)
     timeoutMs,
     token,
   );
+}
+
+/** Wait for an entire uninterrupted beat with the controls actually applied to the worker. */
+async function acquireFramedBeat(token: number): Promise<boolean> {
+  const st = useSimStore.getState();
+  const before = useHudStore.getState().hud?.frameId;
+  if (st.frozen) st.toggleFreeze();
+  let start: number | undefined;
+  return waitUntil(() => {
+    const h = useHudStore.getState().hud;
+    const a = h?.acquisition;
+    if (!h || !a || h.frozen || h.frameId === before || a.sessionEpoch !== st.sessionEpoch ||
+        !sameAcquisitionPose(a, st) || a.settings.zoom !== st.settings.zoom) {
+      start = undefined;
+      return false;
+    }
+    start ??= h.timeS;
+    return h.timeS - start >= Math.max(0.55, h.rrS) * 1.05;
+  }, 7000, token);
+}
+
+async function measureFramedChamber<T extends { ok: true } | { ok: false; reason: AutoChamberFailureReason; message: string }>(
+  measure: () => Promise<T>, token: number, emit: (message: string) => void,
+): Promise<T | { ok: false; message: string }> {
+  const initial = useSimStore.getState();
+  const displayed = useHudStore.getState().hud?.acquisition;
+  const pending = displayed && (displayed.settings.depthCm !== initial.settings.depthCm ||
+    displayed.settings.sectorDeg !== initial.settings.sectorDeg || displayed.settings.zoom !== initial.settings.zoom);
+  const incomplete = { ok: false as const, message: 'Adquiere un latido completo con la sonda estable y repite la medición.' };
+  let waitedForCycle = false;
+  if (pending) {
+    emit('Adquiriendo un latido con el encuadre seleccionado…');
+    if (!(await acquireFramedBeat(token))) return incomplete;
+    waitedForCycle = true;
+  }
+  while (!isCancelled(token) && useSimStore.getState().sessionEpoch === initial.sessionEpoch) {
+    const result = await measure();
+    if (result.ok || isCancelled(token)) return result;
+    const st = useSimStore.getState();
+    if (st.sessionEpoch !== initial.sessionEpoch || st.mode !== initial.mode) break;
+    const settings = st.settings;
+    const next = { ...settings };
+    let label: string;
+    switch (result.reason) {
+      case 'insufficient-depth':
+        next.depthCm = clampSettings({ ...settings, depthCm: settings.depthCm + 2 }).depthCm;
+        if (next.depthCm === settings.depthCm) return result;
+        label = 'Aumentando profundidad a ' + next.depthCm + ' cm';
+        break;
+      case 'sector-clipped':
+        next.sectorDeg = clampSettings({ ...settings, sectorDeg: settings.sectorDeg + 10 }).sectorDeg;
+        if (next.sectorDeg === settings.sectorDeg) return result;
+        label = 'Ampliando sector a ' + next.sectorDeg + '°';
+        break;
+      case 'display-clipped':
+        if (settings.zoom === 1) return result;
+        next.zoom = 1;
+        label = 'Restableciendo zoom a 1×';
+        break;
+      case 'incomplete-cycle':
+        if (waitedForCycle) return result;
+        label = 'Completando el cine';
+        break;
+      default:
+        return result;
+    }
+    st.setSettings({ depthCm: next.depthCm, sectorDeg: next.sectorDeg, zoom: next.zoom });
+    emit(label + ' · adquiriendo un latido…');
+    if (!(await acquireFramedBeat(token))) return incomplete;
+    waitedForCycle = true;
+  }
+  return { ok: false, message: 'Medición cancelada.' };
 }
 
 /**
@@ -711,6 +796,8 @@ export async function runGuidedAutoMeasure(
   prepareCleanAcquisition();
   const spec = AUTO_MEASURE_SPECS[actionId];
   const presetsEnabled = modePolicy(st0.mode).presetsEnabled;
+  const current = () => !isCancelled(token) && useSimStore.getState().sessionEpoch === st0.sessionEpoch &&
+    useSimStore.getState().mode === st0.mode;
 
   try {
     // Exam mode: strictly measure on the student's manually acquired frame/strip — zero navigation or auto-gating.
@@ -723,22 +810,22 @@ export async function runGuidedAutoMeasure(
           : { ok: false, message: res.message };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {
-        const res = await deps.runAutoChamberVolume('lv');
+        const res = await deps.runAutoChamberVolume('lv', current);
         return res.ok
           ? { ok: true, message: `VI trazado (FEVI ${res.efPct.toFixed(0)} %).` }
-          : { ok: false, message: res.message };
+          : { ok: false, message: examChamberWarning(res.reason, res.message) };
       }
       if (actionId === 'la-a4c' || actionId === 'la-a2c') {
-        const res = await deps.runAutoLaVolume();
+        const res = await deps.runAutoLaVolume(current);
         return res.ok
-          ? { ok: true, message: `Volumen AI: ${res.volumeMl.toFixed(0)} mL.` }
-          : { ok: false, message: res.message };
+          ? { ok: true, message: `AI: ${formatAtrialSize(res.areaCm2, res.volumeMl)}.` }
+          : { ok: false, message: examChamberWarning(res.reason, res.message) };
       }
       if (actionId === 'rv-2d') {
-        const res = await deps.runAutoChamberVolume('rv');
+        const res = await deps.runAutoChamberVolume('rv', current);
         return res.ok
           ? { ok: true, message: `VD trazado (FEVD ${res.efPct.toFixed(0)} %, CAF ${res.facPct.toFixed(0)} %).` }
-          : { ok: false, message: res.message };
+          : { ok: false, message: examChamberWarning(res.reason, res.message) };
       }
       if (actionId === 'ivc-full') {
         const res = await deps.runAutoIvc();
@@ -857,7 +944,7 @@ export async function runGuidedAutoMeasure(
         };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {
-        const res = await deps.runAutoChamberVolume('lv');
+        const res = await measureFramedChamber(() => deps.runAutoChamberVolume('lv', current), token, emit);
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
         return {
@@ -866,16 +953,15 @@ export async function runGuidedAutoMeasure(
         };
       }
       if (actionId === 'la-a4c' || actionId === 'la-a2c') {
-        const res = await deps.runAutoLaVolume();
+        const res = await measureFramedChamber(() => deps.runAutoLaVolume(current), token, emit);
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
-        const depthWarn = res.cutByDepth ? ' ⚠ Sube Profundidad para incluir todo el techo de la AI.' : '';
         return {
           ok: true,
-          message: `AI ${actionId === 'la-a4c' ? 'A4C' : 'A2C'}: ${res.volumeMl.toFixed(0)} mL.${depthWarn}`,
+          message: `AI ${actionId === 'la-a4c' ? 'A4C' : 'A2C'}: ${formatAtrialSize(res.areaCm2, res.volumeMl)}.`,
         };
       }
-      const res = await deps.runAutoChamberVolume('rv');
+      const res = await measureFramedChamber(() => deps.runAutoChamberVolume('rv', current), token, emit);
       if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
       if (!res.ok) return { ok: false, message: res.message };
       return {

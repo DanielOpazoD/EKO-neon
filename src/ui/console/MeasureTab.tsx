@@ -1,3 +1,4 @@
+import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { formatCaptureCaption } from '@/app/studyCapture';
 import { useHudStore, useSimStore, type SimStore } from '@/app/store';
@@ -152,7 +153,11 @@ export function MeasureTab() {
   const showIdentity = showsCaseIdentity(s.mode, s.examFinished);
 
   // Cancel any running guided auto-measurement on unmount or exam closure
-  useEffect(() => () => cancelGuidedAutoMeasure(), []);
+  useEffect(() => {
+    setProgress(null);
+    setNotice(null);
+    return cancelGuidedAutoMeasure;
+  }, [s.sessionEpoch, s.mode]);
   useEffect(() => {
     if (s.closed) cancelGuidedAutoMeasure();
   }, [s.closed]);
@@ -187,7 +192,7 @@ export function MeasureTab() {
     cancelGuidedAutoMeasure();
     setProgress(null);
     if (!s.frozen) s.toggleFreeze();
-    s.jumpCinePhase(target, frameId);
+    s.jumpCinePhase(target, frameId, true);
   };
 
   const capturing = Boolean(s.activeMeasurementId) || s.activeTool !== 'none';
@@ -611,6 +616,8 @@ function OneClickAutoHub({
     );
   };
 
+  const laValue = (plane: typeof summary.la.a4c) => plane ? formatAtrialSize(plane.areaCm2, plane.volumeMl) : null;
+
   const plaxEdReady = inCine(summary.plax.edFrameId, summary.plax.edTimeS);
   const plaxMidReady = inCine(summary.plax.midSysFrameId, summary.plax.midSysTimeS);
   const plaxEsReady = inCine(summary.plax.esFrameId, summary.plax.esTimeS);
@@ -730,10 +737,10 @@ function OneClickAutoHub({
             value: summary.lv.a2c ? `${summary.lv.a2c.efPct.toFixed(0)}%` : null,
           })}
           {renderTile('la-a4c', {
-            value: summary.la.a4c ? `${summary.la.a4c.volumeMl.toFixed(0)} mL` : null,
+            value: laValue(summary.la.a4c),
           })}
           {renderTile('la-a2c', {
-            value: summary.la.a2c ? `${summary.la.a2c.volumeMl.toFixed(0)} mL` : null,
+            value: laValue(summary.la.a2c),
           })}
         </div>
         {(showViewFeedback && summary.lv.needsPair) && (
@@ -1005,7 +1012,7 @@ function ExamAutoRow({
       ? [
           { id: 'plax-all', label: 'Auto PLAX' },
           { id: 'lv-a4c', label: 'Auto FE VI' },
-          { id: 'la-a4c', label: 'Auto Vol AI' },
+          { id: 'la-a4c', label: 'Auto área y volumen AI' },
           { id: 'rv-2d', label: 'Auto FE VD' },
           { id: 'ivc-full', label: 'Auto VCI' },
         ]

@@ -1,4 +1,5 @@
-import { sameAcquisitionPose } from './acquisitionPose';
+import { checkDisplayFraming, checkSectorFraming, type FramingReason } from './chamberFraming';
+import { chamberCineRun } from './acquisitionPose';
 import { fractionalAreaChange, rvVolumeFromAreaMl } from '@/clinical/formulas';
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
@@ -78,7 +79,8 @@ export type AutoChamberFailureReason =
   | 'wrong-modality'
   | 'incomplete-cycle'
   | 'chamber-not-visible'
-  | 'invalid-contour';
+  | 'invalid-contour'
+  | FramingReason;
 
 export interface AutoChamberVolumeFailure {
   ok: false;
@@ -442,7 +444,7 @@ export function extractChamberContour(
     longAxisCm: prof.longAxisCm,
     baseSpanCm,
     contourCm,
-    cutByDepth: cutBySectorDepth({ structure, polar: spec }, [...cavSet]),
+    cutByDepth: cutBySectorDepth({ structure, polar: spec }, [chamber === 'lv' ? Structure.LvCavity : Structure.RvCavity]),
     ...(rvBasalCm ? { rvBasalCm } : {}),
   };
 }
@@ -527,8 +529,7 @@ export function computeAutoChamberVolume(
     };
   }
 
-  const refAcq = displayed.acquisition;
-  const matcher = (f: CineFrame) => sameAcquisitionPose(f.acquisition, refAcq);
+  const matcher = chamberCineRun(cine, displayed);
   const edPick = cine.findNearestPhaseOffsetMatching(0, matcher);
   const esPick = cine.findNearestPhaseOffsetMatching(phaseMarks.endSystole, matcher);
 
@@ -558,6 +559,8 @@ export function computeAutoChamberVolume(
     };
   }
 
+  const framing = checkSectorFraming(edFrame, chamber) ?? checkSectorFraming(esFrame, chamber);
+  if (framing) return { ok: false, chamber, ...framing };
   const edExt = extractChamberContour(edFrame.structure, edFrame.spec, chamber);
   const esExt = extractChamberContour(esFrame.structure, esFrame.spec, chamber);
   if (!edExt || !esExt) {
@@ -611,6 +614,8 @@ export function computeAutoChamberVolume(
 
   const ed = buildSnapshot(edFrame, edPick.offset, edExt);
   const es = buildSnapshot(esFrame, esPick.offset, esExt);
+  const cropped = checkDisplayFraming(ed.contourPx, ed.sector) ?? checkDisplayFraming(es.contourPx, es.sector);
+  if (cropped) return { ok: false, chamber, ...cropped };
   const svMl = ed.volumeMl - es.volumeMl;
   const efPct = (svMl / ed.volumeMl) * 100;
   const facPct = fractionalAreaChange(ed.areaCm2, es.areaCm2);

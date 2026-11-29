@@ -48,3 +48,9 @@ export interface Measurement {
   referenceGuidelineIds: string[];
   createdAt: string;
 }
+
+/** Earlier automatic traces could be saved even when the acquisition cut the chamber. */
+export function isTruncatedAutoVolume(m: Measurement): boolean {
+  return m.kind === 'volume' && m.userAssisted &&
+    !!m.technique?.findings.some(f => f.code === 'depth' && f.level === 'invalid');
+}

@@ -1,3 +1,5 @@
+import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import type { FrameAcquisition } from '@/simulator/core/protocol';
 import { circularArea } from '@/clinical/formulas';
 import { evaluateTechnique } from '@/education/technique';
 import { frameBus } from '@/app/frameBus';
@@ -164,11 +166,19 @@ export function commitAutoChamberVolume(res: AutoChamberVolumeSuccess): void {
     });
   }
   // Jump strictly by ED frameId so the overlaid contour stays aligned even if live frames elapsed during the RPC.
-  useSimStore.getState().jumpCinePhase('ed', res.ed.frameId);
+  useSimStore.getState().jumpCinePhase('ed', res.ed.frameId, true);
+}
+
+function frameStillCurrent(a: FrameAcquisition, current: () => boolean) {
+  const st = useSimStore.getState();
+  const live = !st.frozen;
+  return current() && (a.sessionEpoch === undefined || a.sessionEpoch === st.sessionEpoch) &&
+    (a.caseId === undefined || a.caseId === st.caseId) &&
+    (!live || (sameAcquisitionPose(a, st) && a.settings.zoom === st.settings.zoom));
 }
 
 /** Request automatic 2D LV or RV volume & ejection fraction calculation over the current cine loop. */
-export async function runAutoChamberVolume(chamber: ChamberId): Promise<AutoChamberVolumeResult> {
+export async function runAutoChamberVolume(chamber: ChamberId, current = () => true): Promise<AutoChamberVolumeResult> {
   const res = await frameBus.request({ kind: 'autoChamberVolume', chamber });
   if (!res || res.kind !== 'autoChamberVolume') {
     return {
@@ -178,7 +188,10 @@ export async function runAutoChamberVolume(chamber: ChamberId): Promise<AutoCham
       message: 'El simulador no respondió a la solicitud de volumen automático.',
     };
   }
-  if (res.result.ok) commitAutoChamberVolume(res.result);
+  if (res.result.ok) {
+    if (!frameStillCurrent(res.result.ed.acquisition, current)) return { ok: false, chamber, reason: 'incomplete-cycle', message: 'La adquisición cambió. Repite la medición sobre el nuevo cine.' };
+    commitAutoChamberVolume(res.result);
+  }
   return res.result;
 }
 
@@ -234,11 +247,11 @@ export function commitAutoLaVolume(res: AutoLaVolumeSuccess): void {
     referenceGuidelineIds: spec ? spec.referenceIds : ['ase-eacvi-chamber-2015'],
     createdAt: new Date().toISOString(),
   });
-  useSimStore.getState().jumpCinePhase('es', res.frameId);
+  useSimStore.getState().jumpCinePhase('es', res.frameId, true);
 }
 
 /** Request automatic 2D end-systolic LA volume tracing (A4C / A2C) over the current cine loop. */
-export async function runAutoLaVolume(): Promise<AutoLaVolumeResult> {
+export async function runAutoLaVolume(current = () => true): Promise<AutoLaVolumeResult> {
   const res = await frameBus.request({ kind: 'autoLaVolume' });
   if (!res || res.kind !== 'autoLaVolume') {
     return {
@@ -247,7 +260,10 @@ export async function runAutoLaVolume(): Promise<AutoLaVolumeResult> {
       message: 'El simulador no respondió al cálculo automático del volumen de AI.',
     };
   }
-  if (res.result.ok) commitAutoLaVolume(res.result);
+  if (res.result.ok) {
+    if (!frameStillCurrent(res.result.acquisition, current)) return { ok: false, reason: 'incomplete-cycle', message: 'La adquisición cambió. Repite la medición sobre el nuevo cine.' };
+    commitAutoLaVolume(res.result);
+  }
   return res.result;
 }
 

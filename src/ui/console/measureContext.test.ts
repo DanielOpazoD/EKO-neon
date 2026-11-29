@@ -376,6 +376,14 @@ describe('measurement context & compatibility helpers', () => {
     assert.equal(sPlax.la.biplane, false);
     assert.equal(sPlax.la.volumeMl, 52);
 
+    const oldClipped = { ...mkLa('a2c', 32, 34), userAssisted: true,
+      technique: { score: 0.4, findings: [{ code: 'depth', level: 'invalid' as const, message: 'Techo recortado' }] } };
+    const oldPanel = summarizeAutoEf([...ms, oldClipped], 'a2c', '2d', true);
+    assert.equal(oldPanel.la.biplane, false);
+    assert.equal(oldPanel.la.a2cDone, false);
+    assert.equal(oldPanel.la.volumeMl, 52);
+    assert(!deriveCalculations([oldClipped], 1.9).some(r => r.id === 'la-volume-index'));
+
     // Add A2C LA with matching length -> biplane LA
     const sLaBi = summarizeAutoEf([...ms, mkLa('a2c', 48, 35, 104)], 'a2c', '2d', true);
     assert.equal(sLaBi.la.viewReady, true);

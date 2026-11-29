@@ -12,7 +12,7 @@ import {
   type MeasurementTool,
   type PhaseRequirement,
 } from '@/simulator/measurements/protocol';
-import type { Measurement } from '@/simulator/measurements/types';
+import { isTruncatedAutoVolume, type Measurement } from '@/simulator/measurements/types';
 import { isSpectralModality, isStripModality } from '@/simulator/renderer/modality';
 import type { ImagingModality } from '@/simulator/renderer/types';
 
@@ -244,7 +244,7 @@ export interface AutoEfPanelState {
 
 function latestByMeasurementId(ms: readonly Measurement[], id: string): Measurement | null {
   for (let i = ms.length - 1; i >= 0; i--) {
-    if (ms[i]!.measurementId === id) return ms[i]!;
+    if (ms[i]!.measurementId === id && !isTruncatedAutoVolume(ms[i]!)) return ms[i]!;
   }
   return null;
 }
@@ -256,7 +256,7 @@ function latestByIdAndView(
 ): Measurement | null {
   for (let i = ms.length - 1; i >= 0; i--) {
     const m = ms[i]!;
-    if (m.measurementId === id && m.sourceViewId === view) return m;
+    if (m.measurementId === id && m.sourceViewId === view && !isTruncatedAutoVolume(m)) return m;
   }
   return null;
 }
