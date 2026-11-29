@@ -69,30 +69,42 @@ export function valveClickSignal(
   const events = valveEventTimes(tables);
   const rr = tables.rrS;
   const sx = hp.swingX;
+  const mvCalc = Math.max(0, Math.min(1, heart.anatomy.mitral.calcification ?? 0));
+  const avCalc = Math.max(0, Math.min(1, heart.anatomy.aorticValve.calcification ?? 0));
   const valves: {
     c: [number, number, number];
     a: [number, number, number];
     r: number;
     times: [number, number];
+    calcBoost: number;
   }[] = [
-    { c: [A.mvCenter.x + sx, A.mvCenter.y, hp.zAnn], a: [0, 0, 1], r: A.mvR, times: events.mitral },
+    {
+      c: [A.mvCenter.x + sx, A.mvCenter.y, hp.zAnn],
+      a: [0, 0, 1],
+      r: A.mvR,
+      times: events.mitral,
+      calcBoost: 1 + 0.55 * mvCalc,
+    },
     {
       c: [A.avCenter.x + sx, A.avCenter.y, A.avCenter.z + hp.zAnn * ROOT_EXCURSION],
       a: [A.avAxis.x, A.avAxis.y, A.avAxis.z],
       r: A.avR,
       times: events.aortic,
+      calcBoost: 1 + 0.55 * avCalc,
     },
     {
       c: [A.tvCenter.x + sx, A.tvCenter.y, A.tvCenter.z + hp.tvZ],
       a: [0, 0, 1],
       r: A.tvR,
       times: events.tricuspid,
+      calcBoost: 1,
     },
     {
       c: [A.rvotB.x + sx, A.rvotB.y, A.rvotB.z + hp.pvZ],
       a: [A.paDir.x, A.paDir.y, A.paDir.z],
       r: A.pvR,
       times: events.pulmonary,
+      calcBoost: 1,
     },
   ];
   let weight = 0;
@@ -126,7 +138,7 @@ export function valveClickSignal(
         ) * (receivedPower?.[i / 3] ?? 1),
       );
     if (near < 0.02) continue;
-    const contrib = near * inTime;
+    const contrib = near * inTime * v.calcBoost;
     weight += contrib;
     if (rayHeartDir) {
       const axisDotRay = v.a[0] * rayHeartDir.x + v.a[1] * rayHeartDir.y + v.a[2] * rayHeartDir.z;

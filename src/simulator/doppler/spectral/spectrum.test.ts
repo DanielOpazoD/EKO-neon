@@ -277,3 +277,46 @@ test('quadrature mirror (-40 dB) stays invisible at 0 dB gain, surfaces at +12 d
     `auto-trace should follow true +0.6 m/s positive flow, got meanV=${meanV.toFixed(3)} m/s`,
   );
 });
+
+test('Phase 2 calibrated spectral display preserves true jet-density contrast without cross-bin AGC at 256-bin resolution', () => {
+  assert.equal(SPECTRAL_BINS, 256);
+  const sCw = spectralDefaultsFor('cw');
+  const { vMin, vMax } = spectralRange(sCw);
+  const span = vMax - vMin;
+  const jetBin = Math.round(((vMax - -4.5) / span) * SPECTRAL_BINS - 0.5);
+
+  const mild = new Float32Array(SPECTRAL_BINS);
+  const severe = new Float32Array(SPECTRAL_BINS);
+  const jetPlusSlowCavity = new Float32Array(SPECTRAL_BINS);
+  accumulateSpectrum([{ v: -4.5, weight: 0.05, dispersion: 0.25 }], sCw, false, mild);
+  accumulateSpectrum([{ v: -4.5, weight: 1.4, dispersion: 0.25 }], sCw, false, severe);
+  accumulateSpectrum(
+    [
+      { v: -4.5, weight: 0.4, dispersion: 0.25 },
+      { v: -0.4, weight: 8.0, dispersion: 0.1 },
+    ],
+    sCw,
+    false,
+    jetPlusSlowCavity,
+  );
+  const jetAlone = new Float32Array(SPECTRAL_BINS);
+  accumulateSpectrum([{ v: -4.5, weight: 0.4, dispersion: 0.25 }], sCw, false, jetAlone);
+
+  const dMild = new Float32Array(SPECTRAL_BINS);
+  const dSev = new Float32Array(SPECTRAL_BINS);
+  const dAlone = new Float32Array(SPECTRAL_BINS);
+  const dWithSlow = new Float32Array(SPECTRAL_BINS);
+  displaySpectrum(mild, sCw, 11, 0, 0.2, dMild, 2.5, 1.0, false);
+  displaySpectrum(severe, sCw, 11, 0, 0.2, dSev, 2.5, 1.0, false);
+  displaySpectrum(jetAlone, sCw, 11, 0, 0.2, dAlone, 2.5, 1.0, false);
+  displaySpectrum(jetPlusSlowCavity, sCw, 11, 0, 0.2, dWithSlow, 2.5, 1.0, false);
+
+  assert.ok(
+    dSev[jetBin]! > dMild[jetBin]! + 0.22,
+    `dense severe jet (${dSev[jetBin]!.toFixed(3)}) must display substantially brighter than faint mild jet (${dMild[jetBin]!.toFixed(3)})`,
+  );
+  assert.ok(
+    Math.abs(dWithSlow[jetBin]! - dAlone[jetBin]!) < 0.02,
+    `bright slow cavity flow must not steal display gain from high-velocity jet via AGC (${dWithSlow[jetBin]!.toFixed(3)} vs ${dAlone[jetBin]!.toFixed(3)})`,
+  );
+});

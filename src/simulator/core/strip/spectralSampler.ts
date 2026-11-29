@@ -28,7 +28,12 @@ import {
 import type { SpectralFrameTiming } from '@/simulator/doppler/dopplerPerf';
 import { valveClickSignal, valveClickWeight } from '@/simulator/doppler/spectral/valveClicks';
 import type { BeamFrame } from '@/simulator/probe/pose';
-import { beamHalfWidthCm, focusingGain } from '@/simulator/renderer/acoustic/acoustics';
+import {
+  beamHalfWidthCm,
+  elementPhaseK,
+  focusingGain,
+  steeringGain,
+} from '@/simulator/renderer/acoustic/acoustics';
 import { MODALITIES } from '@/simulator/renderer/modality';
 import { DUPLEX_BMODE_SHARE } from '@/simulator/renderer/pulseTiming';
 import type { PolarFrameSpec } from '@/simulator/renderer/types';
@@ -85,6 +90,11 @@ export function sampleSpectralColumn(
   const theta = Math.max(-spec.sectorRad / 2, Math.min(spec.sectorRad / 2, inp.cursorThetaRad));
   const ct = Math.cos(theta),
     sn = Math.sin(theta);
+  // Phased-array two-way element directivity (matches B-mode & Color Doppler): steered spectral
+  // lines lose echo power symmetrically with |theta| and probe frequency.
+  const steerK = elementPhaseK(f0MHz);
+  const steerG = steeringGain(Math.fround(sn), steerK, steerK);
+  const steerPow = steerG * steerG;
   const dx = beam.forward.x * ct + beam.lateral.x * sn;
   const dy = beam.forward.y * ct + beam.lateral.y * sn;
   const dz = beam.forward.z * ct + beam.lateral.z * sn;
@@ -153,7 +163,10 @@ export function sampleSpectralColumn(
     const cls = classifyScene(px, py, pz, tissueSample);
     const inScene = cls !== 0;
     const beamWeight =
-      sampleVolumeWeight(r, focusCm, dr, du, dv, gateLenOrNull) * backscatterScale * tapNorm;
+      sampleVolumeWeight(r, focusCm, dr, du, dv, gateLenOrNull) *
+      backscatterScale *
+      steerPow *
+      tapNorm;
     if (isTdi) {
       if (inScene && tissueSample.tissue === Tissue.Myocardium) {
         // Myocardial parenchyma scatters ~30–40 dB more strongly than blood, keeping deep basal
@@ -187,7 +200,39 @@ export function sampleSpectralColumn(
       }
       return cls;
     }
-    if (!inScene || tissueSample.tissue !== Tissue.Blood) return cls;
+    if (!inScene) return cls;
+    if (tissueSample.tissue === Tissue.Myocardium || tissueSample.tissue === Tissue.Valve) {
+      // Low-velocity myocardial/valve wall-thump clutter: fully suppressed by default PW (8 cm/s)
+      // and CW (20 cm/s) high-pass wall filters, but breaks through near the baseline if the user
+      // lowers the wall filter below physiological tissue velocities.
+      const clutterPower = received(r) ** 2 * beamWeight * (isCw ? 0.85 : 3.2);
+      if (clutterPower > 0) {
+        const tv = sampleTissueVelocity(
+          ctx.heart,
+          ctx.tables,
+          phase,
+          hx,
+          hy,
+          hz,
+          tissueSample.structure,
+          hp.swingX,
+        );
+        const axial = tv.vx * dhx + tv.vy * dhy + tv.vz * dhz;
+        const vCap = isCw ? 0.13 : 0.058;
+        const vClutter = Math.tanh(-axial / (vCap * 1.15)) * vCap;
+        samples.push({
+          v: vClutter,
+          weight: clutterPower,
+          dispersion: 0.04,
+          depthCm: r,
+          focusCm,
+          gateLengthCm: gateLenOrNull,
+          frequencyMHz: f0MHz,
+        });
+      }
+      return cls;
+    }
+    if (tissueSample.tissue !== Tissue.Blood) return cls;
     // Split-aperture CW probes have a broad, weakly focused depth sensitivity compared to PW,
     // preventing deep valve jets (11–14 cm) from being crushed relative to proximal LVOT blood.
     const cwDepthBalance = isCw ? 1 / Math.max(0.45, focusingGain(r, focusCm)) : 1;
@@ -249,8 +294,20 @@ export function sampleSpectralColumn(
     )
       return;
     clickPoints.push(...point);
-    clickPowers.push(received(r) ** 2);
+    clickPowers.push(received(r) ** 2 * steerPow);
   };
+
+  const hprfEnabled = inp.modality === 'pw' && Boolean(inp.spectral.hprf);
+  const pulsedAcq = aliasing
+    ? depthLimitedPulsedAcquisition(
+        inp.gateDepthCm,
+        inp.spectral.gateLengthCm,
+        f0MHz,
+        inp.spectral.scaleMps,
+        1 - DUPLEX_BMODE_SHARE,
+        hprfEnabled,
+      )
+    : null;
 
   const tQuad = timing ? performance.now() : 0;
   if (isCw) {
@@ -290,12 +347,16 @@ export function sampleSpectralColumn(
     }
   } else {
     const g = inp.spectral.gateLengthCm;
-    if (inp.modality === 'pw')
-      for (const k of [-0.5, 0, 0.5]) clickPoint(inp.gateDepthCm + k * g);
+    const gateDepths =
+      pulsedAcq && pulsedAcq.ghostDepthsCm.length > 0
+        ? [inp.gateDepthCm, ...pulsedAcq.ghostDepthsCm]
+        : [inp.gateDepthCm];
     // Stratified 3D sample-volume quadrature (4 axial x 3 lateral x 2 elevation = 24 jittered taps)
     // scaled by true depth-dependent lateral beam width and elevational slice thickness.
     // Standard focused PW gates (<= 0.5 cm) sample tightly around the laminar centerline so clean
     // flows preserve a hollow spectral window; widening the gate physically pulls in outer shear.
+    // Calibrated aperture gain (3.2) restores unit total sample-volume weight at focus for calibrated
+    // non-AGC spectral display brightness while keeping deep attenuated gates authentically dimmer.
     const rng = createRng(ctx.caseDef.seed ^ (col * 7919));
     const nAx = 4;
     const nLat = 3;
@@ -304,16 +365,20 @@ export function sampleSpectralColumn(
     const gateWiden = isTdi ? 1 : smoothstep(0.4, 1.0, g);
     const latSpan = isTdi ? 2.0 : 1.15 + 0.85 * gateWiden;
     const elSpan = isTdi ? 1.8 : 1.05 + 0.75 * gateWiden;
-    for (let ia = 0; ia < nAx; ia++) {
-      const dr = ((ia + rng.next()) / nAx - 0.5) * 1.4 * g;
-      const r = Math.max(0.25, inp.gateDepthCm + dr);
-      const wl = beamHalfWidthCm(r, focusCm);
-      const we = sliceHalfWidthCm(r);
-      for (let il = 0; il < nLat; il++) {
-        const du = ((il + rng.next()) / nLat - 0.5) * latSpan * wl;
-        for (let ie = 0; ie < nEl; ie++) {
-          const dv = ((ie + rng.next()) / nEl - 0.5) * elSpan * we;
-          classify(r, dr, du, dv, invN);
+    for (let gi = 0; gi < gateDepths.length; gi++) {
+      const gDepth = gateDepths[gi]!;
+      if (inp.modality === 'pw') for (const k of [-0.5, 0, 0.5]) clickPoint(gDepth + k * g);
+      for (let ia = 0; ia < nAx; ia++) {
+        const dr = ((ia + rng.next()) / nAx - 0.5) * 1.4 * g;
+        const r = Math.max(0.25, gDepth + dr);
+        const wl = beamHalfWidthCm(r, focusCm);
+        const we = sliceHalfWidthCm(r);
+        for (let il = 0; il < nLat; il++) {
+          const du = ((il + rng.next()) / nLat - 0.5) * latSpan * wl;
+          for (let ie = 0; ie < nEl; ie++) {
+            const dv = ((ie + rng.next()) / nEl - 0.5) * elSpan * we;
+            classify(r, dr, du, dv, invN);
+          }
         }
       }
     }
@@ -341,12 +406,7 @@ export function sampleSpectralColumn(
   if (timing) timing.valveClicksMs += performance.now() - tClicks;
 
   if (aliasing) {
-    const { effectiveScaleMps } = depthLimitedPulsedAcquisition(
-      inp.gateDepthCm,
-      inp.spectral.gateLengthCm,
-      f0MHz,
-      inp.spectral.scaleMps,
-    );
+    const effectiveScaleMps = pulsedAcq!.effectiveScaleMps;
     const maxShift = 0.85 * Math.max(0.01, effectiveScaleMps);
     const clampedShift = Math.max(-maxShift, Math.min(maxShift, inp.spectral.baselineShiftMps));
     const effectiveSpectral =
@@ -378,6 +438,7 @@ export function sampleSpectralColumn(
       timeS,
       true,
       clickSig.direction,
+      isTdi ? 1.0 : 3.2,
     );
     if (timing) timing.spectrumPresentMs += performance.now() - tPres;
   } else {

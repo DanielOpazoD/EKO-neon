@@ -1,5 +1,7 @@
 import { Tissue } from '@/simulator/anatomy/tissue';
 import {
+  COLOR_DEPTH_SNR_DB_PER_CM,
+  COLOR_DEPTH_SNR_KNEE_CM,
   COLOR_THRESHOLD,
   DOPPLER_SHADOW_TRANSMISSION,
 } from '@/simulator/doppler/color/colorDoppler';
@@ -14,6 +16,7 @@ import {
   NOISE_COHERENCE,
   NOISE_POWER,
   NOISE_POWER_GATE,
+  TRANSIT_JITTER_FLOOR_RAD,
   TRANSIT_JITTER_RAD,
 } from '@/simulator/doppler/color/kasaiEstimator';
 import { spatiotemporalDefinesGlsl } from '@/simulator/doppler/color/spatiotemporalFilter';
@@ -39,10 +42,13 @@ export function dopplerDefinesGlsl(): string {
     `#define ATTEN_NP_PER_DB ${glslFloat(ATTEN_NP_PER_DB)}`,
     `#define SOFT_TISSUE_ATTEN_DB ${glslFloat(SOFT_TISSUE_ATTEN_DB)}`,
     `#define DOPPLER_SHADOW_TRANSMISSION ${glslFloat(DOPPLER_SHADOW_TRANSMISSION)}`,
+    `#define COLOR_DEPTH_SNR_KNEE_CM ${glslFloat(COLOR_DEPTH_SNR_KNEE_CM)}`,
+    `#define COLOR_DEPTH_SNR_DB_PER_CM ${glslFloat(COLOR_DEPTH_SNR_DB_PER_CM)}`,
     `#define COLOR_THRESHOLD ${glslFloat(COLOR_THRESHOLD)}`,
     `#define COLOR_PACKET ${COLOR_PACKET}`,
     `#define NOISE_POWER ${glslFloat(NOISE_POWER)}`,
     `#define TRANSIT_JITTER_RAD ${glslFloat(TRANSIT_JITTER_RAD)}`,
+    `#define TRANSIT_JITTER_FLOOR_RAD ${glslFloat(TRANSIT_JITTER_FLOOR_RAD)}`,
     `#define CLUTTER_BLOOD_RATIO_POW ${glslFloat(CLUTTER_BLOOD_RATIO_POW)}`,
     `#define CLUTTER_SIGMA_V_MPS ${glslFloat(CLUTTER_SIGMA_V_MPS)}`,
     `#define CLUTTER_JITTER_RAD ${glslFloat(CLUTTER_JITTER_RAD)}`,
@@ -190,7 +196,11 @@ void main() {
     ? (uInvert != 0 ? -raw.r : raw.r)
     : (uInvert != 0 ? -raw.a : raw.a);
   float sigmaV = useBlood ? raw.g : CLUTTER_SIGMA_V_MPS;
-  float rel = min(1.0, relTrans) * (useBlood ? 1.0 : CLUTTER_BLOOD_RATIO_POW);
+  float depthSnr = pow(
+    10.0,
+    -max(0.0, rCm - COLOR_DEPTH_SNR_KNEE_CM) * COLOR_DEPTH_SNR_DB_PER_CM * (uAttenFreqMHz / 2.5) * 0.1
+  );
+  float rel = min(1.0, relTrans) * depthSnr * (useBlood ? 1.0 : CLUTTER_BLOOD_RATIO_POW);
   // the packets are sent and heard by the steered elements: power falls with the square of the two-way directivity
   float steer = steeringGain(sin(-0.5 * uSectorRad + uSectorRad * (float(li) + 0.5) / float(uLines)), uSteerK, uSteerK);
   rel *= steer * steer;
@@ -217,7 +227,10 @@ void main() {
 
   float phi = (PI * v) / scale;
   float turbulent = (PI * sigmaV) / scale * INV_SQRT2;
-  float baseJitter = useBlood ? TRANSIT_JITTER_RAD : CLUTTER_JITTER_RAD;
+  float speedFrac = min(1.25, abs(v) / scale);
+  float baseJitter = useBlood
+    ? (TRANSIT_JITTER_FLOOR_RAD + (TRANSIT_JITTER_RAD - TRANSIT_JITTER_FLOOR_RAD) * speedFrac)
+    : CLUTTER_JITTER_RAD;
   float jitter = length(vec2(baseJitter, turbulent));
   float noiseAmp = sqrt(NOISE_POWER * 0.5);
 
@@ -483,6 +496,7 @@ precision highp sampler2D;
 uniform sampler2D uShade;    // Pass D2 output (RGBA16F): cos(phi), sin(phi), var, power
 uniform sampler2D uCorr;     // Pass D1 output (RGBA32F): .a = 1.0 blood, 0.5 tissue/valve clutter, 0.0 invalid
 uniform ivec4 uBoxBounds;    // (siMin, liMin, siMax, liMax) inclusive
+uniform int uSamples;        // Total polar sample count per scanline (depth-aware lateral weighting)
 uniform float uSmoothing;    // [0..1]
 uniform float uGainDb;       // Color gain (dB) for overgain breakthrough (> 4 dB)
 
@@ -588,7 +602,9 @@ void main() {
   float cohLaminar = smoothstep(0.55, 0.92, spatialCoherence);
   float laminarFactor = varLaminar * cohLaminar;
 
-  // Edge-preserving circular phase-similarity bilateral gather (strictly within the same class)
+  // Edge-preserving circular phase-similarity bilateral gather (strictly within the same class).
+  // Lateral weight rises gently with depth to reflect broader distal Color Doppler beam width.
+  float latDepthBoost = 1.0 + ST_DEPTH_LATERAL_GAIN * ((float(si) + 0.5) / float(max(1, uSamples)));
   float bCenterW = 2.0 * c.a;
   vec2 bPh = bCenterW * c.rg;
   float bVar = bCenterW * c.b;
@@ -599,7 +615,7 @@ void main() {
   for (int dl = -1; dl <= 1; dl++) {
     int ll = li + dl;
     if (ll < uBoxBounds.y || ll > uBoxBounds.w) continue;
-    float wl = (dl == 0) ? 2.0 : 1.0;
+    float wl = (dl == 0) ? 2.0 : latDepthBoost;
     for (int ds = -1; ds <= 1; ds++) {
       if (dl == 0 && ds == 0) continue;
       int ss = si + ds;

@@ -1,3 +1,4 @@
+import { depthLimitedPulsedAcquisition } from '@/simulator/doppler/spectral/scatteringModel';
 import { DUPLEX_BMODE_SHARE, pulsedAcquisition } from '@/simulator/renderer/pulseTiming';
 import type { SimInput } from './protocol';
 
@@ -10,6 +11,15 @@ type AcquisitionInput = Pick<
 export function acquisitionLimits(input: AcquisitionInput) {
   const { settings, spectral, color } = input;
   const gateDepthCm = Math.max(0.1, Math.min(settings.depthCm, input.gateDepthCm));
+  const hprf = input.modality === 'pw' && Boolean(spectral.hprf);
+  const specAcq = depthLimitedPulsedAcquisition(
+    gateDepthCm,
+    spectral.gateLengthCm,
+    settings.frequencyMHz,
+    spectral.scaleMps,
+    1 - DUPLEX_BMODE_SHARE,
+    hprf,
+  );
   return {
     gateDepthCm,
     color: pulsedAcquisition(
@@ -17,12 +27,14 @@ export function acquisitionLimits(input: AcquisitionInput) {
       settings.frequencyMHz,
       color.scaleMps,
     ),
-    spectral: pulsedAcquisition(
-      gateDepthCm + spectral.gateLengthCm / 2,
-      settings.frequencyMHz,
-      spectral.scaleMps,
-      1 - DUPLEX_BMODE_SHARE,
-    ),
+    spectral: {
+      scaleMps: specAcq.effectiveScaleMps,
+      maxScaleMps: specAcq.maxScaleMps,
+      prfHz: specAcq.prfHz,
+      maxPrfHz: specAcq.maxPrfHz,
+      hprfActive: specAcq.hprfActive,
+      ghostDepthsCm: specAcq.ghostDepthsCm,
+    },
   };
 }
 

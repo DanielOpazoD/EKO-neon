@@ -17,12 +17,15 @@ export interface AcquiredStripCalibration {
 
 /** Resolve effective spectral Nyquist scale and clamped baseline shift for an acquired strip calibration. */
 export function effectiveSpectralSettings(acquired: AcquiredStripCalibration): SpectralSettings {
+  const hprf = acquired.modality === 'pw' && Boolean(acquired.spectral.hprf);
   const scaleMps = acquired.aliasing
     ? depthLimitedPulsedAcquisition(
         acquired.gateDepthCm,
         acquired.spectral.gateLengthCm,
         acquired.frequencyMHz,
         acquired.spectral.scaleMps,
+        undefined,
+        hprf,
       ).effectiveScaleMps
     : acquired.spectral.scaleMps;
   const maxShift = 0.85 * Math.max(0.01, scaleMps);

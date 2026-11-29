@@ -1,5 +1,6 @@
 import { Tissue } from '@/simulator/anatomy/tissue';
 import {
+  colorDepthSnrFactor,
   DOPPLER_SHADOW_TRANSMISSION,
   relativeTransmission,
 } from '@/simulator/doppler/color/colorDoppler';
@@ -11,6 +12,11 @@ import {
   type FlowSample,
 } from '@/simulator/doppler/flow-primitives/flowField';
 import type { BeamFrame } from '@/simulator/probe/pose';
+import {
+  attenuationFrequencyMHz,
+  elementPhaseK,
+  steeringGain,
+} from '@/simulator/renderer/acoustic/acoustics';
 import type { PolarFrameSpec, Scene } from '@/simulator/renderer/types';
 import type { StripCtx } from '../stripEngine';
 
@@ -66,12 +72,19 @@ export function sampleCmmLineVelocity(
     frequencyMHz: ctx.input.settings.frequencyMHz,
     harmonics: ctx.input.settings.harmonics,
   };
+  const attenFreqMHz = attenuationFrequencyMHz(acq.frequencyMHz, acq.harmonics);
+  const steerK = elementPhaseK(acq.frequencyMHz);
+  const steerG = steeringGain(Math.fround(sn), steerK, steerK);
+  const steerPow = steerG * steerG;
   for (let si = 0; si < F; si++) {
     const li = Math.min(S - 1, Math.floor(((si + 0.5) / F) * S));
     const r = (si + 0.5) * dr;
     tissue[si] = lineTi[li]!;
     const rel = relativeTransmission(lineTr[li] ?? 0, r, acq);
-    relTrans[si] = rel >= DOPPLER_SHADOW_TRANSMISSION ? Math.min(1, rel) : 0;
+    relTrans[si] =
+      rel >= DOPPLER_SHADOW_TRANSMISSION
+        ? Math.min(1, rel) * colorDepthSnrFactor(r, attenFreqMHz) * steerPow
+        : 0;
   }
   // Maximum blooming reach along the line (gain up to +12 dB -> 6 samples) so changing gain never re-traces lines
   const maxBloom = 6;
