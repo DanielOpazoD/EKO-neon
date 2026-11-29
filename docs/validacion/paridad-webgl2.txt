@@ -1,0 +1,58 @@
+=== REAL WEBGL2 CPU <-> GPU PARITY SUMMARY ===
+B-mode: {
+  structAgree: 0.9998611111111111,
+  tissueAgree: 0.9998611111111111,
+  ampRelDiff: 0.00074,
+  transDiff: 0.000084
+}
+ImageChain: {
+  idsAgree: 1,
+  displayMaxDiff: [ 1, 1, 1, 1 ],
+  presentFracOver1: 0.000044
+}
+Doppler PLAX normal: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00012,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.196,
+  gpuBloodFill: 0.196,
+  gpuClutterFill: 0
+}
+Doppler A4C MR (+6dB, +0.20m/s): {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00171,
+  detPresentOver1: 0.000026,
+  cpuBloodFill: 0.402,
+  gpuBloodFill: 0.402,
+  gpuClutterFill: 0.03
+}
+Doppler PLAX severe AR: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00314,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.166,
+  gpuBloodFill: 0.166,
+  gpuClutterFill: 0.014
+}
+Doppler PLAX severe MS: {
+  detValidAgree: 1,
+  detVelMaxDiff: 0.00015,
+  detPresentOver1: 0,
+  cpuBloodFill: 0.068,
+  gpuBloodFill: 0.068,
+  gpuClutterFill: 0
+}
+Wiring (12 views): all >= 0.999
+  pericardial-effusion-tamponade psax-pm endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade subcostal-4c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade a2c endSystole @0.570: 1.00000
+  pericardial-effusion-tamponade psax-pm swing @0.250: 1.00000
+  pericardial-effusion-tamponade subcostal-4c swing @0.250: 1.00000
+  pericardial-effusion-tamponade a2c swing @0.250: 1.00000
+  inferior-rwma psax-mv endSystole @0.573: 0.99993
+  inferior-rwma psax-pm endSystole @0.573: 0.99993
+  inferior-rwma a2c endSystole @0.573: 1.00000
+  aortic-stenosis-severe psax-av avOpen @0.280: 0.99972
+  pulmonary-hypertension-rv a4c endSystole @0.515: 0.99979
+  pulmonary-hypertension-rv psax-pm endSystole @0.515: 1.00000
+GPU PARITY CHECK PASSED

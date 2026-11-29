@@ -13,8 +13,11 @@
     "test:unit": "tsx --test src/app/*.test.ts src/cases/*.test.ts src/education/*.test.ts src/simulator/anatomy/*.test.ts src/simulator/core/acquisitionKeys.test.ts src/simulator/core/client.test.ts src/simulator/core/cineBuffer.test.ts src/simulator/core/ecgRing.test.ts src/simulator/core/frameCompositor.test.ts src/simulator/core/mmodeStrip.test.ts src/simulator/core/strip/*.test.ts \"src/simulator/doppler/**/*.test.ts\" src/simulator/hemodynamics/*.test.ts src/simulator/measurements/*.test.ts src/simulator/probe/*.test.ts src/simulator/renderer/atlas/*.test.ts src/simulator/renderer/scanConvert.test.ts src/simulator/renderer/postprocess/*.test.ts src/simulator/renderer/gpu/cpuGpuParity.test.ts src/simulator/renderer/gpu/shaderMirrors.test.ts src/simulator/renderer/gpu/deferredDoppler.test.ts src/simulator/renderer/gpu/webgl2ContextLoss.test.ts \"src/ui/**/*.test.ts\"",
     "test:integration": "tsx --test src/simulator/cardiac-cycle/cycleFlow.test.ts src/simulator/core/protocol.test.ts src/simulator/core/stripEngine.test.ts src/simulator/core/verifyCore.test.ts src/simulator/renderer/acoustic/acousticsPsf.test.ts src/simulator/renderer/gpu/paramLayout.test.ts src/simulator/view-recognition/viewQuality.test.ts src/simulator/view-recognition/breathingReference.test.ts src/simulator/core/colorFieldDriver.test.ts src/simulator/core/framePresentation.test.ts src/simulator/core/gpuRecovery.test.ts",
     "test:gpu": "bash scripts/verifyGpuParity.sh",
+    "calibrate:psf": "node --import tsx scripts/calibratePsf.ts",
+    "calibrate:doppler": "node --import tsx scripts/calibrateDoppler.ts",
+    "calibrate": "npm run calibrate:psf && npm run calibrate:doppler",
     "bench:doppler": "tsx scripts/benchDoppler.ts",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run calibrate && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
