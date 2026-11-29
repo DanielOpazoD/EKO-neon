@@ -1,3 +1,4 @@
+import { autoMeasureDynamicLvot } from './autoMeasureLvot';
 import { recommendStripScale } from './autoScale';
 import type { AnnularDepthAt } from '@/simulator/measurements/tapseCine';
 import type { PhaseMarks, SimRequest, SimResponse } from '../protocol';
@@ -62,6 +63,7 @@ const SPECTRAL_AUTO_MEASURERS: Record<SpectralMeasureTarget, SpectralAutoMeasure
   'rv-s-prime': autoMeasureRvSPrime,
   'rvot-at': autoMeasureRvotAt,
   'tr-vmax': autoMeasureTrVmax,
+  'lvot-peak-velocity': autoMeasureDynamicLvot,
   'ar-pht': autoMeasureArPht,
   'mitral-pht': autoMeasureMitralPht,
 };

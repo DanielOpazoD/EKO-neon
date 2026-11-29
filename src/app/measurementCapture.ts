@@ -89,6 +89,8 @@ export function pointInPolygon(x: number, y: number, pts: { x: number; y: number
 
 export interface CaptureExtras {
   verifiedTrEnvelope?: boolean;
+  verifiedLvotEnvelope?: boolean;
+  lvotView?: 'a5c' | 'a3c';
   segment?: [{ x: number; y: number }, { x: number; y: number }];
   contour?: { x: number; y: number }[];
   longAxisCm?: number;
@@ -107,12 +109,13 @@ export function evaluateCapture(
   if (!spec) return null;
   const ctx: MeasurementContext = {
     modality,
-    viewId: hud.view?.bestViewId ?? null,
+    viewId: extras.lvotView ?? hud.view?.bestViewId ?? null,
     viewScore: hud.view?.score ?? null,
     phase: hud.phase,
     phaseMarks,
     gate: hud.gate,
     verifiedTrEnvelope: extras.verifiedTrEnvelope,
+    verifiedLvotEnvelope: extras.verifiedLvotEnvelope,
     userAssisted: extras.userAssisted,
   };
   if (extras.segment) {

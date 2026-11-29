@@ -354,7 +354,7 @@ export const MEASUREMENT_SPECS: MeasurementSpec[] = [
       'A5C/A3C, Doppler continuo a través del TSVI: marca el pico de la envolvente (en la obstrucción dinámica la envolvente es en daga, de pico tardío).',
     truth: (t) => t.lvot.vmaxMps,
     tolerancePct: 10,
-    referenceIds: ['ase-tte-2019'],
+    referenceIds: ['ase-hcm-2022', 'ase-tte-2019'],
     group: 'lvot-av',
   },
   {

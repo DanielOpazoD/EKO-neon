@@ -68,6 +68,38 @@ function fakeSimpsonMeasurement(
 }
 
 describe('Educational grading, ASE clinical rules & curriculum', () => {
+  it('derives the dynamic LVOT gradient from the last verified CW caliper and keeps other sources out', () => {
+    const m: Measurement = {
+      ...fakeSimpsonMeasurement('lvot-peak-velocity', 'a4c', 10, 20),
+      sourceViewId: 'a3c',
+      kind: 'velocity',
+      modality: 'cw',
+      units: 'm/s',
+      value: 3.8,
+      derived: { peakEjectionFraction: 0.81 },
+    };
+    const weak = { ...m, value: 2.9, sourceViewId: 'a5c', beatIndex: 2 };
+    const invalid = {
+      ...m,
+      value: 5.0,
+      technique: {
+        score: 0,
+        findings: [{ code: 'placement', level: 'invalid' as const, message: 'IM' }],
+      },
+    };
+    const others = [
+      invalid,
+      { ...m, measurementId: 'av-vmax' },
+      { ...m, modality: 'pw' },
+      { ...m, derived: undefined },
+    ];
+    const row = (items: Measurement[]) =>
+      deriveCalculations(items).find((v) => v.id === 'lvot-dynamic-gradient');
+    assert.equal(row(others), undefined);
+    assert.equal(row([weak, m, ...others])?.value, '58 mmHg');
+    assert.match(row([weak, m, ...others])!.inputs, /3.80 m\/s · A3C · pico al 81/);
+  });
+
   it('uses the strongest qualified same-window TR series and requires both measured cava diameters for RVSP', () => {
     const base = fakeSimpsonMeasurement('tr-vmax', 'a4c', 10, 20);
     const peak = (v: number, view: string, beat: number): Measurement => ({

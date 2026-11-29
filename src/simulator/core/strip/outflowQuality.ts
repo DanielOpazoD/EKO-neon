@@ -16,6 +16,7 @@ export const enum CwSite {
   LeftAtrium = 4,
   Tricuspid = 6,
   AlignedTricuspid = 8,
+  AlignedLvot = 10,
 }
 export type CwOrigins = ReadonlyArray<Float32Array | undefined>;
 

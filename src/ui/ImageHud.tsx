@@ -129,16 +129,17 @@ function ViewLine({
       score: h.hud?.view?.score ?? 0,
     })),
   );
-  const trWindow = useSimStore((st) => measuredStrip?.stripAcquisitionId == null ? null :
-    st.measurements.findLast((m) => m.trComparison &&
+  const measurement = useSimStore((st) => measuredStrip?.stripAcquisitionId == null ? null :
+    st.measurements.findLast((m) => (m.trComparison || m.lvotSurvey) &&
       m.acquisition?.stripAcquisitionId === measuredStrip.stripAcquisitionId &&
       m.acquisition?.sessionEpoch === measuredStrip.sessionEpoch &&
-      m.acquisition?.caseId === measuredStrip.caseId)?.trComparison?.window);
+      m.acquisition?.caseId === measuredStrip.caseId) ?? null);
+  const measuredView = measurement?.lvotSurvey?.view ?? (measurement?.trComparison ? trAcquisitionView(measurement.trComparison.window) : null);
   if (!modePolicy(mode).showViewFeedback) return null;
-  if (trWindow) {
+  if (measuredView) {
     return (
       <ViewQuickMenu placement={placement} dark currentViewId={null}>
-        <span className="hud-view">{viewLabel(trAcquisitionView(trWindow))}</span>
+        <span className="hud-view">{viewLabel(measuredView)}</span>
       </ViewQuickMenu>
     );
   }

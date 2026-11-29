@@ -1,9 +1,10 @@
+import { describeLvotPw, describeLvotWindows } from '@/simulator/measurements/lvotSurvey';
 import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { formatCaptureCaption } from '@/app/studyCapture';
 import { useHudStore, useSimStore, type SimStore } from '@/app/store';
-import { rvspFromTr, strokeVolume } from '@/clinical/formulas';
-import { aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow, measuredRightAtrialPressure } from '@/education/report';
+import { rvspFromTr, simplifiedBernoulli, strokeVolume } from '@/clinical/formulas';
+import { measuredDynamicLvot, aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow, measuredRightAtrialPressure } from '@/education/report';
 import {
   MEASUREMENT_SPECS,
   type MeasurementTool,
@@ -527,6 +528,7 @@ function OneClickAutoHub({
 
   const agg = useMemo(
     () => ({
+      lvotPeak: measuredDynamicLvot(measurements),
       lvotVti: aggregateProtocolMeasurement(measurements, 'lvot-vti'),
       flowVti: lvotVtiForFlow(measurements),
       avVti: aggregateProtocolMeasurement(measurements, 'av-vti'),
@@ -723,7 +725,13 @@ function OneClickAutoHub({
               className={reviewSimpson ? 'auto-group-kpi review-simpson' : 'auto-group-kpi'}
               aria-describedby={reviewSimpson ? 'lv-simpson-calidad' : undefined}
             >
-              FEVI {summary.lv.biplane ? 'biplana' : showViewFeedback ? summary.lv.singleView?.toUpperCase() : 'monoplana'} {summary.lv.efPct.toFixed(0)}%
+              FEVI{' '}
+              {summary.lv.biplane
+                ? 'biplana'
+                : showViewFeedback
+                  ? summary.lv.singleView?.toUpperCase()
+                  : 'monoplana'}{' '}
+              {summary.lv.efPct.toFixed(0)}%
             </span>
           ) : lavi !== null ? (
             <span className="auto-group-kpi">LAVI {lavi.toFixed(0)} mL/m²</span>
@@ -743,8 +751,10 @@ function OneClickAutoHub({
             value: laValue(summary.la.a2c),
           })}
         </div>
-        {(showViewFeedback && summary.lv.needsPair) && (
-          <p className="small" role="status">Para calcular la FEVI, completa la telediástole y la telesístole de una misma vista.</p>
+        {showViewFeedback && summary.lv.needsPair && (
+          <p className="small" role="status">
+            Para calcular la FEVI, completa la telediástole y la telesístole de una misma vista.
+          </p>
         )}
         {(summary.lv.hasResult || summary.la.hasResult || summary.lv.lengthMismatch) && (
           <div className="auto-group-foot">
@@ -766,12 +776,19 @@ function OneClickAutoHub({
             </div>
             {reviewSimpson && (
               <div id="lv-simpson-calidad" role="status" className="simpson-notes">
-                {summary.lv.axisNotes.map(note => <p key={note} className="biplane-warn">{note}</p>)}
+                {summary.lv.axisNotes.map((note) => (
+                  <p key={note} className="biplane-warn">
+                    {note}
+                  </p>
+                ))}
                 {summary.lv.poseNote && <p className="biplane-warn">{summary.lv.poseNote}</p>}
               </div>
             )}
             {showViewFeedback && summary.la.lengthMismatch && (
-              <p className="biplane-warn" role="status">Las longitudes de la aurícula izquierda difieren entre A4C y A2C. Revisa el eje auricular.</p>
+              <p className="biplane-warn" role="status">
+                Las longitudes de la aurícula izquierda difieren entre A4C y A2C. Revisa el eje
+                auricular.
+              </p>
             )}
             {(lvEdReady || lvEsReady || laEsReady) && (
               <div className="auto-ef-jump">
@@ -811,7 +828,7 @@ function OneClickAutoHub({
       {/* 3. TSVI y Válvula Aórtica (Continuidad A5C) */}
       <div className="auto-group">
         <div className="auto-group-head">
-          <span className="auto-group-title">TSVI y Aorta · A5C</span>
+          <span className="auto-group-title">TSVI y aorta · A5C / A3C</span>
           {continuityAvaCm2 !== null ? (
             <span className="auto-group-kpi">AVA {continuityAvaCm2.toFixed(2)} cm²</span>
           ) : dopplerSvMl !== null ? (
@@ -823,6 +840,9 @@ function OneClickAutoHub({
             value: agg.lvotVti ? `${agg.lvotVti.value.toFixed(1)} cm` : null,
             reviewNoticeId: reviewLvotPlacement ? 'lvot-placement-note' : undefined,
           })}
+          {renderTile('lvot-peak-velocity', {
+            value: agg.lvotPeak ? simplifiedBernoulli(agg.lvotPeak.value).toFixed(0) + ' mmHg' : null,
+          })}
           {renderTile('av-vti', {
             value: agg.avVti
               ? agg.avVti.latest.derived?.vmaxMps
@@ -831,6 +851,17 @@ function OneClickAutoHub({
               : null,
           })}
         </div>
+        {agg.lvotPeak?.lvotSurvey && (
+          <div className="auto-group-foot">
+            <p className="small">
+              {agg.lvotPeak.lvotSurvey.view.toUpperCase()} · Vmáx TSVI {agg.lvotPeak.value.toFixed(2)}{' '}
+              m/s · pico al {Math.round(100 * agg.lvotPeak.derived!.peakEjectionFraction!)} % de la
+              eyección
+            </p>
+            <p className="small">{describeLvotPw(agg.lvotPeak.lvotSurvey.pw)}</p>
+            <p className="small">{describeLvotWindows(agg.lvotPeak.lvotSurvey)}</p>
+          </div>
+        )}
         {(agg.lvotVti || agg.avVti) && (
           <div className="auto-group-foot">
             {reviewLvotPlacement && (
@@ -944,8 +975,15 @@ function OneClickAutoHub({
               )}
               {summary.ivc.rapMmHg !== null && <span>PAD {summary.ivc.rapMmHg} mmHg</span>}
               {psvdMmHg !== null && <span>PSVD {psvdMmHg.toFixed(0)} mmHg</span>}
-              {agg.trVmax && !measuredPad && <span>PSVD pendiente de VCI en espiración e inspiración</span>}
-              {trStudy && <span>IT · apical {trStudy.windows.apical?.toFixed(2) ?? 'no estimable'} · paraesternal {trStudy.windows.parasternal?.toFixed(2) ?? 'no estimable'} (m/s)</span>}
+              {agg.trVmax && !measuredPad && (
+                <span>PSVD pendiente de VCI en espiración e inspiración</span>
+              )}
+              {trStudy && (
+                <span>
+                  IT · apical {trStudy.windows.apical?.toFixed(2) ?? 'no estimable'} · paraesternal{' '}
+                  {trStudy.windows.parasternal?.toFixed(2) ?? 'no estimable'} (m/s)
+                </span>
+              )}
             </div>
             {(rvEdReady || rvEsReady || ivcExpReady || ivcInspReady) && (
               <div className="auto-ef-jump">
@@ -1027,6 +1065,7 @@ function ExamAutoRow({
         : modality === 'cw'
           ? [
               { id: 'av-vti', label: 'Auto VTI VAo' },
+              { id: 'lvot-peak-velocity', label: 'Auto gradiente TSVI' },
               { id: 'tr-vmax', label: 'Auto Vmáx IT' },
             ]
           : modality === 'tdi'

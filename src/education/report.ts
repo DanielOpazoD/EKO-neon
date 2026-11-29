@@ -1,3 +1,4 @@
+import { describeLvotPw, describeLvotWindows } from '@/simulator/measurements/lvotSurvey';
 import { trAcquisitionView } from '@/simulator/windows/viewLabels';
 import { modelDiastolicAssessment, modelPulmonaryAssessment } from './modelInterpretation';
 import { rangeFlag, rangeText } from '@/clinical/guidelines/normalRanges';
@@ -33,6 +34,7 @@ import {
   pisaEroaCm2,
   relativeWallThickness,
   rvspFromTr,
+  simplifiedBernoulli,
 } from '@/clinical/formulas';
 
 /**
@@ -152,6 +154,24 @@ export function buildEducationalReport(
     impression.push(...pathologyImpressions(truth));
   }
   return { studyQuality, rows, derived, impression };
+}
+
+/** A gradient belongs to the single CW beat whose subaortic crest was verified and marked. */
+export function measuredDynamicLvot(ms: readonly Measurement[]): Measurement | null {
+  for (let i = ms.length - 1; i >= 0; i--) {
+    const m = ms[i]!;
+    if (
+      m.measurementId !== 'lvot-peak-velocity' ||
+      m.modality !== 'cw' ||
+      !Number.isFinite(m.value) ||
+      !(m.value > 0) ||
+      !Number.isFinite(m.derived?.peakEjectionFraction) ||
+      m.technique?.findings.some((f) => f.level === 'invalid')
+    )
+      continue;
+    return m;
+  }
+  return null;
 }
 
 /** Latest protocol measurement value by id. */
@@ -341,6 +361,30 @@ export function deriveCalculations(
       value: (lvotVti / avVti).toFixed(2),
       formula: 'VTI TSVI / VTI VAo',
       inputs: `${lvotVti.toFixed(1)}${beatNote(lvotVtiAgg)} / ${avVti.toFixed(1)}${beatNote(avVtiAgg)}`,
+    });
+  }
+  const lvotPeak = measuredDynamicLvot(ms);
+  if (lvotPeak) {
+    const survey = lvotPeak.lvotSurvey;
+    const location =
+      showViewFeedback && lvotPeak.sourceViewId ? ' · ' + lvotPeak.sourceViewId.toUpperCase() : '';
+    const windows = survey && showViewFeedback ? describeLvotWindows(survey) : '';
+    const pw = survey ? ' · PW ' + describeLvotPw(survey.pw) : '';
+    rows.push({
+      id: 'lvot-dynamic-gradient',
+      label: 'Gradiente pico dinámico del TSVI',
+      value: simplifiedBernoulli(lvotPeak.value).toFixed(0) + ' mmHg',
+      formula: '4 × Vmáx TSVI²',
+      inputs:
+        'Vmáx TSVI ' +
+        lvotPeak.value.toFixed(2) +
+        ' m/s' +
+        location +
+        ' · pico al ' +
+        (100 * lvotPeak.derived!.peakEjectionFraction!).toFixed(0) +
+        ' % de la eyección' +
+        pw +
+        (windows ? ' · Comparación ' + windows : ''),
     });
   }
   const avVmaxAgg = agg('av-vmax');

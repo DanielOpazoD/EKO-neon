@@ -43,13 +43,13 @@ try {
       for (const offset of [0, 14]) {
         const data = await page.evaluate(
           async ({ id, title, window, offset, matched }) => {
-            const [coreLib, baseLib, cases, gpuLib, spectrum, transform, truthLib] = await Promise.all([
+            const [coreLib, baseLib, cases, gpuLib, spectrum, painter, truthLib] = await Promise.all([
               import('/src/simulator/core/simulatorCore.ts'),
               import('/src/simulator/core/baseInput.ts'),
               import('/src/cases/index.ts'),
               import('/src/simulator/renderer/gpu/webgl2Renderer.ts'),
               import('/src/simulator/doppler/spectral/spectrum.ts'),
-              import('/src/simulator/measurements/autoVolume.ts'),
+              import('/scripts/dopplerCineFrame.mjs'),
               import('/src/simulator/hemodynamics/groundTruth.ts'),
             ]);
             const gpuSurface = new OffscreenCanvas(4, 4),
@@ -97,71 +97,7 @@ try {
               for (let k = 0; k < n; k++) step().bitmap?.close();
             }
             function paint(f, m, caption) {
-              ctx.fillStyle = '#070a10';
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-              if (f.bitmap) {
-                ctx.drawImage(f.bitmap, 0, 0);
-                f.bitmap.close();
-              } else
-                ctx.putImageData(
-                  new ImageData(new Uint8ClampedArray(f.rgba), display.width, display.height),
-                  0,
-                  0,
-                );
-              const from = transform.sectorCmToPixel(f.sector, { x: 0, y: 0 });
-              const end = transform.sectorCmToPixel(f.sector, {
-                x: f.polar.depthCm * Math.sin(theta),
-                y: f.polar.depthCm * Math.cos(theta),
-              });
-              ctx.strokeStyle = '#79cde7';
-              ctx.lineWidth = 1.2;
-              ctx.setLineDash([4, 4]);
-              ctx.beginPath();
-              ctx.moveTo(from.x, from.y);
-              ctx.lineTo(end.x, end.y);
-              ctx.stroke();
-              ctx.setLineDash([]);
-              if (m?.ok) {
-                const x = f.strip.x + m.vmax.xPx,
-                  y =
-                    f.strip.y +
-                    ((f.strip.topValue - m.vmax.velocityMps) /
-                      (f.strip.topValue - f.strip.bottomValue)) *
-                      f.strip.height;
-                ctx.strokeStyle = '#ffe259';
-                ctx.lineWidth = 1.8;
-                ctx.beginPath();
-                ctx.arc(x, y, 4.5, 0, 2 * Math.PI);
-                ctx.stroke();
-              }
-              if (f.strip.kind === 'spectral') {
-                for (let v = Math.ceil(f.strip.bottomValue); v <= f.strip.topValue; v++) {
-                  const y =
-                    f.strip.y +
-                    ((f.strip.topValue - v) / (f.strip.topValue - f.strip.bottomValue)) * f.strip.height;
-                  if (y < f.strip.y + 8 || y >= display.height - 3) continue;
-                  ctx.fillStyle = '#0c1420';
-                  ctx.fillRect(display.width - 36, y - 8, 36, 13);
-                  ctx.fillStyle = '#c8d4df';
-                  ctx.font = '10px sans-serif';
-                  ctx.fillText(v + ' m/s', display.width - 34, y + 2);
-                }
-              }
-              ctx.fillStyle = '#122036';
-              ctx.fillRect(0, display.height, canvas.width, 78);
-              ctx.fillStyle = '#fff';
-              ctx.font = 'bold 15px sans-serif';
-              ctx.fillText(
-                name + ' · ' + (offset ? 'cursor +14°' : 'cursor alineado'),
-                10,
-                display.height + 20,
-              );
-              ctx.font = '13px sans-serif';
-              ctx.fillStyle = m?.ok ? '#ffe27a' : '#d2e1ed';
-              ctx.fillText(caption, 10, display.height + 43);
-              ctx.font = '12px sans-serif';
-              ctx.fillStyle = '#c3d0e3';
-              ctx.fillText(title, 10, display.height + 66, display.width - 20);
+              painter.paintDopplerFrame(ctx, display, f, m, {name, offset, title, caption});
               phases.push([f.phase, f.timeS, f.frameId]);
               frames.push(canvas.toDataURL('image/jpeg', 0.9).split(',')[1]);
             }

@@ -19,6 +19,13 @@ export interface GuidelineReference {
 
 export const GUIDELINE_REFERENCES: GuidelineReference[] = [
   {
+    id: 'ase-hcm-2022', society:'ASE', year:2022,
+    title:'Recommendations for Multimodality Cardiovascular Imaging of Patients with Hypertrophic Cardiomyopathy',
+    url:'https://www.asecho.org/wp-content/uploads/2022/06/PIIS0894731722001407.pdf',
+    accessedAt:'2026-11-29', verification:'verified-online', usedBy:['lvot-peak-velocity'],
+    notes:'Sección 1.E. Localización de la obstrucción con color y PW en A5C/A3C, cuantificación con CW y diferenciación del chorro mitral.',
+  },
+  {
     id: 'ase-tte-2019',
     society: 'ASE',
     title:

@@ -94,7 +94,7 @@ export function sampleSpectralColumn(
   const focusCm = spec.focusCm;
   const isTdi = inp.modality === 'tdi';
   const isCw = inp.modality === 'cw';
-  const origins = isCw ? new Float32Array(10) : undefined;
+  const origins = isCw ? new Float32Array(CwSite.AlignedLvot + 2) : undefined;
   const gateLenOrNull = isCw ? null : inp.spectral.gateLengthCm;
   const backscatterScale = rayleighBackscatterGain(f0MHz, isTdi);
   const theta = Math.max(-spec.sectorRad / 2, Math.min(spec.sectorRad / 2, inp.cursorThetaRad));
@@ -277,6 +277,10 @@ export function sampleSpectralColumn(
       if (site !== undefined) {
         const index = site + (axial >= 0 ? 0 : 1);
         origins[index] = Math.max(origins[index]!, Math.abs(axial));
+        if (site === CwSite.Proximal && axial * axial >= 0.88302222 * normSq) {
+          const aligned = CwSite.AlignedLvot + (axial >= 0 ? 0 : 1);
+          origins[aligned] = Math.max(origins[aligned]!, Math.abs(axial));
+        }
       }
       if (st === Structure.RaCavity && flowSample.vz < 0) {
         const intoAtrium = tv.z + hp.tvZ + 0.3 - hz;

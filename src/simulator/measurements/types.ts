@@ -1,4 +1,5 @@
 import type { FrameAcquisition, StripInfo } from '../core/protocol';
+import type { LvotSurvey } from './lvotSurvey';
 import type { SectorMapping } from '../renderer/scanConvert';
 
 /** How a measurement was taken, graded by education/technique.ts: one finding per check, levels multiply. */
@@ -54,6 +55,7 @@ export interface Measurement {
   derived?: Record<string, number>;
   /** Independent peaks in the selected window. The stored caliper and value belong to the displayed beat. */
   trComparison?: TrComparison;
+  lvotSurvey?: LvotSurvey;
   imageQualityScore: number | null;
   userAssisted: boolean;
   referenceGuidelineIds: string[];

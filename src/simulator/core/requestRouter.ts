@@ -1,3 +1,4 @@
+import { aimLvotSurvey } from '@/simulator/measurements/lvotSurvey';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import { v3 } from '@/core/vec3';
@@ -49,6 +50,10 @@ export interface RequestRouterCtx {
 
 /** Dispatch an on-demand SimRequest (probePoint, explainPoint, canonicalControl, autoOpt, cinePhaseJump, autoTrace). */
 export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResponse | null {
+  if (req.kind === 'lvotSurvey') {
+    const frame = ctx.displayedFrame ?? ctx.cine.newest;
+    return frame ? { kind: 'lvotSurvey', aim: aimLvotSurvey(frame, req.view) } : null;
+  }
   if (req.kind === 'trWindow') {
     const frame = ctx.displayedFrame ?? ctx.cine.newest;
     return frame ? { kind: 'trWindow', aim: aimTrWindow(frame, req.window) } : null;

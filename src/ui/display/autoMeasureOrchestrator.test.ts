@@ -452,9 +452,10 @@ describe('1-click guided auto-measurement orchestrator', () => {
     }
   });
 
-  it('defines all 16 clinical 1-click measurement specs with valid views and modality badges', () => {
+  it('defines all 17 clinical 1-click measurement specs with valid views and modality badges', () => {
     const ids = Object.keys(AUTO_MEASURE_SPECS);
-    assert.equal(ids.length, 16);
+    assert.equal(ids.length, 17);
+    assert.equal(AUTO_MEASURE_SPECS['lvot-peak-velocity'].targetModality, 'cw');
     for (const spec of Object.values(AUTO_MEASURE_SPECS)) {
       assert.ok(spec.label.length > 0);
       assert.ok(spec.targetViewId.length > 0);

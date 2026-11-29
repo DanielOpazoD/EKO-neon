@@ -50,6 +50,7 @@ export interface GateContext {
 
 export interface MeasurementContext {
   verifiedTrEnvelope?: boolean;
+  verifiedLvotEnvelope?: boolean;
   modality: string;
   viewId: string | null;
   viewScore: number | null;
@@ -171,7 +172,9 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
 
   // view
   const verifiedTr = spec.id === 'tr-vmax' && ctx.verifiedTrEnvelope && ctx.modality === 'cw';
-  if (verifiedTr) add('view', 'ok', 'La ventana muestra una envolvente CW de origen tricuspídeo.');
+  const verifiedLvot = spec.id === 'lvot-peak-velocity' && ctx.verifiedLvotEnvelope && ctx.modality === 'cw';
+  if (verifiedLvot && (ctx.viewId === 'a5c' || ctx.viewId === 'a3c')) add('view', 'ok', 'Ventana apical con cresta CW de origen subaórtico.');
+  else if (verifiedTr) add('view', 'ok', 'La ventana muestra una envolvente CW de origen tricuspídeo.');
   else if (!ctx.viewId || !spec.views.includes(ctx.viewId))
     add(
       'view',
@@ -220,7 +223,8 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   }
 
   // placement
-  if (verifiedTr) add('placement', 'ok', 'La cresta sistólica procede del chorro que entra en la aurícula derecha.');
+  if (verifiedLvot) add('placement', 'ok', 'La cresta de eyección procede del TSVI subaórtico.');
+  else if (verifiedTr) add('placement', 'ok', 'La cresta sistólica procede del chorro que entra en la aurícula derecha.');
   else if (spec.placement) {
     const pl = spec.placement;
     if (
@@ -333,7 +337,7 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   }
 
   // alignment
-  if (verifiedTr) add('alignment', 'ok', 'El haz recoge el chorro dentro de 20° durante la cresta sistólica.');
+  if (verifiedTr || verifiedLvot) add('alignment', 'ok', 'El haz recoge el chorro dentro de 20° durante la cresta sistólica.');
   else if (spec.maxAngleDeg !== undefined && ctx.gate) {
     const a = ctx.gate.flowAngleDeg;
     if (a === null || !ctx.gate.flowPresent)

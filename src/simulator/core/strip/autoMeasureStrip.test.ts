@@ -221,6 +221,73 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
     }
   });
 
+  it('marks the late subaortic spectral crest and rejects a fast valvular or atrial return on the same scale', () => {
+    for (const id of ['hocm-sam', 'aortic-stenosis-severe', 'mvp-primary-mr']) {
+      const { core, inp } = coreAtView(id, 'a5c');
+      try {
+        core.step(0.05);
+        const plan = core.request({ kind: 'lvotSurvey', view: 'a5c' });
+        assert.ok(plan?.kind === 'lvotSurvey');
+        const isDynamic = id === 'hocm-sam';
+        const gate = plan.aim.cwGate;
+        const base = {
+          ...inp,
+          modality: 'cw' as const,
+          probe: isDynamic ? plan.aim.control : inp.probe,
+          cursorThetaRad: isDynamic ? gate.thetaRad : (-3.85 * Math.PI) / 180,
+          gateDepthCm: gate.depthCm,
+        };
+        for (const invert of [false, true]) {
+          core.setInput({
+            ...base,
+            spectral: {
+              ...spectralDefaultsFor('cw'),
+              invert,
+              scaleMps: 4.5,
+              baselineShiftMps: invert ? 2 : -2,
+              sweepSpeedMmPerS: 25,
+            },
+          });
+          for (let i = 0; i < 48; i++) core.step(0.05, false);
+          const raw = core.request({ kind: 'autoTraceBeat' });
+          const response = core.request({
+            kind: 'autoMeasureStrip',
+            target: 'lvot-peak-velocity',
+            checkScale: true,
+          });
+          assert.ok(raw?.kind === 'autoTraceBeat' && raw.result.ok && raw.result.vmaxMps > 3, id);
+          assert.ok(response?.kind === 'autoMeasureStrip');
+          const r = response.result;
+          if (isDynamic) {
+            assert.ok(r.ok && r.target === 'lvot-peak-velocity', JSON.stringify(r));
+            assert.ok(r.peakFraction > 0.6 && Math.abs(r.vmax.velocityMps) > 3.6);
+            assert.equal(Math.sign(r.vmax.velocityMps), invert ? 1 : -1);
+            assert.ok(Math.abs(raw.result.vmaxMps - Math.abs(r.vmax.velocityMps)) < 0.09);
+            assert.equal(r.vmax.peakGradientMmHg, 4 * r.vmax.velocityMps ** 2);
+          } else {
+            assert.ok(!r.ok && r.reason === 'mixed-lvot', JSON.stringify(r));
+            assert.match(r.message, id === 'mvp-primary-mr' ? /aurícula izquierda/ : /flujo aórtico/);
+          }
+        }
+        if (isDynamic) {
+          core.setInput({
+            ...base,
+            spectral: { ...spectralDefaultsFor('cw'), scaleMps: 1.2, baselineShiftMps: 0 },
+          });
+          for (let i = 0; i < 48; i++) core.step(0.05, false);
+          const clipped = core.request({
+            kind: 'autoMeasureStrip',
+            target: 'lvot-peak-velocity',
+            checkScale: true,
+          });
+          assert.ok(clipped?.kind === 'autoMeasureStrip' && !clipped.result.ok);
+        }
+      } finally {
+        core.dispose();
+      }
+    }
+  });
+
   it('withholds TR Vmax when the beam crosses a fast aortic jet in a model with no tricuspid jet', () => {
     const c = loadCaseById('aortic-stenosis-severe');
     const noTr = { ...c, hemodynamics: { ...c.hemodynamics, trPresent: false } };

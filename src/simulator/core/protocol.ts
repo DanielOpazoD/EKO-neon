@@ -1,3 +1,4 @@
+import type { LvotSurveyAim, LvotView } from '@/simulator/measurements/lvotSurvey';
 import type { TrWindow } from '@/simulator/measurements/types';
 import type { TrWindowAim } from '@/simulator/measurements/tricuspidWindow';
 import type { EchoSourceId } from '@/simulator/renderer/scenePhysics';
@@ -270,6 +271,7 @@ export type SimRequest =
   | { kind: 'autoTrace'; x0: number; x1: number; outflow?: OutflowTarget }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
   | { kind: 'canonicalControl'; viewId: string }
+  | { kind: 'lvotSurvey'; view: LvotView }
   | { kind: 'trWindow'; window: TrWindow }
   /** What the model holds at one point of the displayed frame — polar in the image, or a torso point of the 3D
    *  navigator (review mode, decisions 134 and 135). */
@@ -319,6 +321,7 @@ export type SimResponse =
       pixelsPerColumn: number;
     }
   | { kind: 'canonicalControl'; control: ProbeControl }
+  | { kind: 'lvotSurvey'; aim: LvotSurveyAim }
   | { kind: 'trWindow'; aim: TrWindowAim }
   | { kind: 'probePoint'; point: ProbePointInfo }
   | { kind: 'explainPoint'; explain: PointExplanation }

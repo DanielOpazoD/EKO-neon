@@ -1,3 +1,4 @@
+import { LVOT_PW_LABELS, pwShowsSubvalvularRise, type LvotView, type LvotSurvey, type LvotSurveyAim, type LvotPwSample } from '@/simulator/measurements/lvotSurvey';
 import type { SimOutput } from '@/simulator/core/protocol';
 import { Structure } from '@/simulator/anatomy/tissue';
 import { loadCaseById } from '@/cases';
@@ -9,7 +10,7 @@ import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useHudStore, useSimStore } from '@/app/store';
 import { clampProbe, clampSettings } from '@/app/store/helpers';
-import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import { sameAcquisitionPose, sameCineProbePosition } from '@/simulator/measurements/acquisitionPose';
 import type { AutoChamberFailureReason } from '@/simulator/measurements/autoVolume';
 import type { AutoStripMeasureTarget } from '@/simulator/core/strip/autoMeasureStrip';
 import type { DopplerTargetId } from '@/simulator/measurements/autoDopplerTarget';
@@ -42,6 +43,7 @@ export type AutoMeasureActionId =
   | 'lv-a2c'
   | 'la-a4c'
   | 'la-a2c'
+  | 'lvot-peak-velocity'
   | 'lvot-vti'
   | 'av-vti'
   | 'mitral-ea'
@@ -195,6 +197,11 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
     targetModality: 'tdi',
     posture: 'left-lateral',
     tip: 'Cambia a apical enfocada en VD, coloca el gate TDI en el anillo tricuspídeo lateral, adquiere 1 latido y mide S′ VD.',
+  },
+  'lvot-peak-velocity': {
+    id: 'lvot-peak-velocity', label: 'Gradiente dinámico TSVI', shortLabel: 'Gradiente TSVI',
+    modalityBadge: 'CW', targetViewId: 'a5c', targetModality: 'cw', posture: 'left-lateral',
+    tip: 'Localiza la aceleración con color y tres muestras PW en A5C y A3C. Marca el pico tardío en la mejor envolvente CW subaórtica.',
   },
   'tr-vmax': {
     id: 'tr-vmax',
@@ -711,6 +718,11 @@ const STRIP_PIPELINES: Partial<Record<AutoMeasureActionId, StripPipelineConfig>>
     placingLabel: 'Colocando gate TDI en anillo tricuspídeo…',
     capturingLabel: 'Capturando onda S′ VD (1 latido)…',
   },
+  'lvot-peak-velocity': {
+    dopplerTarget: 'av-cw', desired2dPhase: 'mid-systole', expectedModality: 'cw', expectedKind: 'spectral',
+    needsDiastole: false, stripAction: {kind: 'strip', target: 'lvot-peak-velocity'},
+    placingLabel: 'Localizando la aceleración subaórtica…', capturingLabel: 'Adquiriendo el pico tardío en CW…',
+  },
   'tr-vmax': {
     dopplerTarget: 'tr-cw',
     desired2dPhase: 'ed',
@@ -783,7 +795,7 @@ async function adaptStripForMeasurement(
     if (!hud || hud.strip.kind !== pipe.expectedKind || hud.acquisition?.modality !== pipe.expectedModality)
       return null;
     const oldId = hud.acquisition.stripAcquisitionId;
-    const sweep = target === 'tr-vmax' || hud.rrS > 1.25 ? 25 : hud.rrS < 0.55 ? 100 : 50;
+    const sweep = target === 'tr-vmax' || target === 'lvot-peak-velocity' || hud.rrS > 1.25 ? 25 : hud.rrS < 0.55 ? 100 : 50;
     const recommendation =
       target === 'tapse' ? null : await frameBus.request({ kind: 'autoStripScale', target });
     if (!current() || useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== oldId)
@@ -886,6 +898,8 @@ function formatStripSuccess(
       return `S′ VD: ${(Math.abs(res.sPrime.velocityMps) * 100).toFixed(1)} cm/s.`;
     case 'rvot-at':
       return `TAc pulmonar: ${Math.round(res.atMs)} ms${res.atMs < 105 ? ' (<105 ms sugiere HTP)' : ''}.`;
+    case 'lvot-peak-velocity':
+      return 'Vmáx TSVI ' + Math.abs(res.vmax.velocityMps).toFixed(2) + ' m/s · gradiente pico ' + res.vmax.peakGradientMmHg.toFixed(0) + ' mmHg.';
     case 'tr-vmax': {
       const speed = Math.abs(res.vmax.velocityMps), rap = measuredRap();
       const pressure = rap === null ? 'PSVD pendiente de VCI en espiración e inspiración.' :
@@ -912,6 +926,253 @@ function measuredRap(): number | null {
 }
 
 const trWindowNames: Record<TrWindow, string> = { apical: 'Apical', parasternal: 'Paraesternal' };
+
+interface LvotWindowAcquisition {
+  aim: LvotSurveyAim;
+  survey: LvotSurvey;
+  peakMps: number | null;
+  message: string;
+}
+
+async function acquireLvotCw(
+  aim: LvotSurveyAim,
+  token: number,
+  current: () => boolean,
+  emit: (s: string) => void,
+  minimumSpeed = 0,
+) {
+  const state = useSimStore.getState();
+  if (state.frozen) state.toggleFreeze();
+  useSimStore.setState({ probe: clampProbe(aim.control), presetAnim: null, targetViewId: null });
+  const gate = aim.cwGate;
+  state.setModality('cw');
+  state.setCursor(gate.thetaRad, gate.depthCm);
+  state.setSpectral({ sweepSpeedMmPerS: 25 });
+  const aimed = await waitUntil(
+    () => {
+      const a = useHudStore.getState().hud?.acquisition;
+      return (
+        a?.modality === 'cw' &&
+        sameCineProbePosition(a.probe, aim.control) &&
+        Math.abs(a.cursorThetaRad - gate.thetaRad) < 0.005
+      );
+    },
+    3500,
+    token,
+  );
+  if (!aimed || !(await waitForCompleteStripBeat('cw', 'spectral', false, token)) || !current())
+    return null;
+  const warning = await adaptStripForMeasurement(
+    STRIP_PIPELINES['lvot-peak-velocity']!,
+    token,
+    current,
+    emit,
+  );
+  if (warning || !current()) return null;
+  const acquisition = useHudStore.getState().hud?.acquisition?.stripAcquisitionId;
+  const read = async () => {
+    const response = await frameBus.request({
+      kind: 'autoMeasureStrip',
+      target: 'lvot-peak-velocity',
+      checkScale: true,
+    });
+    return current() &&
+      useHudStore.getState().hud?.acquisition?.stripAcquisitionId === acquisition &&
+      response?.kind === 'autoMeasureStrip'
+      ? response.result
+      : null;
+  };
+  // A sweep can start halfway through a beat. Retain the actual frozen strip only after its
+  // complete, aligned crest is reproduced. Aortic or mitral contamination is already conclusive.
+  for (let attempt = 0; attempt < 3 && current(); attempt++) {
+    const result = await read();
+    if (
+      !result ||
+      (!result.ok && (result.reason === 'mixed-lvot' || result.reason === 'no-dynamic-pattern'))
+    )
+      return result;
+    if (result.ok) {
+      if (!useSimStore.getState().frozen) state.toggleFreeze();
+      if (!(await waitUntil(() => !!useHudStore.getState().hud?.frozen, 2200, token)) || !current())
+        return null;
+      const confirmed = await read();
+      if (
+        (confirmed?.ok &&
+          confirmed.target === 'lvot-peak-velocity' &&
+          Math.abs(confirmed.vmax.velocityMps) >= minimumSpeed) ||
+        attempt === 2
+      )
+        return confirmed;
+      if (useSimStore.getState().frozen) state.toggleFreeze();
+    } else if (attempt === 2) return result;
+    const h = useHudStore.getState().hud;
+    if (
+      !h ||
+      !(await waitUntil(() => (useHudStore.getState().hud?.timeS ?? 0) >= h.timeS + h.rrS, 3500, token))
+    )
+      return null;
+  }
+  return null;
+}
+
+async function acquireLvotWindow(
+  view: LvotView,
+  token: number,
+  current: () => boolean,
+  emit: (s: string) => void,
+): Promise<LvotWindowAcquisition | null> {
+  const state = useSimStore.getState();
+  const name = view.toUpperCase();
+  emit(name + ' · localizando el flujo subaórtico con color…');
+  state.setModality('2d');
+  if (!(await waitNextHudFrames(3, token)) || !current()) return null;
+  const plan = await frameBus.request({ kind: 'lvotSurvey', view });
+  if (plan?.kind !== 'lvotSurvey' || !current()) return null;
+  const aim = plan.aim,
+    gates = aim.gates;
+  useSimStore.setState({ probe: clampProbe(aim.control), presetAnim: null, targetViewId: null });
+  if (state.settings.depthCm < gates[2]!.depthCm + 1.5)
+    state.setSettings({ depthCm: Math.min(30, 2 * Math.ceil((gates[2]!.depthCm + 1.5) / 2)) });
+  state.setModality('color');
+  state.setColor({
+    boxRMinCm: gates[0]!.depthCm - 1.5,
+    boxRMaxCm: gates[2]!.depthCm + 1.5,
+    boxThetaMinRad: -0.22,
+    boxThetaMaxRad: 0.22,
+  });
+  state.setCursor(aim.cwGate.thetaRad, aim.cwGate.depthCm);
+  const colorReady = await waitUntil(
+    () => {
+      const h = useHudStore.getState().hud;
+      return (
+        !!h &&
+        h.acquisition?.modality === 'color' &&
+        sameAcquisitionPose(h.acquisition, useSimStore.getState()) &&
+        h.phase >= h.acquisition.phaseMarks.ejectionStart &&
+        h.phase <= h.acquisition.phaseMarks.ejectionEnd
+      );
+    },
+    4000,
+    token,
+  );
+  if (!colorReady || !current()) return null;
+
+  const pw: LvotPwSample[] = [];
+  useSimStore.setState({ probe: clampProbe(aim.pwControl), presetAnim: null, targetViewId: null });
+  state.setModality('pw');
+  state.setSettings({ frequencyMHz: 1.5 });
+  for (const [i, gate] of gates.entries()) {
+    const label = name + ' · PW ' + LVOT_PW_LABELS[i] + ' (' + gate.depthCm.toFixed(1) + ' cm)';
+    emit(label);
+    state.setCursor(gate.thetaRad, gate.depthCm);
+    state.setSpectral({ gateLengthCm: 0.22, hprf: false, sweepSpeedMmPerS: 25 });
+    const ready = await waitUntil(
+      () => {
+        const a = useHudStore.getState().hud?.acquisition;
+        return (
+          a?.modality === 'pw' &&
+          Math.abs(a.gateDepthCm - gate.depthCm) < 0.05 &&
+          Math.abs(a.cursorThetaRad - gate.thetaRad) < 0.005
+        );
+      },
+      3500,
+      token,
+    );
+    if (!ready || !(await waitForCompleteStripBeat('pw', 'spectral', false, token)) || !current())
+      return null;
+    await adaptStripForMeasurement(STRIP_PIPELINES['lvot-vti']!, token, current, () =>
+      emit(label + ' · ajustando escala…'),
+    );
+    if (!current()) return null;
+    const acqId = useHudStore.getState().hud?.acquisition?.stripAcquisitionId;
+    const scale = await frameBus.request({ kind: 'autoStripScale', target: 'lvot' });
+    const trace = await frameBus.request({ kind: 'autoTraceBeat', outflow: 'lvot' });
+    if (
+      !current() ||
+      useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== acqId ||
+      trace?.kind !== 'autoTraceBeat'
+    )
+      return null;
+    const folded =
+      (scale?.kind === 'autoStripScale' && scale.setup?.currentFits === false) ||
+      (!trace.result.ok && trace.result.reason === 'aliased');
+    pw.push({
+      depthCm: gate.depthCm,
+      speedMps: !folded && trace.result.ok ? trace.result.vmaxMps : null,
+      aliased: folded,
+    });
+  }
+  emit(name + ' · buscando el pico tardío en CW…');
+  const cw = await acquireLvotCw(aim, token, current, emit);
+  const localised = pwShowsSubvalvularRise(pw);
+  const peakMps =
+    cw?.ok && cw.target === 'lvot-peak-velocity' && localised ? Math.abs(cw.vmax.velocityMps) : null;
+  const message =
+    peakMps !== null
+      ? peakMps.toFixed(2) + ' m/s'
+      : cw && !cw.ok
+        ? cw.message.replace(/^Gradiente del TSVI no estimable\. /, '')
+        : !localised
+          ? 'El recorrido PW no localiza una aceleración subaórtica.'
+          : 'No se obtuvo un latido CW interpretable.';
+  return { aim, survey: { view, pw }, peakMps, message };
+}
+
+async function compareLvotWindows(
+  deps: OrchestratorDeps,
+  token: number,
+  current: () => boolean,
+  emit: (s: string) => void,
+): Promise<OrchestratorResult> {
+  useSimStore.getState().setPatient({ position: 'left-lateral', respiration: 'expiration' });
+  const windows = ['a5c', 'a3c'] as const;
+  const scans: Partial<Record<LvotView, LvotWindowAcquisition>> = {};
+  const peaks: Record<LvotView, number | null> = { a5c: null, a3c: null };
+  const observations: string[] = [];
+  const cancelled = { ok: false, cancelled: true, message: 'Medición cancelada.' };
+  for (const view of windows) {
+    const scan = await acquireLvotWindow(view, token, current, emit);
+    if (!current()) return cancelled;
+    if (scan) scans[view] = scan;
+    peaks[view] = scan?.peakMps ?? null;
+    observations.push(view.toUpperCase() + ' · ' + (scan?.message ?? 'Adquisición incompleta.'));
+  }
+  // When the first window wins, its original strip is no longer on screen. Reacquire that
+  // window and compare the two measured crests again before placing any caliper.
+  let displayed: LvotView = 'a3c';
+  for (let attempts = 0; attempts < 4; attempts++) {
+    const other: LvotView = displayed === 'a5c' ? 'a3c' : 'a5c';
+    const visible = peaks[displayed],
+      alternate = peaks[other];
+    if (visible !== null && (alternate === null || visible >= alternate)) {
+      const survey = { ...scans[displayed]!.survey, windowPeaks: peaks };
+      const result = await deps.runAutoStripMeasure('lvot-peak-velocity', {
+        current,
+        lvotSurvey: survey,
+      });
+      if (!result.ok) return { ok: false, message: result.message };
+      return {
+        ok: true,
+        message:
+          displayed.toUpperCase() +
+          ' · ' +
+          formatStripSuccess(STRIP_PIPELINES['lvot-peak-velocity']!, result),
+      };
+    }
+    if (alternate === null)
+      return { ok: false, message: 'Gradiente del TSVI no estimable. ' + observations.join(' ') };
+    emit(other.toUpperCase() + ' · recuperando la cresta seleccionada…');
+    const peak = await acquireLvotCw(scans[other]!.aim, token, current, emit, visible ?? 0);
+    if (!current()) return cancelled;
+    peaks[other] =
+      peak?.ok && peak.target === 'lvot-peak-velocity' ? Math.abs(peak.vmax.velocityMps) : null;
+    displayed = other;
+  }
+  return {
+    ok: false,
+    message: 'Gradiente del TSVI no estimable. La comparación entre ventanas no fue reproducible.',
+  };
+}
 
 async function acquireTrWindow(
   window: TrWindow,
@@ -1181,6 +1442,10 @@ export async function runGuidedAutoMeasure(
           : { ok: false, message: res.message };
       }
       const pipe = STRIP_PIPELINES[actionId]!;
+      if (actionId === 'lvot-peak-velocity') {
+        const r = await deps.runAutoStripMeasure(actionId, { current });
+        return {ok:r.ok, message:r.ok ? formatStripSuccess(pipe, r) : r.message};
+      }
       const live = useSimStore.getState();
       if (live.modality === pipe.expectedModality && !live.frozen) {
         await waitForCompleteStripBeat(pipe.expectedModality, pipe.expectedKind, pipe.needsDiastole, token);
@@ -1206,6 +1471,7 @@ export async function runGuidedAutoMeasure(
 
     // 1. Subcostal IVC full expiratory + inspiratory sniff collapse workflow
     if (actionId === 'ivc-full') return acquireIvc(deps, token, current, emit);
+    if (actionId === 'lvot-peak-velocity') return compareLvotWindows(deps, token, current, emit);
     if (actionId === 'tr-vmax') return compareTrWindows(deps, token, current, emit);
 
     // 2. Pure-2D full-beat pipelines (PLAX, LV Simpson, LA Volume, RV 2D + basal)

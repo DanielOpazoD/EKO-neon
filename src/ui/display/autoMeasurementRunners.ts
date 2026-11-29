@@ -647,7 +647,7 @@ export async function runAutoSpectralVti(
  */
 export async function runAutoStripMeasure(
   target: AutoStripMeasureTarget,
-  opts?: { tdiSite?: 'septal' | 'lateral'; trComparison?: Measurement['trComparison']; current?: () => boolean },
+  opts?: { tdiSite?: 'septal' | 'lateral'; trComparison?: Measurement['trComparison']; lvotSurvey?: Measurement['lvotSurvey']; current?: () => boolean },
 ): Promise<AutoStripMeasureResult> {
   const st = useSimStore.getState();
   const initialHud = useHudStore.getState().hud;
@@ -657,7 +657,7 @@ export async function runAutoStripMeasure(
       ? acquiredMod === 'm-mode' || acquiredMod === 'cmm'
       : target === 'tdi-e-prime' || target === 'rv-s-prime'
         ? acquiredMod === 'tdi'
-        : target === 'tr-vmax' || target === 'ar-pht'
+        : target === 'tr-vmax' || target === 'ar-pht' || target === 'lvot-peak-velocity'
           ? acquiredMod === 'cw'
           : target === 'rvot-at'
             ? acquiredMod === 'pw'
@@ -674,6 +674,7 @@ export async function runAutoStripMeasure(
             ? 'Activa Doppler tisular (TDI) sobre el anillo mitral para medir e′ automáticamente.'
             : target === 'rv-s-prime'
               ? 'Activa Doppler tisular (TDI) sobre el anillo tricuspídeo lateral para medir S′ VD.'
+              : target === 'lvot-peak-velocity' ? 'Activa CW y alinea el haz con el TSVI en A5C o A3C.'
               : target === 'tr-vmax'
                 ? 'Activa Doppler continuo (CW) sobre la válvula tricúspide para medir Vmax IT.'
                 : target === 'ar-pht'
@@ -684,6 +685,10 @@ export async function runAutoStripMeasure(
                       ? 'Activa Doppler pulsado (PW) en el TSVD / válvula pulmonar para medir el TAc pulmonar.'
                       : 'Activa Doppler pulsado (PW) sobre las puntas mitrales para medir E / A / TD.',
     };
+  }
+
+  if (target === 'lvot-peak-velocity' && !opts?.lvotSurvey && !['a5c','a3c'].includes(initialHud?.view?.bestViewId ?? '')) {
+    return {ok:false, target, reason:'no-signal', message:'Gradiente del TSVI no estimable. Adquiere un CW subaórtico desde A5C o A3C.'};
   }
 
   await freezeAndAwaitStripSync(st);
@@ -699,7 +704,7 @@ export async function runAutoStripMeasure(
   }
   if (!res.result.ok) return res.result;
   if ((opts?.current && !opts.current()) ||
-      (target === 'tr-vmax' && initialHud?.acquisition && useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== initialHud.acquisition.stripAcquisitionId)) {
+      ((target === 'tr-vmax' || target === 'lvot-peak-velocity') && initialHud?.acquisition && useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== initialHud.acquisition.stripAcquisitionId)) {
     return {ok:false, target, reason:'incomplete-beat', message:'La adquisición cambió durante la medición.'};
   }
 
@@ -737,7 +742,7 @@ export async function runAutoStripMeasure(
       kind,
       label: spec ? spec.label : specId,
       measurementId: spec ? spec.id : specId,
-      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true, verifiedTrEnvelope: target === 'tr-vmax' }),
+      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true, verifiedTrEnvelope: target === 'tr-vmax', verifiedLvotEnvelope: target === 'lvot-peak-velocity', lvotView: opts?.lvotSurvey?.view }),
       value,
       units,
       modality: modeNow,
@@ -747,11 +752,12 @@ export async function runAutoStripMeasure(
       beatIndex,
       rrS: hud.rrS,
       ...(derived ? { derived } : {}),
+      ...(target === 'lvot-peak-velocity' && opts?.lvotSurvey ? {lvotSurvey:opts.lvotSurvey} : {}),
       ...(target === 'tr-vmax' && opts?.trComparison ? {trComparison:opts.trComparison} : {}),
       frameId: hud.frameId,
       phase: hud.phase,
       timeS: hud.timeS,
-      sourceViewId: hud.view?.bestViewId ?? null,
+      sourceViewId: opts?.lvotSurvey?.view ?? hud.view?.bestViewId ?? null,
       viewScore: hud.view?.score ?? null,
       imageQualityScore: hud.view ? Math.round(hud.view.components.gain * 100) : null,
       userAssisted: true,
@@ -823,6 +829,24 @@ export async function runAutoStripMeasure(
       vmaxMps: Math.abs(out.peakVelocityMps),
       vtiCm: out.vtiCm,
     });
+    return out;
+  }
+
+  if (out.target === 'lvot-peak-velocity') {
+    const pt = { x: strip.x + out.vmax.xPx, y: stripYForValue(out.vmax.velocityMps, strip) };
+    pushRecord(
+      'lvot',
+      out.target,
+      'velocity',
+      Math.abs(out.vmax.velocityMps),
+      'm/s',
+      [pt],
+      out.beatIndex,
+      {
+        peakGradientMmHg: out.vmax.peakGradientMmHg,
+        peakEjectionFraction: out.peakFraction,
+      },
+    );
     return out;
   }
 

@@ -12,6 +12,7 @@ export const NON_BEAT_AVERAGED_IDS = new Set([
   'la-volume',
   'rv-edv',
   'rv-esv',
+  'lvot-peak-velocity',
 ]);
 
 /** ASE/EACVI guideline cap: average the most recent 3–5 representative consecutive beats. */
