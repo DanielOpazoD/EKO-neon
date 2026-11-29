@@ -28,7 +28,7 @@ import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { summarizeEnvelope } from '@/simulator/measurements/vti';
 import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
 import { controlThroughCrux, getViewTarget } from '@/simulator/windows/viewTargets';
-import { cycleStateAt, valveEventTimes } from './cycleModel';
+import { buildBeatTables, cycleStateAt, valveEventTimes } from './cycleModel';
 import { ecgSample } from './ecg';
 import { eWaveShape } from './timing';
 
@@ -125,6 +125,30 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
     assert.equal(hocmTruth.lvot.dynamicObstruction, true);
     assert.ok(hocmTruth.lvot.peakGradientMmHg >= 30);
     assert.ok(hocmTruth.lv.ivsdCm >= 1.5);
+  });
+
+  it('places the severe aortic case peak in early ejection while preserving forward volume and jet speed', () => {
+    const c = loadCaseById('aortic-stenosis-severe');
+    for (const bpm of [55, 68, 85]) {
+      const rr = 60 / bpm;
+      const beat = buildBeatTables(rr, c.physiology, c.rhythm, c.hemodynamics);
+      const previous = buildBeatTables(rr, c.physiology, c.rhythm, {
+        ...c.hemodynamics, aorticPeakEjectionFraction: undefined,
+      });
+      assert.deepEqual(beat.timings, previous.timings);
+      const dt = rr / beat.n;
+      const flow = beat.aorticFlowMlps;
+      const peak = Math.max(...flow);
+      const peakTime = (flow.indexOf(peak) + 0.5) * dt;
+      const et = beat.timings.ejectionEndS - beat.timings.ejectionStartS;
+      assert.ok(Math.abs((peakTime - beat.timings.ejectionStartS) / et - 0.26) <= dt / et);
+      const forwardMl = dt * flow.reduce((sum, q) => sum + q, 0);
+      assert.ok(Math.abs(forwardMl - (c.physiology.edvMl - c.physiology.esvMl)) < 0.1);
+      // At fixed area, Qmax sets jet Vmax and the integral of Q² sets the mean Bernoulli gradient.
+      assert.ok(Math.abs(peak / Math.max(...previous.aorticFlowMlps) - 1) < 0.01);
+      const sumSquares = (series: Float32Array) => series.reduce((sum, q) => sum + q * q, 0);
+      assert.ok(Math.abs(sumSquares(flow) / sumSquares(previous.aorticFlowMlps) - 1) < 0.01);
+    }
   });
 
   it('produces faithful healthy A4C transmitral E/A curves at the mitral leaflet tips without systolic bleed', () => {

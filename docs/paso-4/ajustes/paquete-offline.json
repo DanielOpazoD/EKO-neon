@@ -1,0 +1,169 @@
+{
+  "status": "passed",
+  "chromium": "153.0.8010.12",
+  "platform": "darwin",
+  "arch": "arm64",
+  "indexSha256": "0b25978e037ef0289da46afb65a36516176c2168116e3cc56336382a3a1aef7b",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Version 26.6 (Build 25G72))",
+  "server": "package launcher",
+  "method": "Fresh Chromium context, blocked service workers, loopback HTTP, rejecting proxy for external requests including workers.",
+  "blockedControl": "eko-offline-control.invalid",
+  "deniedProxyHosts": [
+    "eko-offline-control.invalid"
+  ],
+  "externalRequests": [],
+  "localAssetCount": 14,
+  "paths": [
+    "/",
+    "/anatomy/rodero-mean.json",
+    "/anatomy/rodero-mean.runs",
+    "/assets/DevPanel-Dc4MOR5d.js",
+    "/assets/TorsoView-Cp3z7MBN.js",
+    "/assets/coleImage-DLSOEoqI.js",
+    "/assets/heartMesh.worker-BE_OL4Ur.js",
+    "/assets/heartModel-DIOGfK9n.js",
+    "/assets/index-B-pXz92C.css",
+    "/assets/index-CTfIOyKK.js",
+    "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+    "/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2",
+    "/assets/roderoHeart-BJEGO71t.js",
+    "/assets/sim.worker-BSzS1VUX.js"
+  ],
+  "missingAssets": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "coldStart": {
+    "frame": 25,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "off"
+  },
+  "reload": {
+    "frame": 38,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "off"
+  },
+  "variants": [
+    {
+      "frame": 52,
+      "anatomy": "analítica",
+      "imagen": "red",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 48,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2447,
+        "peak": 233
+      }
+    },
+    {
+      "frame": 65,
+      "anatomy": "analítica",
+      "imagen": "convolución",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 58,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2447,
+        "peak": 227
+      }
+    },
+    {
+      "frame": 75,
+      "anatomy": "Rodero (GPU)",
+      "imagen": "red",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 72,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2448,
+        "peak": 233
+      }
+    },
+    {
+      "frame": 89,
+      "anatomy": "Rodero (GPU)",
+      "imagen": "convolución",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 85,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2447,
+        "peak": 227
+      }
+    }
+  ],
+  "spectralMeasurements": [
+    {
+      "action": "lvot-vti",
+      "caseTitle": "Normal — ventana excelente, sinusal 65 lpm",
+      "measured": "17.4 cm"
+    },
+    {
+      "action": "av-vti",
+      "caseTitle": "Estenosis aórtica severa con flujo conservado",
+      "measured": "4.18 m/s"
+    }
+  ],
+  "caseChange": "Estenosis aórtica severa con flujo conservado",
+  "colorDoppler": {
+    "frame": 2,
+    "anatomy": "Rodero (GPU)",
+    "imagen": "convolución",
+    "backend": "webgl2-procedural",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "gpu-deferred",
+    "previousFrame": 1,
+    "pixels": {
+      "width": 632,
+      "height": 690,
+      "aboveBlack": 2452,
+      "peak": 244
+    }
+  }
+}

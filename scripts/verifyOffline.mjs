@@ -156,6 +156,31 @@ try {
     assert.ok(evidence.peak > 40 && evidence.aboveBlack > 30, 'The ultrasound canvas is blank');
     return evidence;
   }
+  let spectralMeasurements;
+  if (process.env.EKO_STEP4_UI === '1') {
+    spectralMeasurements = [];
+    for (const [title, action, unit] of [
+      [/Normal.*ventana excelente/i, 'lvot-vti', 'cm'],
+      [/Estenosis aórtica severa/i, 'av-vti', 'm/s'],
+    ]) {
+      await page.locator('.splash').waitFor({ state: 'detached' });
+      const caseTitle = page.locator('.hud-title').filter({ hasText: title });
+      if (!await caseTitle.isVisible()) {
+        await page.getByRole('banner').locator('.case-picker-trigger').click();
+        await page.getByRole('menuitemradio', { name: title }).click();
+      }
+      await caseTitle.waitFor();
+      await page.getByRole('tab', { name: 'Medir', exact: true }).first().click();
+      const tile = page.locator('[data-auto-action="' + action + '"]');
+      await tile.click();
+      const reading = tile.locator('.auto-tile-val').filter({ hasText: unit });
+      await reading.waitFor();
+      const measured = (await reading.innerText()).trim();
+      assert.ok(parseFloat(measured.replace(',', '.')) > 0, 'Missing Doppler measurement: ' + measured);
+      spectralMeasurements.push({ action, caseTitle: await caseTitle.innerText(), measured });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+    }
+  }
   await openPanel();
   const initial = await frame();
   await frame({}, initial.frame);
@@ -225,6 +250,7 @@ try {
     blockedControl: probeHost, deniedProxyHosts: [...new Set(denied)].sort(), externalRequests,
     localAssetCount: paths.length, paths, missingAssets: badAssets, pageErrors, consoleErrors,
     coldStart: initial, reload: reloaded, variants, ...(maneuvers ? { maneuvers } : {}),
+    ...(spectralMeasurements ? { spectralMeasurements } : {}),
     caseChange: await page.locator('.hud-title').innerText(), colorDoppler: { ...colorNext, previousFrame: color.frame, pixels },
   };
   const json = JSON.stringify(result, null, 2) + '\n';

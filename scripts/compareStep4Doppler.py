@@ -258,7 +258,7 @@ def by_mode(rows):
     return comparison
 
 
-def display_strip(ax, beat, vmax, duration, metric, label):
+def display_strip(ax, beat, vmax, duration, metric, label, *, white_level=None):
     """Plot the measured interval plus context in the ejection direction, on shared physical scales."""
     d = direction(beat)
     # Time and velocity coordinates denote bin centres.
@@ -270,8 +270,8 @@ def display_strip(ax, beat, vmax, duration, metric, label):
     if len(rows) < 2 or len(cols) < 2:
         raise ValueError(f'Trace falls off the displayed raster in {beat.key}')
     raster = beat.image[np.ix_(rows, cols)]
-    # A declared display-only stretch per strip; metrics above always use native intensity values.
-    white = np.percentile(raster, 99.8)
+    # The reference plot stretches each strip. Before/after EKO comparisons may share a fixed white level.
+    white = np.percentile(raster, 99.8) if white_level is None else white_level
     if white <= 0:
         white = max(1, np.max(raster))
     ax.set_facecolor('#141a20')

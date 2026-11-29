@@ -3,7 +3,7 @@ import { normalExcellentCase } from './normal-excellent';
 
 /**
  * Case 6 — Severe aortic stenosis with preserved flow. Ground truth emerges from the SAME model:
- * effective AVA 0.88 cm² with SV ~78 mL gives Vmax ≈ 4.7 m/s, mean gradient ≈ 44 mmHg, VTI ratio ≈ 0.25
+ * effective AVA 0.78 cm² with SV ~78 mL gives Vmax ≈ 4.5 m/s, mean gradient ≈ 50 mmHg, VTI ratio ≈ 0.23
  * (values are computed by `computeGroundTruth`, never typed by hand; see docs/CASE_SCHEMA.md).
  */
 export const aorticStenosisSevereCase: CaseDefinitionInput = {
@@ -51,9 +51,9 @@ export const aorticStenosisSevereCase: CaseDefinitionInput = {
     diastolicBpMmHg: 80,
     rapMmHg: 3,
     paspMmHg: 38,
-    // computeGroundTruth: Vmax 4.49 m/s, mean 50 mmHg, AVA 0.78 cm², DVI 0.23 (all severe criteria); 0.88 until the
-    // stenotic ejection shape of decision 298, which read a mean gradient of 44 for a Vmax of 4.69
     avEffectiveAreaCm2: 0.78,
+    // Case-specific timing of the rounded high-gradient jet, checked against the Step 4 EchoXFlow traces.
+    aorticPeakEjectionFraction: 0.26,
     trPresent: true,
     regurgitation: {},
   },

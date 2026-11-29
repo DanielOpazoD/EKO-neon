@@ -1,5 +1,7 @@
 # Paso 4 · Doppler del TSVI y de la válvula aórtica
 
+Esta es la línea basal de la revisión `1ec2271`. [Ver los ajustes aplicados y la comparación antes y después](ajustes/RESULTADOS.md)
+
 El caso normal de EKO reproduce valores de velocidad máxima y VTI próximos a los de los PW de TSVI observados en EchoXFlow. El caso de estenosis aórtica severa reproduce una señal CW de alto gradiente en el extremo inferior del grupo clínico seleccionado. **Las diferencias más claras están en la forma de la onda y el fondo espectral**. En EKO los dos picos llegan más tarde, la ventana del PW está más vacía y el fondo tras la eyección es más oscuro. EchoXFlow se utilizó como referencia externa. Se conservaron los parámetros de producción de los diez casos.
 
 ![Tiras Doppler de EKO y EchoXFlow, con envolventes absolutas y normalizadas de PW y CW](comparacion/espectros-y-envolventes.png)

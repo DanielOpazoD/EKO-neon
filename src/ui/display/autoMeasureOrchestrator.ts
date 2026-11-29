@@ -412,32 +412,26 @@ async function ensureViewReady(
     const startFrameId = hudAfterPosture?.frameId ?? 0;
     useSimStore.getState().startPresetView(targetViewId, { aorticOutflow: targetViewId === 'a5c' });
 
-    // Wait for presetAnim to appear and complete (plus 2 settled frames after animation ends),
-    // OR for the view to recognize cleanly if the pose change was instantaneous.
-    let sawAnim = false;
-    let animEndFrameId: number | null = null;
-    const arrived = await waitUntil(
-      () => {
-        const s = useSimStore.getState();
-        const h = useHudStore.getState().hud;
-        if (s.presetAnim !== null) {
-          sawAnim = true;
-          animEndFrameId = null;
-          return false;
-        }
-        if (!h || h.frozen) return false;
-        if (sawAnim) {
-          if (animEndFrameId === null) {
-            animEndFrameId = h.frameId;
-            return false;
-          }
-          return h.frameId >= animEndFrameId + 2;
-        }
-        return h.view?.bestViewId === targetViewId && (h.view.score ?? 0) >= 65 && h.frameId >= startFrameId + 4;
-      },
-      3600,
-      token,
-    );
+    const recognized = (h: typeof hud0): h is NonNullable<typeof hud0> => h !== null && !h.frozen &&
+      h.view?.bestViewId === targetViewId && h.view.score >= 65 && sufficientOutflowAlignment(h.view);
+    // The worker first returns a canonical pose, then the animation can take up to 3.5 s.
+    // Give the acquired frames their own settling time after that movement.
+    const started = await waitUntil(() => {
+      if (useSimStore.getState().presetAnim?.viewId === targetViewId) return true;
+      const h = useHudStore.getState().hud;
+      return recognized(h) && h.frameId >= startFrameId + 4;
+    }, 3600, token);
+    if (!started || isCancelled(token)) return false;
+
+    const animation = useSimStore.getState().presetAnim;
+    let endFrameId: number | undefined;
+    const arrived = !animation || await waitUntil(() => {
+      if (useSimStore.getState().presetAnim !== null) return false;
+      const h = useHudStore.getState().hud;
+      if (!h || h.frozen) return false;
+      endFrameId ??= h.frameId;
+      return h.frameId >= endFrameId + 2 && (targetViewId !== 'a5c' || recognized(h));
+    }, animation.durationMs + 2800, token);
     if (!arrived || isCancelled(token)) return false;
   }
 

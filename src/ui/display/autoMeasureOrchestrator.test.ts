@@ -230,6 +230,7 @@ describe('1-click guided auto-measurement orchestrator', () => {
           beatIndex: beat,
           view: {
             bestViewId: presetRequested ?? 'plax',
+            planeAngleDeg: 0,
             score: 95,
             components: { plane: 1, landmarks: 1, geometry: 1, centering: 1, depth: 1, gain: 0.9, artifacts: 1 },
             hints: [],
@@ -265,6 +266,43 @@ describe('1-click guided auto-measurement orchestrator', () => {
     } finally {
       clearInterval(pump);
     }
+  });
+
+  it('waits for a long A5C animation and fresh aligned frames before placing the CW cursor', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const st = useSimStore.getState();
+    const deps = stubDeps([]);
+    let gateCalls = 0;
+    deps.runAutoDopplerTarget = async () => {
+      gateCalls++;
+      return { ok: false, message: 'cursor requested' } as never;
+    };
+    useSimStore.setState({ startPresetView: () => {
+      setTimeout(() => useSimStore.setState({ presetAnim: {
+        from: st.probe, to: st.probe, viewId: 'a5c', startMs: 300, durationMs: 3500,
+      } }), 300);
+    } });
+    const run = runGuidedAutoMeasure('av-vti', undefined, deps);
+    const sendFrame = (id: number, planeAngleDeg: number) => {
+      const h = makeHud({ frameId: id, timeS: id / 25, phase: 0.25 });
+      useHudStore.getState().setHud({ ...h, view: {
+        ...h.view!, bestViewId: 'a5c', score: 85, planeAngleDeg,
+      } });
+    };
+    t.mock.timers.tick(300);
+    await Promise.resolve();
+    t.mock.timers.tick(3500);
+    sendFrame(90, 8);
+    useSimStore.setState({ presetAnim: null });
+    sendFrame(93, 6);
+    await Promise.resolve();
+    assert.equal(gateCalls, 0);
+    sendFrame(96, 1);
+    await Promise.resolve();
+    sendFrame(101, 1);
+    const result = await run;
+    assert.equal(result.message, 'cursor requested');
+    assert.equal(gateCalls, 1);
   });
 
   it('orchestrates full IVC expiration + inspiratory sniff in subcostal-supine posture in 1 click', async () => {

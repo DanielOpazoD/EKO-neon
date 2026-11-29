@@ -11,7 +11,7 @@ import {
   mmodePulsesPerColumn,
 } from './mmodeStrip';
 import { SimulatorCore } from './simulatorCore';
-import type { StripCtx } from './stripEngine';
+import type { StripCtx, StripEngine } from './stripEngine';
 import { loadCaseById } from '@/cases';
 import { Tissue } from '@/simulator/anatomy/tissue';
 import { anchorsCached } from '@/simulator/anatomy/anchors';
@@ -300,6 +300,7 @@ describe('StripEngine integration via SimulatorCore (M-mode, PW spectral & chrom
     type CmmInternals = {
       input: SimInput;
       strips: {
+        advance: StripEngine['advance'];
         stripCmm: Float32Array | null;
         stripCmmVar: Float32Array | null;
         stripCmmPow: Float32Array | null;
@@ -336,6 +337,9 @@ describe('StripEngine integration via SimulatorCore (M-mode, PW spectral & chrom
       try {
         const probe = controlThroughCrux(getViewTarget('a4c'), core.models.heart, core.models.thorax, null);
         const { strips } = core as unknown as CmmInternals;
+        // Compare both estimators at all requested phases, independent of the machine's line-tracing speed.
+        const advance = strips.advance.bind(strips);
+        strips.advance = (dt, beam, spec, _budget, ctx) => advance(dt, beam, spec, Infinity, ctx);
         let lines = new Map<number, CmmLine>();
         let depthCm = 0;
         const write = strips.writeMmodeColumn;
@@ -345,8 +349,7 @@ describe('StripEngine integration via SimulatorCore (M-mode, PW spectral & chrom
           lines.set(col, src.t < 0.5 ? src.lo : src.hi);
           depthCm = spec.depthCm;
         };
-        // a beat first: its traced lines stay cached (the colour is not in their key), so the lines the cases' columns
-        // are formed from no longer depend on how many a step's time budget traced
+        // Warm the phase cache for a beat before applying the first wall filter setting.
         core.setInput({ ...inp, probe });
         for (let i = 0; i < 30; i++) core.step(1 / 30);
         for (const [scaleMps, request] of CASES) {

@@ -401,7 +401,6 @@ export function accumulatePulsedSpectrum(
       const gateLen = p.gateLengthCm ?? s.gateLengthCm;
       const tau = scattererTransitTimeS(p.v, p.vPerp ?? 0, depth, p.focusCm ?? focusCm, gateLen);
       const baseAccel = p.accelMps2 ?? 0;
-      const subPower = p.weight / MICROSCATTERERS;
       const absV = Math.abs(p.v);
       const signV = Math.sign(p.v);
       const hasV = absV > 0.05;
@@ -410,14 +409,19 @@ export function accumulatePulsedSpectrum(
       // shear fill as flow turns turbulent (dispersion >= 0.18).
       const dispRamp = Math.min(1, Math.max(0, (p.dispersion - 0.05) / 0.13));
       const turbFill = 0.32 + 0.68 * dispRamp * dispRamp * (3 - 2 * dispRamp);
-      for (let k = 0; k < MICROSCATTERERS; k++) {
+      // The finite PW sample volume also collects a weak return from slower peripheral blood.
+      // Add one scatterer per LVOT tap and ensemble so its shift undergoes the same FFT and aliasing.
+      const peripheralShare = hasV ? (p.peripheralPowerFraction ?? 0) : 0;
+      const subPower = ((1 - peripheralShare) * p.weight) / MICROSCATTERERS;
+      const count = MICROSCATTERERS + (peripheralShare > 0 ? 1 : 0);
+      for (let k = 0; k < count; k++) {
+        const peripheral = k === MICROSCATTERERS;
         // Half-normal deceleration, capped at zero; aperture rays span D/F uniformly.
-        const turbulent = Math.min(
-          absV,
-          0.9 * p.dispersion * turbFill * absV * HALF_NORMAL_QUANTILES[k]!,
-        );
+        const speedDeficit = peripheral
+          ? absV * hash3(j, k, ensemble + 397, packetSeed)
+          : Math.min(absV, 0.9 * p.dispersion * turbFill * absV * HALF_NORMAL_QUANTILES[k]!);
         const geometric = aperture * (hash3(j, k, ensemble + 103, packetSeed) - 0.5);
-        const v = p.v - signV * turbulent + geometric;
+        const v = p.v - signV * speedDeficit + geometric;
         const accelScale = hasV ? Math.max(0, Math.min(1.2, v / p.v)) : 1;
         let slot = tonePool[toneCount];
         if (!slot) {
@@ -432,7 +436,7 @@ export function accumulatePulsedSpectrum(
           tonePool[toneCount] = slot;
         }
         slot.velocityMps = v;
-        slot.power = subPower;
+        slot.power = peripheral ? peripheralShare * p.weight : subPower;
         slot.phaseRad = 2 * Math.PI * hash3(j, k, ensemble + 211, packetSeed);
         slot.transitTimeS = tau;
         slot.transitCenterFrac = 0.25 + 0.5 * hash3(j, k, ensemble + 307, packetSeed);

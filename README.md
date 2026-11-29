@@ -38,7 +38,7 @@ En el panel Vistas, A5C muestra las cuatro cavidades y la salida aórtica. Desde
 
 Se compararon las tiras de la consola en dos adquisiciones, PW del TSVI del caso normal y CW aórtico del caso de estenosis severa, con espectros clínicos y trazas del operador de EchoXFlow. El informe incluye la forma de las envolventes, VTI, gradientes y fondo visible, junto con la respuesta al tilt en el simulador.
 
-[Resultados y figura comparativa](docs/paso-4/RESULTADOS.md) · [Procedencia de las tiras clínicas](docs/paso-4/echoxflow/README.md) · [Piloto interactivo para lectores](docs/paso-4/LECTURA-CIEGA.md)
+[Ajustes de textura PW y pico CW, con comparación antes y después](docs/paso-4/ajustes/RESULTADOS.md) · [Línea basal del paso 4](docs/paso-4/RESULTADOS.md) · [Procedencia de las tiras clínicas](docs/paso-4/echoxflow/README.md) · [Piloto interactivo para lectores](docs/paso-4/LECTURA-CIEGA.md)
 
 ## Referencias de investigación
 

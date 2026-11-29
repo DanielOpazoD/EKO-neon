@@ -2,7 +2,7 @@
 // spectral samples, automatic trace, display painter and Metal B-mode renderer.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,12 +10,19 @@ import { parseArgs } from 'node:util';
 import { createServer } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const { values } = parseArgs({ options: { out: { type: 'string' } } });
-const out = resolve(values.out || join(root, 'docs/paso-4/eko'));
+const { values } = parseArgs({ options: {
+  out: { type: 'string' }, controls: { type: 'boolean' }, 'replay-cursors': { type: 'string' },
+} });
+const out = resolve(values.out || join(root, values.controls ? 'build/paso4-controles' : 'build/paso4-adquisiciones'));
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const scenarios = [
   { modality: 'pw', caseId: 'normal-excellent-window' },
   { modality: 'cw', caseId: 'aortic-stenosis-severe' },
+];
+const controls = [
+  { modality: 'pw', caseId: 'normal-excellent-window', plane: 'a4c', targetId: 'mitral-inflow', folder: 'pw-mitral-normal' },
+  { modality: 'cw', caseId: 'normal-excellent-window', folder: 'cw-aortico-normal' },
+  { modality: 'cw', caseId: 'hocm-sam', folder: 'cw-mcho' },
 ];
 const views = [
   { name: 'principal', deltaTiltDeg: 0 }, { name: 'tilt-m4-25', deltaTiltDeg: -4.25 },
@@ -23,7 +30,7 @@ const views = [
   { name: 'tilt-p4', deltaTiltDeg: 4 },
 ];
 
-async function capture({ modality, caseId, deltaTiltDeg, name }) {
+async function capture({ modality, caseId, deltaTiltDeg, name, plane = 'a5c', targetId, replay }) {
   const [{ SimulatorCore }, { baseInput }, { loadCaseById }, { createWebgl2Renderer },
     { nudgedControl }, { spectralDefaultsFor }, { paintSpectralStripColumn, buildSpectralRowMap },
     { Structure, Tissue, makeSample }, { classifyHeart }, { computeHeartPose }, { torsoToHeart },
@@ -62,24 +69,31 @@ async function capture({ modality, caseId, deltaTiltDeg, name }) {
     }
     return last;
   }
-  const guidedGate = () => modality === 'pw' ? core.request({kind:'autoLvotGate'}).result :
+  const guidedGate = () => targetId ? core.request({kind:'autoDopplerTarget',target:targetId}).result :
+    modality === 'pw' ? core.request({kind:'autoLvotGate'}).result :
     core.request({kind:'autoDopplerTarget',target:'av-cw'}).result;
   try {
-    const main = core.request({kind:'canonicalControl',viewId:'a5c'}).control;
+    const main = core.request({kind:'canonicalControl',viewId:plane}).control;
     const probe = nudgedControl(main, deltaTiltDeg, 0);
     core.setInput({...input,probe});
     const duplexStart = advance(36);
     duplexStart.bitmap?.close();
-    const target = guidedGate();
+    const suggestedTarget = guidedGate();
+    // For a paired comparison, repeat the original operator placement even if the valve moved.
+    // The new guidance result is recorded separately so its own accuracy can still be assessed.
+    const target = replay ? replay.target : suggestedTarget;
     const common = { caseId, modality, deltaTiltDeg, probe, seed:model.seed, device,
       view:duplexStart.view?.bestViewId, input2D:input.settings, target };
+    if (replay) common.cursorReplay = { sourceSha256: replay.sourceSha256, suggestedTarget };
     if (!target.ok) return {metadata:common};
-    const spectral = { ...spectralDefaultsFor(modality), baselineShiftMps:modality === 'pw' ? -0.25 : -1.5,
+    const baselineShiftMps = targetId ? (target.recommendedBaselineShiftMps ?? 0) : (modality === 'pw' ? -0.25 : -1.5);
+    const spectral = { ...spectralDefaultsFor(modality), baselineShiftMps,
       gainDb:0, sweepSpeedMmPerS:25, stripTintMap:'gray', reject:0 };
     // On the console the depth dial is graduated in millimetres. Use the first station at
     // or beyond the suggested gate to sample the LVOT side of the ventricular junction.
-    const depth = modality==='pw' && name!=='guiada' ? Math.ceil(target.rCm*10-1e-8)/10 : target.rCm;
-    const acquisition = {...input, probe, modality, spectral, cursorThetaRad:target.thetaRad, gateDepthCm:depth};
+    const depth = replay ? replay.depthCm : modality==='pw' && !targetId && name!=='guiada' ? Math.ceil(target.rCm*10-1e-8)/10 : target.rCm;
+    const theta = replay ? replay.thetaRad : target.thetaRad;
+    const acquisition = {...input, probe, modality, spectral, cursorThetaRad:theta, gateDepthCm:depth};
     core.setInput(acquisition);
     const gates = [];
     let last;
@@ -140,7 +154,7 @@ async function capture({ modality, caseId, deltaTiltDeg, name }) {
     const {heart,thorax,tables} = core.models;
     const beam = last.probeBeam;
     const vector = key=>({x:beam[key][0],y:beam[key][1],z:beam[key][2]});
-    const dir = add(scale(vector('forward'),Math.cos(target.thetaRad)),scale(vector('lateral'),Math.sin(target.thetaRad)));
+    const dir = add(scale(vector('forward'),Math.cos(theta)),scale(vector('lateral'),Math.sin(theta)));
     const origin = torsoToHeart(heart.frame,vector('origin'));
     const dirLocal = {x:dot(dir,heart.frame.ex),y:dot(dir,heart.frame.ey),z:dot(dir,heart.frame.ez)};
     const flowModel = buildFlowParams(model,heart,tables,thorax);
@@ -165,6 +179,11 @@ async function capture({ modality, caseId, deltaTiltDeg, name }) {
     }
     ensure(Object.keys(rayAudit).length>0,'No anatomical flow along target ray');
     const nativeTrace = core.request({kind:'autoTraceBeat'}).result;
+    if (targetId === 'mitral-inflow') {
+      const diastolic = core.request({kind:'autoMeasureStrip',target:targetId}).result;
+      ensure(diastolic.ok, 'Missing native mitral E/A measurement');
+      common.diastolicMeasurement = diastolic;
+    }
     if (nativeTrace.ok) {
       const first = Math.floor(nativeTrace.x0/nativeTrace.pixelsPerColumn);
       nativeTrace.columnIndices = nativeTrace.velocitiesMps.map((_,i)=>(first+i-head+width)%width);
@@ -193,15 +212,26 @@ try {
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE,
     args:['--disable-software-rasterizer','--enable-webgl','--use-gl=angle','--use-angle=metal']});
   const records=[];
-  for (const scenario of scenarios) {
-    const folder=join(out,scenario.modality);
+  for (const scenario of values.controls ? controls : scenarios) {
+    const folder=join(out,scenario.folder ?? scenario.modality);
     await mkdir(folder,{recursive:true});
-    const acquisitions = scenario.modality==='pw' ? [...views, {name:'guiada',deltaTiltDeg:0}] : views;
+    const acquisitions = values.controls ? [views[0]] : scenario.modality==='pw' ? [...views, {name:'guiada',deltaTiltDeg:0}] : views;
     for(const view of acquisitions) {
       const page=await browser.newPage();
       try {
         await page.goto(url);
-        const {metadata,png}=await page.evaluate(capture,{...scenario,...view});
+        let replay;
+        if (values['replay-cursors']) {
+          const file = join(values['replay-cursors'],scenario.folder ?? scenario.modality,view.name+'.json');
+          const source = await readFile(file);
+          const previous = JSON.parse(source);
+          assert(previous.caseId === scenario.caseId && previous.modality === scenario.modality &&
+            previous.deltaTiltDeg === view.deltaTiltDeg && previous.target.ok, 'Incompatible cursor source: '+file);
+          const {cursorThetaRad:thetaRad, gateDepthCm:depthCm} = previous.acquisition;
+          assert(Number.isFinite(thetaRad) && Number.isFinite(depthCm), 'Invalid saved cursor: '+file);
+          replay = {target:previous.target, thetaRad, depthCm, sourceSha256:createHash('sha256').update(source).digest('hex')};
+        }
+        const {metadata,png}=await page.evaluate(capture,{...scenario,...view,replay});
         assert(metadata.target.ok || view.deltaTiltDeg!==0,'Missing primary target');
         if(png) {
           const bytes=Buffer.from(png,'base64');
@@ -214,6 +244,7 @@ try {
           angle:metadata.midEjection?.medianFlowAngleDeg??null,peakStructure:metadata.midEjection?.peakFlowStructure??null,
           guided:metadata.target.ok,trace:metadata.nativeTrace?.ok??false,vmax:metadata.nativeTrace?.vmaxMps??null,
           vti:metadata.nativeTrace?.vtiCm??null};
+        if (values.controls) row.control = scenario.folder;
         records.push(row); console.log(row.modality,row.view,JSON.stringify(row));
       } finally {await page.close();}
     }

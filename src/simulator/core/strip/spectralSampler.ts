@@ -40,6 +40,10 @@ import type { PolarFrameSpec } from '@/simulator/renderer/types';
 import type { GateInfo } from '../protocol';
 import type { StripCtx } from '../stripEngine';
 
+// Relative powers calibrated against the displayed LVOT PW strips in EchoXFlow (step 4).
+const LVOT_PERIPHERAL_POWER_FRACTION = 0.08;
+const LVOT_DIFFUSE_DISPLAY_POWER = 0.01;
+
 export interface GateFlowCache {
   key: string;
   best: number;
@@ -110,6 +114,7 @@ export function sampleSpectralColumn(
     relativeEchoAmplitude(scene, beam.origin, { x: dx, y: dy, z: dz }, beam.contact);
   if (timing) timing.acousticAccessMs += performance.now() - tAcoustic;
   const samples: VelocitySample[] = [];
+  let lvotReturnPower = 0;
   const lx = beam.lateral.x * ct - beam.forward.x * sn,
     ly = beam.lateral.y * ct - beam.forward.y * sn,
     lz = beam.lateral.z * ct - beam.forward.z * sn;
@@ -238,6 +243,8 @@ export function sampleSpectralColumn(
     const cwDepthBalance = isCw ? 1 / Math.max(0.45, focusingGain(r, focusCm)) : 1;
     const power = received(r) ** 2 * beamWeight * cwDepthBalance;
     if (power <= 0) return cls;
+    const pwLvot = inp.modality === 'pw' && tissueSample.structure === Structure.Lvot;
+    if (pwLvot) lvotReturnPower += power;
     sampleFlow(ctx.flow, ctx.tables, hp, phase, hx, hy, hz, flowSample, tissueSample.structure);
     if (!flowSample.present) {
       samples.push({ v: 0, weight: 0.3 * power, dispersion: 0.05, depthCm: r });
@@ -266,6 +273,7 @@ export function sampleSpectralColumn(
       v: -axial,
       weight: power * cwJetBoost,
       dispersion: flowSample.dispersion,
+      peripheralPowerFraction: pwLvot ? LVOT_PERIPHERAL_POWER_FRACTION : 0,
       vPerp,
       depthCm: r,
       focusCm,
@@ -439,6 +447,7 @@ export function sampleSpectralColumn(
       true,
       clickSig.direction,
       isTdi ? 1.0 : 3.2,
+      LVOT_DIFFUSE_DISPLAY_POWER * lvotReturnPower,
     );
     if (timing) timing.spectrumPresentMs += performance.now() - tPres;
   } else {

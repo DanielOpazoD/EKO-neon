@@ -135,6 +135,8 @@ export const HemodynamicsSchema = z.object({
   rapMmHg: z.number().min(0).max(25),
   paspMmHg: z.number().min(10).max(120),
   avEffectiveAreaCm2: z.number().min(0.3).max(5),
+  /** Time from aortic opening to peak forward flow as a fraction of ejection duration, when specified for the case. */
+  aorticPeakEjectionFraction: z.number().gt(0).lt(1).optional(),
   mvEffectiveAreaCm2: z.number().min(0.5).max(8).optional(), // derived from E/A when omitted
   trPresent: z.boolean().default(true),
   /** Peak LVOT gradient (mmHg) from a subaortic obstruction; dynamic (late-peaking) when mitral.samSeverity > 0. */
