@@ -13,7 +13,8 @@ export function sameCineProbePosition(a: ProbeControl, b: ProbeControl): boolean
 }
 
 /** Select frames acquired in the same 2D or color sector and physical probe window. */
-export function sameAcquisitionPose(a: FrameAcquisition, b: FrameAcquisition): boolean {
+type AcquisitionPose = Pick<FrameAcquisition, 'modality' | 'probe' | 'settings'>;
+export function sameAcquisitionPose(a: AcquisitionPose, b: AcquisitionPose): boolean {
   if (a.modality !== '2d' && a.modality !== 'color') return false;
   if (a.modality !== b.modality) return false;
   if (Math.abs(a.settings.depthCm - b.settings.depthCm) > 0.25) return false;

@@ -6,6 +6,8 @@ import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
 import { computeAutoChamberVolume } from '@/simulator/measurements/autoVolume';
 import { computeAutoIvc } from '@/simulator/measurements/autoIvc';
+import { wallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
+import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
 import { computeAutoLaVolume } from '@/simulator/measurements/autoLaVolume';
 import { computeAutoPlaxMeasurements } from '@/simulator/measurements/autoPlax';
 import { findLvotGateFromPolar } from '@/simulator/measurements/autoLvotGate';
@@ -44,6 +46,13 @@ export interface RequestRouterCtx {
 
 /** Dispatch an on-demand SimRequest (probePoint, explainPoint, canonicalControl, autoOpt, cinePhaseJump, autoTrace). */
 export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResponse | null {
+  if (req.kind === 'wallMotionBeat') {
+    const ref = ctx.displayedFrame;
+    if (!ctx.input.frozen && ref && !sameAcquisitionPose(ref.acquisition, ctx.input)) {
+      return { kind: req.kind, beat: null };
+    }
+    return { kind: req.kind, beat: wallMotionBeat(ctx.cine, ref, ctx.input.frozen) };
+  }
   if (req.kind === 'probePoint') {
     const frame = ctx.displayedFrame;
     if (!frame) return null;
@@ -99,6 +108,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
   }
   if (req.kind === 'cinePhaseJump') {
     const byId = req.frameId !== undefined ? ctx.cine.findFrameOffset(req.frameId) : null;
+    if (req.exact && !byId) return null;
     const targetPhase = req.target === 'es' ? ctx.phaseMarks().endSystole : 0;
     const found = byId ?? ctx.cine.findNearestPhaseOffset(targetPhase);
     if (!found) return null;

@@ -1,4 +1,5 @@
 import type { EchoSourceId } from '@/simulator/renderer/scenePhysics';
+import type { WallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import type { PatientState } from '@/simulator/anatomy/thoraxModel';
 import type { AcquisitionSettings, ImagingModality } from '@/simulator/renderer/types';
@@ -260,6 +261,7 @@ export interface PhaseMarks {
 
 /** On-demand requests answered by the simulator (rare events, not per frame). */
 export type SimRequest =
+  | { kind: 'wallMotionBeat' }
   | { kind: 'autoTrace'; x0: number; x1: number }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
   | { kind: 'canonicalControl'; viewId: string }
@@ -276,7 +278,7 @@ export type SimRequest =
   /** One-touch Auto-Optimization (iScan): analyzes current polar frame bands to optimize gain & TGC. */
   | { kind: 'autoOpt' }
   /** Jump to the cine frame matching `frameId` (when given) or closest to end-diastole ('ed') / end-systole ('es'). */
-  | { kind: 'cinePhaseJump'; target: 'ed' | 'es'; frameId?: number }
+  | { kind: 'cinePhaseJump'; target: 'ed' | 'es'; frameId?: number; exact?: boolean }
   /** Automatic 2D endocardial contour tracing, EDV/ESV volume, EF, and RV FAC over the acquired cine loop. */
   | { kind: 'autoChamberVolume'; chamber: ChamberId }
   /** Automatic 2D end-systolic LA contour & Simpson volume (ASE/EACVI) over the acquired apical cine loop. */
@@ -299,6 +301,7 @@ export type SimRequest =
    */
   | { kind: 'gpuContext'; action: 'lose' | 'restore' };
 export type SimResponse =
+  | { kind: 'wallMotionBeat'; beat: WallMotionBeat | null }
   | {
       kind: 'autoTrace';
       velocitiesMps: number[];

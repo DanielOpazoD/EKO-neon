@@ -1,4 +1,5 @@
 import type { StateCreator } from 'zustand';
+import type { WallMotionReading } from '@/education/wallMotionStudy';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import type { PatientState } from '@/simulator/anatomy/thoraxModel';
 import type { AcquisitionSettings, ImagingModality } from '@/simulator/renderer/types';
@@ -201,6 +202,9 @@ export interface EducationSlice {
   targetViewId: string | null;
   truth: StructuredEchoTruth | null;
   measurements: Measurement[];
+  wallMotionReadings: WallMotionReading[];
+  saveWallMotionReading: (reading: WallMotionReading) => void;
+  removeWallMotionReading: (viewId: WallMotionReading['viewId'], segmentId: WallMotionReading['segmentId']) => void;
   /** Ultrasound stills stored into this study via «Guardar» (Store). Cleared on freshSession. */
   captures: StudyCapture[];
   activeTool:

@@ -1,4 +1,5 @@
 import { loadCaseById } from '@/cases';
+import { aha17Info } from '@/clinical/segmentation/catalog';
 import { getMeasurementSpec } from '@/simulator/measurements/protocol';
 import {
   addEvent,
@@ -23,6 +24,7 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
   targetViewId: null,
   truth: null,
   measurements: [],
+  wallMotionReadings: [],
   captures: [],
   activeTool: 'none',
   activeMeasurementId: null,
@@ -120,6 +122,15 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
       examClosed(s) ? s : { measurements: s.measurements.filter((m) => m.id !== id) },
     ),
   clearMeasurements: () => set((s) => (examClosed(s) ? s : { measurements: [] })),
+  saveWallMotionReading: (r) => set(s => {
+    if (examClosed(s) || r.beat.caseId !== s.caseId || r.beat.sessionEpoch !== s.sessionEpoch ||
+        !aha17Info(r.segmentId)?.canonicalViews.includes(r.viewId)) return s;
+    const others = s.wallMotionReadings.filter(e => e.viewId !== r.viewId || e.segmentId !== r.segmentId);
+    return { wallMotionReadings: [...others, r] };
+  }),
+  removeWallMotionReading: (viewId, segmentId) => set(s => examClosed(s) ? s : ({
+    wallMotionReadings: s.wallMotionReadings.filter(r => r.viewId !== viewId || r.segmentId !== segmentId),
+  })),
   addCapture: (c) =>
     set((s) => {
       if (examClosed(s)) return s;
@@ -271,6 +282,7 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
       examFinished: false,
       examResult: null,
       measurements: [],
+      wallMotionReadings: [],
       captures: [],
     }),
   loadCase: (id) =>

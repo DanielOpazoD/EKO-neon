@@ -30,8 +30,9 @@ import {
   summarizeAutoEf,
 } from './measureContext';
 import { useTip } from './useTip';
+import { WallMotionWorksheet } from './WallMotionWorksheet';
 
-type MeasureSubTab = 'medir' | 'capturas';
+type MeasureSubTab = 'medir' | 'motilidad' | 'capturas';
 
 const FREE_TOOL_HINT: Partial<Record<MeasurementTool, string>> = {
   caliper: 'Marca los dos extremos de la distancia sobre la imagen 2D.',
@@ -123,6 +124,7 @@ export function MeasureTab() {
       activeMeasurementId: st.activeMeasurementId,
       activeTool: st.activeTool,
       captures: st.captures,
+      sessionEpoch: st.sessionEpoch,
       caseId: st.caseId,
       examFinished: st.examFinished,
       frozen: st.frozen,
@@ -341,6 +343,10 @@ export function MeasureTab() {
         >
           Medir
         </button>
+        <button type="button" role="tab" aria-selected={subTab === 'motilidad'}
+          className={subTab === 'motilidad' ? 'active' : ''} onClick={() => setSubTab('motilidad')}>
+          Motilidad VI
+        </button>
         <button
           type="button"
           role="tab"
@@ -357,7 +363,7 @@ export function MeasureTab() {
         </button>
       </div>
 
-      {subTab === 'medir' ? (
+      {subTab === 'motilidad' ? <WallMotionWorksheet key={s.sessionEpoch} /> : subTab === 'medir' ? (
         <>
           {progress && (
             <div className="auto-run-bar" role="status" aria-live="polite">

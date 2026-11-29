@@ -7,7 +7,7 @@
 }
 .measure-subtabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
   border-radius: var(--r-md);
@@ -51,6 +51,14 @@
   font-size: 11px;
   font-weight: 700;
 }
+.motion-sheet form, .motion-field { display: grid; gap: 4px; }
+.motion-sheet form { gap: 8px; margin-block: 8px; }
+.motion-sheet select { width: 100%; min-width: 0; }
+.motion-sheet [role="status"]:empty { margin: 0; }
+.motion-source { margin-block: 6px; }
+.motion-results { padding: 0; list-style: none; }
+.motion-results li { display: flex; justify-content: space-between; gap: 8px; padding-block: 3px; border-bottom: 1px solid var(--border); }
+.motion-results b { text-align: end; }
 .measure-ctx {
   display: flex;
   align-items: center;

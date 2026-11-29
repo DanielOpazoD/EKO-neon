@@ -42,6 +42,14 @@ En práctica, EKO indica en qué fase y vista conviene revisar el ápex cuando l
 
 En la carpeta del proyecto se guardaron la comprobación en los diez casos y el recorrido con los controles del simulador. [Resultados de la verificación](build/simpson/RESULTADOS.md)
 
+## Leer la motilidad regional del VI
+
+Abre **Medir → Motilidad VI**. Observa el engrosamiento y el movimiento endocárdico en el cine 2D, elige la vista que interpretas y registra los segmentos que puedas valorar. Cada lectura conserva las referencias de TD y TS del mismo latido. Mientras los cuadros estén en el cine, puedes congelarlo y volver a ellos.
+
+El informe muestra la puntuación por segmento, las vistas declaradas y la cobertura del índice de motilidad (WMSI). En EKO una discordancia entre vistas queda pendiente hasta que la revises. En práctica, **Comparar con el caso** contrasta tus segmentos puntuados con el patrón programado. En examen la comparación se habilita al finalizar. [Método ASE/EACVI, sección 3.2](https://www.asecho.org/wp-content/uploads/2016/02/2015_ChamberQuantificationREV.pdf)
+
+La verificación recorre los diez casos y mide el desplazamiento y el engrosamiento de dos paredes en cada uno. [Resultados, cine del infarto y reproducción](docs/validacion/motilidad-regional.md)
+
 ## Doppler espectral del paso 4
 
 Se compararon las tiras de la consola en dos adquisiciones, PW del TSVI del caso normal y CW aórtico del caso de estenosis severa, con espectros clínicos y trazas del operador de EchoXFlow. El informe incluye la forma de las envolventes, VTI, gradientes y fondo visible, junto con la respuesta al tilt en el simulador.
