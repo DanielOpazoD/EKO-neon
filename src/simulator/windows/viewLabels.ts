@@ -16,16 +16,20 @@ export const VIEW_LABELS: Readonly<Record<string, string>> = {
   a2c: 'A2C',
   a3c: 'A3C',
   'rv-focused': 'Apical del VD',
-  'tr-cw-apical': 'IT apical',
-  'tr-cw-parasternal': 'IT paraesternal baja',
   'subcostal-4c': 'Subcostal 4C',
   'subcostal-ivc': 'Subcostal VCI',
   'suprasternal-arch': 'Supraesternal arco',
 };
 
+// CW acquisition windows have display labels but are not additional canonical 2D presets.
+const SPECTRAL_VIEW_LABELS: Readonly<Record<string, string>> = {
+  'tr-cw-apical': 'IT apical',
+  'tr-cw-parasternal': 'IT paraesternal baja',
+};
+
 /** The short name of a view; an unknown id is shown as it is rather than hidden. */
 export function viewLabel(id: string): string {
-  return VIEW_LABELS[id] ?? id;
+  return VIEW_LABELS[id] ?? SPECTRAL_VIEW_LABELS[id] ?? id;
 }
 
 /** The acquisition window of a measured TR jet can differ from the closest canonical 2D view. */
