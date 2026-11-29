@@ -431,6 +431,14 @@ async function ensureViewReady(
   emit: (phaseLabel: string) => void,
 ): Promise<boolean> {
   const st0 = useSimStore.getState();
+  // A tile can be clicked while the previous patient's last HUD is still on screen.
+  // Frame counters and recognition are meaningful only after the worker acquires this case.
+  const belongsToCase = () => {
+    const a = useHudStore.getState().hud?.acquisition;
+    return a && (a.caseId === undefined || a.caseId === st0.caseId) &&
+      (a.sessionEpoch === undefined || a.sessionEpoch === st0.sessionEpoch);
+  };
+  if (!belongsToCase() && !(await waitUntil(() => Boolean(belongsToCase()), 6000, token))) return false;
   const hud0 = useHudStore.getState().hud;
 
   const postureMatches =
@@ -528,15 +536,7 @@ async function ensureViewReady(
 
   if (opts.needsFullBeat) {
     emit(`Capturando ciclo cardíaco en ${viewLabel(targetViewId)}…`);
-    return waitUntil(
-      () => {
-        const h = useHudStore.getState().hud;
-        if (!h || h.frozen) return false;
-        return h.timeS - arrivedTimeS >= Math.max(1.0, rr * 1.15) && h.frameId >= arrivedFrameId + 10;
-      },
-      4200,
-      token,
-    );
+    return acquireFramedBeat(token);
   }
 
   // Wait for at least 3 settled frames at the target view AND (when requested) the ideal anatomical phase
@@ -1017,10 +1017,18 @@ export async function runGuidedAutoMeasure(
       if (!mRes.ok) return { ok: false, message: mRes.message };
       return { ok: true, message: formatStripSuccess(pipe, mRes) };
     }
-    const mRes = await deps.runAutoStripMeasure(
-      pipe.stripAction.target,
-      pipe.stripAction.tdiSite ? { tdiSite: pipe.stripAction.tdiSite } : undefined,
-    );
+    const { target, tdiSite } = pipe.stripAction;
+    const measure = () => deps.runAutoStripMeasure(target, tdiSite ? { tdiSite } : undefined);
+    let mRes = await measure();
+    // The sweep head can divide the last beat even when the HUD saw both endpoints.
+    // Reacquire once so the strip detector gets a contiguous beat on one side of the head.
+    if (!mRes.ok && mRes.reason === 'incomplete-beat' && current()) {
+      const live = useSimStore.getState();
+      if (live.frozen) live.toggleFreeze();
+      emit(pipe.capturingLabel);
+      if (await waitForCompleteStripBeat(pipe.expectedModality, pipe.expectedKind, pipe.needsDiastole, token) && current())
+        mRes = await measure();
+    }
     if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
     if (!mRes.ok) return { ok: false, message: mRes.message };
     return { ok: true, message: formatStripSuccess(pipe, mRes) };

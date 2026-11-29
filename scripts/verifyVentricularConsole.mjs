@@ -61,9 +61,9 @@ try {
   await menu.click();
 
   const cases = listCases().filter((c) => !subset || subset.split(',').includes(c.id));
-  const actions = process.env.EKO_SIMPSON_ONLY
-    ? ['lv-a4c', 'lv-a2c']
-    : ['lv-a4c', 'lv-a2c', 'rv-2d', 'mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'];
+  const allActions = ['lv-a4c', 'lv-a2c', 'rv-2d', 'mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'];
+  const actions = process.env.EKO_MEASURES?.split(',') ?? allActions;
+  assert(actions.length && actions.every(a => allActions.includes(a)));
   for (const { id, title } of cases) {
     await page.locator('.topbar-case-btn').click();
     await page.getByRole('menuitemradio').filter({ hasText: title }).click();

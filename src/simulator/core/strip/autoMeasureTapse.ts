@@ -257,20 +257,14 @@ function trackAnnularEdge(
     samplesAtDepth.sort((a, b) => a - b);
     stationary[k] = 0.7 * Math.max(0, samplesAtDepth[Math.floor(samplesAtDepth.length / 5)]!);
   }
+  let cineDepth: number[] | undefined;
   if (annulus) {
     const reference = Array.from({ length: width }, (_, x) => annulus(time[first + x]!));
     if (reference.every((r): r is number => r !== undefined)) {
-      return trackVisibleHinge(
-        edge,
-        stationary,
-        height,
-        first,
-        spacing,
-        top,
-        reference,
-        phase,
-        ejectionStart,
-      );
+      const offset = leadingEdgeOffset(edge, stationary, height, spacing, top, reference);
+      cineDepth = reference.map((r) => r + offset);
+      edSeed = cineDepth[0]!;
+      esSeed = cineDepth[width - 1]!;
     }
   }
   const parents = new Int16Array(width * height);
@@ -285,7 +279,7 @@ function trackAnnularEdge(
     const c = first + x;
     const reach = Math.max(1, Math.ceil((0.04 + 22 * (time[c]! - time[c - 1]!)) / spacing));
     const progress = Math.max(0, Math.min(1, (phase[c]! - 0.04) / Math.max(0.1, ejectionEnd - 0.08)));
-    const guide = edSeed + ((esSeed - edSeed) * (1 - Math.cos(Math.PI * progress))) / 2;
+    const guide = cineDepth?.[x] ?? edSeed + ((esSeed - edSeed) * (1 - Math.cos(Math.PI * progress))) / 2;
     for (let k = 0; k < height; k++) {
       let best = -Infinity,
         parent = k;
@@ -300,9 +294,13 @@ function trackAnnularEdge(
       // Within isovolumic contraction the annulus can enter the band, but a deeper
       // stationary reflector on the atrial side is a different interface.
       next[k] =
-        phase[c]! < ejectionStart && depth(k) - edSeed > 0.27
+        (phase[c]! < ejectionStart && depth(k) - edSeed > 0.27) ||
+        (cineDepth && Math.abs(depth(k) - guide) > 0.46)
           ? -Infinity
-          : best + edge[x * height + k]! - stationary[k]! - 25 * Math.abs(depth(k) - guide);
+          : best +
+            edge[x * height + k]! -
+            stationary[k]! -
+            (cineDepth ? 55 : 25) * Math.abs(depth(k) - guide);
     }
     [previous, next] = [next, previous];
   }
@@ -345,16 +343,13 @@ function trackAnnularEdge(
 
 /** Find the consistent bright blood-to-annulus edge near the observed insertion. A fixed
  * offset represents the separation of the B-mode hinge centre and the M-mode leading edge. */
-function trackVisibleHinge(
+function leadingEdgeOffset(
   edge: Float32Array,
   stationary: Float32Array,
   height: number,
-  first: number,
   spacing: number,
   top: number,
   reference: number[],
-  phases: Float32Array,
-  ejectionStart: number,
 ) {
   const rows = reference.map((r) => Math.round(r / spacing - top - 0.5));
   let bestScore = -Infinity,
@@ -372,29 +367,5 @@ function trackVisibleHinge(
       offset = d;
     }
   }
-  let ed: { column: number; depth: number } | undefined;
-  let es: { column: number; depth: number } | undefined;
-  const reach = Math.max(1, Math.round(0.1 / spacing));
-  for (let x = 1; x < rows.length - 1; x++) {
-    const base = rows[x]! + offset;
-    let best = -Infinity,
-      row = -1;
-    for (let k = Math.max(0, base - reach); k <= Math.min(height - 1, base + reach); k++) {
-      const score =
-        (edge[(x - 1) * height + k]! + 2 * edge[x * height + k]! + edge[(x + 1) * height + k]!) / 4 -
-        stationary[k]! -
-        70 * spacing * Math.abs(k - base);
-      if (score > best) {
-        best = score;
-        row = k;
-      }
-    }
-    if (row < 0 || best < 2 || edge[x * height + row]! < 5) continue;
-    const point = { column: first + x, depth: (top + row + 0.5) * spacing };
-    if (phases[point.column]! <= ejectionStart) {
-      if (!ed || point.depth > ed.depth) ed = point;
-    } else if (!es || point.depth < es.depth) es = point;
-  }
-  if (!ed || !es || es.column <= ed.column || ed.depth - es.depth < 0.15) return null;
-  return { ed, es };
+  return offset * spacing;
 }

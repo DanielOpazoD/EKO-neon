@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import numpy as np
-from scipy.ndimage import median_filter, uniform_filter
+from scipy.ndimage import gaussian_filter, median_filter, uniform_filter
 from scipy.signal import find_peaks
 
 parser = argparse.ArgumentParser()
@@ -12,13 +12,33 @@ parser.add_argument("strips", type=Path)
 parser.add_argument("output", type=Path)
 args = parser.parse_args()
 checks = []
+mmode_checks = []
 for row in json.loads(args.measurements.read_text()):
     measured, target = row["measured"], row["target"]
-    if not measured["ok"] or target == "tapse":
+    if not measured["ok"]:
         continue
     info, marks = row["strip"], row["phaseMarks"]
     n, bins = row["cols"], row["samples"]
     prefix = args.strips / (row["id"] + "-" + target)
+    if target == "tapse":
+        # Check each drawn cross against a separate, positive blood-to-tissue edge
+        # detector at that exact time in the exported M-mode image.
+        cm_per_sample = info["bottomValue"] / bins
+        pixels = np.fromfile(str(prefix) + ".bin", dtype=np.uint8).reshape(bins, n).astype(float)
+        gradient = gaussian_filter(pixels, sigma=(0.075 / cm_per_sample, 1.2), order=(1, 0), mode="nearest") / cm_per_sample
+        for name in ["ed", "es"]:
+            point = measured[name]
+            col = int(point["xPx"] * n / info["width"])
+            peaks, _ = find_peaks(gradient[:, col], prominence=5)
+            peaks = [k for k in peaks if gradient[k, col] > 15]
+            assert peaks, (row["id"], name)
+            depths = (np.array(peaks) + 0.5) * cm_per_sample
+            nearest = float(min(depths, key=lambda z: abs(z - point["depthCm"])))
+            error = 10 * abs(nearest - point["depthCm"])
+            assert error <= 2.0, (row["id"], name, error)
+            mmode_checks.append(dict(id=row["id"], landmark=name, column=col, markedDepthCm=point["depthCm"],
+                                     edgeDepthCm=nearest, errorMm=error))
+        continue
     image = np.fromfile(str(prefix) + ".bin", dtype=np.uint8).reshape(n, bins) / 255
     signal = np.fromfile(str(prefix) + "-spectrum.bin", dtype=np.uint8).reshape(n, bins) / 255
     smooth = uniform_filter(image, size=(3, 3))
@@ -70,3 +90,8 @@ for group in ["mitral-inflow", "tdi-septal", "tdi-lateral", "rv-s-prime"]:
     assert len(rows) > 0
     limit = 3.0 if group == "mitral-inflow" else 0.8
     assert max(r["errorCmS"] for r in rows) <= limit, (group, rows)
+
+assert len(mmode_checks) == 20
+args.output.with_name("calibradores-tapse.json").write_text(json.dumps(mmode_checks, indent=2) + "\n")
+print("TAPSE", len(mmode_checks), "calibradores, máxima distancia a un borde visible (mm)",
+      round(max(r["errorMm"] for r in mmode_checks), 2))
