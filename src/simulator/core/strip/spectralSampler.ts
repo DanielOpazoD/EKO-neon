@@ -263,6 +263,7 @@ export function sampleSpectralColumn(
       return cls;
     }
     const axial = flowSample.vx * dhx + flowSample.vy * dhy + flowSample.vz * dhz;
+    const normSq = flowSample.vx * flowSample.vx + flowSample.vy * flowSample.vy + flowSample.vz * flowSample.vz;
     if (origins) {
       const st = tissueSample.structure;
       let site: CwSite | undefined;
@@ -286,22 +287,13 @@ export function sampleSpectralColumn(
           const sign = axial >= 0 ? 0 : 1;
           const speed = Math.abs(axial);
           origins[CwSite.Tricuspid + sign] = Math.max(origins[CwSite.Tricuspid + sign]!, speed);
-          const normSq = flowSample.vx ** 2 + flowSample.vy ** 2 + flowSample.vz ** 2;
           if (speed * speed >= 0.88302222 * normSq) { // cos²(20°)
             origins[CwSite.AlignedTricuspid + sign] = Math.max(origins[CwSite.AlignedTricuspid + sign]!, speed);
           }
         }
       }
     }
-    const vPerp = Math.sqrt(
-      Math.max(
-        0,
-        flowSample.vx * flowSample.vx +
-          flowSample.vy * flowSample.vy +
-          flowSample.vz * flowSample.vz -
-          axial * axial,
-      ),
-    );
+    const vPerp = Math.sqrt(Math.max(0, normSq - axial * axial));
     // High-velocity stenotic/regurgitant jets (both laminar vena contracta cores and turbulent
     // free jets) occupy only ~0.5–1.5 cm of a 16 cm CW ray; weight high-velocity jet backscatter
     // so narrow eccentric MR/AS vena contractas remain cleanly resolved above slow cavity blood.

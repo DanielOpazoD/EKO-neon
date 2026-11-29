@@ -350,7 +350,7 @@ async function waitNextHudFrames(count: number, token: number, timeoutMs = 2500)
 }
 
 /** Wait for an entire uninterrupted beat with the controls actually applied to the worker. */
-async function acquireFramedBeat(token: number): Promise<boolean> {
+async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'inspiration'): Promise<boolean> {
   const st = useSimStore.getState();
   const before = useHudStore.getState().hud?.frameId;
   if (st.frozen) st.toggleFreeze();
@@ -359,7 +359,8 @@ async function acquireFramedBeat(token: number): Promise<boolean> {
     const h = useHudStore.getState().hud;
     const a = h?.acquisition;
     if (!h || !a || h.frozen || h.frameId === before || a.sessionEpoch !== st.sessionEpoch ||
-        !sameAcquisitionPose(a, st) || a.settings.zoom !== st.settings.zoom) {
+        !sameAcquisitionPose(a, st) || a.settings.zoom !== st.settings.zoom ||
+        (respiration !== undefined && a.patient.respiration !== respiration)) {
       start = undefined;
       return false;
     }
@@ -1075,8 +1076,10 @@ async function acquireIvc(
   }
 
   if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se pudo completar la adquisición de la vena cava.'};
-  emit('Midiendo VCI en espiración…');
-  const expRes = await deps.runAutoIvc();
+  emit('Midiendo el diámetro espiratorio en cine…');
+  if (!(await acquireFramedBeat(token, 'expiration')) || !current())
+    return { ok: false, message: 'No se completó el cine de la VCI en espiración.' };
+  const expRes = await deps.runAutoIvc(true, current);
   if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
   if (!expRes.ok) return { ok: false, message: expRes.message };
 
@@ -1085,7 +1088,7 @@ async function acquireIvc(
   const cur = useSimStore.getState();
   if (cur.frozen) cur.toggleFreeze();
   useSimStore.getState().setPatient({ position: 'subcostal-supine', respiration: 'inspiration' });
-  const inspSettled = await waitNextHudFrames(6, token, 2200);
+  const inspSettled = await acquireFramedBeat(token, 'inspiration');
   if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
   if (!inspSettled) {
     return {
@@ -1095,7 +1098,7 @@ async function acquireIvc(
   }
 
   emit('Midiendo colapso inspiratorio…');
-  const inspRes = await deps.runAutoIvc();
+  const inspRes = await deps.runAutoIvc(true, current);
   if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
   if (!inspRes.ok) {
     return {

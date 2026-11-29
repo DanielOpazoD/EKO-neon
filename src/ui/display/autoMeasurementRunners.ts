@@ -393,8 +393,8 @@ export function commitAutoIvc(res: AutoIvcSuccess): void {
 }
 
 /** Request automatic 2D subcostal IVC lumen measurement from the displayed frame. */
-export async function runAutoIvc(): Promise<AutoIvcResult> {
-  const res = await frameBus.request({ kind: 'autoIvc' });
+export async function runAutoIvc(respiratoryCine = false, current = () => true): Promise<AutoIvcResult> {
+  const res = await frameBus.request({ kind: 'autoIvc', respiratoryCine });
   if (!res || res.kind !== 'autoIvc') {
     return {
       ok: false,
@@ -402,7 +402,15 @@ export async function runAutoIvc(): Promise<AutoIvcResult> {
       message: 'El simulador no respondió a la medición automática de la VCI.',
     };
   }
-  if (res.result.ok) commitAutoIvc(res.result);
+  if (res.result.ok) {
+    const acquisition = res.result.acquisition;
+    const st = useSimStore.getState();
+    if (!frameStillCurrent(acquisition, current) ||
+        (!st.frozen && acquisition.patient.respiration !== st.patient.respiration)) {
+      return { ok: false, reason: 'no-frame', message: 'La adquisición de la cava cambió. Repite la medición.' };
+    }
+    commitAutoIvc(res.result);
+  }
   return res.result;
 }
 

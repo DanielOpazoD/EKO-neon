@@ -157,7 +157,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
   }
   if (req.kind === 'autoIvc') {
     const refFrame = ctx.displayedFrame ?? ctx.cine.newest;
-    const result = computeAutoIvc(ctx.cine, refFrame, ctx.input.display, ctx.input.settings);
+    const result = computeAutoIvc(ctx.cine, refFrame, ctx.input.display, ctx.input.settings, req.respiratoryCine);
     return { kind: 'autoIvc', result };
   }
   if (req.kind === 'autoLvotGate') {

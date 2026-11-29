@@ -292,7 +292,7 @@ export type SimRequest =
   /** Automatic 2D PLAX linear dimensions across ED, mid-systole (LVOT), and ES over the acquired cine loop. */
   | { kind: 'autoPlax' }
   /** Automatic 2D subcostal IVC lumen diameter (expiration or sniff inspiration) from the displayed frame. */
-  | { kind: 'autoIvc' }
+  | { kind: 'autoIvc'; respiratoryCine?: boolean }
   /** Locate the optimal ASE LVOT PW gate position from the rendered 2D polar structure map. */
   | { kind: 'autoLvotGate' }
   /** Locate a clinical Doppler/M-mode gate or cursor target from the rendered 2D polar structure map. */
