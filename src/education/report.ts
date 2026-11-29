@@ -1,3 +1,4 @@
+import { trAcquisitionView } from '@/simulator/windows/viewLabels';
 import { modelDiastolicAssessment, modelPulmonaryAssessment } from './modelInterpretation';
 import { rangeFlag, rangeText } from '@/clinical/guidelines/normalRanges';
 import {
@@ -107,7 +108,7 @@ export function buildEducationalReport(
       label: m.label,
       value: `${m.value.toFixed(m.kind === 'time' || m.kind === 'volume' ? 0 : 2)} ${m.units}`,
       modality: m.modality,
-      view: hideTruth ? null : m.sourceViewId,
+      view: hideTruth ? null : m.trComparison ? trAcquisitionView(m.trComparison.window) : m.sourceViewId,
       viewScore: hideTruth ? null : m.viewScore,
       truth: truthVal,
       deviation: dev,

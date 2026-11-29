@@ -130,7 +130,14 @@ try {
           : undefined;
       const outflow = action === 'av-vti' || action === 'lvot-vti';
       const metrics = outflow || action === 'tr-vmax' ? await tile.locator('xpath=../..').innerText() : undefined;
-      if (action === 'tr-vmax') await page.screenshot({path: join(output, id + '-comparacion-it.png')});
+      let trViewLabel;
+      if (action === 'tr-vmax') {
+        if (ok && !process.env.EKO_CAPTURE_BASELINE) {
+          trViewLabel = notice.includes('(apical, media') ? 'IT apical' : 'IT paraesternal baja';
+          await page.locator('.img-hud .hud-view').filter({ hasText: trViewLabel }).waitFor({ timeout: 4000 });
+        }
+        await page.screenshot({ path: join(output, id + '-comparacion-it.png') });
+      }
       if (outflow && !ok) await page.screenshot({path: join(output, id + '-' + action + '-aviso.png')});
       let scale, baseline, sweep, depthFrequency, scaleLimit, prfLimited;
       if (process.env.EKO_VERIFY_SCALE || (action === 'lvot-vti' && !ok)) {
@@ -156,7 +163,10 @@ try {
         const report = page.getByRole('article', { name: 'Informe ecocardiográfico' });
         const pressure = report.locator('[data-derived="rvsp"]');
         const mean = report.locator('[data-derived="avg-tr-vmax"] .cr-kpi-val');
+        const measuredRow = report.locator('tbody tr').filter({ hasText: trViewLabel });
+        assert.equal(await measuredRow.count(), 1, 'La tira y el informe deben indicar la misma ventana de IT');
         trReport = {
+          windowLabel: trViewLabel,
           mean: await mean.innerText(),
           pressure: await pressure.locator('.cr-kpi-val').innerText(),
           pad: await pressure.locator('.cr-kpi-label').innerText(),

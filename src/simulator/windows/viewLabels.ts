@@ -1,3 +1,5 @@
+import type { TrWindow } from '@/simulator/measurements/types';
+
 /**
  * The short name of each view, the one a text shows (decision 259). The ids (`psax-pm`, `subcostal-ivc`) are keys of the
  * code; upper-cased they read «PSAX-PM» or «SUBCOSTAL-IVC», half an abbreviation and half English. The standard
@@ -14,6 +16,8 @@ export const VIEW_LABELS: Readonly<Record<string, string>> = {
   a2c: 'A2C',
   a3c: 'A3C',
   'rv-focused': 'Apical del VD',
+  'tr-cw-apical': 'IT apical',
+  'tr-cw-parasternal': 'IT paraesternal baja',
   'subcostal-4c': 'Subcostal 4C',
   'subcostal-ivc': 'Subcostal VCI',
   'suprasternal-arch': 'Supraesternal arco',
@@ -22,4 +26,9 @@ export const VIEW_LABELS: Readonly<Record<string, string>> = {
 /** The short name of a view; an unknown id is shown as it is rather than hidden. */
 export function viewLabel(id: string): string {
   return VIEW_LABELS[id] ?? id;
+}
+
+/** The acquisition window of a measured TR jet can differ from the closest canonical 2D view. */
+export function trAcquisitionView(window: TrWindow) {
+  return window === 'apical' ? 'tr-cw-apical' : 'tr-cw-parasternal';
 }
