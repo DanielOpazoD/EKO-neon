@@ -59,17 +59,13 @@ test('MR is graded by two of EROA, regurgitant volume and fraction; the vena con
 // Each case's MR grade, frozen (null: no mitral jet). The HFrEF case's functional MR is moderate by design (0.25 cm²).
 const CASE_MR_GRADE: Record<string, ValveGrade | null> = {
   'normal-excellent-window': null,
-  'normal-difficult-window': null,
   'hfref-severe-mr': 'moderate',
   'inferior-rwma': null,
-  'aortic-stenosis-moderate': null,
   'aortic-stenosis-severe': null,
   'hocm-sam': 'mild',
   'mvp-primary-mr': 'severe',
   'pulmonary-hypertension-rv': null,
   'pericardial-effusion-tamponade': null,
-  'af-diastolic': 'mild',
-  'artifact-challenge': 'mild',
   'aortic-regurgitation-severe': null,
   'mitral-stenosis-severe': null,
 };
@@ -81,7 +77,7 @@ const SPANISH: Record<ValveGrade, string> = {
   severe: 'severa',
 };
 
-test('the 12 cases keep their MR grade in the truth, the expected findings and the report', () => {
+test('all catalogue cases keep their MR grade in the truth, the expected findings and the report', () => {
   assert.deepEqual(Object.keys(CASE_MR_GRADE).sort(), CASE_INPUTS.map((c) => c.id).sort());
   for (const [id, grade] of Object.entries(CASE_MR_GRADE)) {
     const t = truthFor(id);
@@ -115,5 +111,5 @@ test('the MR impression cites no restatement of the EROA that could read against
     // EROA, the regurgitant volume and the fraction alone
     assert.doesNotMatch(line, /\bVC \d|PISA/i, `${id}: «${line}»`);
   }
-  assert.ok(lines >= 5, 'the cases with MR write their line');
+  assert.ok(lines >= 3, 'the cases with MR write their line');
 });

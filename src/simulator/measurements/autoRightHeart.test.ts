@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { deriveCalculations, rightAtrialPressure } from '@/education/report';
 import { evaluateTechnique } from '@/education/technique';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
@@ -453,7 +454,7 @@ describe('Automatic 2D & Doppler Right-Heart + IVC measurements (Paquete 2)', ()
   });
 
   it('measures septal TDI e′ reliably in atrial fibrillation (short irregular RR) without incomplete-beat failure', () => {
-    const c = loadCaseById('af-diastolic');
+    const c = makeAfTestCase();
     const truth = computeGroundTruth(c);
     const { heart, thorax } = buildCaseModels(c, REST_PATIENT);
     const ctrl = canonicalControl(getViewTarget('a4c'), heart, thorax);
@@ -487,13 +488,13 @@ describe('Automatic 2D & Doppler Right-Heart + IVC measurements (Paquete 2)', ()
       const epRes = core.request({ kind: 'autoMeasureStrip', target: 'tdi-e-prime' });
       assert.ok(
         epRes && epRes.kind === 'autoMeasureStrip' && epRes.result.ok && epRes.result.target === 'tdi-e-prime',
-        `af-diastolic tdi-e-prime should succeed, got ${JSON.stringify(epRes)}`,
+        `AF fixture tdi-e-prime should succeed, got ${JSON.stringify(epRes)}`,
       );
       const measuredCmps = Math.abs(epRes.result.ePrime.velocityMps) * 100;
       const errPct = (Math.abs(measuredCmps - truth.mitral.ePrimeSeptalCmps) / truth.mitral.ePrimeSeptalCmps) * 100;
       assert.ok(
         errPct <= 15,
-        `af-diastolic e′ septal: measured ${measuredCmps.toFixed(1)} vs truth ${truth.mitral.ePrimeSeptalCmps.toFixed(1)} cm/s (${errPct.toFixed(1)}%)`,
+        `AF fixture e′ septal: measured ${measuredCmps.toFixed(1)} vs truth ${truth.mitral.ePrimeSeptalCmps.toFixed(1)} cm/s (${errPct.toFixed(1)}%)`,
       );
     } finally {
       core.dispose();

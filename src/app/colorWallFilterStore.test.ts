@@ -98,7 +98,7 @@ describe('the colour wall filter the learner asks for survives the changes of Ny
   it('a case load and the exam change none of it', () => {
     get().setModality('color');
     get().setColor({ scaleMps: 0.35 });
-    get().loadCase('af-diastolic');
+    get().loadCase('hfref-severe-mr');
     assert.equal(get().color.wallFilterMps, DEFAULT_COLOR.wallFilterMps);
     get().setMode('exam', 'normal-excellent-window');
     get().setModality('color');
@@ -196,7 +196,7 @@ describe('the colour wall filter the learner asks for survives the changes of Ny
     assert.ok(Math.abs(effective() - 0.204) < 1e-4, `the strip filters at ${effective()}`);
     get().setModality('color');
     assert.ok(Math.abs(effective() - 0.204) < 1e-4, `the 2D colour after it filters at ${effective()}`);
-    get().loadCase('af-diastolic');
+    get().loadCase('hfref-severe-mr');
     get().setModality('color');
     assert.ok(Math.abs(effective() - 0.204) < 1e-4, `and after another case at ${effective()}`);
   });

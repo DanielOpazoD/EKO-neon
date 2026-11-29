@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { CASE_INPUTS, listCases, loadCaseById } from '@/cases';
 import { validateCase } from '@/cases/schema';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { buildBeatTables, cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { caseOutflow } from '@/simulator/cardiac-cycle/outflow';
@@ -29,7 +30,7 @@ import { DEFAULT_SPECTRAL } from '@/simulator/doppler/spectral/spectrum';
 describe('EchoTwin TTE core physiology and clinical cases', () => {
   it('loads and validates all clinical cases with finite ground-truth hemodynamics and Zod schema parity', () => {
     const catalog = listCases();
-    assert.equal(catalog.length, 14, 'Expected 14 clinical cases');
+    assert.equal(catalog.length, 10, 'Expected 10 clinical cases');
 
     for (const raw of CASE_INPUTS) {
       const validated = validateCase(raw);
@@ -65,7 +66,7 @@ describe('EchoTwin TTE core physiology and clinical cases', () => {
     assert.ok(tamp.pericardium.effusionCm >= 1.5);
     assert.ok(tamp.pericardium.tamponade > 0);
 
-    const af = computeGroundTruth(loadCaseById('af-diastolic'));
+    const af = computeGroundTruth(makeAfTestCase());
     assert.equal(af.mitral.aPeakMps, 0);
     assert.equal(af.mitral.eOverA, null);
   });

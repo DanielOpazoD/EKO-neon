@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import type { Measurement } from '@/simulator/measurements/types';
 import { buildEducationalReport } from './report';
@@ -30,7 +31,7 @@ function measurement(
 }
 
 describe('matching measurements with the model truth', () => {
-  const afCase = loadCaseById('af-diastolic');
+  const afCase = makeAfTestCase();
   const af = computeGroundTruth(afCase);
 
   it('lets a free measurement stand only for a required one it can be: kind, units and modality', () => {

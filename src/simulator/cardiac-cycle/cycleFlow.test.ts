@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { heartAnchors, computeHeartPose, createHeartModel } from '@/simulator/anatomy/heartModel';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { tricuspidRegurgitation } from './rightHeartFlow';
@@ -51,7 +52,7 @@ describe('Cardiac cycle model & Doppler hemodynamic physiology', () => {
     assert.ok(normalValves.mitral[0] > normalValves.aortic[1]);
     normalCore.dispose();
 
-    const afCore = new SimulatorCore(loadCaseById('af-diastolic'), inp);
+    const afCore = new SimulatorCore(makeAfTestCase(), inp);
     const afMarks = afCore.phaseMarks();
     assert.equal(afMarks.hasAWave, false);
     afCore.dispose();

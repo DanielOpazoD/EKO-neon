@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CASE_INPUTS, loadCaseById } from '@/cases';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { Structure } from '@/simulator/anatomy/tissue';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { getMeasurementSpec } from '@/simulator/measurements/protocol';
@@ -484,7 +485,7 @@ describe('Educational grading, ASE clinical rules & curriculum', () => {
   });
 
   it('averages multi-beat ASE measurements in AF across distinct beats while deduplicating same-beat re-captures', () => {
-    const afCase = loadCaseById('af-diastolic');
+    const afCase = makeAfTestCase();
     const afTruth = computeGroundTruth(afCase);
     const targetE = truthFor('mitral-e', afTruth)!.value;
 

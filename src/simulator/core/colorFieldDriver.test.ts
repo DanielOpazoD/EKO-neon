@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadCaseById } from '@/cases';
+import type { CaseDefinition } from '@/cases/schema';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import { buildCaseModels } from '@/simulator/anatomy/caseModels';
 import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
 import type { FlowFieldParams } from '@/simulator/doppler/flow-primitives/flowField';
@@ -15,8 +17,8 @@ import type { SimInput } from './protocol';
 import { SimulatorCore } from './simulatorCore';
 
 /** Colour in the apical four-chamber view, where the default box holds the mitral inflow. */
-function apicalColourInput(caseId: string): SimInput {
-  const caseDef = loadCaseById(caseId);
+function apicalColourInput(caseOrId: string | CaseDefinition): SimInput {
+  const caseDef = typeof caseOrId === 'string' ? loadCaseById(caseOrId) : caseOrId;
   const models = buildCaseModels(caseDef, baseInput().patient);
   const probe = controlThroughCrux(getViewTarget('a4c'), models.heart, models.thorax, null);
   return baseInput({ modality: 'color', probe });
@@ -72,8 +74,8 @@ test('a frozen GPU-deferred colour frame is formed from its own beat, whichever 
   // frozenOutput formed a scrolled-back frame's colour with the LIVE beat's tables and flow at the frame's phase: a
   // frame of a beat in diastasis showed the live beat's mitral inflow jet (1231 coloured samples where its own beat has
   // none), and 82 of the 88 frames of older beats changed. Only frames acquired in the live beat came out right.
-  const caseDef = loadCaseById('af-diastolic');
-  const live = apicalColourInput(caseDef.id);
+  const caseDef = makeAfTestCase();
+  const live = apicalColourInput(caseDef);
   const core = new SimulatorCore(caseDef, live);
   const cine = cineOf(core);
 

@@ -152,12 +152,11 @@ describe('Pure-2D guided Doppler & M-mode auto-targeting', () => {
     }
   });
 
-  it('aligns AV CW in A5C across normal, moderate AS, and severe AS and extracts accurate AV VTI/Vmax', () => {
+  it('aligns AV CW in A5C across normal and severe AS and extracts accurate AV VTI/Vmax', () => {
     const avVtiSpec = specById('av-vti');
     const avVmaxSpec = specById('av-vmax');
     for (const caseId of [
       'normal-excellent-window',
-      'aortic-stenosis-moderate',
       'aortic-stenosis-severe',
     ] as const) {
       const { core, inp, truth } = coreAtView(caseId, 'a5c');

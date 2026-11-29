@@ -225,43 +225,52 @@ export const CURRICULUM: Module[] = [
     title: '2 · Optimización de imagen y artefactos',
     lessons: [
       {
-        id: 'difficult-window',
-        title: 'Ventana difícil',
-        goal: 'Conseguir PLAX y A4C en el paciente con atenuación e interposición pulmonar.',
+        id: 'image-optimisation',
+        title: 'Profundidad, armónicos y frecuencia',
+        goal: 'Ajustar armónicos (THI), profundidad y frecuencia para maximizar resolución o penetración según el caso.',
         tasks: [
           {
-            id: 'difficult-plax-55',
-            title: 'PLAX ≥ 55 en ventana difícil',
-            why: 'La estrategia es posicional (espacio intercostal, espiración, presión, armónicos), no subir la ganancia.',
-            caseId: 'normal-difficult-window',
+            id: 'opt-plax-thi',
+            title: 'PLAX ≥ 65 con armónicos (THI) y profundidad 14–16 cm',
+            why: 'Los armónicos reducen lóbulos laterales y clutter de campo cercano; ajustar la profundidad a 14–16 cm aprovecha la resolución de pantalla en PLAX.',
+            caseId: 'normal-excellent-window',
             viewId: 'plax',
             requires: ['plax-70'],
-            check: (s) => s.caseId === 'normal-difficult-window' && viewAtLeast('plax', 55)(s),
+            check: (s) =>
+              s.caseId === 'normal-excellent-window' &&
+              viewAtLeast('plax', 65)(s) &&
+              s.settings.harmonics &&
+              s.settings.depthCm >= 14 &&
+              s.settings.depthCm <= 16,
           },
           {
-            id: 'difficult-a4c-55',
-            title: 'A4C ≥ 55 en ventana difícil',
-            why: 'El pulmón interpuesto se esquiva deslizando medial y pidiendo espiración; la ganancia no atraviesa el aire.',
-            caseId: 'normal-difficult-window',
+            id: 'opt-a4c-penetration',
+            title: 'A4C ≥ 60 con frecuencia ≤ 2,2 MHz en ICFEr (VI dilatado)',
+            why: 'En un corazón dilatado con mayor profundidad, bajar la frecuencia mejora la penetración sin abusar de la ganancia.',
+            caseId: 'hfref-severe-mr',
             viewId: 'a4c',
             requires: ['a4c-70'],
-            check: (s) => s.caseId === 'normal-difficult-window' && viewAtLeast('a4c', 55)(s),
+            check: (s) =>
+              s.caseId === 'hfref-severe-mr' &&
+              viewAtLeast('a4c', 60)(s) &&
+              s.settings.frequencyMHz <= 2.2,
           },
         ],
       },
       {
         id: 'artifacts',
-        title: 'Artefactos',
-        goal: 'Reconocer sombra, reverberación, clutter, lóbulos laterales y espejo en el caso de artefactos.',
+        title: 'Artefactos y sombras acústicas',
+        goal: 'Reconocer sombra acústica por calcificación valvular y mantener un corte limpio sin sobrecompensar con ganancia.',
         tasks: [
           {
-            id: 'artifact-plax-50',
-            title: 'PLAX ≥ 50 en el caso de artefactos',
-            why: 'Cada artefacto tiene una causa física y un remedio; identificarlos evita medir sobre ecos falsos.',
-            caseId: 'artifact-challenge',
-            viewId: 'plax',
-            requires: ['plax-70'],
-            check: (s) => s.caseId === 'artifact-challenge' && viewAtLeast('plax', 50)(s),
+            id: 'artifact-calcified-av',
+            title: 'PSAX nivel aórtico ≥ 55 en estenosis aórtica calcificada',
+            why: 'El calcio valvular proyecta sombra acústica posterior; alinear el plano ortogonal a la raíz evita confundir sombra con apertura real.',
+            caseId: 'aortic-stenosis-severe',
+            viewId: 'psax-av',
+            requires: ['psax-av-55'],
+            check: (s) =>
+              s.caseId === 'aortic-stenosis-severe' && viewAtLeast('psax-av', 55)(s),
           },
         ],
       },
@@ -560,6 +569,15 @@ export const CURRICULUM: Module[] = [
               s.caseId === 'mitral-stenosis-severe' &&
               measuredOk('mitral-pht')(s) &&
               (s.impressionScore ?? 0) >= 70,
+          },
+          {
+            id: 'impression-hocm',
+            title: 'MCHO con SAM: impresión ≥ 70',
+            why: 'Integrar hipertrofia septal asimétrica, SAM y envolvente en daga de pico tardío permite distinguir la obstrucción dinámica del TSVI de una estenosis aórtica valvular.',
+            caseId: 'hocm-sam',
+            viewId: 'plax',
+            requires: ['cw-as-vmax'],
+            check: (s) => s.caseId === 'hocm-sam' && (s.impressionScore ?? 0) >= 70,
           },
         ],
       },
