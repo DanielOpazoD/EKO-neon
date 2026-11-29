@@ -1,0 +1,158 @@
+{
+  "status": "passed",
+  "chromium": "153.0.8010.12",
+  "platform": "darwin",
+  "arch": "arm64",
+  "indexSha256": "5b1cc0c6c381f123c7f2bbe052c3557922a0ba8fdf0b2e9b731ff7f0fdcb3bd7",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Version 26.6 (Build 25G72))",
+  "server": "package launcher",
+  "method": "Fresh Chromium context, blocked service workers, loopback HTTP, rejecting proxy for external requests including workers.",
+  "blockedControl": "eko-offline-control.invalid",
+  "deniedProxyHosts": [
+    "eko-offline-control.invalid"
+  ],
+  "externalRequests": [],
+  "localAssetCount": 15,
+  "paths": [
+    "/",
+    "/anatomy/rodero-mean.json",
+    "/anatomy/rodero-mean.runs",
+    "/assets/DevPanel-CaJ2ENjt.js",
+    "/assets/TorsoView-B4otdb6z.js",
+    "/assets/coleImage-C3S68KWy.js",
+    "/assets/heartMesh.worker-CeAzUGik.js",
+    "/assets/heartModel-CzjCdTiV.js",
+    "/assets/index-B-pXz92C.css",
+    "/assets/index-DyFTmAwS.js",
+    "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+    "/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2",
+    "/assets/pose-DQlcUX_Z.js",
+    "/assets/roderoHeart-BxYglhjl.js",
+    "/assets/sim.worker-CZGUKZ3s.js"
+  ],
+  "missingAssets": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "coldStart": {
+    "frame": 17,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "off"
+  },
+  "reload": {
+    "frame": 32,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "off"
+  },
+  "variants": [
+    {
+      "frame": 46,
+      "anatomy": "analítica",
+      "imagen": "red",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 43,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2449,
+        "peak": 225
+      }
+    },
+    {
+      "frame": 56,
+      "anatomy": "analítica",
+      "imagen": "convolución",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 53,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2449,
+        "peak": 225
+      }
+    },
+    {
+      "frame": 68,
+      "anatomy": "Rodero (GPU)",
+      "imagen": "red",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 62,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2450,
+        "peak": 226
+      }
+    },
+    {
+      "frame": 77,
+      "anatomy": "Rodero (GPU)",
+      "imagen": "convolución",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 74,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2449,
+        "peak": 224
+      }
+    }
+  ],
+  "caseChange": "Estenosis aórtica severa con flujo conservado",
+  "colorDoppler": {
+    "frame": 2,
+    "anatomy": "Rodero (GPU)",
+    "imagen": "convolución",
+    "backend": "webgl2-procedural",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "gpu-deferred",
+    "previousFrame": 1,
+    "pixels": {
+      "width": 632,
+      "height": 690,
+      "aboveBlack": 2451,
+      "peak": 248
+    }
+  }
+}

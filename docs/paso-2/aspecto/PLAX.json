@@ -1,0 +1,170 @@
+{
+  "referencia": "767eb13 · PLAX normal analítica, red, CPU · 480×400",
+  "rgba_antes_sha256": "33c59637422fbe90fc33e93ea4596b346cb8853e382b96a48bb6b912d66cdf9a",
+  "rgba_despues_sha256": "0213bbedc4d8c4a7d10b215a23a82e1d19acf34ea91ce3199bf7f3cacf096943",
+  "mascaras_sha256_iguales_a_basal": {
+    "tissue": "fee8868218611a9a7b74a2d0f2629c4cdb4f6a3f9b499ab73cc7a527935e573b",
+    "structure": "cb49cd979f2f75b18660c969b36e84bc560520b2ad01766e57175aa7eecc2bd8"
+  },
+  "metodo": "Clasificación en el centro de cada píxel. Contacto con sangre por vecindad de 4. Interior de sangre tras 5 erosiones en cruz. Umbral de brillo por región fijado al P75 basal, con brillo >= umbral. Zona brillante máxima en píxeles 8-conexos. Textura fina medida por RMS de la resta de un filtro binomial 3×3. Escala de grises 0–255.",
+  "regiones": {
+    "interfaces_conectivas_con_sangre": {
+      "pixeles": 473,
+      "P75_basal": 191.0,
+      "antes": {
+        "media": 170.26,
+        "desviacion": 29.419,
+        "P90_menos_P10": 75.8,
+        "porcentaje_brillante": 26.004,
+        "mayor_zona_brillante_px": 30,
+        "RMS_textura_fina": 7.575
+      },
+      "despues": {
+        "media": 164.104,
+        "desviacion": 31.942,
+        "P90_menos_P10": 81.0,
+        "porcentaje_brillante": 20.085,
+        "mayor_zona_brillante_px": 30,
+        "RMS_textura_fina": 7.467
+      },
+      "cambio_absoluto_medio": 6.503
+    },
+    "pared_raiz_aortica": {
+      "pixeles": 478,
+      "P75_basal": 206.0,
+      "antes": {
+        "media": 190.157,
+        "desviacion": 21.431,
+        "P90_menos_P10": 56.3,
+        "porcentaje_brillante": 25.732,
+        "mayor_zona_brillante_px": 88,
+        "RMS_textura_fina": 6.904
+      },
+      "despues": {
+        "media": 190.107,
+        "desviacion": 21.378,
+        "P90_menos_P10": 56.0,
+        "porcentaje_brillante": 25.523,
+        "mayor_zona_brillante_px": 87,
+        "RMS_textura_fina": 6.904
+      },
+      "cambio_absoluto_medio": 0.096
+    },
+    "valvas": {
+      "pixeles": 273,
+      "P75_basal": 185.0,
+      "antes": {
+        "media": 169.879,
+        "desviacion": 22.304,
+        "P90_menos_P10": 57.0,
+        "porcentaje_brillante": 26.74,
+        "mayor_zona_brillante_px": 37,
+        "RMS_textura_fina": 6.337
+      },
+      "despues": {
+        "media": 159.615,
+        "desviacion": 21.82,
+        "P90_menos_P10": 56.0,
+        "porcentaje_brillante": 13.919,
+        "mayor_zona_brillante_px": 15,
+        "RMS_textura_fina": 6.321
+      },
+      "cambio_absoluto_medio": 10.557
+    },
+    "fibroso": {
+      "pixeles": 16,
+      "P75_basal": 194.5,
+      "antes": {
+        "media": 179.688,
+        "desviacion": 23.558,
+        "P90_menos_P10": 32.5,
+        "porcentaje_brillante": 25.0,
+        "mayor_zona_brillante_px": 3,
+        "RMS_textura_fina": 7.498
+      },
+      "despues": {
+        "media": 172.5,
+        "desviacion": 25.746,
+        "P90_menos_P10": 38.5,
+        "porcentaje_brillante": 12.5,
+        "mayor_zona_brillante_px": 2,
+        "RMS_textura_fina": 7.655
+      },
+      "cambio_absoluto_medio": 7.188
+    },
+    "endocardio": {
+      "pixeles": 585,
+      "P75_basal": 156.0,
+      "antes": {
+        "media": 137.385,
+        "desviacion": 26.648,
+        "P90_menos_P10": 63.0,
+        "porcentaje_brillante": 26.325,
+        "mayor_zona_brillante_px": 17,
+        "RMS_textura_fina": 8.243
+      },
+      "despues": {
+        "media": 137.491,
+        "desviacion": 26.635,
+        "P90_menos_P10": 63.6,
+        "porcentaje_brillante": 26.325,
+        "mayor_zona_brillante_px": 17,
+        "RMS_textura_fina": 8.24
+      },
+      "cambio_absoluto_medio": 0.297
+    },
+    "miocardio": {
+      "pixeles": 7305,
+      "P75_basal": 164.0,
+      "antes": {
+        "media": 146.711,
+        "desviacion": 26.372,
+        "P90_menos_P10": 65.0,
+        "porcentaje_brillante": 26.146,
+        "mayor_zona_brillante_px": 733,
+        "RMS_textura_fina": 7.869
+      },
+      "despues": {
+        "media": 146.722,
+        "desviacion": 26.371,
+        "P90_menos_P10": 65.0,
+        "porcentaje_brillante": 26.201,
+        "mayor_zona_brillante_px": 732,
+        "RMS_textura_fina": 7.871
+      },
+      "cambio_absoluto_medio": 0.103
+    },
+    "sangre_interior": {
+      "pixeles": 24475,
+      "P75_basal": 72.0,
+      "antes": {
+        "media": 63.941,
+        "desviacion": 13.377,
+        "P90_menos_P10": 31.0,
+        "porcentaje_brillante": 26.247,
+        "mayor_zona_brillante_px": 2565,
+        "RMS_textura_fina": 4.386
+      },
+      "despues": {
+        "media": 63.868,
+        "desviacion": 13.374,
+        "P90_menos_P10": 31.0,
+        "porcentaje_brillante": 26.047,
+        "mayor_zona_brillante_px": 2565,
+        "RMS_textura_fina": 4.38
+      },
+      "cambio_absoluto_medio": 0.146
+    }
+  },
+  "controles": {
+    "menos_pixeles_brillantes_interfaces_conectivas_con_sangre": true,
+    "textura_fina_dentro_del_5pct_interfaces_conectivas_con_sangre": true,
+    "menos_pixeles_brillantes_valvas": true,
+    "textura_fina_dentro_del_5pct_valvas": true,
+    "menor_zona_brillante_valvar": true,
+    "cambio_absoluto_medio_menor_a_un_gris_pared_raiz_aortica": true,
+    "cambio_absoluto_medio_menor_a_un_gris_endocardio": true,
+    "cambio_absoluto_medio_menor_a_un_gris_miocardio": true,
+    "cambio_absoluto_medio_menor_a_un_gris_sangre_interior": true
+  }
+}

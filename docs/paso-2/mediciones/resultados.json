@@ -1,0 +1,1011 @@
+{
+  "syntheticDisplacementControlPx": {
+    "-2": -2.0,
+    "0": 0.0,
+    "2": 2.0
+  },
+  "scenarios": {
+    "normal-excellent-window__a4c__lattice": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 393,
+      "edges": {
+        "n": 367,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 2.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 360,
+          "0.5": 5,
+          "1.0": 1,
+          "2.0": 1
+        },
+        "contrastRatioP05": 0.7897708122682844,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.99190485998
+      },
+      "measurements": {
+        "edvMl": 119.74448815050582,
+        "esvMl": 43.97217196205115,
+        "efPct": 63.278333189931125,
+        "areaEDpolygonCm2": 34.61419521823659,
+        "areaESpolygonCm2": 19.20900510418138
+      },
+      "changedCalipers": [],
+      "families": {
+        "endocardio": {
+          "n": 279,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 279
+          },
+          "contrastRatioP05": 0.9807945642376759,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.997961247904
+        },
+        "valvas": {
+          "n": 88,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.5,
+          "maxAbsolutePx": 2.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 81,
+            "0.5": 5,
+            "1.0": 1,
+            "2.0": 1
+          },
+          "contrastRatioP05": 0.7055555555555555,
+          "contrastRatioMedian": 0.9271247431059302,
+          "corrP05": 0.965978079623
+        }
+      }
+    },
+    "normal-excellent-window__a2c__lattice": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 232,
+      "edges": {
+        "n": 227,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 0.5,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 224,
+          "0.5": 3
+        },
+        "contrastRatioP05": 0.9449130205587771,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.996156884419
+      },
+      "measurements": {
+        "edvMl": 114.32525619406064,
+        "esvMl": 44.3000569124359,
+        "efPct": 61.25085708337353,
+        "areaEDpolygonCm2": 34.21213639590004,
+        "areaESpolygonCm2": 19.50640270697258
+      },
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 2,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 2
+          },
+          "contrastRatioP05": 0.9729458917835678,
+          "contrastRatioMedian": 0.9740478709667091,
+          "corrP05": 0.997742147229
+        },
+        "endocardio": {
+          "n": 184,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 181,
+            "0.5": 3
+          },
+          "contrastRatioP05": 0.9774006481323554,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.998580735001
+        },
+        "valvas": {
+          "n": 41,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 41
+          },
+          "contrastRatioP05": 0.9112340630262209,
+          "contrastRatioMedian": 0.9874869136048657,
+          "corrP05": 0.994389516097
+        }
+      }
+    },
+    "normal-excellent-window__plax__lattice": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 578,
+      "edges": {
+        "n": 577,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 1.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 568,
+          "0.5": 8,
+          "1.0": 1
+        },
+        "contrastRatioP05": 0.9255403173691392,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.99702863
+      },
+      "measurements": {
+        "ivsd": 0.8749999999999969,
+        "lv-edd": 4.3499999999999925,
+        "lvpwd": 0.8749999999999969,
+        "aortic-root": 3.120000000000002,
+        "lvot-diameter": 2.1000000000000014,
+        "lv-esd": 3.1499999999999972,
+        "la-ap": 3.799999999999995
+      },
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 22,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 22
+          },
+          "contrastRatioP05": 0.9735349716446123,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.997653345885
+        },
+        "endocardio": {
+          "n": 471,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 468,
+            "0.5": 3
+          },
+          "contrastRatioP05": 0.9701584688207451,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.998699161851
+        },
+        "valvas": {
+          "n": 84,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.5,
+          "maxAbsolutePx": 1.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 78,
+            "0.5": 5,
+            "1.0": 1
+          },
+          "contrastRatioP05": 0.7824002474481905,
+          "contrastRatioMedian": 0.9652049999798301,
+          "corrP05": 0.97471876835
+        }
+      }
+    },
+    "normal-excellent-window__a4c__cole": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 393,
+      "edges": {
+        "n": 383,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 1.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 371,
+          "0.5": 11,
+          "1.0": 1
+        },
+        "contrastRatioP05": 0.7858384013900956,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.992492230269
+      },
+      "measurements": {
+        "edvMl": 119.74448815050582,
+        "esvMl": 43.97217196205115,
+        "efPct": 63.278333189931125,
+        "areaEDpolygonCm2": 34.61419521823659,
+        "areaESpolygonCm2": 19.20900510418138
+      },
+      "changedCalipers": [],
+      "families": {
+        "endocardio": {
+          "n": 295,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 1.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 291,
+            "0.5": 3,
+            "1.0": 1
+          },
+          "contrastRatioP05": 0.9659198485326602,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.997739384766
+        },
+        "valvas": {
+          "n": 88,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.5,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 80,
+            "0.5": 8
+          },
+          "contrastRatioP05": 0.7378513837437347,
+          "contrastRatioMedian": 0.9186740977297791,
+          "corrP05": 0.980193335208
+        }
+      }
+    },
+    "normal-excellent-window__a2c__cole": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 232,
+      "edges": {
+        "n": 228,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 0.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 228
+        },
+        "contrastRatioP05": 0.9490608784623256,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.998002093297
+      },
+      "measurements": {
+        "edvMl": 114.32525619406064,
+        "esvMl": 44.3000569124359,
+        "efPct": 61.25085708337353,
+        "areaEDpolygonCm2": 34.21213639590004,
+        "areaESpolygonCm2": 19.50640270697258
+      },
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 2,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 2
+          },
+          "contrastRatioP05": 0.9921688236748826,
+          "contrastRatioMedian": 1.0119858943816784,
+          "corrP05": 0.997335550081
+        },
+        "endocardio": {
+          "n": 185,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 185
+          },
+          "contrastRatioP05": 0.9767827529021558,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.99892743589
+        },
+        "valvas": {
+          "n": 41,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 41
+          },
+          "contrastRatioP05": 0.8645790128577353,
+          "contrastRatioMedian": 0.9850551092845133,
+          "corrP05": 0.992967389743
+        }
+      }
+    },
+    "normal-excellent-window__plax__cole": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 578,
+      "edges": {
+        "n": 575,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 1.5,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 564,
+          "0.5": 10,
+          "1.5": 1
+        },
+        "contrastRatioP05": 0.9332181425485959,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.995601504108
+      },
+      "measurements": {
+        "ivsd": 0.8749999999999969,
+        "lv-edd": 4.3499999999999925,
+        "lvpwd": 0.8749999999999969,
+        "aortic-root": 3.2200000000000024,
+        "lvot-diameter": 2.1000000000000014,
+        "lv-esd": 3.1499999999999972,
+        "la-ap": 3.799999999999995
+      },
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 22,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 22
+          },
+          "contrastRatioP05": 0.9815438934360455,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.994346336149
+        },
+        "endocardio": {
+          "n": 469,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 465,
+            "0.5": 4
+          },
+          "contrastRatioP05": 0.9677765843179377,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.998148011924
+        },
+        "valvas": {
+          "n": 84,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.5,
+          "maxAbsolutePx": 1.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 77,
+            "0.5": 6,
+            "1.5": 1
+          },
+          "contrastRatioP05": 0.8040677244169951,
+          "contrastRatioMedian": 0.9808111726375988,
+          "corrP05": 0.98016728528
+        }
+      }
+    },
+    "hfref-severe-mr__a4c__lattice": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 456,
+      "edges": {
+        "n": 443,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 1.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 432,
+          "0.5": 10,
+          "1.0": 1
+        },
+        "contrastRatioP05": 0.848732624693377,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.985711332983
+      },
+      "measurements": {
+        "edvMl": 274.71542184396156,
+        "esvMl": 207.64432496789954,
+        "efPct": 24.414754885569703,
+        "areaEDpolygonCm2": 56.25978280389772,
+        "areaESpolygonCm2": 47.509868763206875
+      },
+      "changedCalipers": [],
+      "families": {
+        "endocardio": {
+          "n": 339,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 337,
+            "0.5": 2
+          },
+          "contrastRatioP05": 0.9923965080259082,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.999552393945
+        },
+        "valvas": {
+          "n": 104,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.5,
+          "maxAbsolutePx": 1.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 95,
+            "0.5": 8,
+            "1.0": 1
+          },
+          "contrastRatioP05": 0.759478672985782,
+          "contrastRatioMedian": 0.9320673396604598,
+          "corrP05": 0.954761542433
+        }
+      }
+    },
+    "hfref-severe-mr__a2c__lattice": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 251,
+      "edges": {
+        "n": 247,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 0.5,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 245,
+          "0.5": 2
+        },
+        "contrastRatioP05": 0.8917057666111701,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.997288264328
+      },
+      "measurements": {
+        "edvMl": 244.5635585029612,
+        "esvMl": 188.61273039346483,
+        "efPct": 22.87782711863792,
+        "areaEDpolygonCm2": 53.570662168084155,
+        "areaESpolygonCm2": 45.66051258731887
+      },
+      "changedCalipers": [],
+      "families": {
+        "endocardio": {
+          "n": 195,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 195
+          },
+          "contrastRatioP05": 0.999170468685193,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.999910383261
+        },
+        "valvas": {
+          "n": 52,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 50,
+            "0.5": 2
+          },
+          "contrastRatioP05": 0.8376772942174809,
+          "contrastRatioMedian": 0.9301083348211427,
+          "corrP05": 0.993190925992
+        }
+      }
+    },
+    "hfref-severe-mr__a4c__cole": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 456,
+      "edges": {
+        "n": 441,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 1.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 433,
+          "0.5": 7,
+          "1.0": 1
+        },
+        "contrastRatioP05": 0.8095702392559816,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.989791086076
+      },
+      "measurements": {
+        "edvMl": 274.71542184396156,
+        "esvMl": 207.64432496789954,
+        "efPct": 24.414754885569703,
+        "areaEDpolygonCm2": 56.25978280389772,
+        "areaESpolygonCm2": 47.509868763206875
+      },
+      "changedCalipers": [],
+      "families": {
+        "endocardio": {
+          "n": 336,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 333,
+            "0.5": 3
+          },
+          "contrastRatioP05": 0.9933515838873681,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.999076077239
+        },
+        "valvas": {
+          "n": 105,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 1.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 100,
+            "0.5": 4,
+            "1.0": 1
+          },
+          "contrastRatioP05": 0.7425156648874449,
+          "contrastRatioMedian": 0.9238677410391773,
+          "corrP05": 0.952422212679
+        }
+      }
+    },
+    "hfref-severe-mr__a2c__cole": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 251,
+      "edges": {
+        "n": 247,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 0.5,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 245,
+          "0.5": 2
+        },
+        "contrastRatioP05": 0.8826932545544065,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.996413634279
+      },
+      "measurements": {
+        "edvMl": 244.5635585029612,
+        "esvMl": 188.61273039346483,
+        "efPct": 22.87782711863792,
+        "areaEDpolygonCm2": 53.570662168084155,
+        "areaESpolygonCm2": 45.66051258731887
+      },
+      "changedCalipers": [],
+      "families": {
+        "endocardio": {
+          "n": 195,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 195
+          },
+          "contrastRatioP05": 0.9988978692138133,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.99984931764
+        },
+        "valvas": {
+          "n": 52,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 50,
+            "0.5": 2
+          },
+          "contrastRatioP05": 0.8076515051054237,
+          "contrastRatioMedian": 0.9193162537914543,
+          "corrP05": 0.985855483419
+        }
+      }
+    },
+    "aortic-stenosis-severe__plax__lattice": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 612,
+      "edges": {
+        "n": 610,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 1.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 606,
+          "0.5": 2,
+          "1.0": 2
+        },
+        "contrastRatioP05": 0.975743935983996,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.999077788885
+      },
+      "measurements": {
+        "ivsd": 1.3749999999999951,
+        "lv-edd": 4.324999999999993,
+        "lvpwd": 1.2749999999999955,
+        "aortic-root": 3.4200000000000026,
+        "lvot-diameter": 2.000000000000001,
+        "lv-esd": 3.249999999999997,
+        "la-ap": 3.824999999999995
+      },
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 19,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 19
+          },
+          "contrastRatioP05": 0.9383402874362543,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.996563739119
+        },
+        "endocardio": {
+          "n": 511,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 1.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 507,
+            "0.5": 2,
+            "1.0": 2
+          },
+          "contrastRatioP05": 0.975743935983996,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.999111786082
+        },
+        "valvas": {
+          "n": 80,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 80
+          },
+          "contrastRatioP05": 0.9850974398165837,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.996999570493
+        }
+      }
+    },
+    "aortic-stenosis-severe__psax-av__lattice": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 338,
+      "edges": {
+        "n": 330,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 2.0,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 329,
+          "2.0": 1
+        },
+        "contrastRatioP05": 0.9799241579299578,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.999198009369
+      },
+      "measurements": null,
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 41,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 41
+          },
+          "contrastRatioP05": 0.9693177230520795,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.998846030432
+        },
+        "endocardio": {
+          "n": 215,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 2.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 214,
+            "2.0": 1
+          },
+          "contrastRatioP05": 0.9816062176165805,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.999078316975
+        },
+        "valvas": {
+          "n": 74,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 74
+          },
+          "contrastRatioP05": 0.9809188316453836,
+          "contrastRatioMedian": 0.9987608917862649,
+          "corrP05": 0.999718927424
+        }
+      }
+    },
+    "aortic-stenosis-severe__plax__cole": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 612,
+      "edges": {
+        "n": 608,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 0.5,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 604,
+          "0.5": 4
+        },
+        "contrastRatioP05": 0.9701405152224826,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.998023843102
+      },
+      "measurements": {
+        "ivsd": 1.3749999999999951,
+        "lv-edd": 4.324999999999993,
+        "lvpwd": 1.2749999999999955,
+        "aortic-root": 3.5200000000000022,
+        "lvot-diameter": 2.000000000000001,
+        "lv-esd": 3.249999999999997,
+        "la-ap": 3.824999999999995
+      },
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 19,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 19
+          },
+          "contrastRatioP05": 0.9705020709162543,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.999728446834
+        },
+        "endocardio": {
+          "n": 509,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 505,
+            "0.5": 4
+          },
+          "contrastRatioP05": 0.9670672007120606,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.997709694739
+        },
+        "valvas": {
+          "n": 80,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 80
+          },
+          "contrastRatioP05": 0.9827784156142365,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.998467554008
+        }
+      }
+    },
+    "aortic-stenosis-severe__psax-av__cole": {
+      "frames": 38,
+      "identicalMasks": 38,
+      "identicalSegments": 38,
+      "identicalGeometryAndTimes": 38,
+      "identicalRgba": 0,
+      "availableProfiles": 338,
+      "edges": {
+        "n": 333,
+        "medianSignedPx": 0.0,
+        "p95AbsolutePx": 0.0,
+        "maxAbsolutePx": 0.5,
+        "overTwoPx": 0,
+        "absoluteShiftCountsPx": {
+          "0.0": 331,
+          "0.5": 2
+        },
+        "contrastRatioP05": 0.9759036144578312,
+        "contrastRatioMedian": 1.0,
+        "corrP05": 0.998429532332
+      },
+      "measurements": null,
+      "changedCalipers": [],
+      "families": {
+        "aorta": {
+          "n": 41,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 41
+          },
+          "contrastRatioP05": 0.9759036144578312,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.999500307838
+        },
+        "endocardio": {
+          "n": 218,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.5,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 216,
+            "0.5": 2
+          },
+          "contrastRatioP05": 0.9743107769423558,
+          "contrastRatioMedian": 1.0,
+          "corrP05": 0.997956195738
+        },
+        "valvas": {
+          "n": 74,
+          "medianSignedPx": 0.0,
+          "p95AbsolutePx": 0.0,
+          "maxAbsolutePx": 0.0,
+          "overTwoPx": 0,
+          "absoluteShiftCountsPx": {
+            "0.0": 74
+          },
+          "contrastRatioP05": 0.9795012679628065,
+          "contrastRatioMedian": 0.9975771299709841,
+          "corrP05": 0.99976843195
+        }
+      }
+    }
+  },
+  "biplane": {
+    "normal-excellent-window__lattice": {
+      "ed": {
+        "volumeMl": 118.0191042834739,
+        "a4cLongAxisCm": 8.281874335388636,
+        "a2cLongAxisCm": 8.434698152684154
+      },
+      "es": {
+        "volumeMl": 44.71522037275593,
+        "a4cLongAxisCm": 6.890085783756688,
+        "a2cLongAxisCm": 7.090139583005924
+      },
+      "efPct": 62.111879560318464
+    },
+    "normal-excellent-window__cole": {
+      "ed": {
+        "volumeMl": 118.0191042834739,
+        "a4cLongAxisCm": 8.281874335388636,
+        "a2cLongAxisCm": 8.434698152684154
+      },
+      "es": {
+        "volumeMl": 44.71522037275593,
+        "a4cLongAxisCm": 6.890085783756688,
+        "a2cLongAxisCm": 7.090139583005924
+      },
+      "efPct": 62.111879560318464
+    },
+    "hfref-severe-mr__lattice": {
+      "ed": {
+        "volumeMl": 262.83243341211113,
+        "a4cLongAxisCm": 9.488602565836798,
+        "a2cLongAxisCm": 9.784198813980666
+      },
+      "es": {
+        "volumeMl": 200.30140630076644,
+        "a4cLongAxisCm": 8.956785814276325,
+        "a2cLongAxisCm": 9.19041802451733
+      },
+      "efPct": 23.791214158603648
+    },
+    "hfref-severe-mr__cole": {
+      "ed": {
+        "volumeMl": 262.83243341211113,
+        "a4cLongAxisCm": 9.488602565836798,
+        "a2cLongAxisCm": 9.784198813980666
+      },
+      "es": {
+        "volumeMl": 200.30140630076644,
+        "a4cLongAxisCm": 8.956785814276325,
+        "a2cLongAxisCm": 9.19041802451733
+      },
+      "efPct": 23.791214158603648
+    }
+  },
+  "valveAreaCm2": 0.9811193857160931,
+  "mismatches": [],
+  "edgeFailures": []
+}

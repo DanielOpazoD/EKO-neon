@@ -24,6 +24,10 @@ Con Node moderno compatible con Vite (se verificó con Node 26) y npm, usa `npm 
 
 Para la auditoría del navegador, instala Playwright y Chromium en un entorno de herramientas o usa los ya disponibles. `PLAYWRIGHT_MODULE` admite el paquete playwright-core y `CHROMIUM_EXECUTABLE` la ruta al navegador. Para empaquetar de nuevo hacen falta macOS, Node y las dependencias de compilación. Para utilizar el ZIP preparado bastan macOS y un navegador compatible.
 
+## Imagen 2D del paso 2
+
+El simulador usa **red** por defecto. El brillo de las valvas varía con el tejido y la pared de raíz aórtica conserva la respuesta que usa el cáliper. En diez casos se conservaron los 140 cálipers PLAX con ambos formadores. COLE se puede seleccionar en el panel de desarrollador. [Resultados y decisión](docs/paso-2/RESULTADOS.md) · [Cine apical red/COLE en WebGL2](docs/paso-2/cine-red-COLE-webgl2.mp4) · [Reproducir la comparación](docs/paso-2/REPRODUCCION.md)
+
 ## Referencias de investigación
 
 - [Resultados y límites del paso 1](docs/paso-1/RESULTADOS.md). El estudio del reflector en PyMUST se puede repetir con Python y `python -m pip install pymust==0.1.9`, seguido de `python scripts/referencias/punto_pymust.py` y `python scripts/referencias/comparar_perfiles.py`. Las versiones de la ejecución constan en el JSON de resultados.

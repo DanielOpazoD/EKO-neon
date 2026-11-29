@@ -13,6 +13,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(process.argv[2] || resolve(root, 'dist'));
 const reportFile = process.argv[3];
+const metal = process.env.EKO_OFFLINE_METAL === '1';
 const launcher = process.env.EKO_OFFLINE_URL ? new URL(process.env.EKO_OFFLINE_URL) : null;
 if (launcher) {
   assert.ok(launcher.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(launcher.hostname),
@@ -69,11 +70,19 @@ try {
     args: [
       '--proxy-server=' + proxyAddress, '--proxy-bypass-list=127.0.0.1;localhost;[::1]',
       '--disable-background-networking', '--disable-quic', '--disable-dev-shm-usage',
-      '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-      '--ignore-gpu-blocklist', '--disable-gpu-watchdog',
+      '--use-gl=angle', ...(metal ? ['--use-angle=metal', '--enable-webgl', '--disable-software-rasterizer']
+        : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog']),
     ],
   });
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  let gpuDescription = 'ANGLE/SwiftShader software rendering';
+  if (metal) {
+    const cdp = await browser.newBrowserCDPSession();
+    const { gpu } = await cdp.send('SystemInfo.getInfo');
+    gpuDescription = gpu.devices.map(d => d.deviceString).join(', ');
+    assert.match(gpuDescription, /ANGLE Metal Renderer/);
+    assert.match(gpu.featureStatus.webgl, /^enabled/);
+  }
   const probe = await context.newPage();
   await assert.rejects(probe.goto('https://' + probeHost, { timeout: 10_000 }), /ERR_TUNNEL_CONNECTION_FAILED/);
   assert.ok(denied.includes(probeHost), 'Control request did not reach the rejecting proxy');
@@ -158,12 +167,17 @@ try {
   console.error('Offline cold start and reload passed');
 
   const variants = [];
+  if (metal) await panel.getByRole('button', { name: 'webgl2', exact: true }).click();
   for (const [anatomy, anatomyButton] of [['analítica', 'analítica'], ['Rodero', 'Rodero (experimental)']]) {
     for (const [imagen, imageButton] of [['red', 'red'], ['convolución', 'convolución (experimental)']]) {
       await panel.getByRole('button', { name: anatomyButton, exact: true }).click();
       await panel.getByRole('button', { name: imageButton, exact: true }).click();
       const first = await frame({ anatomy, imagen });
       const next = await frame({ anatomy, imagen }, first.frame);
+      if (metal) {
+        assert.equal(next.backend, 'webgl2-procedural');
+        assert.equal(next.presentation, 'gpu');
+      }
       variants.push({ ...next, previousFrame: first.frame, pixels: await signal() });
       console.error('Offline variant passed:', next.anatomy, next.imagen);
     }
@@ -200,7 +214,7 @@ try {
 
   const result = {
     status: 'passed', chromium: browser.version(), platform: process.platform, arch: process.arch,
-    indexSha256: createHash('sha256').update(html).digest('hex'), gpu: 'ANGLE/SwiftShader software rendering',
+    indexSha256: createHash('sha256').update(html).digest('hex'), gpu: gpuDescription,
     server: launcher ? 'package launcher' : 'built-in local static server',
     method: 'Fresh Chromium context, blocked service workers, loopback HTTP, rejecting proxy for external requests including workers.',
     blockedControl: probeHost, deniedProxyHosts: [...new Set(denied)].sort(), externalRequests,

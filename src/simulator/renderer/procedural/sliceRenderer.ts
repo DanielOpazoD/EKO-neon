@@ -55,6 +55,8 @@ import {
   CLUTTER_RE_A_X,
   CLUTTER_RE_B,
   HETERO_FREQ,
+  HETERO_DB_CARDIAC_FIBROUS,
+  FIBROUS_CENTRE_DB,
   HETERO_OFFSET,
   heteroDb,
   MYO_ANISO_FLOOR,
@@ -580,20 +582,26 @@ export class ProceduralSliceRenderer implements RendererBackend {
           sigma *= MYO_ANISO_FLOOR + (1 - MYO_ANISO_FLOOR) * nd2;
         }
       }
-      const het = heteroDb(q.tissue);
-      if (het > 0)
-        sigma *= Math.pow(
-          10,
-          ((latticeNoise3(
-            q.mx * HETERO_FREQ + HET_X,
-            q.my * HETERO_FREQ + HET_Y,
-            q.mz * HETERO_FREQ + HET_Z,
-            latC,
-          ) -
-            0.5) *
-            het) /
-            20,
+      const cardiacB = inH && !line;
+      // The PLAX root caliper locates lumen edges by displayed brightness within AorticRoot.
+      const vascular = q.tissue === Tissue.VesselWall && q.structure !== Structure.AorticRoot;
+      const connective = cardiacB && (q.tissue === Tissue.Valve || vascular || q.tissue === Tissue.Fibrous);
+      const het = connective ? HETERO_DB_CARDIAC_FIBROUS : heteroDb(q.tissue);
+      let interfaceGain = 1;
+      if (het > 0) {
+        // Use the existing material patch for both tissue brightness and its reflection. The
+        // angular law and distance tent still locate the echo. Additive calcium stays independent.
+        const patch = latticeNoise3(
+          q.mx * HETERO_FREQ + HET_X,
+          q.my * HETERO_FREQ + HET_Y,
+          q.mz * HETERO_FREQ + HET_Z,
+          latC,
         );
+        const contrastDb = (patch - 0.5) * het + (connective ? FIBROUS_CENTRE_DB : 0);
+        const materialGain = Math.pow(10, contrastDb / 20);
+        sigma *= materialGain;
+        if (cardiacB && (connective || q.tissue === Tissue.Myocardium)) interfaceGain = materialGain;
+      }
       if (q.extraReflect > 0)
         sigma +=
           q.extraReflect *
@@ -608,7 +616,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
               ));
       let specular = 0;
       if (props.specular > 0) {
-        const sScale = props.specular * SPECULAR_GAIN * (harm ? SPECULAR_HARMONIC : 1);
+        const sScale = props.specular * interfaceGain * SPECULAR_GAIN * (harm ? SPECULAR_HARMONIC : 1);
         const absSdf = Math.abs(q.sdf);
         const sp0 = sScale * interfaceEcho(absSdf, nd, dr);
         if (sc > 0) {
