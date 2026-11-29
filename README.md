@@ -14,6 +14,7 @@ Con Node moderno compatible con Vite (se verificó con Node 26) y npm, usa `npm 
 |---|---|
 | `npm run cine:export` | Cuatro cines del barrido de inclinación que parte de A4C, un comparador sincronizado y los manifiestos en `docs/paso-1/cines/`. El exportador usa FFmpeg y ffprobe. |
 | `npm run cine:canonical` | Cuatro cines entre las poses predefinidas exactas A4C y A5C, guardados en `docs/paso-1/cines/entre-presets/`. |
+| `node scripts/packageBlindReading.mjs build/lectura-ciega` | Empaqueta cuatro cines del barrido para el lector y guarda una clave aleatoria separada para el coordinador. La hoja permite rechazar un plano y registrar pérdida y recuperación del TSVI. |
 | `npm run --silent baseline:maneuvers` | Medición basal de A4C→A5C, A4C→A2C y PLAX→PSAX a fase fija, en JSON. |
 | `npm run --silent calibrate:phantom -- --out docs/paso-1/fantoma` | Perfiles del reflector, quiste anecoico, referencias de fondo, señal IQ y envolventes en amplitud lineal. |
 | `npm run --silent calibrate:psf` | Regresión axial y lateral a varias frecuencias y profundidades. Con `-- --strict-reference`, comprueba también el objetivo exploratorio frente al DAS interno. |
