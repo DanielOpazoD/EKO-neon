@@ -109,6 +109,42 @@ export function sideLobeLevelDb(sideLobe = 0): number {
   return SIDE_LOBE_DB + SIDE_LOBE_ARTIFACT_DB * Math.min(1, Math.max(0, sideLobe));
 }
 
+/**
+ * Chest-wall phase aberration strength from acoustic window quality (0..1), mitigated by Tissue
+ * Harmonic Imaging (THI generates the 2nd harmonic distal to the anterior chest wall).
+ */
+export function chestWallAberration(windowAttenuation = 0, harmonics = false): number {
+  const wa = Math.min(1, Math.max(0, windowAttenuation));
+  return wa * (harmonics ? 0.45 : 1);
+}
+
+/**
+ * Effective off-focus lateral beam-width boost combining explicit lab/case artifact and
+ * chest-wall phase aberration (zero change on excellent acoustic windows).
+ */
+export function effectiveBeamWidthBoost(
+  beamWidthArtifact = 0,
+  windowAttenuation = 0,
+  harmonics = false,
+): number {
+  return Math.min(
+    1.2,
+    Math.max(0, beamWidthArtifact) + 0.24 * chestWallAberration(windowAttenuation, harmonics),
+  );
+}
+
+/**
+ * Effective first side-lobe level (dB) combining explicit artifact and chest-wall phase aberration
+ * (+5.5 dB worst-case fundamental, +2.5 dB THI; zero change when windowAttenuation === 0).
+ */
+export function effectiveSideLobeDb(
+  sideLobeArtifact = 0,
+  windowAttenuation = 0,
+  harmonics = false,
+): number {
+  return sideLobeLevelDb(sideLobeArtifact) + 5.5 * chestWallAberration(windowAttenuation, harmonics);
+}
+
 /** Angular period (rad) of the side lobes: λ/D of the aperture, narrowed by harmonic imaging like the main lobe. */
 export function sideLobePeriodRad(frequencyMHz: number, harmonics: boolean): number {
   return (1.54 / frequencyMHz / APERTURE_MM) * (harmonics ? 0.8 : 1);

@@ -9,6 +9,8 @@ import {
   interfaceEcho,
   interfaceTailSource,
   MYO_ANISO_FLOOR,
+  MYO_CVIB_DB,
+  myoCvibGain,
   myoHelixGain,
   papillaryFibreGain,
   pleuralCoherence,
@@ -24,6 +26,8 @@ import {
   axialFwhmMm,
   buildNoiseKernels,
   buildPsfKernels,
+  effectiveBeamWidthBoost,
+  effectiveSideLobeDb,
   lateralFwhmMm,
   LATERAL_TAPS,
   MAX_LATERAL_RADIUS,
@@ -46,7 +50,9 @@ import { ProceduralSliceRenderer } from '../procedural/sliceRenderer';
 import { scenePhysicsFor } from '../scenePhysics';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { baseInput } from '@/simulator/core/baseInput';
-import { Tissue } from '@/simulator/anatomy/tissue';
+import { Structure, Tissue } from '@/simulator/anatomy/tissue';
+import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
+import { applyConsole, createConsoleState, NO_ARTIFACTS } from '../postprocess/consolePipeline';
 
 const SPEC: PolarFrameSpec = {
   lines: 96,
@@ -417,6 +423,145 @@ test('cylindrical elevation lens sliceHalfWidthCm is smooth across focus and THI
   // THI reduces side-plane elevation blending weight compared to fundamental
   assert.ok(elevSideWeight(1) < elevSideWeight(0));
   assert.ok(elevSideWeight(1) > 0 && elevSideWeight(0) <= 0.25);
+});
+
+test('Phase 3 chest-wall phase aberration degrades difficult-window PSF and is mitigated by THI without altering excellent windows', () => {
+  // Zero window attenuation -> exact identity
+  assert.equal(effectiveBeamWidthBoost(0, 0, false), 0);
+  assert.equal(effectiveSideLobeDb(0, 0, false), SIDE_LOBE_DB);
+
+  // Difficult window (windowAttenuation = 0.75): widens off-focus main lobe and raises side lobes
+  const bwFund = effectiveBeamWidthBoost(0, 0.75, false);
+  const bwThi = effectiveBeamWidthBoost(0, 0.75, true);
+  const slFund = effectiveSideLobeDb(0, 0.75, false);
+  const slThi = effectiveSideLobeDb(0, 0.75, true);
+  assert.ok(bwFund > 0.15 && bwThi < bwFund * 0.5, `THI must cut phase-aberration beam boost >50% (fund=${bwFund.toFixed(3)}, thi=${bwThi.toFixed(3)})`);
+  assert.ok(slFund > SIDE_LOBE_DB + 3.5 && slThi < slFund - 1.5, `THI must suppress aberrated side lobes (fund=${slFund.toFixed(1)} dB, thi=${slThi.toFixed(1)} dB)`);
+});
+
+test('Phase 3 myocardial CVIB modulates viable LV backscatter across ED->ES and is blunted in akinetic infarcted segments', () => {
+  // Analytical 2.4 dB peak-to-trough modulation centered around mid-cycle
+  const edGain = myoCvibGain(0, 1);
+  const midGain = myoCvibGain(0.5, 1);
+  const esGain = myoCvibGain(1, 1);
+  const dbSpan = 20 * Math.log10(edGain / esGain);
+  assert.ok(Math.abs(dbSpan - MYO_CVIB_DB) < 1e-9, `expected ${MYO_CVIB_DB} dB CVIB span, got ${dbSpan.toFixed(4)}`);
+  assert.ok(Math.abs(midGain - 1) < 1e-12);
+  // Akinetic segment (segMotion = 0) stays completely flat
+  assert.equal(myoCvibGain(0, 0), 1);
+  assert.equal(myoCvibGain(1, 0), 1);
+
+  // End-to-end CPU slice check on inferior-rwma (A2C: viable anterior wall vs akinetic inferior wall).
+  // Holding 3D wall geometry fixed isolates pure CVIB backscatter modulation from systolic border-angle/focus shifts.
+  const c = loadCaseById('inferior-rwma');
+  const { heart, thorax, tables } = buildCaseModels(c, REST_PATIENT);
+  const ctrl = canonicalControl(getViewTarget('a2c'), heart, thorax);
+  const beam = beamFrameFromPose(poseFromControl(thorax, ctrl), 1);
+  const spec = polarSpecFor(DEFAULT_ACQUISITION, 'low');
+  const rdr = new ProceduralSliceRenderer();
+  const baseHp = computeHeartPose(heart, cycleStateAt(tables, 0.0));
+  const sampleWallMean = (contraction: number) => {
+    const out = allocPolarFrame(spec);
+    const hp = { ...baseHp, state: { ...baseHp.state, contraction } };
+    rdr.render(
+      {
+        heart,
+        thorax,
+        heartPose: hp,
+        physics: scenePhysicsFor(c, DEFAULT_ACQUISITION),
+      },
+      beam,
+      spec,
+      0,
+      out,
+    );
+    let sumViable = 0;
+    let nViable = 0;
+    let sumAkin = 0;
+    let nAkin = 0;
+    for (let i = 0; i < out.tissue.length; i++) {
+      if (out.tissue[i] !== Tissue.Myocardium) continue;
+      const seg = out.segment[i]!;
+      if (seg < 1 || seg > 17) continue;
+      const tr = out.transmission[i]!;
+      if (tr < 0.01) continue;
+      const refl = out.amplitude[i]! / tr;
+      if ((heart.segAmp[seg] ?? 1) >= 0.8) {
+        sumViable += refl;
+        nViable++;
+      } else if ((heart.segAmp[seg] ?? 1) <= 0.15) {
+        sumAkin += refl;
+        nAkin++;
+      }
+    }
+    assert.ok(nViable > 40 && nAkin > 40, `expected both viable (${nViable}) and akinetic (${nAkin}) segments in A2C`);
+    return { viable: sumViable / nViable, akin: sumAkin / nAkin };
+  };
+  const ed = sampleWallMean(0.0);
+  const es = sampleWallMean(1.0);
+  const viableDropDb = 20 * Math.log10(ed.viable / es.viable);
+  const akinDropDb = 20 * Math.log10(ed.akin / es.akin);
+  assert.ok(
+    viableDropDb > 1.6 && akinDropDb < 0.5 && viableDropDb > akinDropDb + 1.3,
+    `viable wall CVIB drop (${viableDropDb.toFixed(2)} dB) must far exceed blunted akinetic wall (${akinDropDb.toFixed(2)} dB)`,
+  );
+});
+
+test('Phase 3 pericardial effusion produces calibrated posterior acoustic enhancement without highlight clipping', () => {
+  const rdr = new ProceduralSliceRenderer();
+  const measurePlax = (caseId: string) => {
+    const c = loadCaseById(caseId);
+    const { heart, thorax, tables } = buildCaseModels(c, REST_PATIENT);
+    const ctrl = canonicalControl(getViewTarget('plax'), heart, thorax);
+    const spec = polarSpecFor(DEFAULT_ACQUISITION, 'low');
+    const out = allocPolarFrame(spec);
+    const grey = new Uint8ClampedArray(spec.lines * spec.samples);
+    const beam = beamFrameFromPose(poseFromControl(thorax, ctrl), 1);
+    const hp = computeHeartPose(heart, cycleStateAt(tables, 0));
+    rdr.render(
+      {
+        heart,
+        thorax,
+        heartPose: hp,
+        physics: scenePhysicsFor(c, DEFAULT_ACQUISITION),
+      },
+      beam,
+      spec,
+      0,
+      out,
+    );
+    applyConsole(out, DEFAULT_ACQUISITION, createConsoleState(c.seed), grey, NO_ARTIFACTS);
+    let periSum = 0,
+      periN = 0,
+      periSat = 0,
+      postSum = 0,
+      postN = 0;
+    for (let i = 0; i < out.tissue.length; i++) {
+      if (out.tissue[i] === Tissue.Pericardium) {
+        periSum += grey[i]!;
+        periN++;
+        if (grey[i]! >= 252) periSat++;
+      } else if (out.structure[i] === Structure.PosteriorMediastinum) {
+        postSum += grey[i]!;
+        postN++;
+      }
+    }
+    return {
+      periMean: periSum / Math.max(1, periN),
+      periSatFrac: periSat / Math.max(1, periN),
+      postMean: postSum / Math.max(1, postN),
+    };
+  };
+  const norm = measurePlax('normal-excellent-window');
+  const eff = measurePlax('pericardial-effusion-tamponade');
+  assert.ok(
+    eff.periMean > norm.periMean + 15 && eff.postMean > norm.postMean + 15,
+    `effusion should enhance posterior pericardium (${eff.periMean.toFixed(1)} vs ${norm.periMean.toFixed(1)}) and mediastinum (${eff.postMean.toFixed(1)} vs ${norm.postMean.toFixed(1)})`,
+  );
+  assert.ok(
+    eff.periSatFrac < 0.05,
+    `soft-knee compression must prevent flat white clipping on enhanced pericardium (sat ${(eff.periSatFrac * 100).toFixed(1)}%)`,
+  );
 });
 
 

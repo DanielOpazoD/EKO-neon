@@ -127,7 +127,7 @@ export function depthLimitedPulsedAcquisition(
 ): DepthPulsedAcquisition {
   const effectiveDepthCm = Math.max(0.5, gateDepthCm + Math.max(0, gateLengthCm) / 2);
   const acq = pulsedAcquisition(effectiveDepthCm, frequencyMHz, requestedScaleMps, activeFraction);
-  if (!hprf || requestedScaleMps <= acq.maxScaleMps + 1e-4) {
+  if (!hprf) {
     return {
       effectiveScaleMps: acq.scaleMps,
       maxScaleMps: acq.maxScaleMps,
@@ -141,11 +141,26 @@ export function depthLimitedPulsedAcquisition(
     };
   }
   const f0Hz = Math.max(1e5, frequencyMHz * 1e6);
+  const hprfCapHz = Math.max(acq.maxPrfHz, Math.min(HPRF_MAX_HZ, acq.maxPrfHz * HPRF_MAX_MULT));
+  const maxScaleMps = (hprfCapHz * SPEED_OF_SOUND_MPS) / (4 * f0Hz);
+  // Even when HPRF is enabled, stay in single-gate mode until the requested scale exceeds unambiguous PRF,
+  // while still reporting the expanded HPRF maxScaleMps so the Escala slider unlocks immediately at any depth.
+  if (requestedScaleMps <= acq.maxScaleMps + 1e-4) {
+    return {
+      effectiveScaleMps: acq.scaleMps,
+      maxScaleMps,
+      prfHz: acq.prfHz,
+      maxPrfHz: hprfCapHz,
+      nyquistHz: acq.prfHz / 2,
+      depthLimited: false,
+      effectiveDepthCm,
+      hprfActive: false,
+      ghostDepthsCm: [],
+    };
+  }
   const reqPrfHz = (4 * f0Hz * requestedScaleMps) / SPEED_OF_SOUND_MPS;
-  const hprfCapHz = Math.min(HPRF_MAX_HZ, acq.maxPrfHz * HPRF_MAX_MULT);
-  const prfHz = Math.min(reqPrfHz, Math.max(acq.maxPrfHz, hprfCapHz));
+  const prfHz = Math.min(reqPrfHz, hprfCapHz);
   const effectiveScaleMps = (prfHz * SPEED_OF_SOUND_MPS) / (4 * f0Hz);
-  const maxScaleMps = (Math.max(acq.maxPrfHz, hprfCapHz) * SPEED_OF_SOUND_MPS) / (4 * f0Hz);
   const rUnambigCm = (SPEED_OF_SOUND_MPS * 100) / (2 * prfHz);
   const ghostDepthsCm: number[] = [];
   for (let k = 1; k < HPRF_MAX_MULT; k++) {
@@ -156,7 +171,7 @@ export function depthLimitedPulsedAcquisition(
     effectiveScaleMps,
     maxScaleMps,
     prfHz,
-    maxPrfHz: Math.max(acq.maxPrfHz, hprfCapHz),
+    maxPrfHz: hprfCapHz,
     nyquistHz: prfHz / 2,
     depthLimited: requestedScaleMps > maxScaleMps + 1e-4,
     effectiveDepthCm,

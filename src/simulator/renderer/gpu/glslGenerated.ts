@@ -544,4 +544,11 @@ float sliceHalfWidthCm(float rCm) {
 float elevSideWeight(float harm) {
   return harm > 0.5 ? ELEV_SIDE_WEIGHT_THI : ELEV_SIDE_WEIGHT_FUND;
 }
+// src/simulator/renderer/acoustic/acoustics.ts: myoCvibGain
+float myoCvibGain(float contraction, float segMotion) {
+  float c = clamp(contraction, 0.0, 1.0);
+  float m = clamp(segMotion, 0.0, 1.0);
+  float db = MYO_CVIB_DB * (0.5 - c) * m;
+  return pow(10.0, db / 20.0);
+}
 `;

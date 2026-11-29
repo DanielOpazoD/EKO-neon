@@ -1,6 +1,11 @@
 import type { BeamFrame } from '@/simulator/probe/pose';
 import { COMPOUND_LOOKS } from '../acoustic/acoustics';
-import { buildPsfKernels, psfKey, sideLobeLevelDb } from '../acoustic/psf';
+import {
+  buildPsfKernels,
+  effectiveBeamWidthBoost,
+  effectiveSideLobeDb,
+  psfKey,
+} from '../acoustic/psf';
 import type { ConsoleState } from '../postprocess/consolePipeline';
 import { colorPaletteIndex } from '../postprocess/colorMap';
 import { tintMapIndex } from '../postprocess/tintMap';
@@ -452,7 +457,7 @@ export class Webgl2Renderer implements RendererBackend {
   }
 
   private ensurePsf(scene: Scene, spec: PolarFrameSpec): void {
-    const { frequencyMHz, harmonics } = scene.physics;
+    const { frequencyMHz, harmonics, windowAttenuation } = scene.physics;
     const sg = scene.scatterGpu;
     if (sg) {
       const k = sg.kernels(spec, frequencyMHz, harmonics);
@@ -461,8 +466,8 @@ export class Webgl2Renderer implements RendererBackend {
       this.psfKeyUploaded = k.key;
       return;
     }
-    const bw = scene.physics.beamWidth ?? 0;
-    const lobes = sideLobeLevelDb(scene.physics.sideLobe);
+    const bw = effectiveBeamWidthBoost(scene.physics.beamWidth, windowAttenuation, harmonics);
+    const lobes = effectiveSideLobeDb(scene.physics.sideLobe, windowAttenuation, harmonics);
     const key = psfKey(spec, frequencyMHz, harmonics, bw, lobes);
     if (this.psfKeyUploaded === key) return;
     uploadKernelTable(
