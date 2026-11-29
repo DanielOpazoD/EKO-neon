@@ -10,7 +10,7 @@ import {
 } from '@/simulator/anatomy/heartModel';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import type { BeamFrame, ProbeControl } from '@/simulator/probe/pose';
-import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
+import { beamFrameFromPose, manipulateProbe, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
 import {
   canonicalBeam,
   canonicalPlane,
@@ -259,6 +259,14 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
     bloodN = 0;
   const n = lines * samples;
   const dr = frame.spec.depthCm / samples;
+  // A papillary muscle can cross a short-axis slice several millimetres away from its landmark
+  // centre, particularly in a dilated LV. Attribute illuminated papillary tissue in the acquired
+  // slice to the nearest projected head; require repeated samples to exclude an isolated pixel.
+  const papillaryHeads = window === 'parasternal' ? ['pap-al', 'pap-pm'].map((id) => {
+    const landmark = lmTests.get(id)!;
+    return { landmark, x: landmark.rCm * Math.sin(landmark.thetaRad),
+      y: landmark.rCm * Math.cos(landmark.thetaRad), samples: 0 };
+  }) : [];
   for (let i = 0; i < n; i += 3) {
     const t = frame.tissue[i];
     const st = frame.structure[i] ?? 0;
@@ -268,12 +276,20 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
     ) {
       cardiac++;
       const r = ((i % samples) + 0.5) * dr;
-      if (
+      const shadow =
         (frame.transmission[i] ?? 0) <
         0.2 *
-          expectedTransmission(r, settings.frequencyMHz, settings.harmonics, windowAtten, chestWallCm)
-      )
-        shadowed++;
+          expectedTransmission(r, settings.frequencyMHz, settings.harmonics, windowAtten, chestWallCm);
+      if (shadow) shadowed++;
+      else if (st === Structure.PapillaryMuscle && papillaryHeads.length) {
+        const theta = frame.spec.sectorRad * ((Math.floor(i / samples) + 0.5) / lines - 0.5);
+        const x = r * Math.sin(theta);
+        const y = r * Math.cos(theta);
+        const [al, pm] = papillaryHeads;
+        const da = (al!.x - x) ** 2 + (al!.y - y) ** 2;
+        const dp = (pm!.x - x) ** 2 + (pm!.y - y) ** 2;
+        (da < dp ? al! : pm!).samples++;
+      }
       if (input.display) {
         const g = input.display[i] ?? 0;
         if (t === Tissue.Blood) {
@@ -291,6 +307,9 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
         }
       }
     }
+  }
+  for (const head of papillaryHeads) {
+    if (head.samples >= 3) head.landmark.visible = true;
   }
   const heartCoverage = cardiac / (n / 3);
   const shadowFraction = cardiac ? shadowed / cardiac : 1;
@@ -611,19 +630,19 @@ export function poseHints(
   }[] = [
     {
       label: (d) => `Rota ${Math.abs(d)}° en sentido ${d > 0 ? 'horario' : 'antihorario'}`,
-      apply: (d) => ({ ...c, rotationDeg: c.rotationDeg + d }),
+      apply: (d) => nudgedControl(c, 0, d),
       step: 10,
     },
     {
       label: (d) =>
         `Inclina (abanica) ${Math.abs(d)}° ${d > 0 ? 'hacia el marcador/arriba' : 'en sentido contrario/abajo'}`,
-      apply: (d) => ({ ...c, tiltDeg: c.tiltDeg + d }),
+      apply: (d) => nudgedControl(c, d, 0),
       step: 8,
     },
     {
       label: (d) =>
         `Rockea ${Math.abs(d)}° ${d > 0 ? 'hacia el lado del marcador' : 'en contra del marcador'}`,
-      apply: (d) => ({ ...c, rockDeg: c.rockDeg + d }),
+      apply: (d) => manipulateProbe(c, { ...c, rockDeg: Math.max(-60, Math.min(60, c.rockDeg + d)) }),
       step: 8,
     },
     {

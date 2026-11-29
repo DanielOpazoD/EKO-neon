@@ -20,8 +20,8 @@ import {
 } from './classify/pericardium';
 import { ESOPHAGUS_RX, ESOPHAGUS_RZ, ESOPHAGUS_X, ESOPHAGUS_Z } from './thoraxModel';
 import { torsoToHeart } from './heartFrame';
-import { canonicalBeam, getViewTarget } from '@/simulator/windows/viewTargets';
-import { add, scale, v3 } from '@/core/vec3';
+import { canonicalBeam, canonicalPlane, getViewTarget } from '@/simulator/windows/viewTargets';
+import { add, dot, scale, sub, v3 } from '@/core/vec3';
 import { RAA_TIP_FROM_AV } from './atrialAppendages';
 import { GLSL_GENERATED } from '@/simulator/renderer/gpu/glslGenerated';
 import { GLSL_HEART_CHAMBERS } from '@/simulator/renderer/gpu/glslHeartChambers';
@@ -608,27 +608,35 @@ test('effusion: behind the left atrium the oblique sinus stays thin and still an
   assert.ok(maxTravel < 0.05, `oblique sinus parietal layer moved ${maxTravel.toFixed(3)} cm over the beat`);
   assert.ok(maxPerpFluid < 1.0, `posterior-LA effusion along laPostN reached ${maxPerpFluid.toFixed(2)} cm`);
 
-  // 2. Directly behind the LA body in PLAX (0°..12°), the effusion stays thin instead of ballooning to 3.5-4.0 cm.
-  const bf = canonicalBeam(getViewTarget('plax')!, m.heart, m.thorax);
+  // 2. The original rays through the LA body span 0–12° from the anatomical PLAX target. Their screen
+  // angles now move with the sector centering; their paths through the patient should stay the same.
+  const plax = getViewTarget('plax');
+  const bf = canonicalBeam(plax, m.heart, m.thorax);
+  const toTarget = sub(canonicalPlane(plax, m.heart).target, bf.origin);
+  const targetAngle = Math.atan2(dot(toTarget, bf.lateral), dot(toTarget, bf.forward));
   let maxPlaxBehindLa = 0;
   for (const ph of [0, 0.25, es, 0.75]) {
     const hp = computeHeartPose(m.heart, cycleStateAt(m.tables, ph));
-    for (let deg = 0; deg <= 12; deg += 1) {
-      const th = (deg * Math.PI) / 180;
+    for (let deg = 0; deg <= 12; deg++) {
+      const th = targetAngle + deg * Math.PI / 180;
       const dir = add(scale(bf.forward, Math.cos(th)), scale(bf.lateral, Math.sin(th)));
       let seenLa = false,
+        crossedLaBlood = false,
         fluid = 0;
-      for (let r = 6; r <= 17; r += 0.05) {
+      const radialStepCm = 0.05;
+      for (let r = 6; r <= 17; r += radialStepCm) {
         const p = torsoToHeart(m.heart.frame, add(bf.origin, scale(dir, r)));
         const hit = classifyHeart(m.heart, hp, p.x, p.y, p.z, s);
         const st = hit ? s.structure : Structure.None;
         if (st === Structure.LaCavity || st === Structure.LaWall) {
           seenLa = true;
+          if (st === Structure.LaCavity) crossedLaBlood = true;
           fluid = 0;
         } else if (seenLa && st === Structure.PericardialEffusion) {
-          fluid += 0.05;
+          fluid += radialStepCm;
         }
       }
+      assert.ok(crossedLaBlood, `PLAX ray missed LA body at ${deg}° from target, phase ${ph}`);
       if (fluid > maxPlaxBehindLa) maxPlaxBehindLa = fluid;
     }
   }

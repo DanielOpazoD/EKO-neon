@@ -151,8 +151,8 @@ export interface AcquisitionSlice {
   artifactLab: ArtifactLabOverrides | null;
   /** Preset view in progress: the probe is moved continuously to the canonical pose (never teleported). */
   presetAnim: PresetAnimationState | null;
-  setProbe: (p: Partial<ProbeControl>) => void;
-  nudgeProbe: (p: Partial<ProbeControl>) => void;
+  setProbe: (p: Partial<Omit<ProbeControl, 'grip'>>) => void;
+  nudgeProbe: (p: Partial<Omit<ProbeControl, 'grip'>>) => void;
   setPatient: (p: Partial<PatientState>) => void;
   setSettings: (s: Partial<AcquisitionSettings>) => void;
   setTgc: (band: number, db: number) => void;
@@ -177,7 +177,7 @@ export interface AcquisitionSlice {
   setImageFormation: (f: ImageFormationChoice) => void;
   setArtifactLab: (v: ArtifactLabOverrides | null) => void;
   /** Start moving the probe to a predefined view (disabled in exam mode). */
-  startPresetView: (viewId: string, opts?: { instant?: boolean }) => void;
+  startPresetView: (viewId: string, opts?: { instant?: boolean; aorticOutflow?: boolean }) => void;
   /**
    * Free practice opens on the canonical parasternal long axis (decision 343): when a case has loaded in sandbox mode and
    * the probe is still at START_PROBE, it goes there at once. It does not count as acquired by hand until the learner

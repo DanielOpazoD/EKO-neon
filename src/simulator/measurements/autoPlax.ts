@@ -1,3 +1,4 @@
+import { sameAcquisitionPose } from './acquisitionPose';
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition, PhaseMarks } from '@/simulator/core/protocol';
@@ -796,22 +797,6 @@ export function extractPlaxLaAp(
     }
   }
   return best?.seg ?? null;
-}
-
-function sameAcquisitionPose(a: FrameAcquisition, b: FrameAcquisition): boolean {
-  if (a.modality !== '2d' && a.modality !== 'color') return false;
-  if (a.modality !== b.modality) return false;
-  if (Math.abs(a.settings.depthCm - b.settings.depthCm) > 0.25) return false;
-  if (Math.abs(a.settings.sectorDeg - b.settings.sectorDeg) > 1) return false;
-  const pa = a.probe;
-  const pb = b.probe;
-  return (
-    Math.abs(pa.u - pb.u) <= 0.15 &&
-    Math.abs(pa.v - pb.v) <= 0.15 &&
-    Math.abs(pa.rotationDeg - pb.rotationDeg) <= 3 &&
-    Math.abs(pa.tiltDeg - pb.tiltDeg) <= 2 &&
-    Math.abs(pa.rockDeg - pb.rockDeg) <= 2
-  );
 }
 
 function sampleSegmentOnFrame(

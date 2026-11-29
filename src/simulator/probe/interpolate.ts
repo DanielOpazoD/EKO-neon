@@ -1,4 +1,5 @@
-import type { ProbeControl } from './pose';
+import { qSlerp } from '@/core/quat';
+import { orientationAtSkin, type ProbeControl } from './pose';
 
 /** Smooth ease-in-out (cubic) on [0,1]. */
 export function easeInOut(t: number): number {
@@ -20,7 +21,9 @@ export function shortestArcDeg(a: number, b: number): number {
  */
 export function lerpControl(a: ProbeControl, b: ProbeControl, t: number): ProbeControl {
   const k = Math.max(0, Math.min(1, t));
-  return {
+  if (k === 0) return { ...a };
+  if (k === 1) return { ...b };
+  const c: ProbeControl = {
     u: a.u + (b.u - a.u) * k,
     v: a.v + (b.v - a.v) * k,
     rotationDeg: a.rotationDeg + shortestArcDeg(a.rotationDeg, b.rotationDeg) * k,
@@ -28,6 +31,11 @@ export function lerpControl(a: ProbeControl, b: ProbeControl, t: number): ProbeC
     rockDeg: a.rockDeg + (b.rockDeg - a.rockDeg) * k,
     pressure: a.pressure + (b.pressure - a.pressure) * k,
   };
+  if (a.grip || b.grip) c.grip = {
+    rotationDeg: c.rotationDeg, tiltDeg: c.tiltDeg, rockDeg: c.rockDeg,
+    orientation: qSlerp(orientationAtSkin(a), orientationAtSkin(b), k),
+  };
+  return c;
 }
 
 /** Duration (ms) proportional to the manipulation needed: translation + angles, clamped to 0.8–3.5 s. */

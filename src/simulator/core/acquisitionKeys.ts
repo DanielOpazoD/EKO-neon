@@ -21,7 +21,10 @@ export function patientKey(p: PatientState): string {
 
 /** Deterministic key for transducer probe pose and pressure. */
 export function probeKey(p: ProbeControl): string {
-  return `${p.u}|${p.v}|${p.rotationDeg}|${p.tiltDeg}|${p.rockDeg}|${p.pressure}`;
+  const angles = `${p.u}|${p.v}|${p.rotationDeg}|${p.tiltDeg}|${p.rockDeg}|${p.pressure}`;
+  if (!p.grip) return angles;
+  const { rotationDeg, tiltDeg, rockDeg, orientation: q } = p.grip;
+  return `${angles}|${rotationDeg}|${tiltDeg}|${rockDeg}|${q.x}|${q.y}|${q.z}|${q.w}`;
 }
 
 /** Deterministic key for artifact laboratory overrides. */

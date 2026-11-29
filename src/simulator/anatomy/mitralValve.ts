@@ -260,7 +260,12 @@ function buildLeaflet(
     // the commissures, the same at the same point of K for both leaflets so the edges still meet
     const side = Math.max(-1, Math.min(1, uK / R));
     const tether = (tetherAL * (1 - side) + tetherPM * (1 + side)) / 2;
-    tent[k] = zLine + (tentBase + tether) * (1 - 0.7 * t * t) - hz;
+    // A prolapsing posterior leaflet billows most in its central scallop. A normal
+    // leaflet (tentBase = 0.35 cm) retains its original coaptation line.
+    const shoulder = Math.min(1, Math.abs(psi / halfSpan) / 0.8);
+    const prolapseShare = 1 - shoulder * shoulder * (3 - 2 * shoulder);
+    const localTent = 0.35 + (tentBase - 0.35) * prolapseShare;
+    tent[k] = zLine + (localTent + tether) * (1 - 0.7 * t * t) - hz;
   }
   return {
     focusV,
@@ -425,6 +430,22 @@ function sampleBins(tab: Float64Array, f: number): number {
   return tab[i]! * (1 - w) + tab[i + 1]! * w;
 }
 
+/** Fraction of the distal posterior segment present at a fan azimuth: two indentations
+ * between P1/P2 and P2/P3. Keep the hinge and the proximal two segments intact. */
+export function posteriorTipFraction(q: number): number {
+  const offset = (Math.abs(q) - 0.48) / 0.23;
+  const shoulder = Math.max(0, 1 - offset * offset);
+  return 1 - 0.64 * shoulder * shoulder;
+}
+
+/** Distal vertex of a shorter open fibre falls on its last segment. All queries,
+ * chordal insertion points and the wall-clearance fit use the same profile. */
+function openCoordinate(L: MitralLeaflet, i: number, tipFraction: number): number {
+  if (i < 4) return L.openProf[i]!;
+  const base = L.openProf[i - 2]!;
+  return base + tipFraction * (L.openProf[i]! - base);
+}
+
 function leafletDistance(
   v: number,
   u: number,
@@ -452,13 +473,14 @@ function leafletDistance(
   const w =
     aq < 0.9 ? 1 : 1 - ((aq - 0.9) / 0.1) * ((aq - 0.9) / 0.1) * (3 - 2 * ((aq - 0.9) / 0.1));
   const openScale = 0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - q * q));
+  const tipFraction = leaflet === 1 ? posteriorTipFraction(q) : 1;
   const c = 1 - openness;
   const rot = openness > 0 ? sampleBins(L.openRot, f) : 0;
   const cr = Math.cos(rot),
     sr = Math.sin(rot);
   for (let i = 0; i < 3; i++) {
-    const oa = L.openProf[i * 2]! * openScale,
-      oz = L.openProf[i * 2 + 1]! * openScale;
+    const oa = openCoordinate(L, i * 2, tipFraction) * openScale,
+      oz = openCoordinate(L, i * 2 + 1, tipFraction) * openScale;
     poly[i * 2] = reach * CLOSED_REACH[i]! * c + (oa * cr + oz * sr) * openness;
     poly[i * 2 + 1] = tent * CLOSED_DEPTH[i]! * c + (oz * cr - oa * sr) * openness;
   }
@@ -546,6 +568,7 @@ export function mitralLeafletPoint(
   const reach = sampleBins(L.reach, f);
   const tent = sampleBins(L.tent, f);
   const openScale = 0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - q * q));
+  const tipFraction = leaflet === 1 ? posteriorTipFraction(q) : 1;
   const rot = openness > 0 ? sampleBins(L.openRot, f) : 0;
   const cr = Math.cos(rot),
     sr = Math.sin(rot);
@@ -556,8 +579,8 @@ export function mitralLeafletPoint(
     a = 0,
     zt = 0;
   for (let i = 0; i <= seg; i++) {
-    const oa = L.openProf[i * 2]! * openScale,
-      oz = L.openProf[i * 2 + 1]! * openScale;
+    const oa = openCoordinate(L, i * 2, tipFraction) * openScale,
+      oz = openCoordinate(L, i * 2 + 1, tipFraction) * openScale;
     const na = reach * CLOSED_REACH[i]! * (1 - openness) + (oa * cr + oz * sr) * openness;
     const nz = tent * CLOSED_DEPTH[i]! * (1 - openness) + (oz * cr - oa * sr) * openness;
     if (i === seg) {
@@ -641,7 +664,10 @@ export function mitralAnnulusDistance(
   const duT = Math.abs(qu) - uc;
   const dvT = qv - D;
   const trig = Math.max(0, 1 - (duT * duT + dvT * dvT) / 0.25);
-  return Math.sqrt(dPlane * dPlane + dzz * dzz) - (tube + 0.048 * trig * trig);
+  // The posterior mural attachment has a narrower fibrous cross-section than
+  // the aortomitral curtain. The hinge, saddle height and ring diameter stay fixed.
+  const mural = Math.max(0, -qv / R);
+  return Math.sqrt(dPlane * dPlane + dzz * dzz) - (tube * (1 - 0.30 * mural * mural) + 0.048 * trig * trig);
 }
 
 /**
@@ -697,7 +723,8 @@ export function fitOpenLeaflets(
       const ix = -(mv.ux * dv - mv.uy * du),
         iy = -(mv.uy * dv + mv.ux * du);
       const openScale = 0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - q * q));
-      for (let i = 0; i < 6; i++) fibreProf[i] = L.openProf[i]! * openScale;
+      const tipFraction = L === mv.posterior ? posteriorTipFraction(q) : 1;
+      for (let i = 0; i < 6; i++) fibreProf[i] = openCoordinate(L, i, tipFraction) * openScale;
       L.openRot[k] = fitOpenRotation(fibreProf, (a, z) => cavity(hx + ix * a, hy + iy * a, hz + z));
     }
     // neighbouring fibres of one sheet cannot turn independently: smooth across the fan

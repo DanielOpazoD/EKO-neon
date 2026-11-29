@@ -1,3 +1,4 @@
+import { probeKey } from '@/simulator/core/acquisitionKeys';
 import { useEffect, useRef } from 'react';
 import { frameBus } from '@/app/frameBus';
 import { STRUCTURE_LABELS } from '@/app/review';
@@ -82,9 +83,7 @@ export function CutMapView() {
         latest?.frozen && latest.acquisition
           ? latest.acquisition.probe
           : useSimStore.getState().probe;
-      return [pr.u, pr.v, pr.rotationDeg, pr.tiltDeg, pr.rockDeg, pr.pressure]
-        .map((v) => v.toFixed(3))
-        .join(',');
+      return probeKey(pr);
     };
     // per-sample segment ids of the latest frame in the model shown (recomputed per frame and model)
     let ids: Uint8Array | null = null;

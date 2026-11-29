@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import type { ProbeControl } from '@/simulator/probe/pose';
 import { CASE_INPUTS, loadCaseById } from '@/cases';
 import { cross, dot, normalize, v3 } from '@/core/vec3';
 import { biplaneVolume } from '@/education/report';
@@ -29,6 +30,11 @@ const cohorts = plaxPanel ? CASE_INPUTS.map(c => ({ id: c.id, views: ['plax'] })
   { id: 'hfref-severe-mr', views: ['a4c', 'a2c'] },
   { id: 'aortic-stenosis-severe', views: ['plax', 'psax-av'] },
 ];
+// Optionally replay the six control values from an archived acquisition to isolate anatomical changes.
+const poseFile = process.env.EKO_MEASUREMENT_POSES;
+const reference = poseFile ? JSON.parse(gunzipSync(await readFile(poseFile)).toString()) as {
+  cases: Record<string, {probe: ProbeControl}>;
+} : null;
 const out = resolve(process.argv[2] ?? 'work/measurement-capture');
 // Optional scenario keys after the output directory support focused acquisition during tuning.
 const requested = new Set(args.filter(arg => arg !== '--plax-panel'));
@@ -123,7 +129,9 @@ for (const { id, views } of cohorts) for (const formation of ['lattice', 'cole']
       await core.coleReady();
       const control = core.request({ kind: 'canonicalControl', viewId: view });
       assert(control?.kind === 'canonicalControl');
-      core.setInput({ ...input, probe: control.control });
+      if (reference) assert(reference.cases[key], 'Missing reference pose for ' + key);
+      const probe = reference ? reference.cases[key]!.probe : control.control;
+      core.setInput({ ...input, probe });
       const frames = [], rays = [];
       for (let i = 0; i < 38; i++) {
         const f = core.step(0.035);
@@ -131,7 +139,7 @@ for (const { id, views } of cohorts) for (const formation of ['lattice', 'cole']
         assert.equal(f.stats.imagen, formation === 'cole' ? 'convolución' : 'red');
         assert.equal(f.structure.length, f.polar.lines * f.polar.samples);
         assert.equal(f.segment.length, f.structure.length);
-        assert.deepEqual(f.acquisition?.probe, control.control);
+        assert.deepEqual(f.acquisition?.probe, probe);
         frames.push({ frame: f.frameId, phase: f.phase, timeS: f.timeS, beat: f.beatIndex, sector: f.sector, polar: f.polar,
           geometry: sha(f.structure), segments: sha(f.segment), rgba: sha(new Uint8Array(f.rgba)) });
         if (i % 6 === 0) rays.push(...profiles(f));
@@ -164,7 +172,7 @@ for (const { id, views } of cohorts) for (const formation of ['lattice', 'cole']
         }
         result = { edvMl, esvMl, svMl, efPct, contours };
       }
-      cases[key] = { id, view, formation, probe: control.control, frames, result };
+      cases[key] = { id, view, formation, probe, frames, result };
       await writeFile(join(out, key + '.json.gz'), gzipSync(JSON.stringify(rays)));
       console.log(key, frames.length, rays.length);
     } finally { core.dispose(); }

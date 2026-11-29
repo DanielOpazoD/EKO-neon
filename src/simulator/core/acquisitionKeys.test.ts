@@ -4,6 +4,10 @@ import { DEFAULT_COLOR } from '@/simulator/doppler/color/colorDoppler';
 import { DEFAULT_SPECTRAL } from '@/simulator/doppler/spectral/spectrum';
 import { DEFAULT_ACQUISITION, type PolarFrameSpec } from '@/simulator/renderer/types';
 import type { SimInput } from './protocol';
+import { loadCaseById } from '@/cases';
+import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import { gripAt, nudgedControl } from '@/simulator/probe/pose';
+import { SimulatorCore } from './simulatorCore';
 import {
   classifyDopplerAngle,
   DOPPLER_ANGLE_OK_DEG,
@@ -231,4 +235,26 @@ test('classifyDopplerAngle enforces canonical 20° / 32° clinical thresholds', 
   assert.equal(classifyDopplerAngle(28, 30), 'ok');
   assert.equal(classifyDopplerAngle(42, 30), 'warn');
   assert.equal(classifyDopplerAngle(43, 30), 'invalid');
+});
+
+test('frames with matching dials retain their actual orientation in caches and acquisition matching', () => {
+  const input = makeInput({ modality: '2d', quality: 'low', rendererBackend: 'procedural' });
+  const core = new SimulatorCore(loadCaseById('normal-excellent-window'), input);
+  try {
+    const acquisition = core.step(1 / 30)?.acquisition;
+    assert.ok(acquisition);
+    const twistFirst = nudgedControl(nudgedControl(input.probe, 0, 60), 25, 0);
+    const tiltFirst = nudgedControl(nudgedControl(input.probe, 25, 0), 0, 60);
+    assert.equal(twistFirst.rotationDeg, tiltFirst.rotationDeg);
+    assert.equal(twistFirst.tiltDeg, tiltFirst.tiltDeg);
+    assert.notEqual(simInputKey({ ...input, probe: twistFirst }), simInputKey({ ...input, probe: tiltFirst }));
+    assert.equal(sameAcquisitionPose({ ...acquisition, probe: twistFirst }, { ...acquisition, probe: tiltFirst }), false);
+
+    const grip = gripAt(input.probe);
+    const q = grip.orientation;
+    const antipodal = { ...grip, orientation: { x: -q.x, y: -q.y, z: -q.z, w: -q.w } };
+    assert.equal(sameAcquisitionPose(acquisition, { ...acquisition, probe: { ...input.probe, grip: antipodal } }), true);
+  } finally {
+    core.dispose();
+  }
 });

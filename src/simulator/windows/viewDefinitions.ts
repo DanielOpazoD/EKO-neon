@@ -35,11 +35,8 @@ export interface ViewTarget {
    */
   scalesWithLvLength?: boolean;
   /**
-   * Apical views turned about the long axis (decision 215): in-plane lean (°) of the sector centre off the line from the
-   * probe to the middle of the axis, positive toward the view's `planeRight`. Swept against CAMUS Good (Leclerc et al.,
-   * IEEE TMI 2019): −3° in the four-chamber view leaves the cavity apex on the centre line and the base 2° lateral, as
-   * there. In the two-chamber view any lean moves the apex and the base to the same side, while CAMUS shows them on
-   * opposite sides (a probe off the axis, apex −6.8 mm and base +6°); 0° deviates least.
+   * In-plane lean in degrees from the line through the middle of the LV, positive toward
+   * planeRight. Centre A4C on this line so twisting the shaft also keeps A2C along the LV.
    */
   sectorAimDeg?: number;
   /** Skin location of the canonical window (torso cm). */
@@ -72,15 +69,6 @@ const PLAX_AP = R(v3(-0.5, 0.866, 0)); // from lateral(x)/anterior(y): anterosep
  */
 const A2C_RIGHT = R(v3(Math.cos(1.117), Math.sin(1.117), 0)); // 64°
 const AV_CENTER = v3(-0.7, 1.35, -0.25);
-/**
- * Turn of the A5C plane about the long axis from the septal–lateral direction toward the inferolateral wall (decision 217):
- * the four-chamber view tilted onto the outflow tract and turned 35° toward the apical long axis, so that the anterior
- * mitral leaflet in continuity with the aortic root and the left atrium lie beside the valve, as in the reference images
- * Daniel gave (a real A5C and its schematic: RV on the septal side, LVOT and aortic valve in the middle, mitral valve and a
- * large left atrium on the lateral side).
- */
-const A5C_TURN = (-35 * Math.PI) / 180;
-
 export function buildViewTargets(): ViewTarget[] {
   return [
     {
@@ -267,7 +255,7 @@ export function buildViewTargets(): ViewTarget[] {
       planeRight: R(v3(1, 0, 0)), // screen right = lateral wall (patient's left)
       planeDown: R(v3(0, 0, -1)), // screen down = toward the base (atria at the bottom)
       target: v3(-1.6, -0.5, 1.5),
-      sectorAimDeg: -3,
+      sectorAimDeg: 0,
       skin: { u: 6.8, v: -2.8 },
       requiredLandmarks: [
         { landmarkId: 'lv-apex', weight: 1.4, required: true },
@@ -301,16 +289,10 @@ export function buildViewTargets(): ViewTarget[] {
       id: 'a5c',
       name: 'Apical cinco cámaras (A5C)',
       window: 'apical',
-      // The four-chamber plane tilted onto the outflow tract through the aortic valve, 0.3 cm on the atrial side of its
-      // centre (97 % of the annulus), and turned 35° toward the apical long axis (A5C_TURN, decision 217): the right
-      // ventricle on the septal side, the valve against the septum, the anterior mitral leaflet and the body of the left
-      // atrium on the lateral side. From decision 85 to 215 it was aimed 0.55, then 0.85 cm behind the valve centre and
-      // turned toward the inferior wall: the root was cut 0.85 cm off its axis and drew a bright granular mass where the
-      // outflow tract should open (Daniel: «la válvula aórtica se ve extraña»); decision 216 took it through the valve
-      // with the four-chamber orientation, which passed in front of the mitral annulus and the left atrium. The right
-      // atrium leaves the plane: the model's tricuspid annulus sits 1.7-2.9 cm from the aortic one (docs/LIMITATIONS.md).
-      planeRight: R(v3(Math.cos(A5C_TURN), Math.sin(A5C_TURN), 0)),
-      planeDown: R(v3(0, 0, -1)),
+      // A fan toward the outflow from A4C preserves the marker axis. The actual reachable
+      // plane is computed from the same skin contact and reference grip as A4C.
+      planeRight: R(v3(1, 0, 0)),
+      planeDown: R(v3(0, 0.15, -1)),
       target: v3(AV_CENTER.x, AV_CENTER.y - 0.3, AV_CENTER.z),
       skin: { u: 6.8, v: -2.8 },
       requiredLandmarks: [

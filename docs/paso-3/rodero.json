@@ -1,0 +1,440 @@
+{
+  "reference": "Rodero et al. 2021, healthy adult mean, local native 1 mm labelled CT volume",
+  "publication": "https://doi.org/10.1371/journal.pcbi.1008851",
+  "sourceData": "https://doi.org/10.5281/zenodo.4593739",
+  "license": "CC BY 4.0",
+  "runsSha256": "b4e8574cf4e5688aa6ca2f9aedb91955ed9d12a0c3af83849876e08149b48fbc",
+  "units": "Valve centre displacements divided by mitral-centre to LV-apex length. Native geometric diameters in centimetres.",
+  "method": "Native centroids/landmarks registered by the mitral centre, LV apex and tricuspid valve. Analytic classifier sampled on 2 mm grid at phase 0. Native planar diameter = 2 x radial percentile 98 after planar projection. Analytic diameter = case parameter.",
+  "limitations": "One mean end-diastolic atlas. Plane discs approximate annular extent. Leaflet surfaces, chordae and their systolic motion are not directly measured in these native voxel labels.",
+  "referenceLvLengthCm": 9.039334774261224,
+  "referenceCentresOverLV": {
+    "aorticValve": [
+      -0.1817905499422719,
+      0.23569877359313002,
+      -0.01521952144902207
+    ],
+    "tricuspidValve": [
+      -0.5076795049593482,
+      1.9651411124392508e-17,
+      0.10651325980511149
+    ],
+    "pulmonaryValve": [
+      -0.16716063340538106,
+      0.5669205835879849,
+      0.12410507534728277
+    ]
+  },
+  "nativeDiscDiameterCm": {
+    "mitral": 3.1988943022915444,
+    "tricuspid": 3.6899451332986115,
+    "aortic": 2.5992241871689497
+  },
+  "nativeDiscDiameterOverLV": {
+    "mitral": 0.35388603057385787,
+    "tricuspid": 0.4082098102844285,
+    "aortic": 0.2875459590865061
+  },
+  "cases": [
+    {
+      "caseId": "normal-excellent-window",
+      "lvLengthCm": 9.083681264009787,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.11949974495830017,
+            0.21408574796264115,
+            -0.05394617210675455
+          ],
+          "distanceToRoderoOverLV": 0.07646581414999395
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.4484169136171355,
+            6.874970985892771e-18,
+            0.045307907613288324
+          ],
+          "distanceToRoderoOverLV": 0.08519477606942354
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.07513157547559748,
+            0.49881605828017717,
+            0.08530458448715261
+          ],
+          "distanceToRoderoOverLV": 0.1208844570729932
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3,
+        "tricuspid": 3.3,
+        "aortic": 2.4
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.33026257888266297,
+        "tricuspid": 0.36328883677092927,
+        "aortic": 0.2642100631061304
+      }
+    },
+    {
+      "caseId": "hfref-severe-mr",
+      "lvLengthCm": 10.107691594171285,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.16286536106009505,
+            0.1839969504732922,
+            -0.03733834057148698
+          ],
+          "distanceToRoderoOverLV": 0.05933366200997024
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.48899603676826314,
+            5.14872300905131e-17,
+            0.06989085650018495
+          ],
+          "distanceToRoderoOverLV": 0.04111292263359517
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.15673539499622333,
+            0.4924536125873888,
+            0.11514448971653964
+          ],
+          "distanceToRoderoOverLV": 0.075725210205963
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3.6,
+        "tricuspid": 3.8,
+        "aortic": 2.4
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.35616440870395977,
+        "tricuspid": 0.37595132029862416,
+        "aortic": 0.23744293913597314
+      }
+    },
+    {
+      "caseId": "inferior-rwma",
+      "lvLengthCm": 9.354767055713715,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.1302353248071485,
+            0.20279684456964403,
+            -0.04392030182016176
+          ],
+          "distanceToRoderoOverLV": 0.06755895918464232
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.36917744314514833,
+            3.708747562917178e-18,
+            0.05321957072390348
+          ],
+          "distanceToRoderoOverLV": 0.1484016119274616
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.10879542055300549,
+            0.49375172423787966,
+            0.09075109597977739
+          ],
+          "distanceToRoderoOverLV": 0.09936130026094951
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3,
+        "tricuspid": 3.3,
+        "aortic": 2.4
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.3206921115334087,
+        "tricuspid": 0.35276132268674953,
+        "aortic": 0.25655368922672694
+      }
+    },
+    {
+      "caseId": "aortic-stenosis-severe",
+      "lvLengthCm": 9.299411446668971,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.14846556058333155,
+            0.19369726036008578,
+            -0.04687637162854336
+          ],
+          "distanceToRoderoOverLV": 0.06226426096026304
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.4154430710674859,
+            1.9027203556308337e-17,
+            0.04525390421869098
+          ],
+          "distanceToRoderoOverLV": 0.1107260962192355
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.18341444109836388,
+            0.5332279467759284,
+            0.0817417789845938
+          ],
+          "distanceToRoderoOverLV": 0.056515740449742204
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3,
+        "tricuspid": 3.3,
+        "aortic": 2.4
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.3226010610676435,
+        "tricuspid": 0.35486116717440785,
+        "aortic": 0.2580808488541148
+      }
+    },
+    {
+      "caseId": "hocm-sam",
+      "lvLengthCm": 8.90401945752591,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.13964628946209323,
+            0.21897700257793962,
+            -0.05137659732380663
+          ],
+          "distanceToRoderoOverLV": 0.05799215854855326
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.5209036831783714,
+            2.0261775298469236e-17,
+            0.026684167583099782
+          ],
+          "distanceToRoderoOverLV": 0.08091701214552437
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.15341675490522086,
+            0.5962912160980803,
+            0.11901805668877934
+          ],
+          "distanceToRoderoOverLV": 0.03282386340914491
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3,
+        "tricuspid": 3.3,
+        "aortic": 2.3
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.3369264874488028,
+        "tricuspid": 0.37061913619368314,
+        "aortic": 0.25831030704408214
+      }
+    },
+    {
+      "caseId": "mvp-primary-mr",
+      "lvLengthCm": 9.239805192751632,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.060805802836720366,
+            0.22020506367834808,
+            -0.06325425371560918
+          ],
+          "distanceToRoderoOverLV": 0.13109042521496517
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.4094521756839936,
+            -2.2529351298501173e-18,
+            0.031808278867102364
+          ],
+          "distanceToRoderoOverLV": 0.12340762696655844
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.01996723713868008,
+            0.528773902713054,
+            0.08518626640068765
+          ],
+          "distanceToRoderoOverLV": 0.15695776137586015
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3.6,
+        "tricuspid": 3.2,
+        "aortic": 2.2
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.3896186039532629,
+        "tricuspid": 0.34632764795845594,
+        "aortic": 0.23810025797143844
+      }
+    },
+    {
+      "caseId": "pulmonary-hypertension-rv",
+      "lvLengthCm": 8.223767215955366,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.16944284007683566,
+            0.21999186295513684,
+            -0.04921640906763308
+          ],
+          "distanceToRoderoOverLV": 0.03943299821803259
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.4329059770350686,
+            -1.0968892769214244e-17,
+            0.07131680900154741
+          ],
+          "distanceToRoderoOverLV": 0.08264303132999616
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.14090781602455277,
+            0.5301426777802546,
+            0.124687893483254
+          ],
+          "distanceToRoderoOverLV": 0.04519031370784033
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 2.8,
+        "tricuspid": 4.4,
+        "aortic": 2.2
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.3404765634133675,
+        "tricuspid": 0.5350345996495776,
+        "aortic": 0.2675172998247888
+      }
+    },
+    {
+      "caseId": "pericardial-effusion-tamponade",
+      "lvLengthCm": 8.571788352237565,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.09361725337847837,
+            0.24692722484787896,
+            -0.05167023015351797
+          ],
+          "distanceToRoderoOverLV": 0.09606905073730546
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.33610527901355564,
+            -1.619007287340666e-18,
+            0.07434931388476029
+          ],
+          "distanceToRoderoOverLV": 0.17456298125910077
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.04515204131394712,
+            0.5434068800651983,
+            0.08974560160381599
+          ],
+          "distanceToRoderoOverLV": 0.1289168888603018
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3,
+        "tricuspid": 3.3,
+        "aortic": 2.4
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.3499853095669219,
+        "tricuspid": 0.3849838405236141,
+        "aortic": 0.2799882476535375
+      }
+    },
+    {
+      "caseId": "aortic-regurgitation-severe",
+      "lvLengthCm": 9.76898465678444,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.08669919095995891,
+            0.20528724197772394,
+            -0.041800245253034
+          ],
+          "distanceToRoderoOverLV": 0.10331390364439398
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.40788978276798055,
+            -1.420596745248904e-18,
+            0.02434330862676833
+          ],
+          "distanceToRoderoOverLV": 0.1292667379169198
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.056981310061917576,
+            0.5300626730317733,
+            0.115814054941812
+          ],
+          "distanceToRoderoOverLV": 0.11647630609852419
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 3,
+        "tricuspid": 3.3,
+        "aortic": 2.6
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.3070943506822418,
+        "tricuspid": 0.33780378575046593,
+        "aortic": 0.26614843725794285
+      }
+    },
+    {
+      "caseId": "mitral-stenosis-severe",
+      "lvLengthCm": 8.486459803710853,
+      "valveCentres": {
+        "aorticValve": {
+          "positionOverLV": [
+            -0.19399769677602127,
+            0.18174625247954324,
+            -0.054127684838502714
+          ],
+          "distanceToRoderoOverLV": 0.06762938818794138
+        },
+        "tricuspidValve": {
+          "positionOverLV": [
+            -0.43303350100755833,
+            -3.270571741056536e-18,
+            0.05779644543182447
+          ],
+          "distanceToRoderoOverLV": 0.08913671470641003
+        },
+        "pulmonaryValve": {
+          "positionOverLV": [
+            -0.21371015000956667,
+            0.4882321238883197,
+            0.10377187994516514
+          ],
+          "distanceToRoderoOverLV": 0.09365986344881079
+        }
+      },
+      "configuredDiameterCm": {
+        "mitral": 2.9,
+        "tricuspid": 3.4,
+        "aortic": 2.2
+      },
+      "configuredDiameterOverLV": {
+        "mitral": 0.341720819644008,
+        "tricuspid": 0.4006382023412508,
+        "aortic": 0.2592364838678682
+      }
+    }
+  ]
+}

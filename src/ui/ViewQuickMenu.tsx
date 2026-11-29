@@ -17,7 +17,7 @@ export const QUICK_VIEW_OPTIONS: readonly QuickViewOption[] = [
   { id: 'psax-pm', label: 'PSAX', sub: 'papilar', title: 'Paraesternal eje corto (músculos papilares)' },
   { id: 'a4c', label: 'A4C', sub: '4 cám.', title: 'Apical cuatro cámaras' },
   { id: 'a2c', label: 'A2C', sub: '2 cám.', title: 'Apical dos cámaras' },
-  { id: 'a5c', label: 'A5C', sub: '5 cám.', title: 'Apical cinco cámaras' },
+  { id: 'a5c', label: 'A5C', sub: '5 cám.', title: 'A4C con tilt anterior hasta ver el TSVI y las cuatro cavidades' },
   { id: 'a3c', label: 'A3C', sub: 'eje largo', title: 'Apical tres cámaras' },
   { id: 'rv-focused', label: 'VD', sub: 'apical', title: 'Apical enfocada en VD' },
   { id: 'subcostal-4c', label: 'SC 4C', sub: 'subcostal', title: 'Subcostal cuatro cámaras' },

@@ -46,7 +46,9 @@ export function GuidancePanel() {
   ];
   const color = v.score >= 75 ? 'var(--ok)' : v.score >= 50 ? 'var(--warn)' : 'var(--bad)';
   const causes = showHints ? explainAnalysis(v, settings) : [];
-  const targetHints = targetId ? getViewTarget(targetId).hints : [];
+  const targetHints = targetId === 'psax-pm' && v.bestViewId === 'plax'
+    ? ['Desde PLAX gira 90° en sentido horario, manteniendo el punto de apoyo y la inclinación. Busca un VI circular con músculos papilares.']
+    : targetId ? getViewTarget(targetId).hints : [];
   const postureHint = showHints
     ? subcostalPostureHint(targetId, v.bestViewId, patientPosition)
     : null;

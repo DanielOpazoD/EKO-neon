@@ -597,7 +597,12 @@ export function findDopplerTargetFromPolar(
         bestTapse = c;
       }
     }
-    const p = clampPolar(lut, bestTapse.x, bestTapse.y);
+    // Centre the cursor on the basal lateral hinge across neighbouring scanlines. An
+    // single deep cell can sit on the hinge's edge and lose it in systole.
+    const hinge = areaCentroid(tapsePool.filter(c =>
+      Math.hypot(c.x - bestTapse.x, c.y - bestTapse.y) <= 0.3,
+    )) ?? bestTapse;
+    const p = clampPolar(lut, hinge.x, hinge.y);
     return {
       ok: true,
       target,

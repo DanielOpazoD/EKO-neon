@@ -1,3 +1,4 @@
+import { buildChordae } from './chordae';
 import { radiusPreservingSeptalVolume } from './septalVolume';
 import { buildAorticExtension, type AorticExtension } from './aorticExtension';
 import type { CycleState } from '@/simulator/cardiac-cycle/cycleModel';
@@ -26,7 +27,7 @@ import { ROOT_TUBE_END_T, rootBend } from './classify/root';
 import {
   buildMitralValve,
   fitOpenLeaflets,
-  mitralFreeEdge,
+  rheumaticDomingFactor,
   mitralInflowSdf,
   MV_SYSTOLIC_SHORTENING,
   papillaryTether,
@@ -40,7 +41,6 @@ import {
   skirtOffset,
   skirtOffsetAt,
   skirtBumpAt,
-  skirtTip,
   TV_BUMP_N,
   TV_BUMP_PHI0,
   TV_BUMP_STEP_RAD,
@@ -153,9 +153,9 @@ export interface ValveGeometry {
   aortic: AorticValve;
   root: RootProfile;
   cuspCount: number;
-  /** Chordae tendineae as capsules [ax,ay,az,bx,by,bz] × n. */
+  /** Chord segments and their enclosing AABB, in heart-local centimetres. */
   chordae: Float64Array;
-  chordaeCount: number;
+  chordaeBounds: number[];
   /** Pulmonary cusps: three 2-segment chains on the trunk axis (same layout as the aortic ones). */
   pvSegs: Float64Array;
   pvWidths: Float64Array;
@@ -690,41 +690,15 @@ export function computeChamberPose(m: HeartModel, state: CycleState): ChamberPos
       0.28 * grow,
     ]);
   }
-  // chordae tendineae: two primary chordae per mitral leaflet half from the free edge to each papillary tip
-  // (anterolateral papillary ← lateral half, posteromedial ← medial half), plus two from the anterior
-  // tricuspid leaflet to the RV anterior papillary muscle
-  const pa = [paps[3]!, paps[4]!, paps[5]!],
-    pm = [paps[11]!, paps[12]!, paps[13]!],
-    rvp = [rvPap[3]!, rvPap[4]!, rvPap[5]!];
-  const chordae = new Float64Array(10 * 6);
-  const tipBuf = [0, 0, 0];
-  const chordDefs: ['mitral' | SkirtDesc, number, number, number[]][] = [
-    ['mitral', 0, -0.5, pa],
-    ['mitral', 0, -0.2, pa],
-    ['mitral', 0, 0.2, pm],
-    ['mitral', 0, 0.5, pm],
-    ['mitral', 1, 0.3, pa],
-    ['mitral', 1, 0.7, pa],
-    ['mitral', 1, -0.3, pm],
-    ['mitral', 1, -0.7, pm],
-    [tv, 0, -0.5, rvp],
-    [tv, 0, 0.4, rvp],
-  ];
-  for (let i = 0; i < 10; i++) {
-    const [k, zi, prm, e] = chordDefs[i]!;
-    // mitral chordae start at the free edges of the fans: −q is the anterolateral side
-    if (k === 'mitral') mitralFreeEdge(mitral, zi as 0 | 1, zi === 0 ? prm : -prm, tipBuf);
-    else skirtTip(k, k.zones[zi]!, prm, tipBuf);
-    chordae.set([tipBuf[0]!, tipBuf[1]!, tipBuf[2]!, e[0]!, e[1]!, e[2]!], i * 6);
-  }
+  const chordae = buildChordae(mitral, tv, paps, rvPap, rheumaticDomingFactor(m.anatomy.mitral.maxOpeningDeg));
   const valves: ValveGeometry = {
     mitral,
     tv,
     aortic,
     root,
     cuspCount: cusps,
-    chordae,
-    chordaeCount: 10,
+    chordae: chordae.segments,
+    chordaeBounds: chordae.bounds,
     pvSegs,
     pvWidths,
     pvHalf: A.pvR * Math.sin(Math.PI / 3) * 0.95,

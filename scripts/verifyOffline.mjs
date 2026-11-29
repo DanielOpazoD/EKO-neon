@@ -168,6 +168,11 @@ try {
 
   const variants = [];
   if (metal) await panel.getByRole('button', { name: 'webgl2', exact: true }).click();
+  let maneuvers;
+  if (process.env.EKO_STEP3_UI === '1') {
+    const { checkProbeManeuversUi } = await import('./checkProbeManeuversUi.mjs');
+    maneuvers = await checkProbeManeuversUi(page);
+  }
   for (const [anatomy, anatomyButton] of [['analítica', 'analítica'], ['Rodero', 'Rodero (experimental)']]) {
     for (const [imagen, imageButton] of [['red', 'red'], ['convolución', 'convolución (experimental)']]) {
       await panel.getByRole('button', { name: anatomyButton, exact: true }).click();
@@ -219,7 +224,7 @@ try {
     method: 'Fresh Chromium context, blocked service workers, loopback HTTP, rejecting proxy for external requests including workers.',
     blockedControl: probeHost, deniedProxyHosts: [...new Set(denied)].sort(), externalRequests,
     localAssetCount: paths.length, paths, missingAssets: badAssets, pageErrors, consoleErrors,
-    coldStart: initial, reload: reloaded, variants,
+    coldStart: initial, reload: reloaded, variants, ...(maneuvers ? { maneuvers } : {}),
     caseChange: await page.locator('.hud-title').innerText(), colorDoppler: { ...colorNext, previousFrame: color.frame, pixels },
   };
   const json = JSON.stringify(result, null, 2) + '\n';

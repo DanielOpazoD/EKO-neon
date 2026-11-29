@@ -1,3 +1,4 @@
+import { CHORD_SEGMENTS, CHORD_STRIDE } from '@/simulator/anatomy/chordae';
 import { AORTIC_EXTENSION_SEGMENTS } from '@/simulator/anatomy/aorticExtension';
 import type { HeartModel, HeartPose } from '@/simulator/anatomy/heartModel';
 import { heartAnchors } from '@/simulator/anatomy/heartModel';
@@ -321,7 +322,8 @@ const ARRAYS: [string, number][] = [
   ['RVPAP', 8],
   ['PV_SEGS', 36],
   ['PV_W', 9],
-  ['CHORDAE', 10 * 6],
+  ['CHORDAE', CHORD_SEGMENTS * CHORD_STRIDE],
+  ['CHORD_BOUNDS', 6],
   // per leaflet: hinge, reach, tent, hinge z and open rotation per bin, then the open profile
   ['MVL_A_TAB', 5 * MV_BINS],
   ['MVL_A_PROF', 6],
@@ -689,7 +691,8 @@ export function packScene(
   // slot 0, which no AHA id uses, carries the heart's regionalMeanFrac: 0 when the regional wall-motion field is 1
   // everywhere, and the shaders then skip it (lvMotionAt in glslHeartChambers.ts)
   d[PARAM_OFFSET['SEG_AMP']!] = heart.regionalMeanFrac;
-  d.set(V.chordae.subarray(0, 60), PARAM_OFFSET['CHORDAE']);
+  d.set(V.chordae, PARAM_OFFSET['CHORDAE']);
+  d.set(V.chordaeBounds, PARAM_OFFSET['CHORD_BOUNDS']);
   set('PV_HALF', V.pvHalf);
   set('PV_SEGLEN', V.pvSegLen);
   set('PV_T', V.pvThickness);

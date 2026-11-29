@@ -391,7 +391,11 @@ export function buildParietalSac(
         rThinEnv,
         rFull,
       );
-      r[j * PARIETAL_AZ_BINS + i] = rFull - (rFull - rSinus) * w;
+      // A pulmonary venous ostium can end the distance search before it reaches
+      // sinusFilm. Keep 0.3 mm radially for interpolating the table across that
+      // edge, even when the epicardial distance at the ostium is unavailable.
+      const sinusRadius = Math.min(rFull, rSinus + 0.03);
+      r[j * PARIETAL_AZ_BINS + i] = rFull - (rFull - sinusRadius) * w;
     }
   }
   return { cx: C.x, cy: C.y, cz: C.z, r };

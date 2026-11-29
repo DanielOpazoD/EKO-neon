@@ -1,0 +1,309 @@
+{
+  "status": "passed",
+  "chromium": "153.0.8010.12",
+  "platform": "darwin",
+  "arch": "arm64",
+  "indexSha256": "eb106b2c1cf8f762c74ca58c97be300591b0e7d1918d9b293ba3b832d1eefa40",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Version 26.6 (Build 25G72))",
+  "server": "package launcher",
+  "method": "Fresh Chromium context, blocked service workers, loopback HTTP, rejecting proxy for external requests including workers.",
+  "blockedControl": "eko-offline-control.invalid",
+  "deniedProxyHosts": [
+    "eko-offline-control.invalid"
+  ],
+  "externalRequests": [],
+  "localAssetCount": 14,
+  "paths": [
+    "/",
+    "/anatomy/rodero-mean.json",
+    "/anatomy/rodero-mean.runs",
+    "/assets/DevPanel-0jQ8hkZR.js",
+    "/assets/TorsoView-B0pMNnHi.js",
+    "/assets/coleImage-yzonjSJF.js",
+    "/assets/heartMesh.worker-wsTO2PfV.js",
+    "/assets/heartModel-Tp87-LO-.js",
+    "/assets/index-B-pXz92C.css",
+    "/assets/index-B9WssrGa.js",
+    "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+    "/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2",
+    "/assets/roderoHeart-BR953CQu.js",
+    "/assets/sim.worker-Cll9ZEaq.js"
+  ],
+  "missingAssets": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "coldStart": {
+    "frame": 28,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "off"
+  },
+  "reload": {
+    "frame": 23,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "off"
+  },
+  "variants": [
+    {
+      "frame": 464,
+      "anatomy": "analítica",
+      "imagen": "red",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 457,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2446,
+        "peak": 193
+      }
+    },
+    {
+      "frame": 476,
+      "anatomy": "analítica",
+      "imagen": "convolución",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 469,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2448,
+        "peak": 210
+      }
+    },
+    {
+      "frame": 488,
+      "anatomy": "Rodero (GPU)",
+      "imagen": "red",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 481,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2448,
+        "peak": 195
+      }
+    },
+    {
+      "frame": 501,
+      "anatomy": "Rodero (GPU)",
+      "imagen": "convolución",
+      "backend": "webgl2-procedural",
+      "gpuStatus": "ok",
+      "presentation": "gpu",
+      "tier": "high",
+      "lines": 161,
+      "samples": 320,
+      "dopplerPipe": "off",
+      "previousFrame": 494,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2449,
+        "peak": 209
+      }
+    }
+  ],
+  "maneuvers": [
+    {
+      "from": "A4C",
+      "to": "a5c",
+      "axis": "tilt",
+      "delta": 9,
+      "key": "Alt+ArrowUp",
+      "presses": 3,
+      "start": {
+        "frame": 132,
+        "phase": 0.223,
+        "view": "a4c 97",
+        "probe": {
+          "u": 9.5,
+          "v": -5.4,
+          "rot": 127,
+          "tilt": 28,
+          "rock": -17,
+          "p": 0.6
+        },
+        "beamOrigin": "9.2, -5.4, -1.8",
+        "beamForward": "-0.60, 0.41, -0.68",
+        "backend": "webgl2-procedural",
+        "presentation": "gpu",
+        "planeError": "0.0° / rot 0.0° / off 0.0 cm"
+      },
+      "end": {
+        "frame": 138,
+        "phase": 0.462,
+        "view": "a5c 83",
+        "probe": {
+          "u": 9.5,
+          "v": -5.4,
+          "rot": 127,
+          "tilt": 37,
+          "rock": -17,
+          "p": 0.6
+        },
+        "beamOrigin": "9.2, -5.4, -1.8",
+        "beamForward": "-0.58, 0.55, -0.60",
+        "backend": "webgl2-procedural",
+        "presentation": "gpu",
+        "planeError": "0.5° / rot 0.0° / off 0.1 cm"
+      },
+      "anatomicalPreset": {
+        "frame": 237,
+        "phase": 0.465,
+        "view": "a5c 81",
+        "probe": {
+          "u": 9.5,
+          "v": -5.4,
+          "rot": 127,
+          "tilt": 32,
+          "rock": -17,
+          "p": 0.6
+        },
+        "beamOrigin": "9.2, -5.4, -1.8",
+        "beamForward": "-0.60, 0.48, -0.65",
+        "backend": "webgl2-procedural",
+        "presentation": "gpu",
+        "planeError": "4.2° / rot 0.0° / off 0.9 cm"
+      }
+    },
+    {
+      "from": "A4C",
+      "to": "a2c",
+      "axis": "rot",
+      "delta": -60,
+      "key": "Shift+Q",
+      "presses": 4,
+      "start": {
+        "frame": 339,
+        "phase": 0.495,
+        "view": "a4c 90",
+        "probe": {
+          "u": 9.5,
+          "v": -5.4,
+          "rot": 127,
+          "tilt": 28,
+          "rock": -17,
+          "p": 0.6
+        },
+        "beamOrigin": "9.2, -5.4, -1.8",
+        "beamForward": "-0.60, 0.41, -0.68",
+        "backend": "webgl2-procedural",
+        "presentation": "gpu",
+        "planeError": "0.0° / rot 0.0° / off 0.0 cm"
+      },
+      "end": {
+        "frame": 345,
+        "phase": 0.73,
+        "view": "a2c 77",
+        "probe": {
+          "u": 9.5,
+          "v": -5.4,
+          "rot": 67,
+          "tilt": 28,
+          "rock": -17,
+          "p": 0.6
+        },
+        "beamOrigin": "9.2, -5.4, -1.8",
+        "beamForward": "-0.60, 0.41, -0.68",
+        "backend": "webgl2-procedural",
+        "presentation": "gpu",
+        "planeError": "4.0° / rot 0.0° / off 0.0 cm"
+      }
+    },
+    {
+      "from": "PLAX",
+      "to": "psax-pm",
+      "axis": "rot",
+      "delta": 90,
+      "key": "Shift+E",
+      "presses": 6,
+      "start": {
+        "frame": 444,
+        "phase": 0.633,
+        "view": "plax 97",
+        "probe": {
+          "u": 3.2,
+          "v": 1.4,
+          "rot": 2,
+          "tilt": 9,
+          "rock": -27,
+          "p": 0.6
+        },
+        "beamOrigin": "3.1, 1.4, -0.7",
+        "beamForward": "0.16, -0.43, -0.89",
+        "backend": "webgl2-procedural",
+        "presentation": "gpu",
+        "planeError": "0.0° / rot 0.0° / off 0.0 cm"
+      },
+      "end": {
+        "frame": 454,
+        "phase": 0.031,
+        "view": "psax-pm 93",
+        "probe": {
+          "u": 3.2,
+          "v": 1.4,
+          "rot": 92,
+          "tilt": 9,
+          "rock": -27,
+          "p": 0.6
+        },
+        "beamOrigin": "3.1, 1.4, -0.7",
+        "beamForward": "0.16, -0.43, -0.89",
+        "backend": "webgl2-procedural",
+        "presentation": "gpu",
+        "planeError": "0.0° / rot 0.0° / off 0.0 cm"
+      }
+    }
+  ],
+  "caseChange": "Estenosis aórtica severa con flujo conservado",
+  "colorDoppler": {
+    "frame": 2,
+    "anatomy": "Rodero (GPU)",
+    "imagen": "convolución",
+    "backend": "webgl2-procedural",
+    "gpuStatus": "ok",
+    "presentation": "gpu",
+    "tier": "high",
+    "lines": 161,
+    "samples": 320,
+    "dopplerPipe": "gpu-deferred",
+    "previousFrame": 1,
+    "pixels": {
+      "width": 632,
+      "height": 690,
+      "aboveBlack": 2452,
+      "peak": 244
+    }
+  }
+}

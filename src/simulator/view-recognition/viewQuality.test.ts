@@ -127,4 +127,21 @@ describe('View recognition & canonical window classification', () => {
       diffCore.dispose();
     }
   });
+
+  it('recognizes a papillary short axis across the beat in a dilated ventricle with aortic regurgitation', () => {
+    const inp = baseInput({ rendererBackend: 'procedural', quality: 'low', needStructure: true });
+    const core = new SimulatorCore(loadCaseById('aortic-regurgitation-severe'), inp);
+    try {
+      const probe = canonicalControl(getViewTarget('psax-pm'), core.models.heart, core.models.thorax);
+      core.setInput({ ...inp, probe });
+      for (let frame = 0; frame < 24; frame++) {
+        core.step(0.05);
+        const analysis = core.lastView!;
+        assert.equal(analysis.bestViewId, 'psax-pm');
+        assert.ok(analysis.visibleLandmarks.includes('pap-al') || analysis.visibleLandmarks.includes('pap-pm'));
+      }
+    } finally {
+      core.dispose();
+    }
+  });
 });

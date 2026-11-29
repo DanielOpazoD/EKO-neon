@@ -14,6 +14,9 @@ import { SimulatorCore } from './simulatorCore';
 import type { StripCtx } from './stripEngine';
 import { loadCaseById } from '@/cases';
 import { Tissue } from '@/simulator/anatomy/tissue';
+import { anchorsCached } from '@/simulator/anatomy/anchors';
+import { heartToTorso } from '@/simulator/anatomy/heartFrame';
+import { dot, sub } from '@/core/vec3';
 import { allocPolarFrame, DEFAULT_ACQUISITION, type Scene } from '@/simulator/renderer/types';
 import { softTissueTransmission } from '@/simulator/renderer/acoustic/acoustics';
 import {
@@ -45,7 +48,7 @@ import {
   renderSpectralStripRgba,
 } from './strip/stripPainter';
 import { controlThroughCrux, getViewTarget } from '@/simulator/windows/viewTargets';
-import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
+import { beamFrameFromPose, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
 import { buildFlowParams } from '@/simulator/doppler/flow-primitives/flowField';
 import type { SimInput } from './protocol';
 
@@ -826,19 +829,19 @@ describe('StripEngine integration via SimulatorCore (M-mode, PW spectral & chrom
         `Expected CW A5C center ray angle near geometric avAxis (${expectedCenter.toFixed(1)}°), got ${outCenter.gate.flowAngleDeg}`,
       );
 
-      // Steering the CW cursor -5° toward the aortic orifice aligns the ray tighter (< 25°)
-      const steeredTheta = (-5 * Math.PI) / 180;
-      core.setInput(
-        baseInput({
-          modality: 'cw',
-          probe: a5cPose,
-          cursorThetaRad: steeredTheta,
-        }),
-      );
+      // A CW cursor can steer only within the imaging plane. Tilt another two degrees
+      // towards the outflow to reduce its elevational angle, then aim through the orifice.
+      const optimizedProbe = nudgedControl(a5cPose, 2, 0);
+      const optimizedBeam = beamFrameFromPose(poseFromControl(core.models.thorax, optimizedProbe));
+      const annulus = heartToTorso(hf, anchorsCached(core.models.heart).avCenter);
+      const line = sub(annulus, optimizedBeam.origin);
+      const steeredTheta = Math.atan2(dot(line, optimizedBeam.lateral), dot(line, optimizedBeam.forward));
+      core.setInput(baseInput({ modality: 'cw', probe: optimizedProbe, cursorThetaRad: steeredTheta }));
       const outSteered = core.step(0.1);
       assert.ok(outSteered && outSteered.gate !== null && outSteered.gate.flowAngleDeg !== null);
       assert.ok(
-        outSteered.gate.flowAngleDeg < 25,
+        outSteered.gate.flowPresent && outSteered.gate.flowAngleDeg < 25 &&
+          outSteered.gate.flowAngleDeg < expectedCenter,
         `Expected steered CW A5C jet angle < 25°, got ${outSteered.gate.flowAngleDeg}`,
       );
     } finally {

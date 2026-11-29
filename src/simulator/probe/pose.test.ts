@@ -102,3 +102,20 @@ test('controlAimingAt aligns beam forward and in-plane lateral within 1 degree',
   assert.ok(fwdErrDeg < 1.0, `forward aiming error too large: ${fwdErrDeg.toFixed(3)} deg`);
   assert.ok(latErrDeg < 1.0, `lateral aiming error too large: ${latErrDeg.toFixed(3)} deg`);
 });
+
+test('twisting a tilted probe turns around its current shaft while a subsequent fan pivots about the new marker', () => {
+  const start = { u: 8.8, v: -4.5, rotationDeg: 130, tiltDeg: 26, rockDeg: -18, pressure: 0.6 };
+  const frame = (c: ProbeControl) => beamFrameFromPose(poseFromControl(thorax, c));
+  const before = frame(start);
+  const turn = nudgedControl(start, 0, -64);
+  const turned = frame(turn);
+  assert.ok(length(sub(before.forward, turned.forward)) < 1e-10);
+  assert.ok(Math.abs(dot(before.lateral, turned.lateral) - Math.cos(64 * Math.PI / 180)) < 1e-10);
+  const fan = nudgedControl(turn, 7, 0);
+  const fanned = frame(fan);
+  assert.ok(length(sub(turned.lateral, fanned.lateral)) < 1e-10);
+  assert.ok(Math.abs(dot(turned.forward, fanned.forward) - Math.cos(7 * Math.PI / 180)) < 1e-10);
+  const untwist = frame(nudgedControl(fan, 0, 90));
+  assert.ok(length(sub(fanned.forward, untwist.forward)) < 1e-10);
+  assert.deepEqual(before.origin, untwist.origin);
+});

@@ -18,6 +18,38 @@ export interface ProbeControl {
   tiltDeg: number;
   rockDeg: number;
   pressure: number; // 0..1
+  /** Orientation relative to the skin at the start of a hand manoeuvre. Older saved poses contain only Euler angles. */
+  grip?: ProbeGrip;
+}
+
+export type ProbeDials = Omit<ProbeControl, 'grip'>;
+export type ProbeGrip = Pick<ProbeControl, 'rotationDeg' | 'tiltDeg' | 'rockDeg'> & { orientation: Quat };
+const X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
+
+export function orientationAtSkin(c: ProbeControl): Quat {
+  const g = c.grip;
+  if (!g) {
+    // The original rotation/tilt/rock convention, for saved controls and the inverse aiming solver.
+    return qMul(qFromAxisAngle(Z, degToRad(c.rotationDeg)),
+      qMul(qFromAxisAngle(X, degToRad(c.tiltDeg)), qFromAxisAngle(Y, degToRad(c.rockDeg))));
+  }
+  const tilt = qFromAxisAngle(X, degToRad(c.tiltDeg - g.tiltDeg));
+  const rock = qFromAxisAngle(Y, degToRad(c.rockDeg - g.rockDeg));
+  const twist = qFromAxisAngle(Z, degToRad(c.rotationDeg - g.rotationDeg));
+  return qMul(g.orientation, qMul(tilt, qMul(rock, twist)));
+}
+
+export function gripAt(c: ProbeControl): ProbeGrip {
+  return { rotationDeg: c.rotationDeg, tiltDeg: c.tiltDeg, rockDeg: c.rockDeg, orientation: orientationAtSkin(c) };
+}
+
+/** A new angular gesture acts on the probe as currently held. Repeated ticks on one dial keep the same origin. */
+export function manipulateProbe(from: ProbeControl, to: ProbeControl): ProbeControl {
+  const keys = ['rotationDeg', 'tiltDeg', 'rockDeg'] as const;
+  if (keys.every(k => from[k] === to[k])) return to;
+  const g = from.grip;
+  const rebase = !g || keys.some(k => from[k] === to[k] && from[k] !== g[k]);
+  return { ...to, grip: rebase ? gripAt(from) : g };
 }
 
 /** A control moved by a tilt and a rotation (degrees), within the app's limits (`clampProbe` in the store). */
@@ -28,7 +60,7 @@ export function nudgedControl(
 ): ProbeControl {
   const rotation = ((((base.rotationDeg + rotationDeg + 180) % 360) + 360) % 360) - 180;
   const tilt = Math.max(-70, Math.min(70, base.tiltDeg + tiltDeg));
-  return { ...base, rotationDeg: rotation, tiltDeg: tilt };
+  return manipulateProbe(base, { ...base, rotationDeg: rotation, tiltDeg: tilt });
 }
 
 export interface ProbePose {
@@ -59,14 +91,7 @@ export function poseFromControl(t: ThoraxModel, c: ProbeControl): ProbePose {
   m0 = normalize(m0);
   const up0 = cross(into, m0); // elevation normal (right-handed with right=m0, forward=into)
   const qBase = qFromBasis(m0, up0, into);
-  const qRot = qFromAxisAngle(into, degToRad(c.rotationDeg));
-  // marker axis after rotation
-  const m1 = qRotate(qRot, m0);
-  const up1 = qRotate(qRot, up0);
-  const qTilt = qFromAxisAngle(m1, degToRad(c.tiltDeg));
-  const up2 = qRotate(qTilt, up1);
-  const qRock = qFromAxisAngle(up2, degToRad(c.rockDeg));
-  const orientation = qMul(qRock, qMul(qTilt, qMul(qRot, qBase)));
+  const orientation = qMul(qBase, orientationAtSkin(c));
   const skinPoint = v3(c.u, c.v, skinZ(t, c.u, c.v));
   const position = add(skinPoint, scale(into, probeCompressionCm(c.pressure)));
   return { position, orientation };

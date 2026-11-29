@@ -145,11 +145,18 @@ float mvAnnulusDistance(vec3 p, float tube) {
   float duT = abs(qu) - uc;
   float dvT = qv - MVL_D;
   float trig = max(0.0, 1.0 - (duT * duT + dvT * dvT) / 0.25);
-  return sqrt(dPlane * dPlane + dzz * dzz) - (tube + 0.048 * trig * trig);
+  float mural = max(0.0, -qv / MVL_R);
+  return sqrt(dPlane * dPlane + dzz * dzz) - (tube * (1.0 - 0.30 * mural * mural) + 0.048 * trig * trig);
 }
 // share of the SAM a fibre takes at fan fraction q: the chordae hold the commissures (samShare, mitralValve.ts)
 // src/simulator/anatomy/mitralValve.ts: samShare
 float mvSamShare(float q) { return 1.0 - q * q; }
+// src/simulator/anatomy/mitralValve.ts: posteriorTipFraction
+float posteriorTipFraction(float q) {
+  float offset = (abs(q) - 0.48) / 0.23;
+  float shoulder = max(0.0, 1.0 - offset * offset);
+  return 1.0 - 0.64 * shoulder * shoulder;
+}
 // one leaflet (fan of fibres from its focus): updates the nearest hit
 void mvLeaflet(float v, float u, float zr0, int tab, int prof, float focusV, float axisSign, float halfSpan, int leaflet, float opening, float samBlend,
                inout float best, inout float bestFrac, inout int bestLeaflet, inout float bestW, inout vec3 bestN) {
@@ -168,6 +175,7 @@ void mvLeaflet(float v, float u, float zr0, int tab, int prof, float focusV, flo
   float tq = (aq - 0.9) / 0.1;
   float w = aq < 0.9 ? 1.0 : 1.0 - tq * tq * (3.0 - 2.0 * tq);
   float openScale = 0.55 + 0.45 * sqrt(max(0.0, 1.0 - q * q));
+  float tipFraction = leaflet == 1 ? posteriorTipFraction(q) : 1.0;
   float c = 1.0 - openness;
   float rot = openness > 0.0 ? mvBin(tab, 4, f) : 0.0;
   float cr = cos(rot), sr = sin(rot);
@@ -175,7 +183,9 @@ void mvLeaflet(float v, float u, float zr0, int tab, int prof, float focusV, flo
   float ix = -(dv * MVL_UX - u * MVL_UY) / rho, iy = -(dv * MVL_UY + u * MVL_UX) / rho;
   float ax = 0.0, az = 0.0;
   for (int i = 0; i < 3; i++) {
-    float oa = P(prof + i * 2) * openScale, oz = P(prof + i * 2 + 1) * openScale;
+    vec2 vertex = vec2(P(prof + i * 2), P(prof + i * 2 + 1));
+    if (i == 2 && leaflet == 1) vertex = mix(vec2(P(prof + 2), P(prof + 3)), vertex, tipFraction);
+    float oa = vertex.x * openScale, oz = vertex.y * openScale;
     float bx = reach * MV_CLOSED_REACH[i] * c + (oa * cr + oz * sr) * openness;
     float bz = tent * MV_CLOSED_DEPTH[i] * c + (oz * cr - oa * sr) * openness;
     float ex = bx - ax, ez = bz - az;
@@ -216,6 +226,14 @@ float mitralDistance(vec3 p, out float dOut, out float fracOut, out int leafletO
   leafletOut = bestLeaflet;
   nOut = bestN;
   return mitralHalfThickness(MVL_T, bestFrac, bestW);
+}
+
+// src/simulator/anatomy/aorticValve.ts: cuspCalciumPatch
+float cuspCalciumPatch(float frac, float phi, float cuspCount) {
+  float axial = (frac - 0.39) / 0.28;
+  float belly = max(0.0, 1.0 - axial * axial);
+  float azimuth = 0.5 + 0.5 * cos(cuspCount * phi + 0.65 * sin(phi));
+  return belly * belly * azimuth * azimuth * (0.75 + 0.25 * cos(phi - 0.4));
 }
 
 // ---- aortic root profile and cusps (aorticValve.ts) ----

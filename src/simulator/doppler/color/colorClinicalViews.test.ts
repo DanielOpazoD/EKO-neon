@@ -13,7 +13,7 @@ import {
   type FlowSample,
 } from '@/simulator/doppler/flow-primitives/flowField';
 import { colorBoxForView } from '@/simulator/doppler/color/colorDoppler';
-import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
+import { beamFrameFromPose, nudgedControl, poseFromControl, type ProbeControl } from '@/simulator/probe/pose';
 import { ProceduralSliceRenderer } from '@/simulator/renderer/procedural/sliceRenderer';
 import { scenePhysicsFor } from '@/simulator/renderer/scenePhysics';
 import {
@@ -78,11 +78,15 @@ function auditSlice(
   caseId: string,
   viewId: string,
   phase: number,
+  savedPose?: 'five-chamber-entry' | ProbeControl,
 ): Map<number, StructureFlowSummary> {
   const { caseDef, models, flow } = bundleFor(caseId);
   const { heart, thorax, tables } = models;
   const tgt = getViewTarget(viewId);
-  const ctrl = canonicalControl(tgt, heart, thorax);
+  // The fifth chamber appears before the anterior LVOT-aligned plane leaves the left atrium.
+  const ctrl = savedPose === 'five-chamber-entry'
+    ? nudgedControl(canonicalControl(getViewTarget('a4c'), heart, thorax), 4.25, 0)
+    : savedPose ?? canonicalControl(tgt, heart, thorax);
   const beam = beamFrameFromPose(poseFromControl(thorax, ctrl));
   const hp = computeHeartPose(heart, cycleStateAt(tables, phase, flow.flowPeaks));
   const scene: Scene = {
@@ -317,7 +321,8 @@ test('view-level Color fidelity: severe AS post-stenotic turbulent plume and cro
     const root = requireStat(m, Structure.AorticRoot, `AS ${viewId} AorticRoot`);
     const asc = requireStat(m, Structure.AscendingAorta, `AS ${viewId} AscendingAorta`);
     const rv = requireStat(m, Structure.RvCavity, `AS ${viewId} RvCavity`);
-    const la = requireStat(m, Structure.LaCavity, `AS ${viewId} LaCavity`);
+    const atrialSlice = viewId === 'a5c' ? auditSlice('aortic-stenosis-severe', viewId, 0.28, 'five-chamber-entry') : m;
+    const la = requireStat(atrialSlice, Structure.LaCavity, `AS ${viewId} LaCavity`);
     assert.ok(
       root.fillPct >= 80 && root.maxSpeed >= 3.5 && root.maxDisp >= 0.7,
       `Expected turbulent AS plume in ${viewId} AorticRoot, got ${JSON.stringify(root)}`,
@@ -377,9 +382,13 @@ test('view-level Color fidelity: severe TR septal-curving jet, 3D RV PISA, LV di
 });
 
 test('view-level Color fidelity: severe chronic AR diastolic LVOT jet, aortic PISA, and suprasternal holodiastolic reversal', () => {
-  // Diastolic turbulent AR jet in PLAX, A5C & A3C LVOT/LV + laminar aortic-side PISA with clean chamber isolation
+  // Retain the complete old jet-area/containment regression at its original patient-specific
+  // acquisition. Following the long eccentric jet into the LV requires a different slice
+  // from pointing CW down the proximal LVOT.
+  const savedArApical: ProbeControl = { u: 9.601275409595074, v: -5.680956875380194,
+    rotationDeg: 164, tiltDeg: 17, rockDeg: -38.75, pressure: 0.6 };
   for (const viewId of ['plax', 'a5c', 'a3c'] as const) {
-    const arDia = auditSlice('aortic-regurgitation-severe', viewId, 0.56);
+    const arDia = auditSlice('aortic-regurgitation-severe', viewId, 0.56, viewId === 'a5c' ? savedArApical : undefined);
     const lvot = requireStat(arDia, Structure.Lvot, `AR ${viewId} Lvot`);
     const lv = requireStat(arDia, Structure.LvCavity, `AR ${viewId} LvCavity`);
     const root = requireStat(arDia, Structure.AorticRoot, `AR ${viewId} AorticRoot`);
@@ -400,6 +409,15 @@ test('view-level Color fidelity: severe chronic AR diastolic LVOT jet, aortic PI
     assert.ok(la.maxDisp <= 0.15, `AR jet must not bleed into ${viewId} LaCavity (d=${la.maxDisp.toFixed(2)})`);
     assert.ok(rv.maxDisp <= 0.15, `AR jet must not bleed into ${viewId} RvCavity (d=${rv.maxDisp.toFixed(2)})`);
   }
+
+  // With the new pure tilt, check the aortic tract in its aligned plane and the distal
+  // LV jet in the four-chamber plane from which the sweep starts.
+  const aligned = auditSlice('aortic-regurgitation-severe', 'a5c', 0.56);
+  const tract = requireStat(aligned, Structure.Lvot, 'aligned A5C diastolic LVOT');
+  const distal = requireStat(auditSlice('aortic-regurgitation-severe', 'a4c', 0.56),
+    Structure.LvCavity, 'apical LV diastolic jet');
+  assert.ok(tract.fillPct >= 28 && tract.maxSpeed >= 2.5 && tract.maxDisp >= 0.4);
+  assert.ok(distal.fillPct >= 18 && distal.maxSpeed >= 2.5 && distal.maxDisp >= 0.4);
 
   // Suprasternal arch in mid-diastole: holodiastolic flow reversal in DescendingAorta (> 20 cm/s, opposite sign to normal Windkessel)
   const ssnNormDia = auditSlice('normal-excellent', 'suprasternal-arch', 0.62);

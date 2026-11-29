@@ -350,10 +350,12 @@ async function ensureViewReady(
 
   const postureMatches =
     st0.patient.position === posture && st0.patient.respiration === respiration;
+  const sufficientOutflowAlignment = (view: NonNullable<typeof hud0>['view']) =>
+    targetViewId !== 'a5c' || (view?.planeAngleDeg ?? Infinity) <= 3;
   const viewMatches =
     hud0 !== null &&
     hud0.view?.bestViewId === targetViewId &&
-    (hud0.view.score ?? 0) >= 65 &&
+    (hud0.view.score ?? 0) >= 65 && sufficientOutflowAlignment(hud0.view) &&
     st0.presetAnim === null;
   const modalityIs2d = st0.modality === '2d';
 
@@ -403,12 +405,12 @@ async function ensureViewReady(
   const alreadyOnView =
     hudAfterPosture !== null &&
     hudAfterPosture.view?.bestViewId === targetViewId &&
-    (hudAfterPosture.view.score ?? 0) >= 72 &&
+    (hudAfterPosture.view.score ?? 0) >= 72 && sufficientOutflowAlignment(hudAfterPosture.view) &&
     useSimStore.getState().presetAnim === null;
 
   if (!alreadyOnView) {
     const startFrameId = hudAfterPosture?.frameId ?? 0;
-    useSimStore.getState().startPresetView(targetViewId);
+    useSimStore.getState().startPresetView(targetViewId, { aorticOutflow: targetViewId === 'a5c' });
 
     // Wait for presetAnim to appear and complete (plus 2 settled frames after animation ends),
     // OR for the view to recognize cleanly if the pose change was instantaneous.

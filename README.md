@@ -28,6 +28,12 @@ Para la auditoría del navegador, instala Playwright y Chromium en un entorno de
 
 El simulador usa **red** por defecto. El brillo de las valvas varía con el tejido y la pared de raíz aórtica conserva la respuesta que usa el cáliper. En diez casos se conservaron los 140 cálipers PLAX con ambos formadores. COLE se puede seleccionar en el panel de desarrollador. [Resultados y decisión](docs/paso-2/RESULTADOS.md) · [Cine apical red/COLE en WebGL2](docs/paso-2/cine-red-COLE-webgl2.mp4) · [Reproducir la comparación](docs/paso-2/REPRODUCCION.md)
 
+## Maniobras y aparato valvular del paso 3
+
+En el panel Vistas, A5C muestra las cuatro cavidades y la salida aórtica. Desde A4C se llega por tilt anterior. Continuar el mismo movimiento alinea el TSVI para Doppler. Desde A4C, la rotación antihoraria de 64° lleva a A2C. Desde el PLAX de partida, la rotación horaria de 90° muestra el eje corto papilar. El simulador conserva la orientación física de la sonda entre maniobras sucesivas.
+
+[Resultados de los diez casos](docs/paso-3/RESULTADOS.md) · [Protocolo y reproducción de los cines](docs/paso-3/cine/PROTOCOLO.md) · [Cambios en valvas, cuerdas y anillos](docs/paso-3/anatomia/README.md)
+
 ## Referencias de investigación
 
 - [Resultados y límites del paso 1](docs/paso-1/RESULTADOS.md). El estudio del reflector en PyMUST se puede repetir con Python y `python -m pip install pymust==0.1.9`, seguido de `python scripts/referencias/punto_pymust.py` y `python scripts/referencias/comparar_perfiles.py`. Las versiones de la ejecución constan en el JSON de resultados.

@@ -494,7 +494,7 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
         core.setInput({
           ...inp,
           modality: 'cw',
-          cursorThetaRad: 0.05,
+          cursorThetaRad: 0.05 - 3 * Math.PI / 180,
           gateDepthCm: 9.5,
           spectral: { ...spectralDefaultsFor('cw'), scaleMps: 6.5, baselineShiftMps: 0 },
         });

@@ -49,18 +49,21 @@ test('colour sweep: the colour frame lasts its packets across the box, centred o
 });
 
 test('colour sweep: at mitral opening the later colour lines already hold the inflow the earlier ones do not', () => {
-  const caseDef = loadCaseById('normal-excellent');
+  const caseDef = loadCaseById('normal-excellent-window');
   const models = buildCaseModels(caseDef, baseInput().patient);
   const probe = controlThroughCrux(getViewTarget('a4c'), models.heart, models.thorax, null);
   const live = baseInput({ modality: 'color', probe });
   const core = new SimulatorCore(caseDef, live);
   const cine = (core as unknown as { cine: CineBuffer }).cine;
   for (let k = 0; k < 6 && !cine.newest; k++) core.step(1 / 30);
-  const cf = cine.newest!;
   const tables = core.models.tables;
   const tm = tables.timings;
   // just after the mitral valve opens, while the inflow builds up
   const phase = (tm.mitralOpenS + 0.4 * tm.eAccelS) / tables.rrS;
+  // Use tissue and valve geometry from the same early-inflow phase as the Doppler flow.
+  for (let step = 0; step < 180 && cine.newest!.phase < phase; step++) core.step(1 / 90);
+  const cf = cine.newest!;
+  assert.ok(cf.phase >= phase && cf.phase < (tm.mitralOpenS + tm.eAccelS) / tables.rrS, 'Expected an accelerating mitral E wave');
   const a = cf.acquisition;
   const ctx: ColorUpdateContext = {
     frame: core.lastFrame!,
@@ -70,7 +73,7 @@ test('colour sweep: at mitral opening the later colour lines already hold the in
     tables,
     beam: cf.beam,
     spec: cf.spec,
-    phase,
+    phase: cf.phase,
     probe: a.probe,
     color: a.color,
     frequencyMHz: a.settings.frequencyMHz,
@@ -96,11 +99,14 @@ test('colour sweep: at mitral opening the later colour lines already hold the in
       for (let si = box.siMin; si <= box.siMax; si++) if (Number.isFinite(vel[li * cf.spec.samples + si])) c++;
     return c;
   };
-  const q = Math.max(1, Math.floor((box.liMax - box.liMin + 1) / 4));
+  // Compare the two halves of the scan. The outer quartiles alone can both be
+  // entirely outside the inflow footprint when the probe is centred on its axis.
+  const q = Math.floor((box.liMax - box.liMin + 1) / 2);
   const earlyStill = coloured(still, box.liMin, box.liMin + q - 1);
   const earlySwept = coloured(sweeping, box.liMin, box.liMin + q - 1);
   const lateStill = coloured(still, box.liMax - q + 1, box.liMax);
   const lateSwept = coloured(sweeping, box.liMax - q + 1, box.liMax);
+  assert.ok(earlyStill > 0 && lateStill > 0, 'Both halves must contain mitral inflow');
   assert.ok(
     earlySwept < earlyStill || lateSwept > lateStill,
     `sweep should shift the inflow: early ${earlyStill}→${earlySwept}, late ${lateStill}→${lateSwept}`,

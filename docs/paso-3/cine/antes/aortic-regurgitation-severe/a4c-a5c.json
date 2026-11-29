@@ -1,0 +1,7553 @@
+{
+  "caseId": "aortic-regurgitation-severe",
+  "title": "Insuficiencia aórtica crónica severa con dilatación del VI",
+  "seed": 1313,
+  "task": {
+    "id": "a4c-a5c",
+    "view": "a4c",
+    "target": "a5c",
+    "axis": "tiltDeg",
+    "entryTilt": 4.25
+  },
+  "gpuName": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
+  "backend": "webgl2-procedural",
+  "console": "gpu",
+  "present": "gpu",
+  "shader": "lattice",
+  "anatomy": "analytic",
+  "fps": 24,
+  "frames": 120,
+  "display": {
+    "width": 480,
+    "height": 400
+  },
+  "polar": {
+    "lines": 161,
+    "samples": 320,
+    "sectorRad": 1.3962634015954636,
+    "depthCm": 16
+  },
+  "sector": {
+    "apexX": 240,
+    "apexY": 14,
+    "pxPerCm": 21.974599054403328,
+    "width": 480,
+    "height": 400,
+    "sectorRad": 1.3962634015954636,
+    "depthCm": 16,
+    "invertLR": false,
+    "x": 0,
+    "y": 0
+  },
+  "input": {
+    "depthCm": 16,
+    "sectorDeg": 80,
+    "gainDb": 0,
+    "tgcDb": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "dynamicRangeDb": 70,
+    "frequencyMHz": 2.5,
+    "harmonics": true,
+    "focusCm": 9,
+    "lineDensity": "medium",
+    "persistence": 0.35,
+    "edgeEnhance": 0.1,
+    "sri": 0.35,
+    "spatialCompound": 0.4,
+    "grayMap": "clinical",
+    "tintMap": "gray",
+    "invertLR": false,
+    "zoom": 1
+  },
+  "start": {
+    "u": 9.601275409595074,
+    "v": -5.380956875380194,
+    "rotationDeg": 127.25,
+    "tiltDeg": 27.5,
+    "rockDeg": -21,
+    "pressure": 0.6
+  },
+  "delta": 8.5,
+  "targetPreset": {
+    "u": 9.601275409595074,
+    "v": -5.680956875380194,
+    "rotationDeg": 164,
+    "tiltDeg": 17,
+    "rockDeg": -38.75,
+    "pressure": 0.6
+  },
+  "targetBeam": {
+    "origin": [
+      9.409183200247849,
+      -5.680956875380194,
+      -1.7512868009325988
+    ],
+    "forward": [
+      -0.6396544065117192,
+      0.5145020153511886,
+      -0.5710778549634938
+    ],
+    "lateral": [
+      0.5327686468182045,
+      -0.2387850750673512,
+      -0.8118739168692258
+    ],
+    "normal": [
+      -0.5540756349070398,
+      -0.823571104474073,
+      -0.12137061702782892
+    ]
+  },
+  "rows": [
+    {
+      "i": 0,
+      "timeS": 0.041666666666666664,
+      "phase": 0.050203229799442424,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17610,
+        "septal": 2667,
+        "lateral": 2278,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3307,
+        "la": 2347,
+        "ra": 2892,
+        "mlAnterior": 54,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 101,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 16,
+        "tricuspidAnnulus": 6,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 1,
+      "timeS": 0.08333333333333333,
+      "phase": 0.10040645959888485,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17720,
+        "septal": 2647,
+        "lateral": 2255,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3339,
+        "la": 2316,
+        "ra": 2876,
+        "mlAnterior": 61,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 97,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 17,
+        "tricuspidAnnulus": 5,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 2,
+      "timeS": 0.125,
+      "phase": 0.15060968939832728,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17635,
+        "septal": 2679,
+        "lateral": 2292,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3369,
+        "la": 2312,
+        "ra": 2890,
+        "mlAnterior": 54,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 100,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 15,
+        "tricuspidAnnulus": 7,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 3,
+      "timeS": 0.16666666666666666,
+      "phase": 0.2008129191977697,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 16918,
+        "septal": 2772,
+        "lateral": 2422,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3338,
+        "la": 2413,
+        "ra": 2918,
+        "mlAnterior": 53,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 98,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 17,
+        "tricuspidAnnulus": 7,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 4,
+      "timeS": 0.20833333333333331,
+      "phase": 0.2510161489972121,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 15814,
+        "septal": 2973,
+        "lateral": 2632,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3079,
+        "la": 2625,
+        "ra": 3019,
+        "mlAnterior": 60,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 94,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 4,
+        "pv": 0,
+        "mitralAnnulus": 15,
+        "tricuspidAnnulus": 8,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 5,
+      "timeS": 0.24999999999999997,
+      "phase": 0.3012193787966545,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 14544,
+        "septal": 3198,
+        "lateral": 2861,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2664,
+        "la": 2889,
+        "ra": 3141,
+        "mlAnterior": 58,
+        "mlPosterior": 9,
+        "av": 0,
+        "tv": 92,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 32,
+        "pv": 0,
+        "mitralAnnulus": 19,
+        "tricuspidAnnulus": 6,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 6,
+      "timeS": 0.29166666666666663,
+      "phase": 0.3514226085960969,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 13303,
+        "septal": 3376,
+        "lateral": 3049,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2300,
+        "la": 3134,
+        "ra": 3276,
+        "mlAnterior": 54,
+        "mlPosterior": 8,
+        "av": 0,
+        "tv": 90,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 81,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 10,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 7,
+      "timeS": 0.3333333333333333,
+      "phase": 0.4016258383955394,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 12391,
+        "septal": 3530,
+        "lateral": 3199,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2066,
+        "la": 3351,
+        "ra": 3379,
+        "mlAnterior": 62,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 85,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 110,
+        "pv": 0,
+        "mitralAnnulus": 16,
+        "tricuspidAnnulus": 12,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 8,
+      "timeS": 0.375,
+      "phase": 0.4518290681949818,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 11987,
+        "septal": 3588,
+        "lateral": 3240,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 1962,
+        "la": 3489,
+        "ra": 3451,
+        "mlAnterior": 60,
+        "mlPosterior": 8,
+        "av": 0,
+        "tv": 84,
+        "root": 1,
+        "lvot": 0,
+        "papillary": 121,
+        "pv": 0,
+        "mitralAnnulus": 16,
+        "tricuspidAnnulus": 12,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 9,
+      "timeS": 0.4166666666666667,
+      "phase": 0.5020322979944243,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 12281,
+        "septal": 3516,
+        "lateral": 3141,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 1947,
+        "la": 3504,
+        "ra": 3466,
+        "mlAnterior": 57,
+        "mlPosterior": 7,
+        "av": 0,
+        "tv": 88,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 99,
+        "pv": 0,
+        "mitralAnnulus": 19,
+        "tricuspidAnnulus": 12,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 10,
+      "timeS": 0.45833333333333337,
+      "phase": 0.5522355277938668,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 12702,
+        "septal": 3470,
+        "lateral": 3074,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 1952,
+        "la": 3458,
+        "ra": 3458,
+        "mlAnterior": 57,
+        "mlPosterior": 6,
+        "av": 0,
+        "tv": 98,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 77,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 11,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 11,
+      "timeS": 0.5,
+      "phase": 0.6024387575933091,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 13302,
+        "septal": 3348,
+        "lateral": 2980,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2058,
+        "la": 3294,
+        "ra": 3389,
+        "mlAnterior": 44,
+        "mlPosterior": 32,
+        "av": 0,
+        "tv": 134,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 58,
+        "pv": 0,
+        "mitralAnnulus": 21,
+        "tricuspidAnnulus": 7,
+        "chordae": 10,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 12,
+      "timeS": 0.5416666666666666,
+      "phase": 0.6526419873927515,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 14312,
+        "septal": 3214,
+        "lateral": 2858,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2498,
+        "la": 3002,
+        "ra": 3222,
+        "mlAnterior": 39,
+        "mlPosterior": 33,
+        "av": 0,
+        "tv": 118,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 31,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 7,
+        "chordae": 9,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 13,
+      "timeS": 0.5833333333333333,
+      "phase": 0.7028452171921938,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 15120,
+        "septal": 3090,
+        "lateral": 2748,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2886,
+        "la": 2772,
+        "ra": 3115,
+        "mlAnterior": 38,
+        "mlPosterior": 30,
+        "av": 0,
+        "tv": 105,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 18,
+        "pv": 0,
+        "mitralAnnulus": 21,
+        "tricuspidAnnulus": 9,
+        "chordae": 10,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 14,
+      "timeS": 0.6249999999999999,
+      "phase": 0.7530484469916362,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 15729,
+        "septal": 2972,
+        "lateral": 2619,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2986,
+        "la": 2688,
+        "ra": 3081,
+        "mlAnterior": 36,
+        "mlPosterior": 22,
+        "av": 0,
+        "tv": 99,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 4,
+        "pv": 0,
+        "mitralAnnulus": 18,
+        "tricuspidAnnulus": 8,
+        "chordae": 9,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 15,
+      "timeS": 0.6666666666666665,
+      "phase": 0.8032516767910786,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 16083,
+        "septal": 2939,
+        "lateral": 2546,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2959,
+        "la": 2674,
+        "ra": 3079,
+        "mlAnterior": 51,
+        "mlPosterior": 20,
+        "av": 0,
+        "tv": 100,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 17,
+        "tricuspidAnnulus": 6,
+        "chordae": 12,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 16,
+      "timeS": 0.7083333333333331,
+      "phase": 0.853454906590521,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 16325,
+        "septal": 2879,
+        "lateral": 2475,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2937,
+        "la": 2656,
+        "ra": 3091,
+        "mlAnterior": 56,
+        "mlPosterior": 20,
+        "av": 0,
+        "tv": 97,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 18,
+        "tricuspidAnnulus": 7,
+        "chordae": 12,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 17,
+      "timeS": 0.7499999999999998,
+      "phase": 0.9036581363899634,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 16688,
+        "septal": 2840,
+        "lateral": 2460,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3140,
+        "la": 2500,
+        "ra": 2990,
+        "mlAnterior": 39,
+        "mlPosterior": 25,
+        "av": 0,
+        "tv": 100,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 19,
+        "tricuspidAnnulus": 7,
+        "chordae": 7,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 18,
+      "timeS": 0.7916666666666664,
+      "phase": 0.9538613661894058,
+      "beat": 0,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17252,
+        "septal": 2727,
+        "lateral": 2350,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3216,
+        "la": 2394,
+        "ra": 2950,
+        "mlAnterior": 34,
+        "mlPosterior": 24,
+        "av": 0,
+        "tv": 102,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 18,
+        "tricuspidAnnulus": 8,
+        "chordae": 10,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 19,
+      "timeS": 0.833333333333333,
+      "phase": 0.0039449921265917055,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17495,
+        "septal": 2689,
+        "lateral": 2292,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3258,
+        "la": 2369,
+        "ra": 2917,
+        "mlAnterior": 60,
+        "mlPosterior": 9,
+        "av": 0,
+        "tv": 104,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 15,
+        "tricuspidAnnulus": 5,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 20,
+      "timeS": 0.8749999999999997,
+      "phase": 0.05267095328771571,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17621,
+        "septal": 2666,
+        "lateral": 2276,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3307,
+        "la": 2344,
+        "ra": 2890,
+        "mlAnterior": 53,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 98,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 15,
+        "tricuspidAnnulus": 6,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 21,
+      "timeS": 0.9166666666666663,
+      "phase": 0.10139691444883972,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17722,
+        "septal": 2648,
+        "lateral": 2255,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3339,
+        "la": 2315,
+        "ra": 2874,
+        "mlAnterior": 61,
+        "mlPosterior": 10,
+        "av": 0,
+        "tv": 97,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 17,
+        "tricuspidAnnulus": 5,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 22,
+      "timeS": 0.9583333333333329,
+      "phase": 0.15012287560996374,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 17642,
+        "septal": 2675,
+        "lateral": 2292,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3370,
+        "la": 2312,
+        "ra": 2889,
+        "mlAnterior": 54,
+        "mlPosterior": 9,
+        "av": 0,
+        "tv": 98,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 15,
+        "tricuspidAnnulus": 7,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 23,
+      "timeS": 0.9999999999999996,
+      "phase": 0.19884883677108775,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 16953,
+        "septal": 2805,
+        "lateral": 2445,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3310,
+        "la": 2410,
+        "ra": 2914,
+        "mlAnterior": 52,
+        "mlPosterior": 12,
+        "av": 0,
+        "tv": 96,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 16,
+        "tricuspidAnnulus": 7,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 24,
+      "timeS": 1.0416666666666663,
+      "phase": 0.24757479793221174,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 15898,
+        "septal": 2962,
+        "lateral": 2614,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3105,
+        "la": 2606,
+        "ra": 3008,
+        "mlAnterior": 57,
+        "mlPosterior": 9,
+        "av": 0,
+        "tv": 93,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 3,
+        "pv": 0,
+        "mitralAnnulus": 19,
+        "tricuspidAnnulus": 11,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 25,
+      "timeS": 1.083333333333333,
+      "phase": 0.29630075909333575,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 14663,
+        "septal": 3176,
+        "lateral": 2838,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2699,
+        "la": 2860,
+        "ra": 3129,
+        "mlAnterior": 60,
+        "mlPosterior": 9,
+        "av": 0,
+        "tv": 96,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 28,
+        "pv": 0,
+        "mitralAnnulus": 17,
+        "tricuspidAnnulus": 8,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 26,
+      "timeS": 1.1249999999999998,
+      "phase": 0.3450267202544598,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 13455,
+        "septal": 3348,
+        "lateral": 3014,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2334,
+        "la": 3102,
+        "ra": 3261,
+        "mlAnterior": 59,
+        "mlPosterior": 8,
+        "av": 0,
+        "tv": 93,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 75,
+        "pv": 0,
+        "mitralAnnulus": 19,
+        "tricuspidAnnulus": 10,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 27,
+      "timeS": 1.1666666666666665,
+      "phase": 0.39375268141558384,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 12509,
+        "septal": 3510,
+        "lateral": 3181,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2086,
+        "la": 3320,
+        "ra": 3369,
+        "mlAnterior": 55,
+        "mlPosterior": 7,
+        "av": 0,
+        "tv": 88,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 106,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 12,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 28,
+      "timeS": 1.2083333333333333,
+      "phase": 0.4424786425767079,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 12041,
+        "septal": 3587,
+        "lateral": 3242,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 1968,
+        "la": 3464,
+        "ra": 3443,
+        "mlAnterior": 53,
+        "mlPosterior": 8,
+        "av": 0,
+        "tv": 84,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 119,
+        "pv": 0,
+        "mitralAnnulus": 19,
+        "tricuspidAnnulus": 12,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 29,
+      "timeS": 1.25,
+      "phase": 0.4912046037378319,
+      "beat": 1,
+      "stage": "inicio",
+      "delta": 0,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.5,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646754836566262,
+          0.3898422019247364,
+          -0.6555388920396876
+        ],
+        "lateral": [
+          0.7605612555588567,
+          0.2653620387406733,
+          -0.5925618659162342
+        ],
+        "normal": [
+          -0.05705048571996141,
+          -0.8818197355434197,
+          -0.468123056562321
+        ]
+      },
+      "counts": {
+        "lv": 12176,
+        "septal": 3537,
+        "lateral": 3175,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 1935,
+        "la": 3506,
+        "ra": 3471,
+        "mlAnterior": 58,
+        "mlPosterior": 7,
+        "av": 0,
+        "tv": 89,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 104,
+        "pv": 0,
+        "mitralAnnulus": 18,
+        "tricuspidAnnulus": 11,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 98
+    },
+    {
+      "i": 30,
+      "timeS": 1.2916666666666667,
+      "phase": 0.539930564898956,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 0.08362268518518519,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.583622685185187,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6466767729631343,
+          0.39104327066122746,
+          -0.6549002304019733
+        ],
+        "lateral": [
+          0.7605912213685431,
+          0.2658230858322177,
+          -0.5923167066829588
+        ],
+        "normal": [
+          -0.05753386209090819,
+          -0.8811488225658639,
+          -0.4693256941652533
+        ]
+      },
+      "counts": {
+        "lv": 12616,
+        "septal": 3492,
+        "lateral": 3087,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 1949,
+        "la": 3465,
+        "ra": 3457,
+        "mlAnterior": 53,
+        "mlPosterior": 7,
+        "av": 0,
+        "tv": 102,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 77,
+        "pv": 0,
+        "mitralAnnulus": 21,
+        "tricuspidAnnulus": 10,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 31,
+      "timeS": 1.3333333333333335,
+      "phase": 0.58865652606008,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 0.31481481481481477,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 27.814814814814813,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6464575234203411,
+          0.3943591005846807,
+          -0.6531259987163897
+        ],
+        "lateral": [
+          0.7606753833827191,
+          0.2670959136861257,
+          -0.591635642949043
+        ],
+        "normal": [
+          -0.05886961464790641,
+          -0.8792841819788504,
+          -0.47264542290494216
+        ]
+      },
+      "counts": {
+        "lv": 13110,
+        "septal": 3390,
+        "lateral": 2993,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2029,
+        "la": 3334,
+        "ra": 3391,
+        "mlAnterior": 53,
+        "mlPosterior": 27,
+        "av": 0,
+        "tv": 123,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 39,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 10,
+        "chordae": 12,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 32,
+      "timeS": 1.3750000000000002,
+      "phase": 0.6373824872212039,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 0.6640625,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 28.1640625,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.646116779175634,
+          0.3993547314735324,
+          -0.6504220984233305
+        ],
+        "lateral": [
+          0.7608061828434077,
+          0.2690135567166677,
+          -0.5905977128722159
+        ],
+        "normal": [
+          -0.06088562896898744,
+          -0.8764402459679449,
+          -0.47764572167318714
+        ]
+      },
+      "counts": {
+        "lv": 14078,
+        "septal": 3247,
+        "lateral": 2875,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2405,
+        "la": 3016,
+        "ra": 3201,
+        "mlAnterior": 56,
+        "mlPosterior": 32,
+        "av": 0,
+        "tv": 127,
+        "root": 0,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 21,
+        "tricuspidAnnulus": 13,
+        "chordae": 8,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 33,
+      "timeS": 1.416666666666667,
+      "phase": 0.6861084483823279,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 1.1018518518518519,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 28.60185185185185,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.645673455759984,
+          0.40559384890097877,
+          -0.646992595213153
+        ],
+        "lateral": [
+          0.7609763587585647,
+          0.2714085295074271,
+          -0.5892812499317903
+        ],
+        "normal": [
+          -0.06340954137601854,
+          -0.8728293303070805,
+          -0.48388861344133416
+        ]
+      },
+      "counts": {
+        "lv": 14937,
+        "septal": 3131,
+        "lateral": 2756,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2867,
+        "la": 2712,
+        "ra": 3008,
+        "mlAnterior": 66,
+        "mlPosterior": 27,
+        "av": 0,
+        "tv": 121,
+        "root": 4,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 10,
+        "chordae": 8,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 34,
+      "timeS": 1.4583333333333337,
+      "phase": 0.7348344095434519,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 1.5986689814814816,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 29.09866898148148,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6451485668538123,
+          0.4126427539819169,
+          -0.6430468756418087
+        ],
+        "lateral": [
+          0.7611778447320331,
+          0.2741143506543778,
+          -0.5877666300960156
+        ],
+        "normal": [
+          -0.06626926418460971,
+          -0.8686698339136386,
+          -0.49093900259898116
+        ]
+      },
+      "counts": {
+        "lv": 15577,
+        "septal": 2999,
+        "lateral": 2630,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3120,
+        "la": 2416,
+        "ra": 2869,
+        "mlAnterior": 83,
+        "mlPosterior": 25,
+        "av": 0,
+        "tv": 119,
+        "root": 44,
+        "lvot": 0,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 17,
+        "tricuspidAnnulus": 7,
+        "chordae": 9,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 92
+    },
+    {
+      "i": 35,
+      "timeS": 1.5000000000000004,
+      "phase": 0.7835603707045758,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 2.125,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 29.625,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6445672655124215,
+          0.4200733741980601,
+          -0.6388046653866083
+        ],
+        "lateral": [
+          0.7614009854105107,
+          0.2769666985133622,
+          -0.5861381981499858
+        ],
+        "normal": [
+          -0.0692934314761737,
+          -0.8641919973041092,
+          -0.4983679485578822
+        ]
+      },
+      "counts": {
+        "lv": 16018,
+        "septal": 2905,
+        "lateral": 2510,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3200,
+        "la": 2117,
+        "ra": 2763,
+        "mlAnterior": 102,
+        "mlPosterior": 19,
+        "av": 0,
+        "tv": 123,
+        "root": 199,
+        "lvot": 12,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 15,
+        "tricuspidAnnulus": 7,
+        "chordae": 6,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 91
+    },
+    {
+      "i": 36,
+      "timeS": 1.5416666666666672,
+      "phase": 0.8322863318656998,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 2.651331018518519,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 30.15133101851852,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6439600536069442,
+          0.42746527921631394,
+          -0.6344989238943286
+        ],
+        "lateral": [
+          0.7616340722226688,
+          0.2798041850002676,
+          -0.5844853788469401
+        ],
+        "normal": [
+          -0.0723117513828608,
+          -0.8596412351212891,
+          -0.5057548393155408
+        ]
+      },
+      "counts": {
+        "lv": 16272,
+        "septal": 2885,
+        "lateral": 2456,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3199,
+        "la": 1821,
+        "ra": 2705,
+        "mlAnterior": 127,
+        "mlPosterior": 9,
+        "av": 0,
+        "tv": 128,
+        "root": 388,
+        "lvot": 44,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 5,
+        "chordae": 7,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 91
+    },
+    {
+      "i": 37,
+      "timeS": 1.583333333333334,
+      "phase": 0.8810122930268238,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 3.148148148148148,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 30.64814814814815,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6433631651645032,
+          0.4344066036098827,
+          -0.6303766655339004
+        ],
+        "lateral": [
+          0.7618631962286502,
+          0.2824687097904726,
+          -0.5829029921192473
+        ],
+        "normal": [
+          -0.07515522564517935,
+          -0.8552790952253144,
+          -0.5126883666797893
+        ]
+      },
+      "counts": {
+        "lv": 16479,
+        "septal": 2848,
+        "lateral": 2416,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3298,
+        "la": 1431,
+        "ra": 2595,
+        "mlAnterior": 146,
+        "mlPosterior": 1,
+        "av": 0,
+        "tv": 147,
+        "root": 584,
+        "lvot": 87,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 17,
+        "tricuspidAnnulus": 7,
+        "chordae": 5,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 91
+    },
+    {
+      "i": 38,
+      "timeS": 1.6250000000000007,
+      "phase": 0.9297382541879478,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 3.5859375,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.0859375,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6428181329137885,
+          0.4404937491364696,
+          -0.626697778014992
+        ],
+        "lateral": [
+          0.762072414507634,
+          0.2848053460341561,
+          -0.5814907995117978
+        ],
+        "normal": [
+          -0.07765618483891845,
+          -0.851381918907174,
+          -0.518766175761491
+        ]
+      },
+      "counts": {
+        "lv": 16962,
+        "septal": 2673,
+        "lateral": 2369,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3611,
+        "la": 1044,
+        "ra": 2506,
+        "mlAnterior": 129,
+        "mlPosterior": 0,
+        "av": 0,
+        "tv": 154,
+        "root": 722,
+        "lvot": 126,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 23,
+        "tricuspidAnnulus": 9,
+        "chordae": 9,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 91
+    },
+    {
+      "i": 39,
+      "timeS": 1.6666666666666674,
+      "phase": 0.9784642153490717,
+      "beat": 1,
+      "stage": "barrido",
+      "delta": 3.9351851851851856,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.435185185185187,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6423705489581304,
+          0.44532974164238104,
+          -0.6237319127958423
+        ],
+        "lateral": [
+          0.7622442258908697,
+          0.2866617096308763,
+          -0.5803523105214038
+        ],
+        "normal": [
+          -0.07964808803266282,
+          -0.8482372813312518,
+          -0.52359306396524
+        ]
+      },
+      "counts": {
+        "lv": 17476,
+        "septal": 2678,
+        "lateral": 2276,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3593,
+        "la": 907,
+        "ra": 2444,
+        "mlAnterior": 32,
+        "mlPosterior": 0,
+        "av": 3,
+        "tv": 162,
+        "root": 773,
+        "lvot": 173,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 23,
+        "tricuspidAnnulus": 5,
+        "chordae": 1,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 91
+    },
+    {
+      "i": 40,
+      "timeS": 1.7083333333333341,
+      "phase": 0.02816980877980607,
+      "beat": 2,
+      "stage": "barrido",
+      "delta": 4.166377314814815,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.666377314814817,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.642068029155963,
+          0.44852115032362727,
+          -0.6217535071458368
+        ],
+        "lateral": [
+          0.7623603523628082,
+          0.2878867766447065,
+          -0.5795928717456559
+        ],
+        "normal": [
+          -0.08096504851497974,
+          -0.8461382756650897,
+          -0.526777637503222
+        ]
+      },
+      "counts": {
+        "lv": 17606,
+        "septal": 2658,
+        "lateral": 2239,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3686,
+        "la": 820,
+        "ra": 2372,
+        "mlAnterior": 15,
+        "mlPosterior": 0,
+        "av": 13,
+        "tv": 116,
+        "root": 796,
+        "lvot": 208,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 30,
+        "tricuspidAnnulus": 5,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 41,
+      "timeS": 1.7500000000000009,
+      "phase": 0.07865131293651603,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17722,
+        "septal": 2642,
+        "lateral": 2231,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3712,
+        "la": 783,
+        "ra": 2351,
+        "mlAnterior": 13,
+        "mlPosterior": 0,
+        "av": 14,
+        "tv": 117,
+        "root": 806,
+        "lvot": 214,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 29,
+        "tricuspidAnnulus": 6,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 42,
+      "timeS": 1.7916666666666676,
+      "phase": 0.129132817093226,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17812,
+        "septal": 2631,
+        "lateral": 2219,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3741,
+        "la": 786,
+        "ra": 2370,
+        "mlAnterior": 17,
+        "mlPosterior": 0,
+        "av": 11,
+        "tv": 120,
+        "root": 796,
+        "lvot": 210,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 25,
+        "tricuspidAnnulus": 5,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 43,
+      "timeS": 1.8333333333333344,
+      "phase": 0.17961432124993595,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17322,
+        "septal": 2725,
+        "lateral": 2342,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3760,
+        "la": 802,
+        "ra": 2390,
+        "mlAnterior": 16,
+        "mlPosterior": 0,
+        "av": 16,
+        "tv": 118,
+        "root": 793,
+        "lvot": 217,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 27,
+        "tricuspidAnnulus": 7,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 44,
+      "timeS": 1.875000000000001,
+      "phase": 0.23009582540664592,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 16341,
+        "septal": 2858,
+        "lateral": 2502,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3588,
+        "la": 887,
+        "ra": 2483,
+        "mlAnterior": 13,
+        "mlPosterior": 0,
+        "av": 18,
+        "tv": 117,
+        "root": 808,
+        "lvot": 232,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 29,
+        "tricuspidAnnulus": 7,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 45,
+      "timeS": 1.9166666666666679,
+      "phase": 0.28057732956335585,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 15111,
+        "septal": 3064,
+        "lateral": 2725,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3248,
+        "la": 1052,
+        "ra": 2584,
+        "mlAnterior": 13,
+        "mlPosterior": 0,
+        "av": 20,
+        "tv": 121,
+        "root": 820,
+        "lvot": 255,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 28,
+        "tricuspidAnnulus": 4,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 46,
+      "timeS": 1.9583333333333346,
+      "phase": 0.33105883372006584,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 13845,
+        "septal": 3236,
+        "lateral": 2922,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2847,
+        "la": 1261,
+        "ra": 2693,
+        "mlAnterior": 14,
+        "mlPosterior": 0,
+        "av": 15,
+        "tv": 118,
+        "root": 844,
+        "lvot": 287,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 28,
+        "tricuspidAnnulus": 8,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 47,
+      "timeS": 2.0000000000000013,
+      "phase": 0.3815403378767758,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 12791,
+        "septal": 3412,
+        "lateral": 3103,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2487,
+        "la": 1435,
+        "ra": 2808,
+        "mlAnterior": 14,
+        "mlPosterior": 0,
+        "av": 17,
+        "tv": 127,
+        "root": 870,
+        "lvot": 312,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 29,
+        "tricuspidAnnulus": 6,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 48,
+      "timeS": 2.041666666666668,
+      "phase": 0.4320218420334858,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 12160,
+        "septal": 3508,
+        "lateral": 3197,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2317,
+        "la": 1553,
+        "ra": 2901,
+        "mlAnterior": 14,
+        "mlPosterior": 0,
+        "av": 12,
+        "tv": 116,
+        "root": 883,
+        "lvot": 335,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 30,
+        "tricuspidAnnulus": 9,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 49,
+      "timeS": 2.0833333333333344,
+      "phase": 0.4825033461901958,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 12168,
+        "septal": 3477,
+        "lateral": 3151,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2254,
+        "la": 1598,
+        "ra": 2949,
+        "mlAnterior": 15,
+        "mlPosterior": 0,
+        "av": 15,
+        "tv": 123,
+        "root": 886,
+        "lvot": 339,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 27,
+        "tricuspidAnnulus": 5,
+        "chordae": 5,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 50,
+      "timeS": 2.125000000000001,
+      "phase": 0.5329848503469058,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 12598,
+        "septal": 3423,
+        "lateral": 3062,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2277,
+        "la": 1568,
+        "ra": 2947,
+        "mlAnterior": 14,
+        "mlPosterior": 0,
+        "av": 15,
+        "tv": 136,
+        "root": 888,
+        "lvot": 332,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 29,
+        "tricuspidAnnulus": 7,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 75
+    },
+    {
+      "i": 51,
+      "timeS": 2.1666666666666674,
+      "phase": 0.5834663545036158,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 12909,
+        "septal": 3265,
+        "lateral": 2973,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2371,
+        "la": 1502,
+        "ra": 2899,
+        "mlAnterior": 180,
+        "mlPosterior": 0,
+        "av": 13,
+        "tv": 200,
+        "root": 881,
+        "lvot": 326,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 18,
+        "tricuspidAnnulus": 7,
+        "chordae": 5,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 75
+    },
+    {
+      "i": 52,
+      "timeS": 2.208333333333334,
+      "phase": 0.6339478586603258,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 13864,
+        "septal": 3110,
+        "lateral": 2861,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2775,
+        "la": 1301,
+        "ra": 2752,
+        "mlAnterior": 150,
+        "mlPosterior": 0,
+        "av": 14,
+        "tv": 199,
+        "root": 853,
+        "lvot": 291,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 5,
+        "chordae": 7,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 75
+    },
+    {
+      "i": 53,
+      "timeS": 2.2500000000000004,
+      "phase": 0.6844293628170357,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 14767,
+        "septal": 3024,
+        "lateral": 2745,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3176,
+        "la": 1099,
+        "ra": 2626,
+        "mlAnterior": 152,
+        "mlPosterior": 0,
+        "av": 16,
+        "tv": 190,
+        "root": 837,
+        "lvot": 262,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 21,
+        "tricuspidAnnulus": 5,
+        "chordae": 10,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 75
+    },
+    {
+      "i": 54,
+      "timeS": 2.291666666666667,
+      "phase": 0.7349108669737455,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 15417,
+        "septal": 2973,
+        "lateral": 2628,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3326,
+        "la": 996,
+        "ra": 2569,
+        "mlAnterior": 159,
+        "mlPosterior": 0,
+        "av": 16,
+        "tv": 172,
+        "root": 828,
+        "lvot": 246,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 5,
+        "chordae": 7,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 75
+    },
+    {
+      "i": 55,
+      "timeS": 2.3333333333333335,
+      "phase": 0.7853923711304555,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 15997,
+        "septal": 2884,
+        "lateral": 2506,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3337,
+        "la": 967,
+        "ra": 2575,
+        "mlAnterior": 57,
+        "mlPosterior": 0,
+        "av": 15,
+        "tv": 170,
+        "root": 822,
+        "lvot": 240,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 6,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 56,
+      "timeS": 2.375,
+      "phase": 0.8358738752871654,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 16281,
+        "septal": 2860,
+        "lateral": 2458,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3278,
+        "la": 949,
+        "ra": 2582,
+        "mlAnterior": 57,
+        "mlPosterior": 0,
+        "av": 16,
+        "tv": 168,
+        "root": 825,
+        "lvot": 241,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 20,
+        "tricuspidAnnulus": 6,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 57,
+      "timeS": 2.4166666666666665,
+      "phase": 0.8863553794438753,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 16393,
+        "septal": 2818,
+        "lateral": 2433,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3397,
+        "la": 889,
+        "ra": 2484,
+        "mlAnterior": 182,
+        "mlPosterior": 0,
+        "av": 15,
+        "tv": 172,
+        "root": 816,
+        "lvot": 233,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 22,
+        "tricuspidAnnulus": 5,
+        "chordae": 8,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 58,
+      "timeS": 2.458333333333333,
+      "phase": 0.9368368836005853,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 16984,
+        "septal": 2655,
+        "lateral": 2351,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3670,
+        "la": 827,
+        "ra": 2386,
+        "mlAnterior": 149,
+        "mlPosterior": 0,
+        "av": 14,
+        "tv": 171,
+        "root": 806,
+        "lvot": 222,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 24,
+        "tricuspidAnnulus": 3,
+        "chordae": 9,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 59,
+      "timeS": 2.4999999999999996,
+      "phase": 0.9873183877572952,
+      "beat": 2,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17506,
+        "septal": 2673,
+        "lateral": 2264,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3600,
+        "la": 813,
+        "ra": 2401,
+        "mlAnterior": 17,
+        "mlPosterior": 0,
+        "av": 16,
+        "tv": 184,
+        "root": 801,
+        "lvot": 216,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 25,
+        "tricuspidAnnulus": 5,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 60,
+      "timeS": 2.541666666666666,
+      "phase": 0.03631928596801818,
+      "beat": 3,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17625,
+        "septal": 2655,
+        "lateral": 2243,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3699,
+        "la": 804,
+        "ra": 2355,
+        "mlAnterior": 15,
+        "mlPosterior": 0,
+        "av": 15,
+        "tv": 117,
+        "root": 798,
+        "lvot": 217,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 27,
+        "tricuspidAnnulus": 6,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 61,
+      "timeS": 2.5833333333333326,
+      "phase": 0.08482345073479468,
+      "beat": 3,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17738,
+        "septal": 2639,
+        "lateral": 2228,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3715,
+        "la": 779,
+        "ra": 2341,
+        "mlAnterior": 14,
+        "mlPosterior": 0,
+        "av": 17,
+        "tv": 119,
+        "root": 802,
+        "lvot": 213,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 26,
+        "tricuspidAnnulus": 7,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 62,
+      "timeS": 2.624999999999999,
+      "phase": 0.13332761550157116,
+      "beat": 3,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17795,
+        "septal": 2638,
+        "lateral": 2228,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3745,
+        "la": 785,
+        "ra": 2370,
+        "mlAnterior": 16,
+        "mlPosterior": 0,
+        "av": 14,
+        "tv": 121,
+        "root": 794,
+        "lvot": 210,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 26,
+        "tricuspidAnnulus": 5,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 63,
+      "timeS": 2.6666666666666656,
+      "phase": 0.18183178026834765,
+      "beat": 3,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 17291,
+        "septal": 2732,
+        "lateral": 2342,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3755,
+        "la": 804,
+        "ra": 2393,
+        "mlAnterior": 15,
+        "mlPosterior": 0,
+        "av": 19,
+        "tv": 121,
+        "root": 793,
+        "lvot": 215,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 27,
+        "tricuspidAnnulus": 7,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 64,
+      "timeS": 2.708333333333332,
+      "phase": 0.23033594503512417,
+      "beat": 3,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 16333,
+        "septal": 2860,
+        "lateral": 2504,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3585,
+        "la": 888,
+        "ra": 2484,
+        "mlAnterior": 13,
+        "mlPosterior": 0,
+        "av": 18,
+        "tv": 120,
+        "root": 807,
+        "lvot": 234,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 29,
+        "tricuspidAnnulus": 7,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 65,
+      "timeS": 2.7499999999999987,
+      "phase": 0.27884010980190066,
+      "beat": 3,
+      "stage": "entrada",
+      "delta": 4.25,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.75,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419573857111001,
+          0.4496735387220235,
+          -0.6210349615796068
+        ],
+        "lateral": [
+          0.7624028244020037,
+          0.2883291371052429,
+          -0.5793170479452461
+        ],
+        "normal": [
+          -0.08144107240709922,
+          -0.8453756663574838,
+          -0.5279273950609333
+        ]
+      },
+      "counts": {
+        "lv": 15152,
+        "septal": 3058,
+        "lateral": 2719,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3267,
+        "la": 1046,
+        "ra": 2575,
+        "mlAnterior": 15,
+        "mlPosterior": 0,
+        "av": 17,
+        "tv": 118,
+        "root": 823,
+        "lvot": 257,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 28,
+        "tricuspidAnnulus": 5,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 66,
+      "timeS": 2.791666666666665,
+      "phase": 0.32734427456867715,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 4.271520543981482,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.77152054398148,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6419288063654401,
+          0.44996994104846566,
+          -0.6208497883635642
+        ],
+        "lateral": [
+          0.7624137949849473,
+          0.2884429152982648,
+          -0.5792459666073554
+        ],
+        "normal": [
+          -0.081563550528976,
+          -0.8451791151981213,
+          -0.5282231067058965
+        ]
+      },
+      "counts": {
+        "lv": 13934,
+        "septal": 3221,
+        "lateral": 2905,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2868,
+        "la": 1229,
+        "ra": 2688,
+        "mlAnterior": 14,
+        "mlPosterior": 0,
+        "av": 18,
+        "tv": 120,
+        "root": 850,
+        "lvot": 282,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 27,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 67,
+      "timeS": 2.8333333333333317,
+      "phase": 0.37584843933545364,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 4.333622685185185,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.833622685185183,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6418460937768102,
+          0.45082488679828353,
+          -0.6203148501743005
+        ],
+        "lateral": [
+          0.7624455453729665,
+          0.28877109822352637,
+          -0.5790406230755301
+        ],
+        "normal": [
+          -0.08191692282043844,
+          -0.844611256303214,
+          -0.5290760280730332
+        ]
+      },
+      "counts": {
+        "lv": 12882,
+        "septal": 3395,
+        "lateral": 3091,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2535,
+        "la": 1372,
+        "ra": 2787,
+        "mlAnterior": 12,
+        "mlPosterior": 0,
+        "av": 16,
+        "tv": 119,
+        "root": 883,
+        "lvot": 319,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 28,
+        "tricuspidAnnulus": 7,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 68,
+      "timeS": 2.8749999999999982,
+      "phase": 0.4243526041022302,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 4.4326171875,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 31.9326171875,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6417135058342337,
+          0.452186531624736,
+          -0.6194603434015197
+        ],
+        "lateral": [
+          0.762496441115601,
+          0.2892937847008935,
+          -0.5787126086577653
+        ],
+        "normal": [
+          -0.08248002010171729,
+          -0.8437040042281563,
+          -0.5304343498807327
+        ]
+      },
+      "counts": {
+        "lv": 12210,
+        "septal": 3495,
+        "lateral": 3195,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2326,
+        "la": 1450,
+        "ra": 2879,
+        "mlAnterior": 11,
+        "mlPosterior": 0,
+        "av": 16,
+        "tv": 132,
+        "root": 909,
+        "lvot": 355,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 27,
+        "tricuspidAnnulus": 6,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 69,
+      "timeS": 2.9166666666666647,
+      "phase": 0.47285676886900674,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 4.564814814814815,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 32.06481481481482,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6415350314381862,
+          0.4540025913397144,
+          -0.6183158177617892
+        ],
+        "lateral": [
+          0.7625649510174186,
+          0.2899909047109504,
+          -0.578273266427497
+        ],
+        "normal": [
+          -0.08323159807073227,
+          -0.8424885294422406,
+          -0.5322457879972778
+        ]
+      },
+      "counts": {
+        "lv": 12043,
+        "septal": 3499,
+        "lateral": 3194,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2275,
+        "la": 1444,
+        "ra": 2922,
+        "mlAnterior": 7,
+        "mlPosterior": 0,
+        "av": 22,
+        "tv": 123,
+        "root": 942,
+        "lvot": 371,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 27,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 81
+    },
+    {
+      "i": 70,
+      "timeS": 2.9583333333333313,
+      "phase": 0.5213609336357833,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 4.726526331018519,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 32.22652633101852,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6413145109171828,
+          0.45622052918863826,
+          -0.6169104690584314
+        ],
+        "lateral": [
+          0.762649600914419,
+          0.2908422912830961,
+          -0.5777338036035945
+        ],
+        "normal": [
+          -0.08415036727271291,
+          -0.8409955947257024,
+          -0.5344577863029315
+        ]
+      },
+      "counts": {
+        "lv": 12466,
+        "septal": 3390,
+        "lateral": 3070,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2318,
+        "la": 1347,
+        "ra": 2904,
+        "mlAnterior": 4,
+        "mlPosterior": 0,
+        "av": 26,
+        "tv": 129,
+        "root": 968,
+        "lvot": 377,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 26,
+        "tricuspidAnnulus": 9,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 71
+    },
+    {
+      "i": 71,
+      "timeS": 2.999999999999998,
+      "phase": 0.5698650984025597,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 4.9140625,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 32.4140625,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6410557437347173,
+          0.458787723940622,
+          -0.6152734008439766
+        ],
+        "lateral": [
+          0.7627489323292151,
+          0.2918277450193143,
+          -0.5771053919931656
+        ],
+        "normal": [
+          -0.08521502012774249,
+          -0.8392558558618024,
+          -0.5370176987272419
+        ]
+      },
+      "counts": {
+        "lv": 12843,
+        "septal": 3296,
+        "lateral": 3021,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2337,
+        "la": 1190,
+        "ra": 2865,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 29,
+        "tv": 218,
+        "root": 996,
+        "lvot": 387,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 22,
+        "tricuspidAnnulus": 6,
+        "chordae": 0,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 71
+    },
+    {
+      "i": 72,
+      "timeS": 3.0416666666666643,
+      "phase": 0.6183692631693363,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 5.123734085648149,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 32.62373408564815,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6407625833801242,
+          0.46165161987778547,
+          -0.6134338543023584
+        ],
+        "lateral": [
+          0.7628614660458418,
+          0.29292709166967523,
+          -0.5763992562350645
+        ],
+        "normal": [
+          -0.08640425546475901,
+          -0.83730012589881,
+          -0.5398729515426924
+        ]
+      },
+      "counts": {
+        "lv": 13448,
+        "septal": 3116,
+        "lateral": 2923,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 2670,
+        "la": 866,
+        "ra": 2706,
+        "mlAnterior": 159,
+        "mlPosterior": 0,
+        "av": 35,
+        "tv": 228,
+        "root": 1018,
+        "lvot": 365,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 11,
+        "tricuspidAnnulus": 7,
+        "chordae": 8,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 71
+    },
+    {
+      "i": 73,
+      "timeS": 3.083333333333331,
+      "phase": 0.6668734279361127,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 5.351851851851852,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 32.851851851851855,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6404390193772587,
+          0.4647598592873316,
+          -0.6114214059503604
+        ],
+        "lateral": [
+          0.7629856706295737,
+          0.2941202329912798,
+          -0.575626749690366
+        ],
+        "normal": [
+          -0.08769680081414268,
+          -0.8351596025553291,
+          -0.542971186515997
+        ]
+      },
+      "counts": {
+        "lv": 14369,
+        "septal": 3037,
+        "lateral": 2812,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3104,
+        "la": 318,
+        "ra": 2527,
+        "mlAnterior": 148,
+        "mlPosterior": 0,
+        "av": 40,
+        "tv": 208,
+        "root": 1042,
+        "lvot": 344,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 3,
+        "tricuspidAnnulus": 6,
+        "chordae": 9,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 71
+    },
+    {
+      "i": 74,
+      "timeS": 3.1249999999999973,
+      "phase": 0.7153775927028891,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 5.5947265625,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 33.0947265625,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.64008924638072,
+          0.4680603976405135,
+          -0.6092661330062308
+        ],
+        "lateral": [
+          0.7631199359033711,
+          0.2953871909613214,
+          -0.5747994179214297
+        ],
+        "normal": [
+          -0.08907143253926283,
+          -0.8328660586052143,
+          -0.5462603850992851
+        ]
+      },
+      "counts": {
+        "lv": 15084,
+        "septal": 2988,
+        "lateral": 2711,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3322,
+        "la": 120,
+        "ra": 2338,
+        "mlAnterior": 134,
+        "mlPosterior": 0,
+        "av": 42,
+        "tv": 236,
+        "root": 1074,
+        "lvot": 330,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 6,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 71
+    },
+    {
+      "i": 75,
+      "timeS": 3.166666666666664,
+      "phase": 0.7638817574696656,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 5.848668981481482,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 33.34866898148148,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6397177203616252,
+          0.47150160128541196,
+          -0.6069987464901538
+        ],
+        "lateral": [
+          0.7632625513801817,
+          0.2967081452778306,
+          -0.5739290497843835
+        ],
+        "normal": [
+          -0.0905069937404901,
+          -0.8304519953080264,
+          -0.5496889734868043
+        ]
+      },
+      "counts": {
+        "lv": 15705,
+        "septal": 2913,
+        "lateral": 2600,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3338,
+        "la": 65,
+        "ra": 2270,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 45,
+        "tv": 254,
+        "root": 1125,
+        "lvot": 324,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 7,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 68
+    },
+    {
+      "i": 76,
+      "timeS": 3.2083333333333304,
+      "phase": 0.8123859222364421,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 6.109989872685185,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 33.60998987268518,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6393292019141081,
+          0.47503232718630917,
+          -0.6046506923074091
+        ],
+        "lateral": [
+          0.7634116896391313,
+          0.2980634639687532,
+          -0.5730277162313134
+        ],
+        "normal": [
+          -0.09198240974336568,
+          -0.8279507591486993,
+          -0.5532059080694064
+        ]
+      },
+      "counts": {
+        "lv": 16017,
+        "septal": 2885,
+        "lateral": 2544,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3293,
+        "la": 26,
+        "ra": 2218,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 48,
+        "tv": 260,
+        "root": 1170,
+        "lvot": 322,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 68
+    },
+    {
+      "i": 77,
+      "timeS": 3.249999999999997,
+      "phase": 0.8608900870032186,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 6.375,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 33.875,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.638928786739739,
+          0.4786019840114488,
+          -0.6022542207204447
+        ],
+        "lateral": [
+          0.7635653946236539,
+          0.29943372684134306,
+          -0.5721077969780938
+        ],
+        "normal": [
+          -0.09347670088588325,
+          -0.8253966223157259,
+          -0.5567607405890633
+        ]
+      },
+      "counts": {
+        "lv": 16186,
+        "septal": 2843,
+        "lateral": 2495,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3283,
+        "la": 9,
+        "ra": 2143,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 51,
+        "tv": 259,
+        "root": 1216,
+        "lvot": 320,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 68
+    },
+    {
+      "i": 78,
+      "timeS": 3.2916666666666634,
+      "phase": 0.909394251769995,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 6.640010127314815,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 34.14001012731482,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.638521923389541,
+          0.4821605737026198,
+          -0.5998424247397667
+        ],
+        "lateral": [
+          0.7637215748309695,
+          0.3007997414392313,
+          -0.5711819952412684
+        ],
+        "normal": [
+          -0.09496899224813361,
+          -0.8228248274796119,
+          -0.5603036621284228
+        ]
+      },
+      "counts": {
+        "lv": 16403,
+        "septal": 2719,
+        "lateral": 2494,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3668,
+        "la": 0,
+        "ra": 1819,
+        "mlAnterior": 126,
+        "mlPosterior": 0,
+        "av": 49,
+        "tv": 234,
+        "root": 1254,
+        "lvot": 292,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 68
+    },
+    {
+      "i": 79,
+      "timeS": 3.33333333333333,
+      "phase": 0.9578984165367714,
+      "beat": 3,
+      "stage": "barrido",
+      "delta": 6.901331018518519,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 34.40133101851852,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6381144183615705,
+          0.48565871255330934,
+          -0.5974492480538722
+        ],
+        "lateral": [
+          0.7638780013553035,
+          0.30214255113357114,
+          -0.5702633407820682
+        ],
+        "normal": [
+          -0.09643851992073763,
+          -0.820271597530696,
+          -0.5637855249648913
+        ]
+      },
+      "counts": {
+        "lv": 16995,
+        "septal": 2713,
+        "lateral": 2397,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3660,
+        "la": 0,
+        "ra": 1589,
+        "mlAnterior": 33,
+        "mlPosterior": 0,
+        "av": 48,
+        "tv": 290,
+        "root": 1271,
+        "lvot": 282,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 7,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 68
+    },
+    {
+      "i": 80,
+      "timeS": 3.3749999999999964,
+      "phase": 0.006813339391484646,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 7.1552734375,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 34.6552734375,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6377124286652508,
+          0.4890476307757915,
+          -0.5951094631733329
+        ],
+        "lateral": [
+          0.7640323107421749,
+          0.3034434349568583,
+          -0.5693651815167097
+        ],
+        "normal": [
+          -0.09786463338632723,
+          -0.817774110995309,
+          -0.567157841273478
+        ]
+      },
+      "counts": {
+        "lv": 17203,
+        "septal": 2721,
+        "lateral": 2350,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3834,
+        "la": 0,
+        "ra": 1378,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 45,
+        "tv": 137,
+        "root": 1295,
+        "lvot": 278,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 4,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 62
+    },
+    {
+      "i": 81,
+      "timeS": 3.416666666666663,
+      "phase": 0.058429292518610114,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 7.398148148148148,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 34.898148148148145,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6373224419708206,
+          0.4922791495498308,
+          -0.5928586204811779
+        ],
+        "lateral": [
+          0.7641820126083089,
+          0.3046838987927536,
+          -0.5685011639586688
+        ],
+        "normal": [
+          -0.09922679359056366,
+          -0.8153704438688848,
+          -0.5703727576758845
+        ]
+      },
+      "counts": {
+        "lv": 17294,
+        "septal": 2723,
+        "lateral": 2349,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3903,
+        "la": 0,
+        "ra": 1189,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 58,
+        "tv": 122,
+        "root": 1315,
+        "lvot": 264,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 3,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 62
+    },
+    {
+      "i": 82,
+      "timeS": 3.4583333333333295,
+      "phase": 0.11004524564573558,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 7.626265914351852,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 35.126265914351855,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6369512444623912,
+          0.49530563461497457,
+          -0.5907329688585777
+        ],
+        "lateral": [
+          0.7643245019816903,
+          0.30584565756183413,
+          -0.5676852027497381
+        ],
+        "normal": [
+          -0.10050456630548328,
+          -0.8130994785813279,
+          -0.5733830047032439
+        ]
+      },
+      "counts": {
+        "lv": 17362,
+        "septal": 2732,
+        "lateral": 2340,
+        "anterior": 0,
+        "inferior": 0,
+        "rv": 3934,
+        "la": 0,
+        "ra": 1120,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 59,
+        "tv": 127,
+        "root": 1338,
+        "lvot": 251,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 62
+    },
+    {
+      "i": 83,
+      "timeS": 3.499999999999996,
+      "phase": 0.16166119877286106,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 7.8359375,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 35.3359375,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6366058765051966,
+          0.49807992559292,
+          -0.588769348489204
+        ],
+        "lateral": [
+          0.7644570763193106,
+          0.3069106080909906,
+          -0.5669314395114725
+        ],
+        "normal": [
+          -0.10167761043800327,
+          -0.8110007807410359,
+          -0.5761418203646114
+        ]
+      },
+      "counts": {
+        "lv": 17079,
+        "septal": 2812,
+        "lateral": 2420,
+        "anterior": 1,
+        "inferior": 0,
+        "rv": 3992,
+        "la": 0,
+        "ra": 1061,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 69,
+        "tv": 122,
+        "root": 1350,
+        "lvot": 243,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 62
+    },
+    {
+      "i": 84,
+      "timeS": 3.5416666666666625,
+      "phase": 0.2132771518999865,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 8.023473668981481,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 35.52347366898148,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6362935762208755,
+          0.5005552404046347,
+          -0.5870050563355543
+        ],
+        "lateral": [
+          0.7645769571665928,
+          0.3078607924225983,
+          -0.5662541912063912
+        ],
+        "normal": [
+          -0.1027256610099114,
+          -0.8091144441872165,
+          -0.5786028471911355
+        ]
+      },
+      "counts": {
+        "lv": 16153,
+        "septal": 2930,
+        "lateral": 2592,
+        "anterior": 13,
+        "inferior": 0,
+        "rv": 3863,
+        "la": 0,
+        "ra": 1129,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 98,
+        "tv": 126,
+        "root": 1353,
+        "lvot": 252,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 3,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 62
+    },
+    {
+      "i": 85,
+      "timeS": 3.583333333333329,
+      "phase": 0.26489310502711194,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 8.185185185185185,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 35.68518518518518,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6360217110383496,
+          0.5026850543774836,
+          -0.5854776846245783
+        ],
+        "lateral": [
+          0.7646813164325429,
+          0.3086783514080909,
+          -0.5656678881384172
+        ],
+        "normal": [
+          -0.1036285066323154,
+          -0.8074809047138454,
+          -0.5807200023554093
+        ]
+      },
+      "counts": {
+        "lv": 14889,
+        "septal": 3132,
+        "lateral": 2825,
+        "anterior": 30,
+        "inferior": 0,
+        "rv": 3506,
+        "la": 0,
+        "ra": 1307,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 116,
+        "tv": 123,
+        "root": 1372,
+        "lvot": 293,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 58
+    },
+    {
+      "i": 86,
+      "timeS": 3.6249999999999956,
+      "phase": 0.31650905815423747,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 8.3173828125,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 35.8173828125,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6357976972517737,
+          0.504422953919848,
+          -0.5842249324773096
+        ],
+        "lateral": [
+          0.7647673072685613,
+          0.3093454685389091,
+          -0.5651870016442672
+        ],
+        "normal": [
+          -0.10436596141719735,
+          -0.8061407226118884,
+          -0.5824473207460451
+        ]
+      },
+      "counts": {
+        "lv": 13495,
+        "septal": 3368,
+        "lateral": 3038,
+        "anterior": 90,
+        "inferior": 0,
+        "rv": 3097,
+        "la": 0,
+        "ra": 1587,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 110,
+        "tv": 125,
+        "root": 1407,
+        "lvot": 328,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 58
+    },
+    {
+      "i": 87,
+      "timeS": 3.666666666666662,
+      "phase": 0.36812501128136293,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 8.416377314814815,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 35.91637731481482,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6356289075710623,
+          0.5057224649744444,
+          -0.5832843905679204
+        ],
+        "lateral": [
+          0.7648320995564717,
+          0.3098443040958996,
+          -0.5648259614318091
+        ],
+        "normal": [
+          -0.1049178314113367,
+          -0.8051343339092552,
+          -0.5837387712088711
+        ]
+      },
+      "counts": {
+        "lv": 12279,
+        "septal": 3509,
+        "lateral": 3162,
+        "anterior": 175,
+        "inferior": 0,
+        "rv": 2678,
+        "la": 0,
+        "ra": 1814,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 90,
+        "tv": 127,
+        "root": 1470,
+        "lvot": 380,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 7,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 58
+    },
+    {
+      "i": 88,
+      "timeS": 3.7083333333333286,
+      "phase": 0.41974096440848846,
+      "beat": 4,
+      "stage": "barrido",
+      "delta": 8.478479456018519,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 35.97847945601852,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6355225665951028,
+          0.5065368568474775,
+          -0.5826932984027291
+        ],
+        "lateral": [
+          0.7648729200325932,
+          0.3101569198463823,
+          -0.5645990624082011
+        ],
+        "normal": [
+          -0.10526387580356356,
+          -0.8045017698715669,
+          -0.584548046549066
+        ]
+      },
+      "counts": {
+        "lv": 11476,
+        "septal": 3633,
+        "lateral": 3201,
+        "anterior": 279,
+        "inferior": 0,
+        "rv": 2432,
+        "la": 0,
+        "ra": 1978,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 75,
+        "tv": 123,
+        "root": 1507,
+        "lvot": 417,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 58
+    },
+    {
+      "i": 89,
+      "timeS": 3.749999999999995,
+      "phase": 0.47135691753561393,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 11277,
+        "septal": 3644,
+        "lateral": 3194,
+        "anterior": 294,
+        "inferior": 0,
+        "rv": 2337,
+        "la": 0,
+        "ra": 2044,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 86,
+        "tv": 128,
+        "root": 1514,
+        "lvot": 425,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 11,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 58
+    },
+    {
+      "i": 90,
+      "timeS": 3.7916666666666616,
+      "phase": 0.5229728706627395,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 11756,
+        "septal": 3535,
+        "lateral": 3140,
+        "anterior": 207,
+        "inferior": 0,
+        "rv": 2390,
+        "la": 0,
+        "ra": 2024,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 83,
+        "tv": 129,
+        "root": 1511,
+        "lvot": 417,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 91,
+      "timeS": 3.833333333333328,
+      "phase": 0.5745888237898649,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 12225,
+        "septal": 3442,
+        "lateral": 3100,
+        "anterior": 166,
+        "inferior": 0,
+        "rv": 2239,
+        "la": 0,
+        "ra": 1946,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 85,
+        "tv": 397,
+        "root": 1501,
+        "lvot": 406,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 92,
+      "timeS": 3.8749999999999947,
+      "phase": 0.6262047769169904,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 12965,
+        "septal": 3254,
+        "lateral": 3011,
+        "anterior": 130,
+        "inferior": 0,
+        "rv": 2589,
+        "la": 0,
+        "ra": 1679,
+        "mlAnterior": 143,
+        "mlPosterior": 0,
+        "av": 95,
+        "tv": 509,
+        "root": 1469,
+        "lvot": 348,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 10,
+        "chordae": 8,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 93,
+      "timeS": 3.916666666666661,
+      "phase": 0.6778207300441158,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 13954,
+        "septal": 3218,
+        "lateral": 2905,
+        "anterior": 95,
+        "inferior": 0,
+        "rv": 3067,
+        "la": 0,
+        "ra": 1377,
+        "mlAnterior": 123,
+        "mlPosterior": 0,
+        "av": 85,
+        "tv": 395,
+        "root": 1438,
+        "lvot": 312,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 11,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 94,
+      "timeS": 3.9583333333333277,
+      "phase": 0.7294366831712412,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 14798,
+        "septal": 3129,
+        "lateral": 2806,
+        "anterior": 63,
+        "inferior": 0,
+        "rv": 3352,
+        "la": 0,
+        "ra": 1188,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 85,
+        "tv": 290,
+        "root": 1427,
+        "lvot": 292,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 8,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 95,
+      "timeS": 3.9999999999999942,
+      "phase": 0.7810526362983666,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 15323,
+        "septal": 3033,
+        "lateral": 2689,
+        "anterior": 39,
+        "inferior": 0,
+        "rv": 3435,
+        "la": 0,
+        "ra": 1124,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 83,
+        "tv": 228,
+        "root": 1425,
+        "lvot": 281,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 7,
+        "chordae": 5,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 96,
+      "timeS": 4.041666666666661,
+      "phase": 0.8326685894254922,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 15648,
+        "septal": 3012,
+        "lateral": 2632,
+        "anterior": 35,
+        "inferior": 0,
+        "rv": 3388,
+        "la": 0,
+        "ra": 1111,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 86,
+        "tv": 232,
+        "root": 1421,
+        "lvot": 267,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 97,
+      "timeS": 4.083333333333328,
+      "phase": 0.8842845425526176,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 15897,
+        "septal": 2978,
+        "lateral": 2599,
+        "anterior": 31,
+        "inferior": 0,
+        "rv": 3465,
+        "la": 0,
+        "ra": 1120,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 83,
+        "tv": 264,
+        "root": 1416,
+        "lvot": 261,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 4,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 98,
+      "timeS": 4.124999999999995,
+      "phase": 0.935900495679743,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 16360,
+        "septal": 2846,
+        "lateral": 2519,
+        "anterior": 31,
+        "inferior": 0,
+        "rv": 3616,
+        "la": 0,
+        "ra": 1080,
+        "mlAnterior": 99,
+        "mlPosterior": 0,
+        "av": 85,
+        "tv": 416,
+        "root": 1398,
+        "lvot": 237,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 8,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 99,
+      "timeS": 4.166666666666662,
+      "phase": 0.9875164488068684,
+      "beat": 4,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 16872,
+        "septal": 2820,
+        "lateral": 2430,
+        "anterior": 24,
+        "inferior": 0,
+        "rv": 3871,
+        "la": 0,
+        "ra": 987,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 88,
+        "tv": 170,
+        "root": 1390,
+        "lvot": 228,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 100,
+      "timeS": 4.208333333333329,
+      "phase": 0.038302996305095836,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 16999,
+        "septal": 2796,
+        "lateral": 2408,
+        "anterior": 25,
+        "inferior": 0,
+        "rv": 3953,
+        "la": 0,
+        "ra": 1066,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 87,
+        "tv": 123,
+        "root": 1387,
+        "lvot": 225,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 4,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 101,
+      "timeS": 4.249999999999996,
+      "phase": 0.0888249567318299,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 17120,
+        "septal": 2783,
+        "lateral": 2387,
+        "anterior": 23,
+        "inferior": 0,
+        "rv": 3988,
+        "la": 0,
+        "ra": 1053,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 87,
+        "tv": 124,
+        "root": 1386,
+        "lvot": 221,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 3,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 102,
+      "timeS": 4.2916666666666625,
+      "phase": 0.13934691715856395,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 17135,
+        "septal": 2785,
+        "lateral": 2398,
+        "anterior": 23,
+        "inferior": 0,
+        "rv": 4014,
+        "la": 0,
+        "ra": 956,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 76,
+        "tv": 120,
+        "root": 1394,
+        "lvot": 214,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 103,
+      "timeS": 4.3333333333333295,
+      "phase": 0.18986887758529802,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 16492,
+        "septal": 2899,
+        "lateral": 2543,
+        "anterior": 31,
+        "inferior": 0,
+        "rv": 3981,
+        "la": 0,
+        "ra": 955,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 88,
+        "tv": 121,
+        "root": 1394,
+        "lvot": 230,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 104,
+      "timeS": 4.3749999999999964,
+      "phase": 0.24039083801203207,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 15404,
+        "septal": 3038,
+        "lateral": 2712,
+        "anterior": 50,
+        "inferior": 0,
+        "rv": 3702,
+        "la": 0,
+        "ra": 1040,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 102,
+        "tv": 122,
+        "root": 1397,
+        "lvot": 258,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 105,
+      "timeS": 4.416666666666663,
+      "phase": 0.29091279843876616,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 14113,
+        "septal": 3256,
+        "lateral": 2917,
+        "anterior": 96,
+        "inferior": 0,
+        "rv": 3305,
+        "la": 0,
+        "ra": 1355,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 112,
+        "tv": 124,
+        "root": 1407,
+        "lvot": 310,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 2,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 106,
+      "timeS": 4.45833333333333,
+      "phase": 0.3414347588655002,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 12849,
+        "septal": 3418,
+        "lateral": 3061,
+        "anterior": 171,
+        "inferior": 0,
+        "rv": 2907,
+        "la": 0,
+        "ra": 1664,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 109,
+        "tv": 128,
+        "root": 1443,
+        "lvot": 342,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 107,
+      "timeS": 4.499999999999997,
+      "phase": 0.3919567192922343,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 11833,
+        "septal": 3580,
+        "lateral": 3175,
+        "anterior": 254,
+        "inferior": 0,
+        "rv": 2514,
+        "la": 0,
+        "ra": 1888,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 84,
+        "tv": 135,
+        "root": 1490,
+        "lvot": 399,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 8,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 108,
+      "timeS": 4.541666666666664,
+      "phase": 0.44247867971896837,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 11316,
+        "septal": 3646,
+        "lateral": 3203,
+        "anterior": 302,
+        "inferior": 0,
+        "rv": 2376,
+        "la": 0,
+        "ra": 2016,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 64,
+        "tv": 130,
+        "root": 1528,
+        "lvot": 421,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 8,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 109,
+      "timeS": 4.583333333333331,
+      "phase": 0.4930006401457025,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 11484,
+        "septal": 3596,
+        "lateral": 3171,
+        "anterior": 256,
+        "inferior": 0,
+        "rv": 2357,
+        "la": 0,
+        "ra": 2030,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 90,
+        "tv": 124,
+        "root": 1510,
+        "lvot": 423,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 13,
+        "chordae": 3,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 110,
+      "timeS": 4.624999999999998,
+      "phase": 0.5435226005724366,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 11931,
+        "septal": 3556,
+        "lateral": 3146,
+        "anterior": 185,
+        "inferior": 0,
+        "rv": 2334,
+        "la": 0,
+        "ra": 1996,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 86,
+        "tv": 184,
+        "root": 1509,
+        "lvot": 411,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 10,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 111,
+      "timeS": 4.666666666666665,
+      "phase": 0.5940445609991707,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 12436,
+        "septal": 3330,
+        "lateral": 3070,
+        "anterior": 152,
+        "inferior": 0,
+        "rv": 2286,
+        "la": 0,
+        "ra": 1876,
+        "mlAnterior": 59,
+        "mlPosterior": 0,
+        "av": 95,
+        "tv": 502,
+        "root": 1480,
+        "lvot": 391,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 11,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 112,
+      "timeS": 4.708333333333332,
+      "phase": 0.6445665214259046,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 13348,
+        "septal": 3237,
+        "lateral": 2968,
+        "anterior": 116,
+        "inferior": 0,
+        "rv": 2783,
+        "la": 0,
+        "ra": 1570,
+        "mlAnterior": 141,
+        "mlPosterior": 0,
+        "av": 91,
+        "tv": 464,
+        "root": 1454,
+        "lvot": 330,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 9,
+        "chordae": 9,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 113,
+      "timeS": 4.749999999999999,
+      "phase": 0.6950884818526387,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 14246,
+        "septal": 3203,
+        "lateral": 2880,
+        "anterior": 80,
+        "inferior": 0,
+        "rv": 3151,
+        "la": 0,
+        "ra": 1296,
+        "mlAnterior": 98,
+        "mlPosterior": 0,
+        "av": 85,
+        "tv": 375,
+        "root": 1433,
+        "lvot": 300,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 5,
+        "chordae": 10,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 114,
+      "timeS": 4.791666666666666,
+      "phase": 0.7456104422793728,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 14984,
+        "septal": 3094,
+        "lateral": 2768,
+        "anterior": 54,
+        "inferior": 0,
+        "rv": 3414,
+        "la": 0,
+        "ra": 1165,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 81,
+        "tv": 250,
+        "root": 1430,
+        "lvot": 281,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 7,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 33
+    },
+    {
+      "i": 115,
+      "timeS": 4.833333333333333,
+      "phase": 0.7961324027061067,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 15438,
+        "septal": 3055,
+        "lateral": 2688,
+        "anterior": 38,
+        "inferior": 0,
+        "rv": 3403,
+        "la": 0,
+        "ra": 1122,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 83,
+        "tv": 226,
+        "root": 1424,
+        "lvot": 275,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 116,
+      "timeS": 4.875,
+      "phase": 0.8466543631328408,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 15709,
+        "septal": 3000,
+        "lateral": 2617,
+        "anterior": 33,
+        "inferior": 0,
+        "rv": 3389,
+        "la": 0,
+        "ra": 1110,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 86,
+        "tv": 234,
+        "root": 1423,
+        "lvot": 263,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 117,
+      "timeS": 4.916666666666667,
+      "phase": 0.8971763235595749,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 16009,
+        "septal": 2967,
+        "lateral": 2602,
+        "anterior": 33,
+        "inferior": 0,
+        "rv": 3467,
+        "la": 0,
+        "ra": 1096,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 86,
+        "tv": 352,
+        "root": 1410,
+        "lvot": 254,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 7,
+        "chordae": 2,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 118,
+      "timeS": 4.958333333333334,
+      "phase": 0.9476982839863088,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 16546,
+        "septal": 2857,
+        "lateral": 2496,
+        "anterior": 27,
+        "inferior": 0,
+        "rv": 3640,
+        "la": 0,
+        "ra": 1058,
+        "mlAnterior": 42,
+        "mlPosterior": 0,
+        "av": 86,
+        "tv": 376,
+        "root": 1401,
+        "lvot": 234,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 5,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    },
+    {
+      "i": 119,
+      "timeS": 5.000000000000001,
+      "phase": 0.9982202444130429,
+      "beat": 5,
+      "stage": "destino",
+      "delta": 8.5,
+      "probe": {
+        "u": 9.601275409595074,
+        "v": -5.380956875380194,
+        "rotationDeg": 127.25,
+        "tiltDeg": 36,
+        "rockDeg": -21,
+        "pressure": 0.6
+      },
+      "beam": {
+        "origin": [
+          9.409183200247849,
+          -5.380956875380194,
+          -1.7512868009325988
+        ],
+        "forward": [
+          -0.6354856340739063,
+          0.5068189224506079,
+          -0.5824882734713983
+        ],
+        "lateral": [
+          0.7648870970992038,
+          0.31026519468694447,
+          -0.5645203607107774
+        ],
+        "normal": [
+          -0.10538376334539915,
+          -0.8042823439637835,
+          -0.5848283283248887
+        ]
+      },
+      "counts": {
+        "lv": 16900,
+        "septal": 2813,
+        "lateral": 2426,
+        "anterior": 24,
+        "inferior": 0,
+        "rv": 3896,
+        "la": 0,
+        "ra": 1075,
+        "mlAnterior": 0,
+        "mlPosterior": 0,
+        "av": 90,
+        "tv": 142,
+        "root": 1388,
+        "lvot": 228,
+        "papillary": 0,
+        "pv": 0,
+        "mitralAnnulus": 0,
+        "tricuspidAnnulus": 6,
+        "chordae": 4,
+        "rvPapillary": 0
+      },
+      "bestView": "a4c",
+      "score": 43
+    }
+  ],
+  "sha256RawGray": "a60b30a6badd949b3aacf670849576923d33da3ba92d2e0e0ce1eacd738400a2",
+  "sha256RawPolar": "83b4b84b3d28732ec5780b9d06ed90164989fb207ae3d507bb247bf4e7cd216c"
+}

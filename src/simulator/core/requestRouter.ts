@@ -1,3 +1,5 @@
+import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
+import type { ProbeControl } from '@/simulator/probe/pose';
 import { v3 } from '@/core/vec3';
 import type { HeartModel } from '@/simulator/anatomy/heartModel';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
@@ -18,6 +20,11 @@ import { explainPointAt } from './explainPoint';
 import { probePointAt, probeTorsoPointAt } from './probePoint';
 import type { PhaseMarks, SimInput, SimRequest, SimResponse } from './protocol';
 import type { StripEngine } from './stripEngine';
+
+function withinDopplerWindow(a: ProbeControl, b: ProbeControl): boolean {
+  const d = probeAngleDifferences(a, b);
+  return Math.abs(a.u - b.u) < 0.2 && Math.abs(a.v - b.v) < 0.2 && d.twist < 3 && d.fan < 3 && d.rock < 3;
+}
 
 export interface RequestRouterCtx {
   input: SimInput;
@@ -152,12 +159,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     // sits at the ASE 0.5 cm LVOT station during peak systolic ejection (when VTI velocity is recorded).
     const pm = ctx.phaseMarks();
     const midSysPhase = pm.ejectionStart + 0.5 * (pm.ejectionEnd - pm.ejectionStart);
-    const samePose = (f: CineFrame) =>
-      Math.abs(f.acquisition.probe.u - refFrame.acquisition.probe.u) < 0.2 &&
-      Math.abs(f.acquisition.probe.v - refFrame.acquisition.probe.v) < 0.2 &&
-      Math.abs(f.acquisition.probe.rotationDeg - refFrame.acquisition.probe.rotationDeg) < 3 &&
-      Math.abs(f.acquisition.probe.tiltDeg - refFrame.acquisition.probe.tiltDeg) < 3 &&
-      Math.abs(f.acquisition.probe.rockDeg - refFrame.acquisition.probe.rockDeg) < 3;
+    const samePose = (f: CineFrame) => withinDopplerWindow(f.acquisition.probe, refFrame.acquisition.probe);
     const foundSys = ctx.cine.findNearestPhaseOffsetMatching(midSysPhase, samePose);
     const sysFrame = foundSys ? ctx.cine.select(foundSys.offset) : undefined;
     const distSys = sysFrame
@@ -188,12 +190,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
       };
     }
     const pm = ctx.phaseMarks();
-    const samePose = (f: CineFrame) =>
-      Math.abs(f.acquisition.probe.u - refFrame.acquisition.probe.u) < 0.2 &&
-      Math.abs(f.acquisition.probe.v - refFrame.acquisition.probe.v) < 0.2 &&
-      Math.abs(f.acquisition.probe.rotationDeg - refFrame.acquisition.probe.rotationDeg) < 3 &&
-      Math.abs(f.acquisition.probe.tiltDeg - refFrame.acquisition.probe.tiltDeg) < 3 &&
-      Math.abs(f.acquisition.probe.rockDeg - refFrame.acquisition.probe.rockDeg) < 3;
+    const samePose = (f: CineFrame) => withinDopplerWindow(f.acquisition.probe, refFrame.acquisition.probe);
     // Pick the optimal cardiac phase frame in cine when available:
     // - mid-systole for LVOT/AV CW/RV S'
     // - early-diastole for mitral/TDI e'
