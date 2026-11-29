@@ -165,7 +165,7 @@ try {
         if (id === 'pulmonary-hypertension-rv') {
           await report.locator('.cr-kpi-strip').screenshot({ path: join(output, 'informe-htp.png') });
         }
-        await button('← Simulador').click();
+        await button('← Simulador', page.getByRole('toolbar', { name: 'Acciones del informe' })).click();
       }
       rows.push({ id, action, ok, value, notice, biplane, metrics, trReport, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
       await writeFile(join(output, 'consola.json'), JSON.stringify({ engine, rows, errors }, null, 2));
