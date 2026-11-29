@@ -129,7 +129,8 @@ try {
           ? await page.locator('.auto-group-kpi').filter({ hasText: 'FEVI biplana' }).innerText()
           : undefined;
       const outflow = action === 'av-vti' || action === 'lvot-vti';
-      const metrics = outflow ? await tile.locator('xpath=../..').innerText() : undefined;
+      const metrics = outflow || action === 'tr-vmax' ? await tile.locator('xpath=../..').innerText() : undefined;
+      if (action === 'tr-vmax') await page.screenshot({path: join(output, id + '-comparacion-it.png')});
       if (outflow && !ok) await page.screenshot({path: join(output, id + '-' + action + '-aviso.png')});
       let scale, baseline, sweep, depthFrequency, scaleLimit, prfLimited;
       if (process.env.EKO_VERIFY_SCALE || (action === 'lvot-vti' && !ok)) {
@@ -183,8 +184,23 @@ try {
         }
         continue;
       }
-      if (r.action === 'tr-vmax' && !r.ok && !loadCaseById(r.id).hemodynamics.regurgitation?.tr?.eroaCm2) {
-        assert.match(r.notice, /flujo sistólico claro|chorro sistólico de IT suficiente/);
+      if (r.action === 'tr-vmax') {
+        const h = loadCaseById(r.id).hemodynamics;
+        if (!h.trPresent) {
+          assert.equal(r.ok, false);
+          assert.match(r.notice, /no estimable/i);
+          continue;
+        }
+        assert.ok(r.ok, r.id + ' ' + r.notice);
+        const speeds = [...r.notice.matchAll(/(?:Apical|Paraesternal) ([\d.]+) m\/s/g)].map(m => Number(m[1]));
+        const result = r.notice.match(/Vmáx IT ([\d.]+) m\/s.*?PSVD (\d+) mmHg \(PAD (\d+) mmHg\)/);
+        assert.ok(result && speeds.length && r.notice.includes('Apical ') && r.notice.includes('Paraesternal '), r.notice);
+        const speed = Number(result[1]), pressure = Number(result[2]), pad = Number(result[3]);
+        assert.equal(speed, Math.max(...speeds));
+        const reference = Math.sqrt((h.paspMmHg - h.rapMmHg) / 4);
+        assert.ok(Math.abs(speed / reference - 1) <= 0.1, r.notice);
+        assert.ok(Math.abs(4*speed*speed+pad-pressure)<1, r.notice);
+        assert.ok(r.metrics.includes('PSVD '+pressure+' mmHg'), r.metrics);
         continue;
       }
       const fused = r.action === 'mitral-ea' && r.id === 'pericardial-effusion-tamponade';

@@ -49,6 +49,7 @@ export interface GateContext {
 }
 
 export interface MeasurementContext {
+  verifiedTrEnvelope?: boolean;
   modality: string;
   viewId: string | null;
   viewScore: number | null;
@@ -169,7 +170,9 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   else add('modality', 'ok', `Modalidad ${modalityLabel(ctx.modality)} adecuada.`);
 
   // view
-  if (!ctx.viewId || !spec.views.includes(ctx.viewId))
+  const verifiedTr = spec.id === 'tr-vmax' && ctx.verifiedTrEnvelope && ctx.modality === 'cw';
+  if (verifiedTr) add('view', 'ok', 'La ventana muestra una envolvente CW de origen tricuspídeo.');
+  else if (!ctx.viewId || !spec.views.includes(ctx.viewId))
     add(
       'view',
       'invalid',
@@ -217,7 +220,8 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   }
 
   // placement
-  if (spec.placement) {
+  if (verifiedTr) add('placement', 'ok', 'La cresta sistólica procede del chorro que entra en la aurícula derecha.');
+  else if (spec.placement) {
     const pl = spec.placement;
     if (
       spec.tool === 'velocity' ||
@@ -329,7 +333,8 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   }
 
   // alignment
-  if (spec.maxAngleDeg !== undefined && ctx.gate) {
+  if (verifiedTr) add('alignment', 'ok', 'El haz recoge el chorro dentro de 20° durante la cresta sistólica.');
+  else if (spec.maxAngleDeg !== undefined && ctx.gate) {
     const a = ctx.gate.flowAngleDeg;
     if (a === null || !ctx.gate.flowPresent)
       add(

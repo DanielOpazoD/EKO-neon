@@ -2,8 +2,8 @@ import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { formatCaptureCaption } from '@/app/studyCapture';
 import { useHudStore, useSimStore, type SimStore } from '@/app/store';
-import { strokeVolume } from '@/clinical/formulas';
-import { aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow } from '@/education/report';
+import { rvspFromTr, strokeVolume } from '@/clinical/formulas';
+import { aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow, measuredRightAtrialPressure } from '@/education/report';
 import {
   MEASUREMENT_SPECS,
   type MeasurementTool,
@@ -572,11 +572,9 @@ function OneClickAutoHub({
       ? (agg.mitralE.value * 100) / ePrimeAvgCmps
       : null;
 
-  const trGradMmHg = agg.trVmax ? 4 * agg.trVmax.value * agg.trVmax.value : null;
-  const psvdMmHg =
-    trGradMmHg !== null
-      ? trGradMmHg + (summary.ivc.rapMmHg ?? 5)
-      : null;
+  const measuredPad = measuredRightAtrialPressure(measurements);
+  const psvdMmHg = agg.trVmax && measuredPad ? rvspFromTr(agg.trVmax.value, measuredPad.rapMmHg) : null;
+  const trStudy = agg.trVmax?.latest.trComparison;
 
   const inCine = (frameId: number | null, timeS: number | null) =>
     frameId !== null && (displayedFrameId === frameId || isTimeInCineWindow(timeS, cineWindow));
@@ -934,7 +932,7 @@ function OneClickAutoHub({
               : null,
           })}
         </div>
-        {(summary.rv.hasResult || summary.ivc.hasResult || psvdMmHg !== null) && (
+        {(summary.rv.hasResult || summary.ivc.hasResult || agg.trVmax) && (
           <div className="auto-group-foot">
             <div className="auto-ef-metrics">
               {summary.rv.basalCm !== null && <span>Basal {summary.rv.basalCm.toFixed(1)} cm</span>}
@@ -946,6 +944,8 @@ function OneClickAutoHub({
               )}
               {summary.ivc.rapMmHg !== null && <span>PAD {summary.ivc.rapMmHg} mmHg</span>}
               {psvdMmHg !== null && <span>PSVD {psvdMmHg.toFixed(0)} mmHg</span>}
+              {agg.trVmax && !measuredPad && <span>PSVD pendiente de VCI en espiración e inspiración</span>}
+              {trStudy && <span>IT · apical {trStudy.windows.apical?.toFixed(2) ?? 'no estimable'} · paraesternal {trStudy.windows.parasternal?.toFixed(2) ?? 'no estimable'} (m/s)</span>}
             </div>
             {(rvEdReady || rvEsReady || ivcExpReady || ivcInspReady) && (
               <div className="auto-ef-jump">

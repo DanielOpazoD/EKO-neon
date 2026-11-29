@@ -11,6 +11,8 @@ import { expectedTransmission, windowFromSkin } from './viewQuality';
 describe('View recognition & canonical window classification', () => {
   it('classifies canonical acoustic skin coordinates into parasternal, apical, subcostal and suprasternal windows', () => {
     assert.equal(windowFromSkin(2.5, 0.5), 'parasternal');
+    assert.equal(windowFromSkin(3.7, -4.8), 'parasternal');
+    assert.equal(windowFromSkin(6.5, -5.8), 'apical');
     assert.equal(windowFromSkin(8.0, -3.0), 'apical');
     assert.equal(windowFromSkin(0.0, -9.0), 'subcostal');
     assert.equal(windowFromSkin(0.0, 11.0), 'suprasternal');

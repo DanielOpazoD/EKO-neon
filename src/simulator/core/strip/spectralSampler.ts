@@ -94,7 +94,7 @@ export function sampleSpectralColumn(
   const focusCm = spec.focusCm;
   const isTdi = inp.modality === 'tdi';
   const isCw = inp.modality === 'cw';
-  const origins = isCw ? new Float32Array(6) : undefined;
+  const origins = isCw ? new Float32Array(10) : undefined;
   const gateLenOrNull = isCw ? null : inp.spectral.gateLengthCm;
   const backscatterScale = rayleighBackscatterGain(f0MHz, isTdi);
   const theta = Math.max(-spec.sectorRad / 2, Math.min(spec.sectorRad / 2, inp.cursorThetaRad));
@@ -117,6 +117,8 @@ export function sampleSpectralColumn(
   const axis = ctx.flow.avAxis;
   const valveX = av.x + hp.swingX;
   const valveZ = av.z + hp.zAnn * ROOT_EXCURSION;
+  const tv = ctx.flow.tvCenter;
+  const trCoreRadiusSq = ctx.flow.trEroCm2 ? ctx.flow.trEroCm2 / Math.PI : 0.16 ** 2;
   const classifyScene = sceneClassifier(scene);
   const tAcoustic = timing ? performance.now() : 0;
   const received =
@@ -274,6 +276,21 @@ export function sampleSpectralColumn(
       if (site !== undefined) {
         const index = site + (axial >= 0 ? 0 : 1);
         origins[index] = Math.max(origins[index]!, Math.abs(axial));
+      }
+      if (st === Structure.RaCavity && flowSample.vz < 0) {
+        const intoAtrium = tv.z + hp.tvZ + 0.3 - hz;
+        const rx = hx - tv.x - hp.swingX;
+        const ry = hy - tv.y;
+        // Attribute the return to the resolved neck on the atrial side, before jet expansion.
+        if (intoAtrium >= 0 && intoAtrium <= 1.25 && rx * rx + ry * ry <= trCoreRadiusSq && power > 1e-5) {
+          const sign = axial >= 0 ? 0 : 1;
+          const speed = Math.abs(axial);
+          origins[CwSite.Tricuspid + sign] = Math.max(origins[CwSite.Tricuspid + sign]!, speed);
+          const normSq = flowSample.vx ** 2 + flowSample.vy ** 2 + flowSample.vz ** 2;
+          if (speed * speed >= 0.88302222 * normSq) { // cos²(20°)
+            origins[CwSite.AlignedTricuspid + sign] = Math.max(origins[CwSite.AlignedTricuspid + sign]!, speed);
+          }
+        }
       }
     }
     const vPerp = Math.sqrt(

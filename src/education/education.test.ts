@@ -68,6 +68,51 @@ function fakeSimpsonMeasurement(
 }
 
 describe('Educational grading, ASE clinical rules & curriculum', () => {
+  it('uses the strongest qualified same-window TR series and requires both measured cava diameters for RVSP', () => {
+    const base = fakeSimpsonMeasurement('tr-vmax', 'a4c', 10, 20);
+    const peak = (v: number, view: string, beat: number): Measurement => ({
+      ...base,
+      measurementId: 'tr-vmax',
+      modality: 'cw',
+      kind: 'velocity',
+      units: 'm/s',
+      sourceViewId: view,
+      value: v,
+      beatIndex: beat,
+    });
+    const apical = [peak(2.8, 'rv-focused', 1), peak(3.0, 'rv-focused', 2)];
+    const para = peak(3.74, 'psax-av', 5);
+    para.trComparison = {
+      window: 'parasternal',
+      windows: { apical: 2.9, parasternal: 3.77 },
+      beats: [
+        { beatIndex: 3, speedMps: 3.78 },
+        { beatIndex: 4, speedMps: 3.79 },
+        { beatIndex: 5, speedMps: 3.74 },
+      ],
+    };
+    const curves = [...apical, para];
+    const rep = aggregateProtocolMeasurement(curves, 'tr-vmax');
+    assert.ok(rep && Math.abs(rep.value - 3.77) < 1e-9 && rep.beatCount === 3);
+    const next = aggregateProtocolMeasurement([...curves, peak(3.77, 'psax-av', 5), peak(3.80, 'psax-av', 6)], 'tr-vmax');
+    assert.ok(next && next.beatCount === 4 && Math.abs(next.value - 3.785) < 1e-9);
+    const exp = { ...base, measurementId: 'ivc-diameter', value: 2.5 };
+    const insp = { ...base, measurementId: 'ivc-diameter-inspiration', value: 1.95 };
+    const psvd = (items: Measurement[]) => deriveCalculations(items).find((r) => r.id === 'rvsp');
+    assert.equal(psvd(curves), undefined);
+    assert.equal(psvd([...curves, exp]), undefined);
+    assert.equal(psvd([...curves, insp]), undefined);
+    assert.equal(psvd([...curves, exp, insp])?.value, '72 mmHg');
+    const wrong = {
+      ...para,
+      trComparison: undefined,
+      technique: {
+        score: 0,
+        findings: [{ code: 'placement', level: 'invalid' as const, message: 'Chorro incorrecto.' }],
+      },
+    };
+    assert.equal(psvd([wrong, exp, insp]), undefined);
+  });
   it('retains a misplaced PW attempt and derives forward flow only from eligible LVOT beats', () => {
     const pw: Measurement = {
       id: 'pw', measurementId: 'lvot-vti', kind: 'vti', label: 'VTI TSVI', value: 18,

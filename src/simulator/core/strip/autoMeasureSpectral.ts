@@ -1,6 +1,7 @@
 import { denseWaveRim, supportedWavePeak } from './denseWavePeak';
 import { meanGradientFromEnvelope } from '@/clinical/formulas';
-import { SPECTRAL_BINS, type SpectralSettings } from '@/simulator/doppler/spectral/spectrum';
+import { SPECTRAL_BINS, spectralRange, type SpectralSettings } from '@/simulator/doppler/spectral/spectrum';
+import { CwSite, type CwOrigins } from './outflowQuality';
 import type { ImagingModality } from '@/simulator/renderer/types';
 import type { PhaseMarks } from '../protocol';
 import type {
@@ -399,6 +400,8 @@ export function autoMeasureTrVmax(
   spectral: SpectralSettings,
   phaseMarks: PhaseMarks,
   modality: ImagingModality,
+  _display?: Float32Array | null,
+  origins?: CwOrigins,
 ): AutoStripMeasureResult {
   if (modality !== 'cw') {
     return {
@@ -445,6 +448,52 @@ export function autoMeasureTrVmax(
       reason: 'no-signal',
       message: 'No se detectó un chorro sistólico de IT suficiente en la tira CW.',
     };
+  }
+  if (origins) {
+    const { vMin, vMax } = spectralRange(spectral);
+    const resolution = (vMax - vMin) / SPECTRAL_BINS;
+    const start = Math.floor(traced.x0 / traced.pixelsPerColumn);
+    let nearPeak = 0,
+      located = 0,
+      confirmed = 0,
+      crestSupported = false;
+    let body = 0,
+      validBody = 0;
+    for (const [i, v] of traced.velocitiesMps.entries()) {
+      const col = start + i,
+        speed = Math.abs(v);
+      const phase = stripPhase[col]!;
+      const direction = (spectral.invert ? -v : v) < 0 ? 0 : 1;
+      const source = origins[col];
+      const alignedSpeed = source?.[CwSite.AlignedTricuspid + direction] ?? 0;
+      const supported = alignedSpeed >= 0.78 * speed && speed >= 0.8 * alignedSpeed;
+      if (phase >= phaseMarks.ejectionStart && phase <= phaseMarks.ejectionEnd) {
+        body++;
+        if (speed > spectral.wallFilterMps && supported) validBody++;
+      }
+      if (speed < 0.8 * peakAbs) continue;
+      nearPeak++;
+      if ((source?.[CwSite.Tricuspid + direction] ?? 0) >= 0.78 * speed) located++;
+      if (supported && (v > 0 ? vMax - v : v - vMin) > resolution) {
+        confirmed++;
+        if (speed >= peakAbs - 1.5 * resolution) crestSupported = true;
+      }
+    }
+    if (
+      !crestSupported ||
+      confirmed < Math.max(3, 0.55 * nearPeak) ||
+      body < 4 ||
+      validBody < 0.65 * body
+    )
+      return {
+        ok: false,
+        target: 'tr-vmax',
+        reason: 'no-signal',
+        message:
+          located >= Math.max(3, 0.55 * nearPeak) && confirmed < 0.55 * nearPeak
+            ? 'El haz cruza el chorro de IT con una alineación o una cresta insuficiente. PSVD no estimable en esta ventana.'
+            : 'PSVD no estimable en esta ventana. Alinea el CW con el chorro tricuspídeo en color hasta obtener una envolvente sistólica completa.',
+      };
   }
   return {
     ok: true,

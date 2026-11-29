@@ -644,7 +644,7 @@ export const MEASUREMENT_SPECS: MeasurementSpec[] = [
     },
     maxAngleDeg: 20,
     instruction:
-      'A4C (o enfocada en VD / subcostal 4C), Doppler continuo alineado con el chorro de IT: marca el pico de la envolvente sistólica.',
+      'Alinea el CW con el chorro de IT identificado en color. Compara la ventana apical con la paraesternal baja de entrada al VD y mide la cresta densa de una envolvente sistólica completa.',
     truth: (t) => t.rightHeart.trVmaxMps,
     tolerancePct: 8,
     referenceIds: ['ase-right-heart-2025'],

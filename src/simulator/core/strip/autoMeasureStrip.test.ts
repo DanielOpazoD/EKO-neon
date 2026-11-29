@@ -221,46 +221,79 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
     }
   });
 
+  it('withholds TR Vmax when the beam crosses a fast aortic jet in a model with no tricuspid jet', () => {
+    const c = loadCaseById('aortic-stenosis-severe');
+    const noTr = { ...c, hemodynamics: { ...c.hemodynamics, trPresent: false } };
+    const { core, inp } = coreAtView(noTr, 'a5c');
+    try {
+      for (let i = 0; i < 24; i++) core.step(0.05);
+      const target = core.request({ kind: 'autoDopplerTarget', target: 'av-cw' });
+      assert.ok(target?.kind === 'autoDopplerTarget' && target.result.ok);
+      core.setInput({
+        ...inp,
+        modality: 'cw',
+        cursorThetaRad: target.result.thetaRad,
+        gateDepthCm: target.result.rCm,
+        spectral: { ...spectralDefaultsFor('cw'), scaleMps: 4, baselineShiftMps: -1 },
+      });
+      for (let i = 0; i < 48; i++) core.step(0.05, false);
+      const ao = core.request({ kind: 'autoTraceBeat', outflow: 'aortic' });
+      assert.ok(ao?.kind === 'autoTraceBeat' && ao.result.ok && ao.result.vmaxMps > 4);
+      const tr = core.request({ kind: 'autoMeasureStrip', target: 'tr-vmax' });
+      assert.ok(tr?.kind === 'autoMeasureStrip' && !tr.result.ok);
+    } finally {
+      core.dispose();
+    }
+  });
+
   it('measures TR Vmax in pulmonary hypertension CW and TAPSE excursion in M-mode', () => {
     // 1. TR Vmax in PH (truth ≈ 3.77 m/s)
     {
       const { core, inp, truth } = coreAtView('pulmonary-hypertension-rv', 'a4c');
       try {
         for (let i = 0; i < 18; i++) core.step(0.05);
-        const tgt = core.request({ kind: 'autoDopplerTarget', target: 'tr-cw' });
-        assert.equal(tgt?.kind, 'autoDopplerTarget');
-        assert.equal(tgt.result.ok, true);
-        if (!tgt.result.ok) return;
-
-        const cwInp: SimInput = {
-          ...inp,
-          modality: 'cw',
-          cursorThetaRad: tgt.result.thetaRad,
-          gateDepthCm: tgt.result.rCm,
-          spectral: { ...spectralDefaultsFor('cw'), baselineShiftMps: -0.5 },
-        };
-        core.setInput(cwInp);
-        let out = core.step(0.05);
-        for (let i = 0; i < 46; i++) out = core.step(0.05);
-        core.setInput({ ...cwInp, frozen: true });
-        out = core.step(0.05);
-        assert.ok(out);
-
-        const res = core.request({ kind: 'autoMeasureStrip', target: 'tr-vmax' });
-        assert.equal(res?.kind, 'autoMeasureStrip');
-        assert.equal(
-          res.result.ok,
-          true,
-          `PH TR Vmax should succeed: ${res.result.ok ? '' : res.result.message}`,
-        );
-        if (!res.result.ok || res.result.target !== 'tr-vmax') return;
-        const measured = Math.abs(res.result.vmax.velocityMps);
-        const truthTr = truth.rightHeart.trVmaxMps!;
-        const relErr = Math.abs(measured - truthTr) / truthTr;
-        assert.ok(
-          relErr < 0.22,
-          `PH TR Vmax ${measured.toFixed(2)} m/s vs truth ${truthTr.toFixed(2)} m/s`,
-        );
+        for (const window of ['apical', 'parasternal'] as const) {
+          const aim = core.request({ kind: 'trWindow', window });
+          assert.ok(aim?.kind === 'trWindow');
+          const aligned = { ...inp, probe: aim.aim.control };
+          core.setInput(aligned);
+          for (let i = 0; i < 20; i++) core.step(0.05, false);
+          core.step(0.1);
+          const gate = core.request({ kind: 'autoDopplerTarget', target: 'tr-cw' });
+          assert.ok(
+            gate?.kind === 'autoDopplerTarget' && gate.result.ok,
+            window + ' ' + JSON.stringify(gate),
+          );
+          for (const deviation of [0, 14]) {
+            core.setInput({
+              ...aligned,
+              modality: 'cw',
+              cursorThetaRad: gate.result.thetaRad + (deviation * Math.PI) / 180,
+              gateDepthCm: gate.result.rCm,
+              spectral: {
+                ...spectralDefaultsFor('cw'),
+                scaleMps: 3,
+                baselineShiftMps: -1.5,
+                invert: window === 'parasternal',
+                ...(window === 'parasternal' ? { baselineShiftMps: 1.5 } : {}),
+              },
+            });
+            for (let i = 0; i < 40; i++) core.step(0.05, false);
+            const res = core.request({ kind: 'autoMeasureStrip', target: 'tr-vmax' });
+            assert.ok(res?.kind === 'autoMeasureStrip');
+            assert.equal(
+              res.result.ok,
+              deviation === 0,
+              window + ' ' + deviation + ' ' + JSON.stringify(res.result),
+            );
+            if (res.result.ok && res.result.target === 'tr-vmax') {
+              const truthTr = truth.rightHeart.trVmaxMps!;
+              assert.ok(Math.abs(Math.abs(res.result.vmax.velocityMps) / truthTr - 1) < 0.1);
+            }
+          }
+          core.setInput(inp);
+          core.step(0.05);
+        }
       } finally {
         core.dispose();
       }
@@ -297,7 +330,8 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
           `normal TAPSE should succeed: ${res.result.ok ? '' : res.result.message}`,
         );
         if (!res.result.ok || res.result.target !== 'tapse') return;
-        const relErr = Math.abs(res.result.tapseCm - truth.rightHeart.tapseCm) / truth.rightHeart.tapseCm;
+        const relErr =
+          Math.abs(res.result.tapseCm - truth.rightHeart.tapseCm) / truth.rightHeart.tapseCm;
         assert.ok(
           relErr < 0.25,
           `normal TAPSE ${res.result.tapseCm.toFixed(2)} cm vs truth ${truth.rightHeart.tapseCm.toFixed(2)} cm`,

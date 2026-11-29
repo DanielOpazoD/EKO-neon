@@ -159,6 +159,23 @@ function latest(ms: Measurement[], id: string): Measurement | null {
   return null;
 }
 
+/** PSVD requires two measured phases of the cava from the same study. */
+export function measuredRightAtrialPressure(
+  ms: Measurement[],
+): ReturnType<typeof rightAtrialPressure> | null {
+  const exp = latest(ms, 'ivc-diameter'),
+    insp = latest(ms, 'ivc-diameter-inspiration');
+  if (!exp || !insp || !(exp.value > 0) || !(insp.value > 0)) return null;
+  const a = exp.acquisition,
+    b = insp.acquisition;
+  if (
+    (a?.caseId && b?.caseId && a.caseId !== b.caseId) ||
+    (a?.sessionEpoch !== undefined && b?.sessionEpoch !== undefined && a.sessionEpoch !== b.sessionEpoch)
+  )
+    return null;
+  return rightAtrialPressure(exp.value, insp.value);
+}
+
 /** Upper limit of the normal LA volume index, both sexes (mL/m², ASE/EACVI 2015). */
 const LA_VOLUME_INDEX_MAX = 34;
 
@@ -420,8 +437,8 @@ export function deriveCalculations(
       inputs: `E ${(e * 100).toFixed(0)} cm/s${beatNote(eAgg)}, e′ ${ep.toFixed(1)} cm/s${epNote}`,
     });
   }
-  const ivcExp = v('ivc-diameter');
-  const ivcInsp = v('ivc-diameter-inspiration');
+  const ivcExp = latest(ms,'ivc-diameter')?.value ?? null;
+  const ivcInsp = latest(ms,'ivc-diameter-inspiration')?.value ?? null;
   if (ivcExp !== null && ivcExp > 0) {
     const rap = rightAtrialPressure(ivcExp, ivcInsp);
     const collapsePct = ivcInsp !== null ? Math.max(0, (1 - ivcInsp / ivcExp) * 100) : null;
@@ -435,14 +452,15 @@ export function deriveCalculations(
   }
   const trAgg = agg('tr-vmax');
   const tr = trAgg?.value ?? null;
-  if (tr !== null) {
-    const rap = rightAtrialPressure(ivcExp, ivcInsp);
+  const rap = measuredRightAtrialPressure(ms);
+  if (tr !== null && rap) {
+    const window = trAgg?.latest.trComparison?.window;
     rows.push({
       id: 'rvsp',
       label: `PSVD estimada (PAD ${rap.rapMmHg} mmHg)`,
       value: `${rvspFromTr(tr, rap.rapMmHg).toFixed(0)} mmHg`,
       formula: '4·Vmax IT² + PAD',
-      inputs: `Vmax IT ${tr.toFixed(2)} m/s${beatNote(trAgg)}, PAD ${rap.rapMmHg} mmHg (${rap.basis})`,
+      inputs: `Vmax IT ${tr.toFixed(2)} m/s${window ? ' · ' + (window === 'apical' ? 'apical' : 'paraesternal') : ''}${beatNote(trAgg)}, PAD ${rap.rapMmHg} mmHg (${rap.basis})`,
     });
   }
   const rvEdvM = latest(ms, 'rv-edv'),

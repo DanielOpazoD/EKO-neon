@@ -1,10 +1,14 @@
 import type { SimOutput } from '@/simulator/core/protocol';
 import { Structure } from '@/simulator/anatomy/tissue';
+import { loadCaseById } from '@/cases';
+import { rvspFromTr } from '@/clinical/formulas';
+import { measuredRightAtrialPressure } from '@/education/report';
+import type { TrWindow, TrWindowSeries } from '@/simulator/measurements/types';
 import { frameBus } from '@/app/frameBus';
 import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useHudStore, useSimStore } from '@/app/store';
-import { clampSettings } from '@/app/store/helpers';
+import { clampProbe, clampSettings } from '@/app/store/helpers';
 import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
 import type { AutoChamberFailureReason } from '@/simulator/measurements/autoVolume';
 import type { AutoStripMeasureTarget } from '@/simulator/core/strip/autoMeasureStrip';
@@ -200,7 +204,7 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
     targetViewId: 'rv-focused',
     targetModality: 'cw',
     posture: 'left-lateral',
-    tip: 'Cambia a apical enfocada en VD, alinea CW sobre la válvula tricúspide, adquiere 1 latido y mide Vmáx IT y ΔP (para PSVD).',
+    tip: 'Compara el CW del chorro de IT en apical y paraesternal. Calcula la PSVD con la presión auricular estimada por la VCI.',
   },
   'rvot-at': {
     id: 'rvot-at',
@@ -778,7 +782,7 @@ async function adaptStripForMeasurement(
     if (!hud || hud.strip.kind !== pipe.expectedKind || hud.acquisition?.modality !== pipe.expectedModality)
       return null;
     const oldId = hud.acquisition.stripAcquisitionId;
-    const sweep = hud.rrS > 1.25 ? 25 : hud.rrS < 0.55 ? 100 : 50;
+    const sweep = target === 'tr-vmax' || hud.rrS > 1.25 ? 25 : hud.rrS < 0.55 ? 100 : 50;
     const recommendation =
       target === 'tapse' ? null : await frameBus.request({ kind: 'autoStripScale', target });
     if (!current() || useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== oldId)
@@ -881,8 +885,12 @@ function formatStripSuccess(
       return `S′ VD: ${(Math.abs(res.sPrime.velocityMps) * 100).toFixed(1)} cm/s.`;
     case 'rvot-at':
       return `TAc pulmonar: ${Math.round(res.atMs)} ms${res.atMs < 105 ? ' (<105 ms sugiere HTP)' : ''}.`;
-    case 'tr-vmax':
-      return `Vmáx IT: ${Math.abs(res.vmax.velocityMps).toFixed(2)} m/s (ΔP ${res.vmax.peakGradientMmHg.toFixed(0)} mmHg).`;
+    case 'tr-vmax': {
+      const speed = Math.abs(res.vmax.velocityMps), rap = measuredRap();
+      const pressure = rap === null ? 'PSVD pendiente de VCI en espiración e inspiración.' :
+        `PSVD ${rvspFromTr(speed,rap).toFixed(0)} mmHg (PAD ${rap} mmHg).`;
+      return `Vmáx IT: ${speed.toFixed(2)} m/s (ΔP ${res.vmax.peakGradientMmHg.toFixed(0)} mmHg). ${pressure}`;
+    }
     case 'ar-pht': {
       const phtStr = res.pht ? ` · PHT ${Math.round(res.pht.phtMs)} ms` : '';
       return `IAo CW: Vmáx ${Math.abs(res.vmax.velocityMps).toFixed(2)} m/s${phtStr}.`;
@@ -896,6 +904,212 @@ function formatStripSuccess(
     case 'tapse':
       return `TAPSE: ${res.tapseCm.toFixed(2)} cm.`;
   }
+}
+
+function measuredRap(): number | null {
+  return measuredRightAtrialPressure(useSimStore.getState().measurements)?.rapMmHg ?? null;
+}
+
+const trWindowNames: Record<TrWindow, string> = { apical: 'Apical', parasternal: 'Paraesternal' };
+
+async function acquireTrWindow(
+  window: TrWindow,
+  beatsNeeded: number,
+  token: number,
+  current: () => boolean,
+  emit: (s: string) => void,
+): Promise<TrWindowSeries | null> {
+  const state = useSimStore.getState();
+  const name = trWindowNames[window];
+  emit(name + ' · localizando el chorro con color…');
+  state.setModality('2d');
+  if (useSimStore.getState().frozen) useSimStore.getState().toggleFreeze();
+  const fresh = await waitNextHudFrames(3, token, 3500);
+  if (!fresh || !current()) return null;
+  const plan = await frameBus.request({ kind: 'trWindow', window });
+  if (plan?.kind !== 'trWindow' || !current()) return null;
+  const { control, depthCm } = plan.aim;
+  useSimStore.setState({ probe: clampProbe(control), presetAnim: null, targetViewId: null });
+  if (state.settings.depthCm < depthCm + 1.5)
+    state.setSettings({ depthCm: Math.min(30, Math.ceil((depthCm + 1.5) / 2) * 2) });
+  state.setModality('color');
+  state.setColor({
+    boxRMinCm: Math.max(1, depthCm - 2),
+    boxRMaxCm: depthCm + 2.5,
+    boxThetaMinRad: -0.18,
+    boxThetaMaxRad: 0.18,
+  });
+  state.setCursor(0, depthCm);
+  const colourReady = await waitUntil(
+    () => {
+      const h = useHudStore.getState().hud,
+        a = h?.acquisition;
+      return (
+        !!h &&
+        a?.modality === 'color' &&
+        Math.abs(a.probe.u - control.u) < 0.02 &&
+        Math.abs(a.probe.v - control.v) < 0.02 &&
+        h.phase >= 0.17 &&
+        h.phase <= 0.38
+      );
+    },
+    4000,
+    token,
+  );
+  if (!colourReady || !current()) return null;
+  emit(name + ' · adquiriendo CW…');
+  state.setModality('cw');
+  state.setCursor(0, depthCm);
+  state.setSpectral({ sweepSpeedMmPerS: 25 });
+  if (!(await waitForCompleteStripBeat('cw', 'spectral', false, token)) || !current()) return null;
+  const pipe = STRIP_PIPELINES['tr-vmax']!;
+  if ((await adaptStripForMeasurement(pipe, token, current, emit)) || !current()) return null;
+  const start = useHudStore.getState().hud;
+  if (!start) return null;
+  const rr = Math.max(0.45, start.rrS);
+  const beats: TrWindowSeries['beats'] = [];
+  let lastTime = start.timeS;
+  while (current() && lastTime - start.timeS < (beatsNeeded + 3) * rr) {
+    const sample = await frameBus.request({
+      kind: 'autoMeasureStrip',
+      target: 'tr-vmax',
+      checkScale: true,
+    });
+    if (
+      !current() ||
+      useHudStore.getState().hud?.acquisition?.stripAcquisitionId !==
+        start.acquisition?.stripAcquisitionId
+    )
+      return null;
+    if (sample?.kind === 'autoMeasureStrip' && sample.result.ok && sample.result.target === 'tr-vmax') {
+      const peak = sample.result;
+      if (peak.beatIndex > (beats.at(-1)?.beatIndex ?? -1)) {
+        beats.push({ beatIndex: peak.beatIndex, speedMps: Math.abs(peak.vmax.velocityMps) });
+        emit(name + ' · ' + beats.length + '/' + beatsNeeded + ' latidos');
+        if (beats.length === beatsNeeded) return { window, beats };
+      }
+    }
+    if (!beats.length && lastTime - start.timeS > 2 * rr) break;
+    const advanced = await waitUntil(
+      () => (useHudStore.getState().hud?.timeS ?? 0) >= lastTime + 0.35 * rr,
+      2500,
+      token,
+    );
+    if (!advanced) break;
+    lastTime = useHudStore.getState().hud!.timeS;
+  }
+  return null;
+}
+
+async function compareTrWindows(
+  deps: OrchestratorDeps,
+  token: number,
+  current: () => boolean,
+  emit: (s: string) => void,
+): Promise<OrchestratorResult> {
+  const cancelled = { ok: false, cancelled: true, message: 'Medición cancelada.' };
+  if (measuredRap() === null) await acquireIvc(deps, token, current, emit);
+  if (!current()) return cancelled;
+  const state = useSimStore.getState();
+  state.setPatient({ position: 'left-lateral', respiration: 'expiration' });
+  const count = loadCaseById(state.caseId).rhythm.type === 'atrial-fibrillation' ? 5 : 3;
+  const means: Record<TrWindow, number | null> = { apical: null, parasternal: null };
+  let best: TrWindowSeries | null = null;
+  for (const window of ['apical', 'parasternal'] as const) {
+    const series = await acquireTrWindow(window, count, token, current, emit);
+    if (!current()) return cancelled;
+    if (!series) continue;
+    const mean = series.beats.reduce((sum, b) => sum + b.speedMps, 0) / series.beats.length;
+    means[window] = mean;
+    if (!best || mean > means[best.window]!) best = series;
+  }
+  const label = (window: TrWindow) =>
+    trWindowNames[window] +
+    ' ' +
+    (means[window] === null ? 'no estimable' : means[window]!.toFixed(2) + ' m/s');
+  const summary = label('apical') + ' · ' + label('parasternal') + '.';
+  if (!best) return { ok: false, message: 'PSVD no estimable. ' + summary };
+  if (best.window === 'apical' && !(await acquireTrWindow('apical', 1, token, current, emit)))
+    return { ok: false, message: 'No se pudo reproducir la cresta en la ventana apical. ' + summary };
+  if (!current()) return cancelled;
+  const result = await deps.runAutoStripMeasure('tr-vmax', {
+    current,
+    trComparison: { ...best, windows: means },
+  });
+  if (!result.ok) return { ok: false, message: result.message };
+  const speed = means[best.window]!,
+    rap = measuredRap();
+  const pressure =
+    rap === null
+      ? 'PSVD pendiente de VCI espiratoria e inspiratoria.'
+      : 'PSVD ' + rvspFromTr(speed, rap).toFixed(0) + ' mmHg (PAD ' + rap + ' mmHg).';
+  return {
+    ok: true,
+    message:
+      summary +
+      ' Vmáx IT ' +
+      speed.toFixed(2) +
+      ' m/s (' +
+      trWindowNames[best.window].toLowerCase() +
+      ', media de ' +
+      count +
+      ' latidos). ' +
+      pressure,
+  };
+}
+
+async function acquireIvc(
+  deps: OrchestratorDeps, token: number, current: () => boolean, emit: (message: string) => void,
+): Promise<OrchestratorResult> {
+  const readyExp = await ensureViewReady(
+    'subcostal-ivc',
+    'subcostal-supine',
+    'expiration',
+    { needsFullBeat: false, desiredPhase: 'any' },
+    token,
+    emit,
+  );
+  if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+  if (!readyExp) {
+    return { ok: false, message: 'No se pudo estabilizar la vista subcostal VCI en espiración.' };
+  }
+
+  if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se pudo completar la adquisición de la vena cava.'};
+  emit('Midiendo VCI en espiración…');
+  const expRes = await deps.runAutoIvc();
+  if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+  if (!expRes.ok) return { ok: false, message: expRes.message };
+
+  // Switch live to inspiratory sniff so IVC collapses, wait a few frames, and measure again
+  emit('Simulando olfateo (inspiración)…');
+  const cur = useSimStore.getState();
+  if (cur.frozen) cur.toggleFreeze();
+  useSimStore.getState().setPatient({ position: 'subcostal-supine', respiration: 'inspiration' });
+  const inspSettled = await waitNextHudFrames(6, token, 2200);
+  if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+  if (!inspSettled) {
+    return {
+      ok: true,
+      message: `VCI espiración: ${expRes.valueCm.toFixed(2)} cm (no se completó inspiración).`,
+    };
+  }
+
+  emit('Midiendo colapso inspiratorio…');
+  const inspRes = await deps.runAutoIvc();
+  if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+  if (!inspRes.ok) {
+    return {
+      ok: true,
+      message: `VCI espiración: ${expRes.valueCm.toFixed(2)} cm (${inspRes.message})`,
+    };
+  }
+
+  const collapsePct =
+    expRes.valueCm > 0 ? Math.max(0, (1 - inspRes.valueCm / expRes.valueCm) * 100) : 0;
+  return {
+    ok: true,
+    message: `VCI: ${expRes.valueCm.toFixed(2)} → ${inspRes.valueCm.toFixed(2)} cm (colapso ${collapsePct.toFixed(0)} %).`,
+  };
 }
 
 /**
@@ -988,57 +1202,8 @@ export async function runGuidedAutoMeasure(
     // ---- Practice / Guided 1-click pipelines ----
 
     // 1. Subcostal IVC full expiratory + inspiratory sniff collapse workflow
-    if (actionId === 'ivc-full') {
-      const readyExp = await ensureViewReady(
-        'subcostal-ivc',
-        'subcostal-supine',
-        'expiration',
-        { needsFullBeat: false, desiredPhase: 'any' },
-        token,
-        emit,
-      );
-      if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
-      if (!readyExp) {
-        return { ok: false, message: 'No se pudo estabilizar la vista subcostal VCI en espiración.' };
-      }
-
-      if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se pudo completar la adquisición de la vena cava.'};
-      emit('Midiendo VCI en espiración…');
-      const expRes = await deps.runAutoIvc();
-      if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
-      if (!expRes.ok) return { ok: false, message: expRes.message };
-
-      // Switch live to inspiratory sniff so IVC collapses, wait a few frames, and measure again
-      emit('Simulando olfateo (inspiración)…');
-      const cur = useSimStore.getState();
-      if (cur.frozen) cur.toggleFreeze();
-      useSimStore.getState().setPatient({ position: 'subcostal-supine', respiration: 'inspiration' });
-      const inspSettled = await waitNextHudFrames(6, token, 2200);
-      if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
-      if (!inspSettled) {
-        return {
-          ok: true,
-          message: `VCI espiración: ${expRes.valueCm.toFixed(2)} cm (no se completó inspiración).`,
-        };
-      }
-
-      emit('Midiendo colapso inspiratorio…');
-      const inspRes = await deps.runAutoIvc();
-      if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
-      if (!inspRes.ok) {
-        return {
-          ok: true,
-          message: `VCI espiración: ${expRes.valueCm.toFixed(2)} cm (${inspRes.message})`,
-        };
-      }
-
-      const collapsePct =
-        expRes.valueCm > 0 ? Math.max(0, (1 - inspRes.valueCm / expRes.valueCm) * 100) : 0;
-      return {
-        ok: true,
-        message: `VCI: ${expRes.valueCm.toFixed(2)} → ${inspRes.valueCm.toFixed(2)} cm (colapso ${collapsePct.toFixed(0)} %).`,
-      };
-    }
+    if (actionId === 'ivc-full') return acquireIvc(deps, token, current, emit);
+    if (actionId === 'tr-vmax') return compareTrWindows(deps, token, current, emit);
 
     // 2. Pure-2D full-beat pipelines (PLAX, LV Simpson, LA Volume, RV 2D + basal)
     if (

@@ -88,6 +88,7 @@ export function pointInPolygon(x: number, y: number, pts: { x: number; y: number
 }
 
 export interface CaptureExtras {
+  verifiedTrEnvelope?: boolean;
   segment?: [{ x: number; y: number }, { x: number; y: number }];
   contour?: { x: number; y: number }[];
   longAxisCm?: number;
@@ -111,6 +112,7 @@ export function evaluateCapture(
     phase: hud.phase,
     phaseMarks,
     gate: hud.gate,
+    verifiedTrEnvelope: extras.verifiedTrEnvelope,
     userAssisted: extras.userAssisted,
   };
   if (extras.segment) {

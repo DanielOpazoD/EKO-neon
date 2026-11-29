@@ -14,6 +14,8 @@ export const enum CwSite {
   Aorta = 0,
   Proximal = 2,
   LeftAtrium = 4,
+  Tricuspid = 6,
+  AlignedTricuspid = 8,
 }
 export type CwOrigins = ReadonlyArray<Float32Array | undefined>;
 

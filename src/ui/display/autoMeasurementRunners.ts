@@ -639,7 +639,7 @@ export async function runAutoSpectralVti(
  */
 export async function runAutoStripMeasure(
   target: AutoStripMeasureTarget,
-  opts?: { tdiSite?: 'septal' | 'lateral' },
+  opts?: { tdiSite?: 'septal' | 'lateral'; trComparison?: Measurement['trComparison']; current?: () => boolean },
 ): Promise<AutoStripMeasureResult> {
   const st = useSimStore.getState();
   const initialHud = useHudStore.getState().hud;
@@ -690,6 +690,10 @@ export async function runAutoStripMeasure(
     };
   }
   if (!res.result.ok) return res.result;
+  if ((opts?.current && !opts.current()) ||
+      (target === 'tr-vmax' && initialHud?.acquisition && useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== initialHud.acquisition.stripAcquisitionId)) {
+    return {ok:false, target, reason:'incomplete-beat', message:'La adquisición cambió durante la medición.'};
+  }
 
   const hud = useHudStore.getState().hud;
   const expectedKind = target === 'tapse' ? 'm-mode' : 'spectral';
@@ -725,7 +729,7 @@ export async function runAutoStripMeasure(
       kind,
       label: spec ? spec.label : specId,
       measurementId: spec ? spec.id : specId,
-      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true }),
+      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true, verifiedTrEnvelope: target === 'tr-vmax' }),
       value,
       units,
       modality: modeNow,
@@ -735,6 +739,7 @@ export async function runAutoStripMeasure(
       beatIndex,
       rrS: hud.rrS,
       ...(derived ? { derived } : {}),
+      ...(target === 'tr-vmax' && opts?.trComparison ? {trComparison:opts.trComparison} : {}),
       frameId: hud.frameId,
       phase: hud.phase,
       timeS: hud.timeS,

@@ -53,6 +53,7 @@ type SpectralAutoMeasurer = (
   phaseMarks: PhaseMarks,
   modality: AcquiredStripCalibration['modality'],
   display?: Float32Array | null,
+  origins?: CwOrigins,
 ) => AutoStripMeasureResult;
 
 const SPECTRAL_AUTO_MEASURERS: Record<SpectralMeasureTarget, SpectralAutoMeasurer> = {
@@ -214,7 +215,7 @@ export function handleStripRequest(
       state.acquired.aliasing,
       req.window ?? 'ejection',
       req.outflow,
-      state.cwOrigins,
+      state.cwOrigins ?? [],
     );
     if (result.ok && req.outflow === 'lvot') {
       const start = Math.floor(result.x0 / result.pixelsPerColumn);
@@ -294,6 +295,7 @@ export function handleStripRequest(
       phaseMarks,
       state.acquired.modality,
       state.stripDisplay,
+      state.cwOrigins ?? [],
     );
     if (result.ok && req.checkScale && scaleOnStrip(state, phaseMarks, req.target)?.currentFits === false) {
       const cw = state.acquired.modality === 'cw';

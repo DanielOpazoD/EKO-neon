@@ -13,6 +13,7 @@ import { computeAutoPlaxMeasurements } from '@/simulator/measurements/autoPlax';
 import { findLvotGateFromPolar } from '@/simulator/measurements/autoLvotGate';
 import { tapseCine } from '@/simulator/measurements/tapseCine';
 import { mitralGateInterference } from '@/simulator/measurements/mitralGateFlow';
+import { aimTrWindow, trCursorInPlane } from '@/simulator/measurements/tricuspidWindow';
 import { findDopplerTargetFromPolar } from '@/simulator/measurements/autoDopplerTarget';
 import { computeAutoOpt } from '@/simulator/renderer/postprocess/autoOpt';
 import { ProceduralSliceRenderer } from '@/simulator/renderer/procedural/sliceRenderer';
@@ -48,6 +49,10 @@ export interface RequestRouterCtx {
 
 /** Dispatch an on-demand SimRequest (probePoint, explainPoint, canonicalControl, autoOpt, cinePhaseJump, autoTrace). */
 export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResponse | null {
+  if (req.kind === 'trWindow') {
+    const frame = ctx.displayedFrame ?? ctx.cine.newest;
+    return frame ? { kind: 'trWindow', aim: aimTrWindow(frame, req.window) } : null;
+  }
   if (req.kind === 'wallMotionBeat') {
     const ref = ctx.displayedFrame;
     if (!ctx.input.frozen && ref && !sameAcquisitionPose(ref.acquisition, ctx.input)) {
@@ -201,6 +206,10 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         },
       };
     }
+    if (req.target === 'tr-cw') {
+      // The colour locator evaluates systolic flow in the currently displayed plane.
+      return { kind: 'autoDopplerTarget', result: trCursorInPlane(refFrame) };
+    }
     const pm = ctx.phaseMarks();
     const samePose = refFrame.acquisition.modality === '2d' || refFrame.acquisition.modality === 'color'
       ? chamberCineRun(ctx.cine, refFrame)
@@ -212,7 +221,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     // Pick the optimal cardiac phase frame in cine when available:
     // - mid-systole for LVOT/AV CW/RV S'
     // - early-diastole for mitral/TDI e'
-    // - ED for TAPSE/TR/RVOT PW (closed pulmonary valve orifice is crisply delineated at ED on PSAX-AV)
+    // - ED for TAPSE/RVOT PW (closed pulmonary valve orifice is crisply delineated at ED on PSAX-AV)
     const desiredPhase =
       req.target === 'lvot' || req.target === 'av-cw' || req.target === 'rv-s-prime'
         ? pm.ejectionStart + 0.4 * (pm.ejectionEnd - pm.ejectionStart)

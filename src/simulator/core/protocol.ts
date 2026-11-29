@@ -1,3 +1,5 @@
+import type { TrWindow } from '@/simulator/measurements/types';
+import type { TrWindowAim } from '@/simulator/measurements/tricuspidWindow';
 import type { EchoSourceId } from '@/simulator/renderer/scenePhysics';
 import type { WallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
 import type { ProbeControl } from '@/simulator/probe/pose';
@@ -268,6 +270,7 @@ export type SimRequest =
   | { kind: 'autoTrace'; x0: number; x1: number; outflow?: OutflowTarget }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
   | { kind: 'canonicalControl'; viewId: string }
+  | { kind: 'trWindow'; window: TrWindow }
   /** What the model holds at one point of the displayed frame — polar in the image, or a torso point of the 3D
    *  navigator (review mode, decisions 134 and 135). */
   | {
@@ -316,6 +319,7 @@ export type SimResponse =
       pixelsPerColumn: number;
     }
   | { kind: 'canonicalControl'; control: ProbeControl }
+  | { kind: 'trWindow'; aim: TrWindowAim }
   | { kind: 'probePoint'; point: ProbePointInfo }
   | { kind: 'explainPoint'; explain: PointExplanation }
   | { kind: 'autoOpt'; gainDb: number; tgcDb: number[] }
