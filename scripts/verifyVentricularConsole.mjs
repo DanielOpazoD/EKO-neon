@@ -131,21 +131,24 @@ try {
       const outflow = action === 'av-vti' || action === 'lvot-vti';
       const metrics = outflow ? await tile.locator('xpath=../..').innerText() : undefined;
       if (outflow && !ok) await page.screenshot({path: join(output, id + '-' + action + '-aviso.png')});
-      let scale, baseline, sweep, depthFrequency;
-      if (process.env.EKO_VERIFY_SCALE) {
+      let scale, baseline, sweep, depthFrequency, scaleLimit, prfLimited;
+      if (process.env.EKO_VERIFY_SCALE || (action === 'lvot-vti' && !ok)) {
         await page.locator('#console-tab-imagen').click();
         const setting = async label => {
           const control = page.getByRole('slider', {name:label, exact:true});
           return await control.count() ? Number(await control.first().inputValue()) : null;
         };
         scale = await setting('Escala');
+        const scaleControl = page.getByRole('slider', {name:'Escala', exact:true});
+        if (await scaleControl.count()) scaleLimit = Number(await scaleControl.first().getAttribute('max'));
+        prfLimited = await page.getByText(/Límite PRF por profundidad/).isVisible();
         baseline = await setting('Línea base');
         const pressed = page.getByRole('group',{name:'Velocidad de barrido',includeHidden:true}).locator('[aria-pressed="true"]');
         sweep = await pressed.count() ? Number(await pressed.first().textContent()) : null;
         depthFrequency = await page.locator('.img-hud .hud-tr span').nth(1).innerText();
         await page.locator('#console-tab-medir').click();
       }
-      rows.push({ id, action, ok, value, notice, biplane, metrics, scale, baseline, sweep, depthFrequency });
+      rows.push({ id, action, ok, value, notice, biplane, metrics, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
       await writeFile(join(output, 'consola.json'), JSON.stringify({ engine, rows, errors }, null, 2));
       console.log(id, action, ok, notice);
     }
@@ -155,11 +158,25 @@ try {
     for (const r of rows) {
       if (r.action === 'av-vti' || r.action === 'lvot-vti') {
         const pw = r.action === 'lvot-vti';
+        // Systolic LVOT flow in severe AR can be resolved in one window and exceed
+        // single-gate PRF in another. Verify the displayed physical limit in the latter.
+        if (pw && r.id === 'aortic-regurgitation-severe' && !r.ok) {
+          assert.match(r.notice, /supera el rango PW sin ambigüedad/);
+          assert.equal(r.prfLimited, true);
+          assert.ok(Number.isFinite(r.scaleLimit) && Math.abs(r.scale - r.scaleLimit) <= 0.051);
+          assert.match(r.depthFrequency, /1[.,]5 MHz/);
+          assert.doesNotMatch(r.value, /\d\s*cm/);
+          continue;
+        }
         const fails = (pw ? ['hocm-sam'] : ['hocm-sam', 'mvp-primary-mr']).includes(r.id);
         assert.equal(r.ok, !fails, r.id + ' ' + r.action + ' ' + r.notice);
         if (fails) {
           assert.match(r.notice, pw ? /aliasing|rango PW/i : r.id === 'hocm-sam' ? /acelerado en el TSVI/ : /aurícula izquierda/);
           assert.doesNotMatch(r.metrics, /ΔPm|DVI/);
+        } else if (pw && r.id === 'aortic-regurgitation-severe') {
+          const signal = /VTI TSVI (\d+(?:\.\d+)?) cm \(Vmáx (\d+) cm\/s\)/.exec(r.notice);
+          assert.ok(signal, r.notice);
+          assert.ok(Number(signal[1]) > 25 && Number(signal[2]) > 150, r.notice);
         } else if (r.id === 'aortic-stenosis-severe' && !pw) {
           assert.match(r.notice, /Vmáx 4[.,]/);
           assert.match(r.metrics, /ΔPm 4\d mmHg/);
