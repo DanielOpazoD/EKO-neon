@@ -239,11 +239,11 @@ export function drawSegmentLayer(ctx: CanvasRenderingContext2D, hud: SimOutput, 
   ctx.font = canvasFont(12, 'ui', 700);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const pr = st.probe;
+  const pr = hud.frozen && hud.acquisition ? hud.acquisition.probe : st.probe;
   const layoutKey = `${key}|${model}|${st.caseId}|${probeKey(pr)}`;
   const anchors = segLayer.anchors;
-  if (anchors.wants(layoutKey, hud.frameId)) {
-    const shown = new Set(anchors.view().labels.map((l) => l.id));
+  if (anchors.wants(layoutKey, hud)) {
+    const shown = hud.frozen ? undefined : new Set(anchors.view().labels.map((l) => l.id));
     const labels = placeLabels(
       stats,
       lut,
@@ -370,9 +370,9 @@ export function drawAnatomyLabelsLayer(
     return IMAGE_ANATOMY_LABELS[id];
   };
 
-  if (anatomyAnchors.wants(layoutKey, hud.frameId)) {
+  if (anatomyAnchors.wants(layoutKey, hud)) {
     const stats = computeStructureStats(lut, hud.structure, w);
-    const shown = new Set(anatomyAnchors.view().labels.map((l) => l.id));
+    const shown = hud.frozen ? undefined : new Set(anatomyAnchors.view().labels.map((l) => l.id));
     const labels = placeLabels(
       stats,
       lut,

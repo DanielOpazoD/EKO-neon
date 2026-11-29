@@ -24,7 +24,9 @@ export function probeKey(p: ProbeControl): string {
   const angles = `${p.u}|${p.v}|${p.rotationDeg}|${p.tiltDeg}|${p.rockDeg}|${p.pressure}`;
   if (!p.grip) return angles;
   const { rotationDeg, tiltDeg, rockDeg, orientation: q } = p.grip;
-  return `${angles}|${rotationDeg}|${tiltDeg}|${rockDeg}|${q.x}|${q.y}|${q.z}|${q.w}`;
+  const orientationKey = `${angles}|${rotationDeg}|${tiltDeg}|${rockDeg}|${q.x}|${q.y}|${q.z}|${q.w}`;
+  const s = p.grip.steering;
+  return s ? `${orientationKey}|${s.at0}|${s.at90}` : orientationKey;
 }
 
 /** Deterministic key for artifact laboratory overrides. */

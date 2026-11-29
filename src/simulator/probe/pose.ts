@@ -23,8 +23,19 @@ export interface ProbeControl {
 }
 
 export type ProbeDials = Omit<ProbeControl, 'grip'>;
-export type ProbeGrip = Pick<ProbeControl, 'rotationDeg' | 'tiltDeg' | 'rockDeg'> & { orientation: Quat };
+export type ProbeGrip = Pick<ProbeControl, 'rotationDeg' | 'tiltDeg' | 'rockDeg'> & {
+  orientation: Quat;
+  /** Lateral offsets of the sector centre at dial 0° and 90°, expressed in degrees. */
+  steering?: { at0: number; at90: number };
+};
 const X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
+
+/** Project the long-axis steering direction onto the current imaging plane. */
+function sectorSteering(grip: ProbeGrip | undefined, rotationDeg: number): number {
+  if (!grip?.steering) return 0;
+  const angle = degToRad(rotationDeg);
+  return degToRad(grip.steering.at0 * Math.cos(angle) + grip.steering.at90 * Math.sin(angle));
+}
 
 export function orientationAtSkin(c: ProbeControl): Quat {
   const g = c.grip;
@@ -33,14 +44,23 @@ export function orientationAtSkin(c: ProbeControl): Quat {
     return qMul(qFromAxisAngle(Z, degToRad(c.rotationDeg)),
       qMul(qFromAxisAngle(X, degToRad(c.tiltDeg)), qFromAxisAngle(Y, degToRad(c.rockDeg))));
   }
+  if (c.tiltDeg === g.tiltDeg && c.rockDeg === g.rockDeg && c.rotationDeg === g.rotationDeg) return g.orientation;
   const tilt = qFromAxisAngle(X, degToRad(c.tiltDeg - g.tiltDeg));
   const rock = qFromAxisAngle(Y, degToRad(c.rockDeg - g.rockDeg));
   const twist = qFromAxisAngle(Z, degToRad(c.rotationDeg - g.rotationDeg));
-  return qMul(g.orientation, qMul(tilt, qMul(rock, twist)));
+  const hand = qMul(tilt, qMul(rock, twist));
+  if (!g.steering) return qMul(g.orientation, hand);
+  // The wrist turns the shaft. Steering toward the aortic root is in-plane in PLAX
+  // and has zero lateral component in the perpendicular papillary plane.
+  const shaft = qMul(g.orientation, qFromAxisAngle(Y, -sectorSteering(g, g.rotationDeg)));
+  return qMul(qMul(shaft, hand), qFromAxisAngle(Y, sectorSteering(g, c.rotationDeg)));
 }
 
 export function gripAt(c: ProbeControl): ProbeGrip {
-  return { rotationDeg: c.rotationDeg, tiltDeg: c.tiltDeg, rockDeg: c.rockDeg, orientation: orientationAtSkin(c) };
+  return {
+    rotationDeg: c.rotationDeg, tiltDeg: c.tiltDeg, rockDeg: c.rockDeg, orientation: orientationAtSkin(c),
+    ...(c.grip?.steering ? { steering: c.grip.steering } : {}),
+  };
 }
 
 /** A new angular gesture acts on the probe as currently held. Repeated ticks on one dial keep the same origin. */
@@ -65,6 +85,7 @@ export function nudgedControl(
 
 export interface ProbePose {
   position: Vec3; // torso frame, on (or slightly into) the skin
+  shaftOrientation: Quat;
   orientation: Quat; // local basis: right = marker/lateral (screen right), up = elevation normal, forward = beam
 }
 
@@ -94,7 +115,9 @@ export function poseFromControl(t: ThoraxModel, c: ProbeControl): ProbePose {
   const orientation = qMul(qBase, orientationAtSkin(c));
   const skinPoint = v3(c.u, c.v, skinZ(t, c.u, c.v));
   const position = add(skinPoint, scale(into, probeCompressionCm(c.pressure)));
-  return { position, orientation };
+  const steer = sectorSteering(c.grip, c.rotationDeg);
+  const shaftOrientation = steer ? qMul(orientation, qFromAxisAngle(Y, -steer)) : orientation;
+  return { position, orientation, shaftOrientation };
 }
 
 export function beamFrameFromPose(pose: ProbePose, contact = 1): BeamFrame {

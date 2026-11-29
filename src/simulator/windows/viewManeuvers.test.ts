@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CASE_INPUTS, loadCaseById } from '@/cases';
-import { length, sub } from '@/core/vec3';
+import { dot, length, sub, v3 } from '@/core/vec3';
+import { qRotate } from '@/core/quat';
+import { baseInput } from '@/simulator/core/baseInput';
+import { SimulatorCore } from '@/simulator/core/simulatorCore';
+import { aha17FromCode, lv16FromCode } from '@/simulator/anatomy/lvSegments';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { beamFrameFromPose, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
 import { shortestArcDeg } from '@/simulator/probe/interpolate';
@@ -27,8 +31,47 @@ test('all ten hearts reach the three canonical sections using a single angular d
       const a = beamFrameFromPose(poseFromControl(thorax, start));
       const b = beamFrameFromPose(poseFromControl(thorax, goal));
       assert.deepEqual(a.origin, b.origin);
-      const invariant = tilt ? 'lateral' : 'forward';
-      assert.ok(length(sub(a[invariant], b[invariant])) < 1e-10);
+      if (to === 'psax-pm') {
+        const shaft = (control: typeof start) => qRotate(poseFromControl(thorax, control).shaftOrientation, v3(0, 0, 1));
+        assert.ok(length(sub(shaft(start), shaft(goal))) < 1e-10);
+        assert.ok(length(sub(shaft(goal), b.forward)) < 1e-10, 'papillary ring is centred on the shaft');
+        assert.ok(Math.abs(dot(a.normal, b.normal)) < 1e-10);
+      } else {
+        const invariant = tilt ? 'lateral' : 'forward';
+        assert.ok(length(sub(a[invariant], b[invariant])) < 1e-10);
+      }
+    }
+  }
+});
+
+test('the papillary cut crosses exactly the six mid walls throughout a beat in every case', () => {
+  for (const { id } of CASE_INPUTS) {
+    const c = loadCaseById(id);
+    const input = baseInput({ needSegments: true, needStructure: true });
+    const core = new SimulatorCore(c, input);
+    try {
+      const { heart, thorax } = core.models;
+      const probe = canonicalControl(getViewTarget('psax-pm'), heart, thorax);
+      core.setInput({ ...input, probe });
+      const dt = 60 / c.rhythm.heartRateBpm / 16;
+      for (let i = 0; i < 16; i++) {
+        const frame = core.step(dt);
+        assert.ok(frame, id);
+        const codes = [...new Set(frame.segment)].filter(code => code > 0);
+        for (const decode of [aha17FromCode, lv16FromCode]) {
+          const ids = [...new Set(codes.map(decode))].sort((a, b) => a - b);
+          assert.deepEqual(ids, [7, 8, 9, 10, 11, 12], id + ' phase ' + frame.phase);
+        }
+      }
+      if (id === 'inferior-rwma') {
+        core.setInput({ ...input, probe: nudgedControl(probe, 15, 0) });
+        const oblique = core.step(dt);
+        assert.ok(oblique);
+        const codes = new Set(oblique.segment);
+        assert.ok(codes.has(4) && codes.has(9), 'A manual oblique cut can cross basal and mid myocardium');
+      }
+    } finally {
+      core.dispose();
     }
   }
 });

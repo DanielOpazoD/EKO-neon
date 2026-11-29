@@ -3,7 +3,7 @@ import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { makeSample, Tissue } from '@/simulator/anatomy/tissue';
 import type { Vec3 } from '@/core/vec3';
-import { add, cross, dot, normalize, radToDeg, scale, sub, v3 } from '@/core/vec3';
+import { add, cross, degToRad, dot, normalize, radToDeg, scale, sub, v3 } from '@/core/vec3';
 import type { HeartModel } from '@/simulator/anatomy/heartModel';
 import { lvProfileG } from '@/simulator/anatomy/lvShape';
 import { AV_COAPTATION_HEIGHT, ROOT_SINUS_T } from '@/simulator/anatomy/aorticValve';
@@ -707,6 +707,16 @@ export function canonicalControl(
         heart, thorax, 16);
       if (sinusEdgeAngle(upper, heart, thorax) < edge) control = upper;
     }
+    // Centre the physical axis of the probe in the part of the mid LV shared by ED
+    // and ES. The phased array steers the long-axis sector back toward the root.
+    // A quarter-turn then cuts the papillary ring from the same acoustic window.
+    const beam = beamFrameFromPose(poseFromControl(thorax, control));
+    const level = heart.lv.lengthCm / 2 + heart.physiology.mapseCm / 3;
+    const mid = sub(heartToTorso(heart.frame, v3(0, 0, level)), beam.origin);
+    const steerDeg = -radToDeg(Math.atan2(dot(mid, beam.lateral), dot(mid, beam.forward)));
+    const rotation = degToRad(control.rotationDeg);
+    const steering = { at0: steerDeg * Math.cos(rotation), at90: steerDeg * Math.sin(rotation) };
+    return { ...control, grip: { ...gripAt(control), steering } };
   }
   return { ...control, grip: gripAt(control) };
 }

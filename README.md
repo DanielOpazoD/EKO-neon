@@ -48,7 +48,7 @@ Abre **Medir → Motilidad VI**. Observa el engrosamiento y el movimiento endoc�
 
 El informe muestra la puntuación por segmento, las vistas declaradas y la cobertura del índice de motilidad (WMSI). En EKO una discordancia entre vistas queda pendiente hasta que la revises. En práctica, **Comparar con el caso** contrasta tus segmentos puntuados con el patrón programado. En examen la comparación se habilita al finalizar. [Método ASE/EACVI, sección 3.2](https://www.asecho.org/wp-content/uploads/2016/02/2015_ChamberQuantificationREV.pdf)
 
-La verificación recorre los diez casos y mide el desplazamiento y el engrosamiento de dos paredes en cada uno. [Resultados, cine del infarto y reproducción](docs/validacion/motilidad-regional.md)
+La verificación recorre los diez casos y mide el desplazamiento y el engrosamiento de dos paredes en cada uno. [Resultados, cine del infarto y reproducción](docs/validacion/motilidad-regional.md) · [Segmentos y colores del eje corto papilar](docs/validacion/segmentos-papilares.md)
 
 ## Doppler espectral del paso 4
 
