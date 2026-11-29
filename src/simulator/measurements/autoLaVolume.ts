@@ -1,4 +1,4 @@
-import { atrialBoundary } from './atrialBoundary';
+import { endocardialBoundary } from './endocardialBoundary';
 import { checkDisplayFraming, checkSectorFraming } from './chamberFraming';
 import { chamberCineRun } from './acquisitionPose';
 import { Structure } from '@/simulator/anatomy/tissue';
@@ -284,7 +284,7 @@ export function extractLaContour(
   }
   if (lvShallowCount < 20) return null;
 
-  const contourCm = atrialBoundary(bestCells, lines, samples, dth, dr, [h1, h2], roof);
+  const contourCm = endocardialBoundary(bestCells, lines, samples, dth, dr, [h1, h2], roof);
   const prof = discProfileFromContour(contourCm, 1);
   if (!prof) return null;
 

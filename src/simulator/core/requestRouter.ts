@@ -7,10 +7,12 @@ import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
 import { computeAutoChamberVolume } from '@/simulator/measurements/autoVolume';
 import { computeAutoIvc } from '@/simulator/measurements/autoIvc';
 import { wallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
-import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import { chamberCineRun, sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
 import { computeAutoLaVolume } from '@/simulator/measurements/autoLaVolume';
 import { computeAutoPlaxMeasurements } from '@/simulator/measurements/autoPlax';
 import { findLvotGateFromPolar } from '@/simulator/measurements/autoLvotGate';
+import { tapseCine } from '@/simulator/measurements/tapseCine';
+import { mitralGateInterference } from '@/simulator/measurements/mitralGateFlow';
 import { findDopplerTargetFromPolar } from '@/simulator/measurements/autoDopplerTarget';
 import { computeAutoOpt } from '@/simulator/renderer/postprocess/autoOpt';
 import { ProceduralSliceRenderer } from '@/simulator/renderer/procedural/sliceRenderer';
@@ -200,7 +202,13 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
       };
     }
     const pm = ctx.phaseMarks();
-    const samePose = (f: CineFrame) => withinDopplerWindow(f.acquisition.probe, refFrame.acquisition.probe);
+    const samePose = refFrame.acquisition.modality === '2d' || refFrame.acquisition.modality === 'color'
+      ? chamberCineRun(ctx.cine, refFrame)
+      : (f: CineFrame) => f.acquisition.modelVersion === refFrame.acquisition.modelVersion &&
+          f.acquisition.sessionEpoch === refFrame.acquisition.sessionEpoch &&
+          f.acquisition.settings.depthCm === refFrame.acquisition.settings.depthCm &&
+          f.acquisition.settings.sectorDeg === refFrame.acquisition.settings.sectorDeg &&
+          withinDopplerWindow(f.acquisition.probe, refFrame.acquisition.probe);
     // Pick the optimal cardiac phase frame in cine when available:
     // - mid-systole for LVOT/AV CW/RV S'
     // - early-diastole for mitral/TDI e'
@@ -209,7 +217,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
       req.target === 'lvot' || req.target === 'av-cw' || req.target === 'rv-s-prime'
         ? pm.ejectionStart + 0.4 * (pm.ejectionEnd - pm.ejectionStart)
         : req.target === 'mitral-inflow' || req.target === 'tdi-septal' || req.target === 'tdi-lateral'
-          ? 0.5 * (pm.mitralOpen + pm.eEnd)
+          ? pm.mitralOpen + 0.42 * (Math.min(pm.eEnd, pm.aStart, 1) - pm.mitralOpen)
           : 0;
     const found = ctx.cine.findNearestPhaseOffsetMatching(desiredPhase, samePose);
     const cand = found ? ctx.cine.select(found.offset) : undefined;
@@ -219,8 +227,18 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     const chosen = cand && dist <= 0.14 ? cand : refFrame;
     const isSystolic =
       chosen.phase >= pm.ejectionStart && chosen.phase <= pm.ejectionEnd + 0.05;
+    const tisular = req.target === 'tdi-septal' || req.target === 'tdi-lateral' || req.target === 'rv-s-prime';
+    const neighbours: CineFrame[] = [];
+    if (tisular) for (const delta of [-0.045, 0.045]) {
+      const pos = ctx.cine.findNearestPhaseOffsetMatching(desiredPhase + delta, samePose);
+      const frame = pos && pos.distance < 0.05 ? ctx.cine.select(pos.offset) : undefined;
+      if (frame && frame !== chosen && !neighbours.includes(frame) &&
+          frame.spec.lines === chosen.spec.lines && frame.spec.samples === chosen.spec.samples) neighbours.push(frame);
+    }
     const result = findDopplerTargetFromPolar(chosen.structure, chosen.spec, req.target, {
       systolicFrame: isSystolic,
+      mitralGateInterference: req.target === 'mitral-inflow' ? mitralGateInterference(chosen) : undefined,
+      adjacentWalls: neighbours.map(f => f.structure),
     });
     return { kind: 'autoDopplerTarget', result };
   }
@@ -230,5 +248,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     ctx.displayedFrame.acquisition.stripAcquisitionId !== ctx.strips.historyId
   )
     return null;
-  return ctx.strips.request(req, ctx.phaseMarks());
+  const annulus = req.kind === 'autoMeasureStrip' && req.target === 'tapse'
+    ? tapseCine(ctx.cine, ctx.strips.historyId) : undefined;
+  return ctx.strips.request(req, ctx.phaseMarks(), annulus);
 }

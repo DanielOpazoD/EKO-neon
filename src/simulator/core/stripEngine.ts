@@ -1,3 +1,4 @@
+import type { AnnularDepthAt } from '@/simulator/measurements/tapseCine';
 import type { CaseDefinition } from '@/cases/schema';
 import { aseSweepDurationS } from '@/clinical/formulas';
 import type { HeartModel } from '@/simulator/anatomy/heartModel';
@@ -607,12 +608,13 @@ export class StripEngine {
   }
 
   /** Answer an on-demand request (auto-trace between two columns or auto-trace of the newest complete systolic beat). */
-  request(req: SimRequest, phaseMarks?: PhaseMarks): SimResponse | null {
+  request(req: SimRequest, phaseMarks?: PhaseMarks, annulus?: AnnularDepthAt): SimResponse | null {
     return handleStripRequest(
       {
         stripKind: this.stripKind,
         acquired: this.acquired,
         stripSpectral: this.stripSpectral,
+        stripDisplay: this.stripDisplay,
         stripMmode: this.stripMmode,
         mmodeSamples: this.mmodeSamples,
         stripCols: this.stripCols,
@@ -624,6 +626,7 @@ export class StripEngine {
       },
       req,
       phaseMarks,
+      annulus,
     );
   }
 

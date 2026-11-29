@@ -1,3 +1,4 @@
+import type { AnnularDepthAt } from '@/simulator/measurements/tapseCine';
 import type { ImagingModality } from '@/simulator/renderer/types';
 import type { PhaseMarks } from '../protocol';
 import type { AutoStripMeasureResult } from './autoMeasureStrip';
@@ -19,6 +20,7 @@ export function autoMeasureTapse(
   stripSampleTime: Float64Array,
   phaseMarks: PhaseMarks,
   modality: ImagingModality,
+  annulus?: AnnularDepthAt,
 ): AutoStripMeasureResult {
   if (modality !== 'm-mode' && modality !== 'cmm') {
     return {
@@ -39,7 +41,8 @@ export function autoMeasureTapse(
 
   const pixelsPerColumn = (displayCols || cols) / cols;
   const spans = findMmodeBeatSpans(cols, head, stripPhase, stripSampleTime);
-  const esPhase = phaseMarks.endSystole ?? phaseMarks.ejectionEnd;
+  // TAPSE follows the right systolic excursion; severe MR may delay the LV volume minimum.
+  const esPhase = phaseMarks.ejectionEnd;
   const candidates = spans
     .filter((sp) => sp.minPhase <= 0.08 && sp.maxPhase >= Math.max(0.65, esPhase + 0.15))
     .sort((a, b) => b.maxTimeS - a.maxTimeS);
@@ -55,7 +58,7 @@ export function autoMeasureTapse(
 
   const sampleCm = depthCm / samples;
   const validHint = hintDepthCm >= 5 && hintDepthCm <= depthCm - 0.8 ? hintDepthCm : depthCm * 0.72;
-  const rTopCm = Math.max(3.0, validHint - 2.9);
+  const rTopCm = Math.max(3.0, validHint - 3.9);
   const rBotCm = Math.min(depthCm - 0.4, validHint + 0.7);
   const sTop = Math.max(2, Math.floor(rTopCm / sampleCm));
   const sBot = Math.min(samples - 3, Math.ceil(rBotCm / sampleCm));
@@ -73,7 +76,7 @@ export function autoMeasureTapse(
     const esCols: number[] = [];
     for (let c = cand.c0; c <= cand.c1; c++) {
       const ph = stripPhase[c] ?? 0;
-      if (ph <= 0.09 || ph >= 0.92) edCols.push(c);
+      if (ph <= Math.min(0.09, phaseMarks.ejectionStart)) edCols.push(c);
       if (
         ph >= Math.max(phaseMarks.ejectionStart + 0.08, esPhase - 0.08) &&
         ph <= Math.min(0.58, esPhase + 0.08)
@@ -143,8 +146,8 @@ export function autoMeasureTapse(
     const bestEdK = Math.round(0.5 * (edLeadK + bestEdPeakK));
     const edCm = (sTop + bestEdK + 0.5) * sampleCm;
 
-    const esLo = Math.max(0, Math.floor((edCm - 2.75 - rTopCm) / sampleCm));
-    const esHi = Math.min(nS - 1, Math.ceil((edCm - 0.45 - rTopCm) / sampleCm));
+    const esLo = Math.max(0, Math.floor((edCm - 3.65 - rTopCm) / sampleCm));
+    const esHi = Math.min(nS - 1, Math.ceil((edCm - 0.2 - rTopCm) / sampleCm));
     let bestEsK = -1;
     for (let k = esLo; k <= esHi; k++) {
       const rise = smEs[k]! - smEd[k]!;
@@ -160,18 +163,35 @@ export function autoMeasureTapse(
     }
     if (bestEsK < 0) continue;
     const esCm = (sTop + bestEsK + 0.5) * sampleCm;
-    const tapseCm = edCm - esCm;
-
-    if (tapseCm >= 0.45 && tapseCm <= 3.8) {
-      const edColMid = edCols[edCols.length >> 1]!;
-      const esColMid = esCols[esCols.length >> 1]!;
+    const first = edCols[0]!;
+    let last = first;
+    while (last + 1 <= cand.c1 && stripPhase[last + 1]! <= Math.min(0.72, esPhase + 0.055)) last++;
+    const tracked = trackAnnularEdge(
+      grey,
+      samples,
+      cols,
+      first,
+      last,
+      sTop,
+      sBot,
+      sampleCm,
+      edCm,
+      esCm,
+      stripPhase,
+      stripSampleTime,
+      phaseMarks.ejectionStart,
+      esPhase,
+      annulus,
+    );
+    if (tracked) {
+      const { ed, es } = tracked;
       return {
         ok: true,
         target: 'tapse',
         beatIndex: cand.beatIndex,
-        ed: { xPx: (edColMid + 0.5) * pixelsPerColumn, depthCm: edCm },
-        es: { xPx: (esColMid + 0.5) * pixelsPerColumn, depthCm: esCm },
-        tapseCm,
+        ed: { xPx: (ed.column + 0.5) * pixelsPerColumn, depthCm: ed.depth },
+        es: { xPx: (es.column + 0.5) * pixelsPerColumn, depthCm: es.depth },
+        tapseCm: ed.depth - es.depth,
       };
     }
   }
@@ -183,4 +203,198 @@ export function autoMeasureTapse(
     message:
       'No se identificó la excursión del anillo tricuspídeo en la tira M; alinea el cursor con TAPSE M.',
   };
+}
+
+/** Trace a single continuous blood-to-tissue interface. Phase-averaged profiles only seed
+ * the search: both returned calipers lie on observed columns of the same moving ridge. */
+function trackAnnularEdge(
+  grey: Uint8ClampedArray,
+  samples: number,
+  cols: number,
+  first: number,
+  last: number,
+  top: number,
+  bottom: number,
+  spacing: number,
+  edSeed: number,
+  esSeed: number,
+  phase: Float32Array,
+  time: Float64Array,
+  ejectionStart: number,
+  ejectionEnd: number,
+  annulus?: AnnularDepthAt,
+) {
+  const width = last - first + 1,
+    height = bottom - top + 1;
+  if (width < 6) return null;
+  const radius = Math.max(1, Math.round(0.13 / spacing));
+  const edge = new Float32Array(height * width);
+  const sum = new Float64Array(samples + 1);
+  const depth = (k: number) => (top + k + 0.5) * spacing;
+  for (let x = 0; x < width; x++) {
+    const c = first + x;
+    for (let s = 0; s < samples; s++) {
+      const j = s * cols;
+      sum[s + 1] =
+        sum[s]! + (grey[j + Math.max(first, c - 1)]! + grey[j + c]! + grey[j + Math.min(last, c + 1)]!) / 3;
+    }
+    const avg = (a: number, b: number) => {
+      const lo = Math.max(0, a),
+        hi = Math.min(samples, b);
+      return (sum[hi]! - sum[lo]!) / Math.max(1, hi - lo);
+    };
+    for (let k = 0; k < height; k++) {
+      const s = top + k;
+      edge[x * height + k] = avg(s, s + 2 * radius + 1) - avg(s - 2 * radius, s + 1);
+    }
+  }
+  // Subtract stationary interfaces (pericardium, chest wall) before tracking.
+  const stationary = new Float32Array(height);
+  for (let k = 0; k < height; k++) {
+    const samplesAtDepth = [];
+    for (let x = 0; x < width; x += Math.max(1, Math.floor(width / 16)))
+      samplesAtDepth.push(edge[x * height + k]!);
+    samplesAtDepth.sort((a, b) => a - b);
+    stationary[k] = 0.7 * Math.max(0, samplesAtDepth[Math.floor(samplesAtDepth.length / 5)]!);
+  }
+  if (annulus) {
+    const reference = Array.from({ length: width }, (_, x) => annulus(time[first + x]!));
+    if (reference.every((r): r is number => r !== undefined)) {
+      return trackVisibleHinge(
+        edge,
+        stationary,
+        height,
+        first,
+        spacing,
+        top,
+        reference,
+        phase,
+        ejectionStart,
+      );
+    }
+  }
+  const parents = new Int16Array(width * height);
+  let previous = new Float64Array(height),
+    next = new Float64Array(height);
+  for (let k = 0; k < height; k++)
+    previous[k] =
+      Math.abs(depth(k) - edSeed) <= 0.45
+        ? edge[k]! - stationary[k]! - 85 * Math.abs(depth(k) - edSeed)
+        : -Infinity;
+  for (let x = 1; x < width; x++) {
+    const c = first + x;
+    const reach = Math.max(1, Math.ceil((0.04 + 22 * (time[c]! - time[c - 1]!)) / spacing));
+    const progress = Math.max(0, Math.min(1, (phase[c]! - 0.04) / Math.max(0.1, ejectionEnd - 0.08)));
+    const guide = edSeed + ((esSeed - edSeed) * (1 - Math.cos(Math.PI * progress))) / 2;
+    for (let k = 0; k < height; k++) {
+      let best = -Infinity,
+        parent = k;
+      for (let j = Math.max(0, k - reach); j <= Math.min(height - 1, k + reach); j++) {
+        const value = previous[j]! - 25 * spacing * Math.abs(k - j);
+        if (value > best) {
+          best = value;
+          parent = j;
+        }
+      }
+      parents[x * height + k] = parent;
+      // Within isovolumic contraction the annulus can enter the band, but a deeper
+      // stationary reflector on the atrial side is a different interface.
+      next[k] =
+        phase[c]! < ejectionStart && depth(k) - edSeed > 0.27
+          ? -Infinity
+          : best + edge[x * height + k]! - stationary[k]! - 25 * Math.abs(depth(k) - guide);
+    }
+    [previous, next] = [next, previous];
+  }
+  let k = -1,
+    best = -Infinity;
+  for (let j = 0; j < height; j++) {
+    const delta = Math.abs(depth(j) - esSeed),
+      score = previous[j]! - 180 * delta;
+    if (delta <= 0.45 && score > best) {
+      k = j;
+      best = score;
+    }
+  }
+  if (k < 0) return null;
+  const path = new Int16Array(width);
+  for (let x = width - 1; x >= 0; x--) {
+    path[x] = k;
+    k = parents[x * height + k]!;
+  }
+  let ed = -1,
+    es = -1;
+  for (let x = 0; x < width; x++) {
+    const k = path[x]!,
+      ph = phase[first + x]!;
+    if (edge[x * height + k]! < 5) continue;
+    if (ph <= ejectionStart && depth(k) - edSeed > 0.24) continue;
+    if (Math.abs(k - path[Math.max(0, x - 1)]!) > 2 || Math.abs(k - path[Math.min(width - 1, x + 1)]!) > 2)
+      continue;
+    if (ph <= ejectionStart && (ed < 0 || k > path[ed]!)) ed = x;
+    if (ph >= ejectionStart && (es < 0 || k < path[es]!)) es = x;
+  }
+  if (ed < 0 || es <= ed) return null;
+  const excursion = (path[ed]! - path[es]!) * spacing;
+  if (excursion < 0.15 || excursion > 3.8) return null;
+  return {
+    ed: { column: first + ed, depth: depth(path[ed]!) },
+    es: { column: first + es, depth: depth(path[es]!) },
+  };
+}
+
+/** Find the consistent bright blood-to-annulus edge near the observed insertion. A fixed
+ * offset represents the separation of the B-mode hinge centre and the M-mode leading edge. */
+function trackVisibleHinge(
+  edge: Float32Array,
+  stationary: Float32Array,
+  height: number,
+  first: number,
+  spacing: number,
+  top: number,
+  reference: number[],
+  phases: Float32Array,
+  ejectionStart: number,
+) {
+  const rows = reference.map((r) => Math.round(r / spacing - top - 0.5));
+  let bestScore = -Infinity,
+    offset = 0;
+  for (let d = -Math.ceil(0.45 / spacing); d <= Math.ceil(0.16 / spacing); d++) {
+    let score = 0;
+    for (let x = 0; x < rows.length; x++) {
+      const k = rows[x]! + d;
+      if (k < 0 || k >= height) continue;
+      score += Math.max(-15, Math.min(65, edge[x * height + k]! - stationary[k]!));
+    }
+    score = score / rows.length - 8 * Math.abs(d * spacing + 0.08);
+    if (score > bestScore) {
+      bestScore = score;
+      offset = d;
+    }
+  }
+  let ed: { column: number; depth: number } | undefined;
+  let es: { column: number; depth: number } | undefined;
+  const reach = Math.max(1, Math.round(0.1 / spacing));
+  for (let x = 1; x < rows.length - 1; x++) {
+    const base = rows[x]! + offset;
+    let best = -Infinity,
+      row = -1;
+    for (let k = Math.max(0, base - reach); k <= Math.min(height - 1, base + reach); k++) {
+      const score =
+        (edge[(x - 1) * height + k]! + 2 * edge[x * height + k]! + edge[(x + 1) * height + k]!) / 4 -
+        stationary[k]! -
+        70 * spacing * Math.abs(k - base);
+      if (score > best) {
+        best = score;
+        row = k;
+      }
+    }
+    if (row < 0 || best < 2 || edge[x * height + row]! < 5) continue;
+    const point = { column: first + x, depth: (top + row + 0.5) * spacing };
+    if (phases[point.column]! <= ejectionStart) {
+      if (!ed || point.depth > ed.depth) ed = point;
+    } else if (!es || point.depth < es.depth) es = point;
+  }
+  if (!ed || !es || es.column <= ed.column || ed.depth - es.depth < 0.15) return null;
+  return { ed, es };
 }

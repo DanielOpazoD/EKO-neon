@@ -1,15 +1,15 @@
 type Point = { x: number; y: number };
 
-/** Follow the tissue interface of one four-connected atrial component. The two hinges
- * delimit the short mitral edge that is replaced by a straight annular closure. */
-export function atrialBoundary(
+/** Follow the tissue interface of one four-connected chamber component. The two hinges
+ * delimit the valve edge that is replaced by a straight annular closure. */
+export function endocardialBoundary(
   cells: readonly number[],
   lines: number,
   samples: number,
   dTheta: number,
   dr: number,
   hinges: [Point, Point],
-  roof: Point,
+  apexOrRoof: Point,
 ): Point[] {
   const mask = new Uint8Array(lines * samples);
   let shallowest = cells[0]!;
@@ -63,7 +63,7 @@ export function atrialBoundary(
   };
   const first = nearest(hinges[0]),
     last = nearest(hinges[1]),
-    top = nearest(roof);
+    top = nearest(apexOrRoof);
   if (first === last) return [];
   const forward = (top - first + n) % n <= (last - first + n) % n;
   const wall = [ring[first]!];
@@ -73,7 +73,7 @@ export function atrialBoundary(
   }
 
   // Keep editable vertices where curvature requires them; straight runs need two endpoints.
-  const tolerance = Math.max(dr, Math.hypot(roof.x, roof.y) * dTheta) * 0.33;
+  const tolerance = Math.max(dr, Math.hypot(apexOrRoof.x, apexOrRoof.y) * dTheta) * 0.33;
   const contour = [wall[0]!];
   function append(start: number, end: number) {
     const a = wall[start]!,

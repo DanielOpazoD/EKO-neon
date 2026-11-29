@@ -1,3 +1,4 @@
+import { denseWaveRim, supportedWavePeak } from './denseWavePeak';
 import { meanGradientFromEnvelope } from '@/clinical/formulas';
 import { SPECTRAL_BINS, type SpectralSettings } from '@/simulator/doppler/spectral/spectrum';
 import type { ImagingModality } from '@/simulator/renderer/types';
@@ -40,6 +41,7 @@ export function autoMeasureMitralInflow(
   spectral: SpectralSettings,
   phaseMarks: PhaseMarks,
   modality: ImagingModality,
+  display?: Float32Array | null,
 ): AutoStripMeasureResult {
   if (modality !== 'pw' && modality !== 'cw') {
     return {
@@ -64,15 +66,9 @@ export function autoMeasureMitralInflow(
   const completeMaxPhase = hasExpectedA
     ? Math.min(0.97, Math.max(0.93, phaseMarks.aStart + 0.08))
     : 0.9;
-  // Prefer complete diastolic beats (capturing late-diastolic A wave) over a newer truncated sweep.
   const candidates = spans
-    .filter((sp) => sp.minPhase <= phaseMarks.mitralOpen + 0.02 && sp.maxPhase >= 0.85)
-    .sort((a, b) => {
-      const aComplete = a.maxPhase >= completeMaxPhase ? 1 : 0;
-      const bComplete = b.maxPhase >= completeMaxPhase ? 1 : 0;
-      if (aComplete !== bComplete) return bComplete - aComplete;
-      return b.maxTimeS - a.maxTimeS;
-    });
+    .filter(sp => sp.minPhase <= phaseMarks.mitralOpen + 0.02 && sp.maxPhase >= completeMaxPhase)
+    .sort((a, b) => b.maxTimeS - a.maxTimeS);
 
   if (!candidates.length) {
     return {
@@ -128,22 +124,16 @@ export function autoMeasureMitralInflow(
       (cEnd + 0.5) * pixelsPerColumn,
       modal,
     );
-    const vels = traced.velocitiesMps;
+    const vels = modal
+      ? denseWaveRim(strip, display, cStart, cEnd, spectral, spectral.invert ? -1 : 1)
+      : traced.velocitiesMps;
     if (vels.length < 6) continue;
 
     // 1. E-wave peak in early diastole
-    let eIdx = -1;
-    let eAbs = 0;
-    for (let i = 0; i < vels.length; i++) {
-      const col = cStart + i;
-      const ph = stripPhase[col] ?? 0;
-      if (ph > eWinEnd) break;
-      const av = Math.abs(vels[i]!);
-      if (av > eAbs) {
-        eAbs = av;
-        eIdx = i;
-      }
-    }
+    const eEnd = vels.findIndex((_, i) => stripPhase[cStart + i]! > eWinEnd);
+    const bin = 2 * spectral.scaleMps / SPECTRAL_BINS;
+    const eIdx = supportedWavePeak(vels, 0, eEnd < 0 ? vels.length - 1 : eEnd - 1, bin);
+    const eAbs = eIdx < 0 ? 0 : Math.abs(vels[eIdx]!);
     if (eIdx < 0 || eAbs < 0.25) continue;
     const eVel = vels[eIdx]!;
     const eSign = eVel >= 0 ? 1 : -1;
@@ -153,6 +143,21 @@ export function autoMeasureMitralInflow(
     // 2. E-wave deceleration time (linear regression over the descending limb after E peak)
     const signedRaw = vels.map((v) => v * eSign);
     const signedSm = signedRaw.map((_, i) => median3(signedRaw, i));
+    // At high heart rates the initial filling wave can still be rising when atrial
+    // contraction begins. Its last early column is a shoulder, not a separate E maximum.
+    if (modal && hasExpectedA && phaseMarks.eEnd > phaseMarks.aStart && ePeakPhase >= phaseMarks.aStart - 0.065) {
+      let trough = signedSm[eIdx]!;
+      let later = trough;
+      for (let i = eIdx + 1; i < signedSm.length; i++) {
+        const ph = stripPhase[cStart + i]!;
+        if (ph <= phaseMarks.aStart + 0.025) trough = Math.min(trough, signedSm[i]!);
+        if (ph >= phaseMarks.aStart) later = Math.max(later, signedSm[i]!);
+      }
+      if (signedSm[eIdx]! - trough < Math.max(0.035, 0.07 * eAbs) && later > eAbs + 2 * bin) {
+        return { ok: false, target: 'mitral-inflow', reason: 'fused-waves',
+          message: 'Llenado mitral con E y A fusionadas. Se ve una sola cresta y no se puede medir una relación E/A.' };
+      }
+    }
     let dt: AutoMitralInflowSuccess['dt'] = null;
     let descEnd = eIdx;
     let minAfterE = eAbs;
@@ -226,31 +231,16 @@ export function autoMeasureMitralInflow(
 
     // 3. A-wave peak in late diastole — strictly signal-driven (naturally null in atrial fibrillation)
     let a: AutoMitralInflowSuccess['a'] = null;
-    let aIdx = -1;
-    let aAbs = 0;
     const aMinPhase = Math.max(aWinStart, ePeakPhase + 0.06);
-    for (let i = Math.max(eIdx + 4, 0); i < vels.length; i++) {
-      const col = cStart + i;
-      const ph = stripPhase[col] ?? 0;
-      if (ph < aMinPhase) continue;
-      const v = signedRaw[i]!;
-      if (v > aAbs) {
-        aAbs = v;
-        aIdx = i;
-      }
-    }
-    if (aIdx > eIdx + 3 && aAbs >= 0.2) {
-      let valley = eAbs;
-      for (let i = eIdx + 1; i < aIdx; i++) {
-        valley = Math.min(valley, Math.max(0, signedRaw[i]!));
-      }
-      if (aAbs - valley >= 0.025) {
-        a = {
-          xPx: traced.x0 + aIdx * traced.pixelsPerColumn,
-          velocityMps: vels[aIdx]!,
-        };
-      }
-    }
+    let valley = eAbs;
+    const late = signedRaw.map((v, i) => {
+      if (i <= eIdx + 2) return 0;
+      if (v > 0) valley = Math.min(valley, v);
+      return hasExpectedA && stripPhase[cStart + i]! >= aMinPhase && v >= valley + 0.025 ? v : 0;
+    });
+    const aIdx = supportedWavePeak(late, eIdx + 4, late.length - 1, bin);
+    if (aIdx >= 0 && late[aIdx]! >= 0.2)
+      a = { xPx: traced.x0 + aIdx * traced.pixelsPerColumn, velocityMps: vels[aIdx]! };
 
     return {
       ok: true,

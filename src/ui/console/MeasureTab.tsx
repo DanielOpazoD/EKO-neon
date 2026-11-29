@@ -167,7 +167,9 @@ export function MeasureTab() {
   const displayedFrameId = useHudStore((h) => (h.hud?.frozen ? h.hud.frameId : null));
   const cineBucket = useHudStore((h) =>
     h.hud && h.hud.cineLength > 0
-      ? `${Math.floor(h.hud.cineWindow.startS * 2)}:${Math.ceil(h.hud.cineWindow.endS * 2)}`
+      ? h.hud.frozen
+        ? `frozen:${h.hud.cineWindow.startS}:${h.hud.cineWindow.endS}`
+        : `${Math.floor(h.hud.cineWindow.startS * 2)}:${Math.ceil(h.hud.cineWindow.endS * 2)}`
       : '',
   );
   const cineWindow = useMemo(() => {

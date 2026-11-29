@@ -737,6 +737,7 @@ function formatStripSuccess(
     case 'mitral-inflow': {
       const parts = [`E ${Math.abs(res.e.velocityMps).toFixed(2)} m/s`];
       if (res.a) parts.push(`A ${Math.abs(res.a.velocityMps).toFixed(2)} m/s`);
+      else parts.push('A sin pico separable');
       if (res.dt) parts.push(`TD ${Math.round(res.dt.dtMs)} ms`);
       return `Llenado mitral: ${parts.join(' · ')}.`;
     }
@@ -976,7 +977,8 @@ export async function runGuidedAutoMeasure(
       spec.targetViewId,
       spec.posture,
       'expiration',
-      { needsFullBeat: false, desiredPhase: pipe.desired2dPhase },
+      { needsFullBeat: ['mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'].includes(actionId),
+        desiredPhase: pipe.desired2dPhase },
       token,
       emit,
     );

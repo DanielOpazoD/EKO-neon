@@ -102,7 +102,7 @@ export interface AutoTapseSuccess {
 export interface AutoStripMeasureFailure {
   ok: false;
   target: AutoStripMeasureTarget;
-  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased';
+  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased' | 'fused-waves';
   message: string;
 }
 

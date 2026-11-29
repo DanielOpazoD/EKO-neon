@@ -1,3 +1,4 @@
+import type { AnnularDepthAt } from '@/simulator/measurements/tapseCine';
 import type { PhaseMarks, SimRequest, SimResponse } from '../protocol';
 import {
   autoMeasureArPht,
@@ -18,6 +19,7 @@ export interface StripRequestState {
   stripKind: 'spectral' | 'm-mode' | null;
   acquired: AcquiredStripCalibration | null;
   stripSpectral: Float32Array | null;
+  stripDisplay?: Float32Array | null;
   stripMmode: Uint8ClampedArray | null;
   mmodeSamples: number;
   stripCols: number;
@@ -40,6 +42,7 @@ type SpectralAutoMeasurer = (
   settings: ReturnType<typeof effectiveSpectralSettings>,
   phaseMarks: PhaseMarks,
   modality: AcquiredStripCalibration['modality'],
+  display?: Float32Array | null,
 ) => AutoStripMeasureResult;
 
 const SPECTRAL_AUTO_MEASURERS: Record<SpectralMeasureTarget, SpectralAutoMeasurer> = {
@@ -57,6 +60,7 @@ export function handleStripRequest(
   state: StripRequestState,
   req: SimRequest,
   phaseMarks?: PhaseMarks,
+  annulus?: AnnularDepthAt,
 ): SimResponse | null {
   if (req.kind === 'autoTrace') {
     const strip = state.stripSpectral;
@@ -136,6 +140,7 @@ export function handleStripRequest(
           state.stripSampleTime,
           phaseMarks,
           state.acquired.modality,
+          annulus,
         ),
       };
     }
@@ -164,6 +169,7 @@ export function handleStripRequest(
       eff,
       phaseMarks,
       state.acquired.modality,
+      state.stripDisplay,
     );
     return { kind: 'autoMeasureStrip', result };
   }
