@@ -40,6 +40,10 @@ Se compararon las tiras de la consola en dos adquisiciones, PW del TSVI del caso
 
 [Ajustes de textura PW y pico CW, con comparación antes y después](docs/paso-4/ajustes/RESULTADOS.md) · [Línea basal del paso 4](docs/paso-4/RESULTADOS.md) · [Procedencia de las tiras clínicas](docs/paso-4/echoxflow/README.md) · [Piloto interactivo para lectores](docs/paso-4/LECTURA-CIEGA.md)
 
+El piloto ciego integrado se entrega en `build/piloto-ciego-doppler/`. Distribuye el ZIP individual de `lectores/` y conserva `coordinacion/` con la clave. Cada lector realiza cinco exploraciones y dos comparaciones A/B en la misma hoja offline. Para generar otra edición con su propia asignación, ejecuta `npm run piloto:preparar -- build/otra-edicion`. [Protocolo del piloto](scripts/piloto/PROTOCOLO.md)
+
+En macOS, `npm run piloto:verificar -- build/otra-edicion` prueba los cuatro lanzadores con Chromium, Metal y conexiones externas bloqueadas. Requiere Python 3 y Playwright. Se puede indicar la instalación existente con `PLAYWRIGHT_MODULE` y `CHROMIUM_EXECUTABLE`. Un segundo argumento opcional recibe el informe técnico y las capturas de los pares.
+
 ## Referencias de investigación
 
 - [Resultados y límites del paso 1](docs/paso-1/RESULTADOS.md). El estudio del reflector en PyMUST se puede repetir con Python y `python -m pip install pymust==0.1.9`, seguido de `python scripts/referencias/punto_pymust.py` y `python scripts/referencias/comparar_perfiles.py`. Las versiones de la ejecución constan en el JSON de resultados.

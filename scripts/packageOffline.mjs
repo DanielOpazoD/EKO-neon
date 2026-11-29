@@ -14,6 +14,7 @@ const libraries = ['react', 'react-dom', 'scheduler', 'three', 'zustand', 'zod',
   '@fontsource-variable/inter', '@fontsource-variable/jetbrains-mono'];
 try {
   cpSync(join(root, 'scripts/offline'), folder, {recursive: true});
+  if (process.argv[4]) copyFileSync(resolve(process.argv[4]), join(folder, 'LEEME.txt'));
   cpSync(dist, join(folder, 'dist'), {recursive: true});
   const licenses = join(folder, 'licencias');
   mkdirSync(licenses);
