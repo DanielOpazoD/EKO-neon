@@ -9,6 +9,7 @@ import {
 } from './scatteringModel';
 import {
   SPECTRAL_BINS,
+  SPECTRAL_PACKET_PULSES,
   spectralRange,
   type SpectralSettings,
   type VelocitySample,
@@ -17,18 +18,20 @@ import {
 /**
  * One contiguous slow-time packet. When `gateDepthCm` is supplied, the intra-packet PRF is
  * physically bounded by the round-trip acoustic travel time to the far edge of the gate
- * (`gateDepthCm + gateLengthCm / 2`), enforcing depth-dependent Nyquist aliasing directly in I/Q.
+ * (`gateDepthCm + gateLengthCm / 2`), enforcing depth-dependent Nyquist aliasing directly in I/Q
+ * (or expanding PRF up to 3× when `hprf = true`).
  */
 export function pulsedPacketTiming(
   scaleMps: number,
   frequencyMHz: number,
-  count = SPECTRAL_BINS,
+  count = SPECTRAL_PACKET_PULSES,
   gateDepthCm?: number,
   gateLengthCm = 0,
+  hprf = false,
 ) {
   const effectiveScaleMps =
     gateDepthCm !== undefined && Number.isFinite(gateDepthCm)
-      ? depthLimitedPulsedAcquisition(gateDepthCm, gateLengthCm, frequencyMHz, scaleMps)
+      ? depthLimitedPulsedAcquisition(gateDepthCm, gateLengthCm, frequencyMHz, scaleMps, undefined, hprf)
           .effectiveScaleMps
       : scaleMps;
   const prfHz = (4 * frequencyMHz * 1e6 * effectiveScaleMps) / SPEED_OF_SOUND_MPS;
@@ -269,13 +272,13 @@ export function synthesizeIq(
 
 const PACKET = SPECTRAL_BINS;
 /**
- * Maximum slow-time STFT window duration (s) for pulsed Doppler.
- * At high PW PRFs (>= 4 kHz), all 128 pulses span <= 32 ms; at low TDI PRFs (~1.0–1.5 kHz),
- * clinical scanners shorten the slow-time window to ~32–48 pulses and zero-pad into the 128-bin
- * FFT so rapid e'/a' myocardial deflections stay temporally crisp (~1.3 cm/s bandwidth) instead
- * of smearing over ~100 ms.
+ * Maximum slow-time STFT window duration (s) and pulse count for pulsed Doppler.
+ * Capping active slow-time pulses at 128 (~12–25 ms at PW PRFs) and zero-padding into the 256-bin
+ * FFT delivers 2× vertical spectral sharpness without blurring rapid accelerations or adding I/Q cost.
  */
 const MAX_SLOW_TIME_WINDOW_S = 0.032;
+const MAX_ACTIVE_PULSES = SPECTRAL_PACKET_PULSES;
+const CW_MAX_ACTIVE_SAMPLES = 256;
 const MIN_ACTIVE_PULSES = 32;
 const REALIZATIONS = 4;
 // 7-point midpoint quadrature of |N(0,1)|: Phi^-1((1 + (k+0.5)/7)/2).
@@ -365,13 +368,14 @@ export function accumulatePulsedSpectrum(
   const { prfHz, effectiveScaleMps } = pulsedPacketTiming(
     s.scaleMps,
     frequencyMHz,
-    PACKET,
+    MAX_ACTIVE_PULSES,
     gateDepthCm,
     s.gateLengthCm,
+    Boolean(s.hprf),
   );
   const activePulses = Math.max(
     MIN_ACTIVE_PULSES,
-    Math.min(PACKET, Math.round(prfHz * MAX_SLOW_TIME_WINDOW_S)),
+    Math.min(MAX_ACTIVE_PULSES, Math.round(prfHz * MAX_SLOW_TIME_WINDOW_S)),
   );
   const activeDurationS = activePulses / prfHz;
   const { win, power: activeWinPower } = hannWindowFor(activePulses);
@@ -538,7 +542,7 @@ export function accumulateContinuousWaveSpectrum(
   const { fsHz } = continuousWavePacketTiming(vNyq, frequencyMHz, fftSize);
   const activeSamples = Math.max(
     MIN_ACTIVE_PULSES,
-    Math.min(fftSize, Math.round(fsHz * MAX_SLOW_TIME_WINDOW_S)),
+    Math.min(fftSize, CW_MAX_ACTIVE_SAMPLES, Math.round(fsHz * MAX_SLOW_TIME_WINDOW_S)),
   );
   const activeDurationS = activeSamples / fsHz;
   const { win, power: activeWinPower } = hannWindowFor(activeSamples);

@@ -635,4 +635,103 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
       `AV click rim decay must track hp.swingX identically (${clickRimSwung.weight.toFixed(4)} vs ${clickRimRef.weight.toFixed(4)})`,
     );
   });
+
+  it('Phase 2 spectral physics: calcified clicks boost amplitude, low CW wall filter leaks baseline clutter, and HPRF unwraps deep stenotic PW', () => {
+    // 1. Calcified aortic valve click (aortic-stenosis-severe) is louder than normal aortic valve click
+    const calcClick = (caseId: string) => {
+      const c = loadCaseById(caseId);
+      const { heart } = buildCaseModels(c, REST_PATIENT);
+      const tables = buildBeatTables(60 / c.rhythm.heartRateBpm, c.physiology, c.rhythm, c.hemodynamics);
+      const A = heartAnchors(heart);
+      const avOpenS = tables.timings.ejectionStartS;
+      const hp = computeHeartPose(heart, cycleStateAt(tables, avOpenS / tables.rrS));
+      return valveClickSignal(
+        heart,
+        hp,
+        tables,
+        avOpenS,
+        [A.avCenter.x + hp.swingX, A.avCenter.y, A.avCenter.z + hp.zAnn * 0.85],
+        { x: 0, y: 0, z: -1 },
+      ).weight;
+    };
+    const wNorm = calcClick('normal-excellent');
+    const wAs = calcClick('aortic-stenosis-severe');
+    assert.ok(
+      wAs > wNorm * 1.25,
+      `calcified AS valve click (${wAs.toFixed(2)}) must exceed normal valve click (${wNorm.toFixed(2)})`,
+    );
+
+    // 2. Lowering CW wall filter below myocardial velocities surfaces baseline wall-motion clutter
+    {
+      const { core, inp } = coreAtView('normal-excellent', 'a4c');
+      try {
+        const measureBaselineBand = (wallFilterMps: number) => {
+          core.setInput({
+            ...inp,
+            modality: 'cw',
+            cursorThetaRad: 0.0,
+            gateDepthCm: 9.0,
+            spectral: { ...spectralDefaultsFor('cw'), scaleMps: 2.0, wallFilterMps },
+          });
+          let peakBand = 0;
+          const span = 4.0;
+          for (let i = 0; i < 20; i++) {
+            const out = core.step(0.05);
+            const col = out?.spectrumColumn;
+            if (!col || col.length === 0) continue;
+            let sum = 0;
+            let n = 0;
+            for (let b = 0; b < col.length; b++) {
+              const v = 2.0 - ((b + 0.5) / col.length) * span;
+              if (Math.abs(v) <= 0.14) {
+                sum += col[b]!;
+                n++;
+              }
+            }
+            if (n > 0) peakBand = Math.max(peakBand, sum / n);
+          }
+          return peakBand;
+        };
+        const cleanWf = measureBaselineBand(0.2);
+        const lowWf = measureBaselineBand(0.02);
+        assert.ok(
+          lowWf > cleanWf + 0.15,
+          `lowering CW wall filter to 2 cm/s must surface baseline myocardial clutter (low=${lowWf.toFixed(3)} vs default=${cleanWf.toFixed(3)})`,
+        );
+      } finally {
+        core.dispose();
+      }
+    }
+
+    // 3. HPRF PW on mitral-stenosis-severe raises deep Nyquist and measures ~2.0 m/s inflow without aliasing
+    {
+      const { core, inp } = coreAtView('mitral-stenosis-severe', 'a4c');
+      try {
+        for (let i = 0; i < 18; i++) core.step(0.05);
+        const mvTgt = core.request({ kind: 'autoDopplerTarget', target: 'mitral-inflow' });
+        assert.ok(mvTgt?.kind === 'autoDopplerTarget' && mvTgt.result.ok);
+        if (!mvTgt || mvTgt.kind !== 'autoDopplerTarget' || !mvTgt.result.ok) return;
+        core.setInput({
+          ...inp,
+          modality: 'pw',
+          cursorThetaRad: mvTgt.result.thetaRad,
+          gateDepthCm: mvTgt.result.rCm,
+          spectral: { ...spectralDefaultsFor('pw'), scaleMps: 2.4, baselineShiftMps: 0.6, hprf: true },
+        });
+        let out = core.step(0.05);
+        for (let i = 0; i < 45; i++) out = core.step(0.05) ?? out;
+        assert.ok(
+          out?.spectralRange && out.spectralRange.vMax >= 2.4,
+          `HPRF PW should expand displayed Nyquist above 2.4 m/s, got ${JSON.stringify(out?.spectralRange)}`,
+        );
+        const mvHprf = core.request({ kind: 'autoMeasureStrip', target: 'mitral-inflow' });
+        assert.ok(
+          mvHprf?.kind === 'autoMeasureStrip' && mvHprf.result.ok,
+          `HPRF PW should unwrap mitral stenosis inflow without aliasing: ${JSON.stringify(mvHprf)}`,
+        );
+      } finally {
+        core.dispose();
+      }
+    }
+  });
 });

@@ -40,6 +40,8 @@ export const ST_LAMINAR_VAR_CLEANUP = 0.65;
 export const ST_TURB_VAR_BOOST = 0.18;
 /** Minimum power-modulated overlay opacity at the hysteresis fade floor. */
 export const ST_POW_ALPHA_MIN = 0.2;
+/** Depth-dependent lateral Color beam-width weighting boost in complex phasor space (at full depth). */
+export const ST_DEPTH_LATERAL_GAIN = 0.35;
 
 /**
  * Shared GLSL constants for the CPU-locked spatiotemporal Color Doppler filter (Pass D2 + Pass D3).
@@ -63,6 +65,7 @@ export function spatiotemporalDefinesGlsl(): string {
     `#define ST_LAMINAR_VAR_CLEANUP ${glslFloat(ST_LAMINAR_VAR_CLEANUP)}`,
     `#define ST_TURB_VAR_BOOST ${glslFloat(ST_TURB_VAR_BOOST)}`,
     `#define ST_POW_ALPHA_MIN ${glslFloat(ST_POW_ALPHA_MIN)}`,
+    `#define ST_DEPTH_LATERAL_GAIN ${glslFloat(ST_DEPTH_LATERAL_GAIN)}`,
   ].join('\n');
 }
 
@@ -450,7 +453,9 @@ export function applyColorSpatialFilter(p: SpatialFilterParams): void {
       const cohLaminar = smoothstep(0.55, 0.92, spatialCoherence);
       const laminarFactor = varLaminar * cohLaminar;
 
-      // Edge-preserving circular phase-similarity bilateral gather (strictly within the same class)
+      // Edge-preserving circular phase-similarity bilateral gather (strictly within the same class).
+      // Lateral weight rises gently with depth to reflect broader distal Color Doppler beam width.
+      const latDepthBoost = 1 + ST_DEPTH_LATERAL_GAIN * ((siMin + k + 0.5) / Math.max(1, samples));
       const bCenterW = 2 * powC;
       let bRe = bCenterW * cosC;
       let bIm = bCenterW * sinC;
@@ -462,7 +467,7 @@ export function applyColorSpatialFilter(p: SpatialFilterParams): void {
       for (let dl = -1; dl <= 1; dl++) {
         const ll = l + dl;
         if (ll < 0 || ll >= nL) continue;
-        const wl = dl === 0 ? 2 : 1;
+        const wl = dl === 0 ? 2 : latDepthBoost;
         const nRow = ll * nS;
         for (let dk = -1; dk <= 1; dk++) {
           if (dl === 0 && dk === 0) continue;

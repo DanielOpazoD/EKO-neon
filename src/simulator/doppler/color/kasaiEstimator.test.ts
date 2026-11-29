@@ -5,12 +5,15 @@ import {
   CLUTTER_BLOOD_RATIO_POW,
   CLUTTER_SIGMA_V_MPS,
   colorSpectralWidthMps,
+  colorTransitJitterRad,
   colorWallFilterCutoffMps,
   colorWallFilterRangeMps,
   COLOR_PACKET,
   KASAI_LIN_BASIS,
   KASAI_QUAD_BASIS,
   kasaiEstimate,
+  TRANSIT_JITTER_FLOOR_RAD,
+  TRANSIT_JITTER_RAD,
   wallFilterCutoffNyquist,
   wallFilterPowerResponse,
   wallFilterShares,
@@ -593,4 +596,14 @@ test('the colour power the estimator measures follows wallFilterPowerResponse fr
       else assert.ok(kasai > response, label);
     }
   }
+});
+
+test('colorTransitJitterRad scales transit decorrelation smoothly with flow speed', () => {
+  const jSlow = colorTransitJitterRad(0.05, 0.68);
+  const jMid = colorTransitJitterRad(0.35, 0.68);
+  const jNyq = colorTransitJitterRad(0.68, 0.68);
+  const jFast = colorTransitJitterRad(1.5, 0.68);
+  assert.ok(jSlow > TRANSIT_JITTER_FLOOR_RAD && jSlow < jMid);
+  assert.ok(Math.abs(jNyq - TRANSIT_JITTER_RAD) < 1e-9);
+  assert.ok(jFast > jNyq && jFast <= TRANSIT_JITTER_FLOOR_RAD + 1.25 * (TRANSIT_JITTER_RAD - TRANSIT_JITTER_FLOOR_RAD) + 1e-9);
 });

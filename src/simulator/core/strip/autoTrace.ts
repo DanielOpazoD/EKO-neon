@@ -51,8 +51,9 @@ export function autoTraceSpectralEnvelope(
   const x0 = Math.max(0, Math.min(cols - 1, Math.floor(Math.min(reqX0, reqX1) / pixelsPerColumn)));
   const x1 = Math.max(0, Math.min(cols - 1, Math.floor(Math.max(reqX0, reqX1) / pixelsPerColumn)));
   const baselineBin = Math.max(0, Math.min(SPECTRAL_BINS, (vMax / span) * SPECTRAL_BINS));
-  const maxGap = modal ? 1 : 2;
-  const wallMargin = modal ? 0.5 * binWidthMps : binWidthMps;
+  const binScale = Math.max(1, Math.round(SPECTRAL_BINS / 128));
+  const maxGap = (modal ? 1 : 2) * binScale;
+  const wallMargin = (modal ? 0.5 : 1) * binScale * binWidthMps;
 
   /** Envelope velocity (m/s) of column x on one side of the baseline; 0 without signal there. */
   const edgeOn = (x: number, above: boolean): number => {
@@ -64,9 +65,8 @@ export function autoTraceSpectralEnvelope(
     let edgeBin = baselineBin;
     if (!modal) {
       // CW ASE outer-envelope detector: scan inward from the highest-velocity edge for the
-      // outermost contiguous spectral jet body (>= 2 consecutive bins above threshold). High-velocity
-      // jet bands (|v| >= 1.1 m/s) use cwJetEnvelopeThreshold so eccentric MR/TR jets are not buried
-      // beneath a much brighter slow intracavitary flow near baseline.
+      // outermost contiguous spectral jet body (>= 2 consecutive bins above threshold, rejecting
+      // independent single-bin noise while resolving razor-sharp HOCM SAM dagger tips at 256 bins).
       const minRun = 2;
       const highVelCutoff = Math.max(1.1, spectral.wallFilterMps + 0.5);
       const binThr = (b: number, jetThr: number): number => {
@@ -265,8 +265,8 @@ export function autoTraceSpectralEnvelope(
     let b = i + 1;
     while (a >= 0 && click[a]) a--;
     while (b < velocitiesMps.length && click[b]) b++;
-    const va = a >= 0 ? velocitiesMps[a]! : b < velocitiesMps.length ? velocitiesMps[b]! : 0;
-    const vb = b < velocitiesMps.length ? velocitiesMps[b]! : va;
+    const va = a >= 0 ? velocitiesMps[a]! : 0;
+    const vb = b < velocitiesMps.length ? velocitiesMps[b]! : 0;
     let coreSum = 0;
     let coreCount = 0;
     for (let k = a + 1; k < b; k++) {

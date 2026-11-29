@@ -1,4 +1,5 @@
 import {
+  attenuationFrequencyMHz,
   elementPhaseK,
   softTissueTransmission,
   steeringGain,
@@ -157,6 +158,23 @@ export interface ColorAcquisition {
 /** Below this fraction of the expected transmission a sample lies in an acoustic shadow: no Doppler signal at any gain. */
 export const DOPPLER_SHADOW_TRANSMISSION = 0.02;
 
+/** Depth (cm) beyond which uncompensated blood-to-thermal-noise attenuation begins reducing Color SNR. */
+export const COLOR_DEPTH_SNR_KNEE_CM = 6.0;
+/** Residual Color Doppler depth SNR rolloff (dB/cm at 2.5 MHz) beyond COLOR_DEPTH_SNR_KNEE_CM. */
+export const COLOR_DEPTH_SNR_DB_PER_CM = 0.22;
+
+/**
+ * Physical depth-dependent Color Doppler SNR attenuation factor (shared identically by CPU 2D Color,
+ * GPU Pass D1, and Colour M-mode): preserves full sensitivity in proximal/mid chambers (<= 6 cm)
+ * while gently reducing deep-chamber SNR with depth and frequency so deep LA jets respond authentically
+ * to probe frequency and depth controls.
+ */
+export function colorDepthSnrFactor(depthCm: number, attenFreqMHz: number): number {
+  const excessCm = Math.max(0, depthCm - COLOR_DEPTH_SNR_KNEE_CM);
+  const lossDb = excessCm * COLOR_DEPTH_SNR_DB_PER_CM * (attenFreqMHz / 2.5);
+  return Math.pow(10, -lossDb / 10);
+}
+
 /**
  * Two-way transmission of a frame sample relative to what soft tissue (0.5 dB/cm/MHz) would leave at its depth for the
  * acquisition that formed the frame (decisions 87 and 96): depth alone does not make a shadow.
@@ -277,6 +295,7 @@ export function computeColorField(
   // the packets are sent and heard by the same steered elements as the 2D: a line's echo power falls with the square of
   // its two-way directivity (acoustics.ts steeringGain; Doppler transmits and receives at the fundamental)
   const steerK = elementPhaseK(acquisition.frequencyMHz);
+  const attenFreqMHz = attenuationFrequencyMHz(acquisition.frequencyMHz, acquisition.harmonics);
   const lineSteerPow = (li: number): number => {
     const g = steeringGain(Math.fround(Math.sin(-half + (sectorRad * (li + 0.5)) / lines)), steerK, steerK);
     return g * g;
@@ -297,6 +316,7 @@ export function computeColorField(
       const r = ((si + 0.5) / samples) * depthCm;
       const relTrans = relativeTransmission(trans, r, acquisition);
       if (relTrans < DOPPLER_SHADOW_TRANSMISSION) continue; // acoustic shadow: no Doppler signal at any gain
+      const depthSnr = colorDepthSnrFactor(r, attenFreqMHz);
       let isBlood = tissue === Tissue.Blood;
       if (!isBlood && bloomSamples > 0) {
         // blooming: colour bleeds onto adjacent tissue when gain is high
@@ -320,7 +340,7 @@ export function computeColorField(
         const vSigned = s.invert ? -tmp.v : tmp.v;
         cellV[g] = vSigned;
         cellSigmaV[g] = colorSpectralWidthMps(vSigned, tmp.disp, tmp.vPerp ?? 0, r);
-        cellRel[g] = Math.min(1, relTrans) * steerPow;
+        cellRel[g] = Math.min(1, relTrans) * depthSnr * steerPow;
         bloodMask[g] = 1;
         cellClass[g] = 1;
       } else if (isClutterTissue && Math.abs(tmp.vWall ?? 0) > 1e-4) {
@@ -328,7 +348,7 @@ export function computeColorField(
         const vSigned = s.invert ? -vWall : vWall;
         cellV[g] = vSigned;
         cellSigmaV[g] = CLUTTER_SIGMA_V_MPS;
-        cellRel[g] = Math.min(1, relTrans) * CLUTTER_BLOOD_RATIO_POW * steerPow;
+        cellRel[g] = Math.min(1, relTrans) * depthSnr * CLUTTER_BLOOD_RATIO_POW * steerPow;
         bloodMask[g] = 0;
         cellClass[g] = 0.5;
       }

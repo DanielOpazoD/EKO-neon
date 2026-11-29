@@ -333,3 +333,19 @@ test('displaySpectrum renders directional valve clicks with authentic polarity a
     'negative-polarity MVC click should dominate below baseline',
   );
 });
+
+test('HPRF raises deep PW Nyquist ceiling up to 3x and reports physical range-ambiguity ghost gates', () => {
+  const conv = depthLimitedPulsedAcquisition(11.0, 0.4, 2.5, 2.4, undefined, false);
+  const hprf = depthLimitedPulsedAcquisition(11.0, 0.4, 2.5, 2.4, undefined, true);
+
+  assert.equal(conv.hprfActive, false);
+  assert.equal(conv.ghostDepthsCm.length, 0);
+  assert.ok(conv.effectiveScaleMps < 1.3, `conventional deep PW should cap below 1.3 m/s, got ${conv.effectiveScaleMps.toFixed(2)}`);
+
+  assert.equal(hprf.hprfActive, true);
+  assert.ok(hprf.effectiveScaleMps >= 2.2, `HPRF deep PW should unlock >= 2.2 m/s, got ${hprf.effectiveScaleMps.toFixed(2)}`);
+  assert.ok(hprf.ghostDepthsCm.length >= 1, 'HPRF must report at least one shallower ghost gate depth');
+  for (const rGhost of hprf.ghostDepthsCm) {
+    assert.ok(rGhost >= 1.2 && rGhost < 11.0, `ghost gate depth ${rGhost.toFixed(2)} cm out of physical range`);
+  }
+});

@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tissue } from '@/simulator/anatomy/tissue';
 import {
+  COLOR_DEPTH_SNR_DB_PER_CM,
+  COLOR_DEPTH_SNR_KNEE_CM,
   COLOR_THRESHOLD,
+  colorDepthSnrFactor,
   DEFAULT_COLOR,
   DOPPLER_SHADOW_TRANSMISSION,
 } from '@/simulator/doppler/color/colorDoppler';
@@ -14,6 +17,7 @@ import {
   NOISE_COHERENCE,
   NOISE_POWER,
   NOISE_POWER_GATE,
+  TRANSIT_JITTER_FLOOR_RAD,
   TRANSIT_JITTER_RAD,
   wallFilterShares,
 } from '@/simulator/doppler/color/kasaiEstimator';
@@ -29,6 +33,7 @@ import {
 } from './deferredDoppler';
 import {
   colorPowerConfidence,
+  ST_DEPTH_LATERAL_GAIN,
   ST_HYSTERESIS_RATIO,
   ST_POW_ALPHA_MIN,
   ST_SPATIAL_LAMINAR_MIX,
@@ -278,10 +283,13 @@ test('GLSL deferred Doppler shaders synchronize all physical constants with Type
     'Pass D1 must filter with uWallShares, not a second derivation from uWallFilterMps',
   );
   assert.ok(defs.includes(`#define DOPPLER_SHADOW_TRANSMISSION ${DOPPLER_SHADOW_TRANSMISSION}`));
+  assert.ok(defs.includes(`#define COLOR_DEPTH_SNR_KNEE_CM ${COLOR_DEPTH_SNR_KNEE_CM}`));
+  assert.ok(defs.includes(`#define COLOR_DEPTH_SNR_DB_PER_CM ${COLOR_DEPTH_SNR_DB_PER_CM}`));
   assert.ok(defs.includes(`#define COLOR_THRESHOLD ${COLOR_THRESHOLD}`));
   assert.ok(defs.includes(`#define COLOR_PACKET ${COLOR_PACKET}`));
   assert.ok(defs.includes(`#define NOISE_POWER ${NOISE_POWER}`));
   assert.ok(defs.includes(`#define TRANSIT_JITTER_RAD ${TRANSIT_JITTER_RAD}`));
+  assert.ok(defs.includes(`#define TRANSIT_JITTER_FLOOR_RAD ${TRANSIT_JITTER_FLOOR_RAD}`));
   assert.ok(defs.includes(`#define NOISE_COHERENCE ${NOISE_COHERENCE}`));
   assert.ok(defs.includes(`#define NOISE_POWER_GATE ${NOISE_POWER_GATE}`));
   assert.ok(defs.includes(`#define ATTEN_NP_PER_DB ${ATTEN_NP_PER_DB}`));
@@ -289,6 +297,10 @@ test('GLSL deferred Doppler shaders synchronize all physical constants with Type
   assert.ok(defs.includes(`#define ST_HYSTERESIS_RATIO ${ST_HYSTERESIS_RATIO}`));
   assert.ok(defs.includes(`#define ST_SPATIAL_LAMINAR_MIX ${ST_SPATIAL_LAMINAR_MIX}`));
   assert.ok(defs.includes(`#define ST_SPATIAL_TURB_MIX ${ST_SPATIAL_TURB_MIX}`));
+  assert.ok(defs.includes(`#define ST_DEPTH_LATERAL_GAIN ${ST_DEPTH_LATERAL_GAIN}`));
+  assert.ok(GLSL_DOPPLER_SPATIAL_FRAG.includes('uniform int uSamples;'));
+  assert.equal(colorDepthSnrFactor(5, 2.5), 1);
+  assert.ok(colorDepthSnrFactor(14, 2.5) < 0.75 && colorDepthSnrFactor(14, 4.0) < colorDepthSnrFactor(14, 2.5));
   assert.ok(defs.includes('const float KASAI_LIN_BASIS[COLOR_PACKET]'));
   assert.ok(defs.includes('const float KASAI_QUAD_BASIS[COLOR_PACKET]'));
 

@@ -4,7 +4,6 @@ import { hash3 } from '@/core/random';
 import { APERTURE_MM } from '@/simulator/probe/transducer';
 import type { StripTintMapChoice } from '@/simulator/renderer/postprocess/tintMap';
 import {
-  acousticSnrScale,
   clutterFilterPowerResponse,
   depthLimitedPulsedAcquisition,
   transitBroadeningMps,
@@ -25,6 +24,8 @@ export interface SpectralSettings {
   invert: boolean;
   audioOn: boolean;
   volume: number;
+  /** Optional High-PRF (HPRF) pulsed Doppler mode: raises Nyquist up to 3× at deep gates with physical range-ambiguity ghost gates. */
+  hprf?: boolean;
   /** Postprocess background floor rejection threshold in [0, 0.5] (display-only; never alters envelope/auto-trace). */
   reject?: number;
   /** Independent presentation-only chroma tint for spectral & M-mode strips ('inherit' follows 2D tint). */
@@ -41,6 +42,7 @@ export const DEFAULT_SPECTRAL: SpectralSettings = {
   invert: false,
   audioOn: false,
   volume: 0.5,
+  hprf: false,
   reject: 0,
   stripTintMap: 'inherit',
 };
@@ -93,7 +95,9 @@ export function spectralVelocitySetup(s: SpectralSettings): SpectralVelocitySetu
   };
 }
 
-export const SPECTRAL_BINS = 128;
+export const SPECTRAL_BINS = 256;
+/** Physical STFT slow-time packet length (pulses) zero-padded into SPECTRAL_BINS for fine vertical rendering. */
+export const SPECTRAL_PACKET_PULSES = 128;
 
 /** Velocity range shown: [vMin, vMax] given scale and baseline shift. */
 export function spectralRange(s: SpectralSettings): { vMin: number; vMax: number } {
@@ -117,8 +121,8 @@ export interface VelocitySample {
   accelMps2?: number;
 }
 
-/** Spectral resolution as a fraction of a display bin: an estimate over as many pulses as the display has bins. */
-const RESOLUTION_BINS = 0.6;
+/** Spectral resolution in display bins: fixed physical velocity bandwidth (~0.47% of span) across bin counts. */
+const RESOLUTION_BINS = 0.6 * (SPECTRAL_BINS / 128);
 /** Turbulent spread (fraction of the sample speed per unit of flow dispersion), drawn toward the baseline only. */
 const TURBULENT_SPREAD = 0.9;
 
@@ -340,7 +344,7 @@ export function estimateDurationS(
   activeFraction: number,
 ): number {
   return (
-    (SPECTRAL_BINS * SPEED_OF_SOUND_MPS) / (4 * frequencyMHz * 1e6 * s.scaleMps * activeFraction)
+    (SPECTRAL_PACKET_PULSES * SPEED_OF_SOUND_MPS) / (4 * frequencyMHz * 1e6 * s.scaleMps * activeFraction)
   );
 }
 /** Frequency extent (display bins) of one speckle cell: finer clinical STFT grain matching display scale. */
@@ -444,6 +448,16 @@ function estimateSpeckleColumn(
 const speckleFlow = new Float64Array(SPECTRAL_BINS);
 const speckleNoise = new Float64Array(SPECTRAL_BINS);
 
+/**
+ * Calibrated receiver-referred spectral display power (no per-column AGC):
+ * preserves true temporal contrast (bright peak E/systole vs faint diastasis) and ASE/EACVI CW
+ * jet-density severity (faint mild/trace regurgitation vs dense bright severe jets). Maps unit
+ * reference power (`raw = 1`) to exact `1.0` while softly compressing extreme >+4 dB cavity bands.
+ */
+function calibratedDisplayPower(raw: number): number {
+  return raw > 0 ? (1.25 * raw) / (1 + 0.25 * raw) : 0;
+}
+
 export function displaySpectrum(
   expected: ArrayLike<number>,
   s: SpectralSettings,
@@ -455,13 +469,12 @@ export function displaySpectrum(
   activeFraction: number,
   addFlowSpeckle = true,
   clickDirection = 0,
+  displayPowerScale = 1,
 ): void {
   const { vMin, vMax } = spectralRange(s);
   const span = vMax - vMin;
   let max = 0;
   for (let b = 0; b < SPECTRAL_BINS; b++) max = Math.max(max, expected[b] ?? 0);
-  const snr = acousticSnrScale(max);
-  const norm = max > 0 ? snr / (max * 0.8 + 0.2) : 0;
   // Cap STFT speckle correlation window at 32 ms (matching pulsedIq low-PRF TDI windowing) so
   // ±20 cm/s TDI renders crisp ultrasound texture instead of 60 ms horizontal dashes.
   const speckleDurS = Math.min(0.032, estimateDurationS(s, frequencyMHz, activeFraction));
@@ -489,12 +502,12 @@ export function displaySpectrum(
           (0.72 + 0.28 * speckleNoise[b]!);
       }
     }
-    const flow = (expected[b] ?? 0) * norm;
+    const flow = calibratedDisplayPower((expected[b] ?? 0) * displayPowerScale);
     let mirrorPower = 0;
     if (max > 0 && Math.abs(v) >= s.wallFilterMps && span > 0) {
       const bMirror = Math.round(((vMax + v) / span) * SPECTRAL_BINS - 0.5);
       if (bMirror >= 0 && bMirror < SPECTRAL_BINS && bMirror !== b) {
-        const oppFlow = (expected[bMirror] ?? 0) * norm;
+        const oppFlow = calibratedDisplayPower((expected[bMirror] ?? 0) * displayPowerScale);
         if (oppFlow > 0) {
           mirrorPower =
             oppFlow * MIRROR_ISOLATION_POWER * (addFlowSpeckle ? speckleFlow[bMirror]! : 1);
@@ -560,6 +573,7 @@ export function presentSpectralColumn(
   timeS = columnIndex * 0.004,
   addFlowSpeckle = true,
   clickDirection = 0,
+  displayPowerScale = 1,
 ): void {
   if (display)
     displaySpectrum(
@@ -573,6 +587,7 @@ export function presentSpectralColumn(
       activeFraction,
       addFlowSpeckle,
       clickDirection,
+      displayPowerScale,
     );
   const gainLin = Math.pow(10, s.gainDb / 20);
   const { vMin, vMax } = spectralRange(s);
@@ -624,6 +639,7 @@ export function isClickColumn(
   // a valve click radiates contiguously outward from the wall filter on BOTH +v and -v sides
   // simultaneously, unlike real flows (one-sided) or aliased PW caps (detached at Nyquist edge).
   const binW = span / SPECTRAL_BINS;
+  const binScale = Math.max(1, Math.round(SPECTRAL_BINS / 128));
   const wfBinOffset = Math.max(1, Math.ceil(s.wallFilterMps / binW));
   const zeroBin = (vMax / span) * SPECTRAL_BINS;
   const posStart = Math.floor(zeroBin) - wfBinOffset;
@@ -634,7 +650,7 @@ export function isClickColumn(
     if ((col[b] ?? 0) > thr) {
       posRun = posStart - b + 1;
       posGap = 0;
-    } else if (++posGap > 1) break;
+    } else if (++posGap > binScale) break;
   }
   let negRun = 0;
   let negGap = 0;
@@ -642,10 +658,10 @@ export function isClickColumn(
     if ((col[b] ?? 0) > thr) {
       negRun = b - negStart + 1;
       negGap = 0;
-    } else if (++negGap > 1) break;
+    } else if (++negGap > binScale) break;
   }
   const symReachMps = Math.min(posRun, negRun) * binW;
-  const minReachMps = Math.max(4 * binW, 0.25 * s.scaleMps);
+  const minReachMps = Math.max(4 * binScale * binW, 0.25 * s.scaleMps);
   return symReachMps >= minReachMps;
 }
 

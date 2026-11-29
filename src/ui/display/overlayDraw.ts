@@ -8,6 +8,7 @@ import {
 import { classifyDopplerAngle } from '@/education/technique';
 import { resolveFrozenColorSettings } from '@/simulator/core/acquisitionKeys';
 import type { SimOutput } from '@/simulator/core/protocol';
+import { depthLimitedPulsedAcquisition } from '@/simulator/doppler/spectral/scatteringModel';
 import { reprojectGeometry } from '@/simulator/measurements/geometry';
 import {
   hasGate,
@@ -292,6 +293,38 @@ export function drawOverlay(
         ctx.moveTo(g.x - (nx / nl) * 6, g.y - (ny / nl) * 6);
         ctx.lineTo(g.x + (nx / nl) * 6, g.y + (ny / nl) * 6);
         ctx.stroke();
+      }
+      // HPRF physical range-ambiguity ghost sample-volume brackets along the PW beam
+      if (modality === 'pw' && spectral.hprf) {
+        const hprfAcq = depthLimitedPulsedAcquisition(
+          gateDepth,
+          spectral.gateLengthCm,
+          settings.frequencyMHz,
+          spectral.scaleMps,
+          undefined,
+          true,
+        );
+        if (hprfAcq.ghostDepthsCm.length > 0) {
+          ctx.strokeStyle = 'rgba(255, 200, 87, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([2, 2]);
+          for (const rGhost of hprfAcq.ghostDepthsCm) {
+            const gh0 = polarToPixel(m, rGhost - spectral.gateLengthCm / 2, cursorTheta);
+            const gh1 = polarToPixel(m, rGhost + spectral.gateLengthCm / 2, cursorTheta);
+            for (const gh of [gh0, gh1]) {
+              ctx.beginPath();
+              ctx.moveTo(gh.x - (nx / nl) * 4.5, gh.y - (ny / nl) * 4.5);
+              ctx.lineTo(gh.x + (nx / nl) * 4.5, gh.y + (ny / nl) * 4.5);
+              ctx.stroke();
+            }
+          }
+          ctx.setLineDash([]);
+          const tag = polarToPixel(m, hprfAcq.ghostDepthsCm[0]!, cursorTheta);
+          ctx.fillStyle = 'rgba(255, 200, 87, 0.85)';
+          ctx.font = canvasFont(9, 'mono');
+          ctx.fillText('HPRF', tag.x + 8, tag.y);
+          ctx.font = canvasFont(11);
+        }
       }
       ctx.lineWidth = 1;
     }

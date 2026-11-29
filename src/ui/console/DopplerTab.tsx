@@ -212,7 +212,9 @@ export function DopplerTab() {
             mod === 'cw'
               ? SPECTRAL_SCALE_RANGE.cw.max
               : Math.min(
-                  SPECTRAL_SCALE_RANGE[mod as SpectralModality].max,
+                  mod === 'pw' && s.spectral.hprf
+                    ? 3.2
+                    : SPECTRAL_SCALE_RANGE[mod as SpectralModality].max,
                   limits.spectral.maxScaleMps,
                 )
           }
@@ -229,7 +231,15 @@ export function DopplerTab() {
         />
         {prfLimitedSpectral && (
           <p className="small" role="status">
-            Límite PRF por profundidad (vN máx ±{Math.round(limits.spectral.maxScaleMps * 100)} cm/s)
+            {limits.spectral.hprfActive
+              ? `HPRF activo · vN máx ±${Math.round(limits.spectral.maxScaleMps * 100)} cm/s (${limits.spectral.ghostDepthsCm.length} gate${limits.spectral.ghostDepthsCm.length > 1 ? 's' : ''} fantasma)`
+              : `Límite PRF por profundidad (vN máx ±${Math.round(limits.spectral.maxScaleMps * 100)} cm/s)`}
+          </p>
+        )}
+        {!prfLimitedSpectral && limits.spectral.hprfActive && (
+          <p className="small" role="status">
+            HPRF activo · ambigüedad de rango a{' '}
+            {limits.spectral.ghostDepthsCm.map((d) => `${d.toFixed(1)} cm`).join(', ')}
           </p>
         )}
         <Slider
@@ -300,6 +310,13 @@ export function DopplerTab() {
                 format={(v) => `${v.toFixed(1)} cm`}
                 onChange={(v) => s.setCursor(s.cursorThetaRad, v)}
               />
+              {mod === 'pw' && (
+                <Toggle
+                  label="Alta PRF (HPRF)"
+                  value={Boolean(s.spectral.hprf)}
+                  onChange={(v) => s.setSpectral({ hprf: v })}
+                />
+              )}
             </>
           )}
           <Slider

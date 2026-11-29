@@ -39,12 +39,25 @@ export const COLOR_PACKET = 8;
  */
 export const NOISE_POWER = 0.02;
 export const TRANSIT_JITTER_RAD = 0.4;
+/** Low-speed coherent blood transit jitter floor (rad): ramps smoothly with |v|/scale up to TRANSIT_JITTER_RAD. */
+export const TRANSIT_JITTER_FLOOR_RAD = 0.22;
 /** Below this |R1|/R0 a weak echo is rejected as noise, unless it is NOISE_POWER_GATE times over the display threshold. */
 export const NOISE_COHERENCE = 0.5;
 export const NOISE_POWER_GATE = 2.5;
 /** 1 − |R1|/R0 of a strong laminar flow: the transit jitter and the receiver noise alone. */
 export const LAMINAR_DECORRELATION =
   1 - Math.exp(-(TRANSIT_JITTER_RAD ** 2)) / (1 + NOISE_POWER);
+
+/**
+ * Speed-dependent blood transit-time pulse-to-pulse phase jitter (rad): slow laminar blood
+ * traverses less of the resolution cell during the 8-pulse packet and stays highly coherent
+ * (reducing white jitter leakage through the regression wall filter), while fast flow decorrelates
+ * toward TRANSIT_JITTER_RAD (and up to 1.25× above Nyquist).
+ */
+export function colorTransitJitterRad(vMps: number, scaleMps: number): number {
+  const speedFrac = Math.min(1.25, Math.abs(vMps) / Math.max(1e-3, scaleMps));
+  return TRANSIT_JITTER_FLOOR_RAD + (TRANSIT_JITTER_RAD - TRANSIT_JITTER_FLOOR_RAD) * speedFrac;
+}
 
 /** Active transducer aperture in cm (shared with spectral Doppler geometric broadening). */
 const APERTURE_CM = APERTURE_MM / 10;
@@ -500,7 +513,7 @@ export function kasaiEstimate(
 
       const phi = (Math.PI * v) / scale;
       const turbulent = ((Math.PI * cellSigmaV[g]!) / scale) * INV_SQRT2;
-      const baseJitter = isClutter ? CLUTTER_JITTER_RAD : TRANSIT_JITTER_RAD;
+      const baseJitter = isClutter ? CLUTTER_JITTER_RAD : colorTransitJitterRad(v, scale);
       const jitter = Math.hypot(baseJitter, turbulent);
 
       for (let p = 0; p < N; p++) {

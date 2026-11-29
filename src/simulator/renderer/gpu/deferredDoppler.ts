@@ -58,6 +58,7 @@ export const DOPPLER_SPATIAL_UNIFORMS = [
   'uShade',
   'uCorr',
   'uBoxBounds',
+  'uSamples',
   'uSmoothing',
   'uGainDb',
 ] as const;
@@ -506,6 +507,7 @@ export class DeferredDopplerPipeline {
     gl.scissor(box.siMin, box.liMin, box.boxW, box.boxH);
     gl.useProgram(this.progSpatial);
     gl.uniform4i(usp.uBoxBounds, box.siMin, box.liMin, box.siMax, box.liMax);
+    gl.uniform1i(usp.uSamples, w);
     gl.uniform1f(usp.uSmoothing, smoothing);
     gl.uniform1f(usp.uGainDb, settings.gainDb);
     this.bindAt(2, this.texRawShade);

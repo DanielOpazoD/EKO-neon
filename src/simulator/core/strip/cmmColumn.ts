@@ -14,7 +14,10 @@ import {
   NOISE_POWER_GATE,
   type ColorEstimate,
 } from '@/simulator/doppler/color/kasaiEstimator';
-import { encodeColorBreakthroughPower } from '@/simulator/doppler/color/spatiotemporalFilter';
+import {
+  DEFAULT_COLOR_SMOOTHING,
+  encodeColorBreakthroughPower,
+} from '@/simulator/doppler/color/spatiotemporalFilter';
 import type { MmodeLine } from '../mmodeStrip';
 
 /**
@@ -100,17 +103,48 @@ export function writeCmmColumn(
     cellClass,
   );
 
+  const sm = Math.max(0, Math.min(1, color.smoothing ?? DEFAULT_COLOR_SMOOTHING));
+  const usePrevCol = columnSerial > 0 && color.persistence > 0 && sm > 0 && cols > 1;
+  const prevCol = usePrevCol ? (col - 1 + cols) % cols : -1;
+  const pCmm = usePrevCol ? Math.min(0.45, color.persistence * 0.55 * (0.4 + 0.6 * sm)) : 0;
+  const scale = Math.max(1e-3, color.scaleMps);
+  const kPhi = Math.PI / scale;
+  const invKPhi = scale / Math.PI;
+
   for (let si = 0; si < samples; si++) {
     const idx = si * cols + col;
     const cls = cellClass[si]!;
     const kv = kasai.velocity[si]!;
     if (cls >= 0.25 && kv === kv) {
-      const pow = Math.min(1, gainLin * kasai.power[si]!);
+      let pow = Math.min(1, gainLin * kasai.power[si]!);
       const rejectedNoise =
         kasai.coherence[si]! < NOISE_COHERENCE && pow < NOISE_POWER_GATE * COLOR_THRESHOLD;
       if (!rejectedNoise && pow >= COLOR_THRESHOLD) {
-        cmm[idx] = aliasVelocity(kv, color.scaleMps, color.baselineShiftMps);
-        if (cmmVar) cmmVar[idx] = kasai.variance[si]!;
+        let vOut = aliasVelocity(kv, scale, color.baselineShiftMps);
+        let varOut = kasai.variance[si]!;
+        // Gentle aliasing-safe circular inter-column smoothing on continuous blood pools for crisp CMM Vp slopes
+        if (usePrevCol && cls >= 0.75) {
+          const prevIdx = si * cols + prevCol;
+          const prevV = cmm[prevIdx]!;
+          const prevPow = cmmPow ? cmmPow[prevIdx]! : 1;
+          if (prevV === prevV && prevPow > 0 && prevPow <= 1.0) {
+            const a1 = (vOut - color.baselineShiftMps) * kPhi;
+            const a0 = (prevV - color.baselineShiftMps) * kPhi;
+            const re = (1 - pCmm) * pow * Math.cos(a1) + pCmm * prevPow * Math.cos(a0);
+            const im = (1 - pCmm) * pow * Math.sin(a1) + pCmm * prevPow * Math.sin(a0);
+            if (Math.abs(re) + Math.abs(im) > 1e-12) {
+              vOut = aliasVelocity(
+                color.baselineShiftMps + Math.atan2(im, re) * invKPhi,
+                scale,
+                color.baselineShiftMps,
+              );
+            }
+            if (cmmVar) varOut = varOut * (1 - pCmm) + cmmVar[prevIdx]! * pCmm;
+            pow = pow * (1 - pCmm) + prevPow * pCmm;
+          }
+        }
+        cmm[idx] = vOut;
+        if (cmmVar) cmmVar[idx] = varOut;
         if (cmmPow) cmmPow[idx] = encodeColorBreakthroughPower(pow, cls < 0.75, color.gainDb);
         continue;
       }
