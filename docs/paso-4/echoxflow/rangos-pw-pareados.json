@@ -1,0 +1,85 @@
+{
+  "revision": "6e2d58e5d465578306fd2d52882395705bbdadad",
+  "sources": {
+    "exam_16927acdc34c395c": [
+      {
+        "recording_id": "recording_41662e3474f6c9d0",
+        "byte_range": [
+          185946112,
+          186470399
+        ],
+        "sha256": "130daa54612f5b528f3daec3c3b8b5b57824a7b4bdf7d9ef41d6bcd8bbb8da76"
+      }
+    ],
+    "exam_3ba13771d0f0b6a7": [
+      {
+        "recording_id": "recording_4197ae26bf8f704e",
+        "byte_range": [
+          310425088,
+          310949375
+        ],
+        "sha256": "da2a5a77f3598066806d7adc18f79d90075a4cc166b125dcd0312b28813d7afe"
+      }
+    ],
+    "exam_4aefc9260eca3cd2": [
+      {
+        "recording_id": "recording_6465dc6bd1249fa1",
+        "byte_range": [
+          147209728,
+          147734015
+        ],
+        "sha256": "0425c8c3774c7e66392f2be0b20babdf247b3b632af161d7be84271b76e4fd27"
+      }
+    ],
+    "exam_5625f4fd36a142a9": [
+      {
+        "recording_id": "recording_69f49cf7e4c536b9",
+        "byte_range": [
+          288019968,
+          288544255
+        ],
+        "sha256": "6de6f9ff9c6a917e68da1d3f1cbf06653a8ecf9e6f6d91f5c11188cda6b4f137"
+      }
+    ],
+    "exam_723dc92a015c1ea6": [
+      {
+        "recording_id": "recording_7151119abe1c4b00",
+        "byte_range": [
+          636732928,
+          637257215
+        ],
+        "sha256": "45b06d9652efec6f58d41b6cebe5267ff4f6224935612bd69ef79026f7e472a6"
+      }
+    ],
+    "exam_7c1bf203494207d2": [
+      {
+        "recording_id": "recording_038e49e17ac1fcb2",
+        "byte_range": [
+          921088,
+          1445375
+        ],
+        "sha256": "a065e751a4da9647796074cd0b3ef9566aadaac9db14a7efcfc3acb1b5da4c45"
+      }
+    ],
+    "exam_dc4a557d7c596bcc": [
+      {
+        "recording_id": "recording_2601ca613c51171c",
+        "byte_range": [
+          86395904,
+          86920191
+        ],
+        "sha256": "67738e81f0a7c148f78139074106fb171a4c23336f3f87816f00a0d7250ce5b4"
+      }
+    ],
+    "exam_e5a6d66f08c54361": [
+      {
+        "recording_id": "recording_a13ad276df000aac",
+        "byte_range": [
+          344296960,
+          344821247
+        ],
+        "sha256": "0f3bd722bb265987f990bef566051f5601eb6ccbf1644add1b86a1f12b27d0a8"
+      }
+    ]
+  }
+}

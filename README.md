@@ -34,6 +34,12 @@ En el panel Vistas, A5C muestra las cuatro cavidades y la salida aórtica. Desde
 
 [Resultados de los diez casos](docs/paso-3/RESULTADOS.md) · [Protocolo y reproducción de los cines](docs/paso-3/cine/PROTOCOLO.md) · [Cambios en valvas, cuerdas y anillos](docs/paso-3/anatomia/README.md)
 
+## Doppler espectral del paso 4
+
+Se compararon las tiras de la consola en dos adquisiciones, PW del TSVI del caso normal y CW aórtico del caso de estenosis severa, con espectros clínicos y trazas del operador de EchoXFlow. El informe incluye la forma de las envolventes, VTI, gradientes y fondo visible, junto con la respuesta al tilt en el simulador.
+
+[Resultados y figura comparativa](docs/paso-4/RESULTADOS.md) · [Procedencia de las tiras clínicas](docs/paso-4/echoxflow/README.md) · [Piloto interactivo para lectores](docs/paso-4/LECTURA-CIEGA.md)
+
 ## Referencias de investigación
 
 - [Resultados y límites del paso 1](docs/paso-1/RESULTADOS.md). El estudio del reflector en PyMUST se puede repetir con Python y `python -m pip install pymust==0.1.9`, seguido de `python scripts/referencias/punto_pymust.py` y `python scripts/referencias/comparar_perfiles.py`. Las versiones de la ejecución constan en el JSON de resultados.

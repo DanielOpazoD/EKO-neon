@@ -7,13 +7,14 @@ import { execFileSync } from 'node:child_process';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const zipPath = resolve(process.argv[2] ?? join(root, 'build/EKO-OPENAI-offline-macOS.zip'));
+const dist = resolve(process.argv[3] ?? join(root, 'dist'));
 const temporary = mkdtempSync(join(tmpdir(), 'eko-offline-package-'));
 const folder = join(temporary, 'EKO-OPENAI-offline');
 const libraries = ['react', 'react-dom', 'scheduler', 'three', 'zustand', 'zod',
   '@fontsource-variable/inter', '@fontsource-variable/jetbrains-mono'];
 try {
   cpSync(join(root, 'scripts/offline'), folder, {recursive: true});
-  cpSync(join(root, 'dist'), join(folder, 'dist'), {recursive: true});
+  cpSync(dist, join(folder, 'dist'), {recursive: true});
   const licenses = join(folder, 'licencias');
   mkdirSync(licenses);
   for (const lib of libraries) {
