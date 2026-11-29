@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { listCases } from '../src/cases/index.ts';
+import { listCases, loadCaseById } from '../src/cases/index.ts';
 
 const [origin, output, subset] = process.argv.slice(2);
 assert(['127.0.0.1', 'localhost'].includes(new URL(origin).hostname));
@@ -63,7 +63,8 @@ try {
   const cases = listCases().filter((c) => !subset || subset.split(',').includes(c.id));
   const allActions = ['lv-a4c', 'lv-a2c', 'rv-2d', 'mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'];
   const actions = process.env.EKO_MEASURES?.split(',') ?? allActions;
-  assert(actions.length && actions.every(a => allActions.includes(a)));
+  const allowed = [...allActions, 'lvot-vti', 'av-vti', 'tr-vmax', 'rvot-at','plax-all','ivc-full','la-a4c','la-a2c'];
+  assert(actions.length && actions.every(a => allowed.includes(a)));
   for (const { id, title } of cases) {
     await page.locator('.topbar-case-btn').click();
     await page.getByRole('menuitemradio').filter({ hasText: title }).click();
@@ -127,7 +128,24 @@ try {
         action === 'lv-a2c' && ok
           ? await page.locator('.auto-group-kpi').filter({ hasText: 'FEVI biplana' }).innerText()
           : undefined;
-      rows.push({ id, action, ok, value, notice, biplane });
+      const outflow = action === 'av-vti' || action === 'lvot-vti';
+      const metrics = outflow ? await tile.locator('xpath=../..').innerText() : undefined;
+      if (outflow && !ok) await page.screenshot({path: join(output, id + '-' + action + '-aviso.png')});
+      let scale, baseline, sweep, depthFrequency;
+      if (process.env.EKO_VERIFY_SCALE) {
+        await page.locator('#console-tab-imagen').click();
+        const setting = async label => {
+          const control = page.getByRole('slider', {name:label, exact:true});
+          return await control.count() ? Number(await control.first().inputValue()) : null;
+        };
+        scale = await setting('Escala');
+        baseline = await setting('Línea base');
+        const pressed = page.getByRole('group',{name:'Velocidad de barrido',includeHidden:true}).locator('[aria-pressed="true"]');
+        sweep = await pressed.count() ? Number(await pressed.first().textContent()) : null;
+        depthFrequency = await page.locator('.img-hud .hud-tr span').nth(1).innerText();
+        await page.locator('#console-tab-medir').click();
+      }
+      rows.push({ id, action, ok, value, notice, biplane, metrics, scale, baseline, sweep, depthFrequency });
       await writeFile(join(output, 'consola.json'), JSON.stringify({ engine, rows, errors }, null, 2));
       console.log(id, action, ok, notice);
     }
@@ -135,12 +153,26 @@ try {
   assert.equal(rows.length, cases.length * actions.length);
   if (!process.env.EKO_CAPTURE_BASELINE)
     for (const r of rows) {
-      const expectedFailure =
-        r.action === 'mitral-ea' &&
-        ['mitral-stenosis-severe', 'pericardial-effusion-tamponade'].includes(r.id);
-      assert.equal(r.ok, !expectedFailure, r.id + ' ' + r.action + ' ' + r.notice);
-      if (expectedFailure)
-        assert.match(r.notice, r.id === 'mitral-stenosis-severe' ? /aliaseado/i : /fusionadas/i);
+      if (r.action === 'av-vti' || r.action === 'lvot-vti') {
+        const pw = r.action === 'lvot-vti';
+        const fails = (pw ? ['hocm-sam'] : ['hocm-sam', 'mvp-primary-mr']).includes(r.id);
+        assert.equal(r.ok, !fails, r.id + ' ' + r.action + ' ' + r.notice);
+        if (fails) {
+          assert.match(r.notice, pw ? /aliasing|rango PW/i : r.id === 'hocm-sam' ? /acelerado en el TSVI/ : /aurícula izquierda/);
+          assert.doesNotMatch(r.metrics, /ΔPm|DVI/);
+        } else if (r.id === 'aortic-stenosis-severe' && !pw) {
+          assert.match(r.notice, /Vmáx 4[.,]/);
+          assert.match(r.metrics, /ΔPm 4\d mmHg/);
+        }
+        continue;
+      }
+      if (r.action === 'tr-vmax' && !r.ok && !loadCaseById(r.id).hemodynamics.regurgitation?.tr?.eroaCm2) {
+        assert.match(r.notice, /flujo sistólico claro|chorro sistólico de IT suficiente/);
+        continue;
+      }
+      const fused = r.action === 'mitral-ea' && r.id === 'pericardial-effusion-tamponade';
+      assert.equal(r.ok, !fused, r.id + ' ' + r.action + ' ' + r.notice);
+      if (fused) assert.match(r.notice,/fusionadas/i);
       if (r.biplane) assert.match(r.biplane, /FEVI biplana.*%/);
     }
   assert.deepEqual(errors, []);

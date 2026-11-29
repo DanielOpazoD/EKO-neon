@@ -1,0 +1,94 @@
+import {
+  cwEnvelopeThreshold,
+  isClickColumn,
+  spectralRange,
+  SPECTRAL_BINS,
+  type SpectralSettings,
+} from '@/simulator/doppler/spectral/spectrum';
+import type { AutoTraceBeatFailure } from './autoTrace';
+
+export type OutflowTarget = 'lvot' | 'aortic';
+
+// Pairs hold the strongest projected blood speed away from / towards the probe at each site.
+export const enum CwSite {
+  Aorta = 0,
+  Proximal = 2,
+  LeftAtrium = 4,
+}
+export type CwOrigins = ReadonlyArray<Float32Array | undefined>;
+
+/** Check the selected CW edge against its calibrated display and the blood actually sampled by that beam. */
+export function checkAorticEnvelope(
+  strip: Float32Array,
+  origins: CwOrigins,
+  start: number,
+  velocities: readonly number[],
+  settings: SpectralSettings,
+  secondsPerColumn: number,
+): AutoTraceBeatFailure | null {
+  const { vMin, vMax } = spectralRange(settings);
+  const bin = (vMax - vMin) / SPECTRAL_BINS;
+  const vmax = velocities.reduce((peak, v) => Math.max(peak, Math.abs(v)), 0);
+  const minRun = Math.max(2, Math.ceil(0.01 / secondsPerColumn));
+  const edgeFloor = cwEnvelopeThreshold(0, settings);
+  let borderRun = 0;
+  let apexCount = 0,
+    proximalCount = 0,
+    atrialCount = 0,
+    unsupportedCount = 0;
+  for (let i = 0; i < velocities.length; i++) {
+    const v = velocities[i]!;
+    const col = start + i;
+    const signal = strip.subarray(col * SPECTRAL_BINS, (col + 1) * SPECTRAL_BINS);
+    if (!v || isClickColumn(signal, settings, true)) {
+      borderRun = 0;
+      continue;
+    }
+    const border = v > 0 ? 0 : SPECTRAL_BINS - 1;
+    const atBorder = Math.abs(v - (v > 0 ? vMax : vMin)) <= bin && signal[border]! > edgeFloor;
+    borderRun = atBorder ? borderRun + 1 : 0;
+    if (borderRun >= minRun)
+      return {
+        ok: false,
+        reason: 'clipped-envelope',
+        message:
+          'La envolvente CW alcanza el borde de la tira. Amplía la escala de velocidad o desplaza la línea de base y adquiere otro latido.',
+      };
+    if (Math.abs(v) < 0.82 * vmax) continue;
+    const source = origins[col];
+    if (!source) continue;
+    const direction = (settings.invert ? -v : v) < 0 ? 0 : 1;
+    const aorta = source[CwSite.Aorta + direction]!;
+    const proximal = source[CwSite.Proximal + direction]!;
+    const atrium = source[CwSite.LeftAtrium + direction]!;
+    const speed = Math.abs(v);
+    apexCount++;
+    // A material competing jet must support the measured high-velocity edge over several samples.
+    if (proximal >= 1.5 && proximal >= 0.75 * speed && proximal >= 0.8 * aorta) proximalCount++;
+    if (atrium >= 1.5 && atrium >= 0.75 * speed && atrium >= 0.8 * aorta) atrialCount++;
+    if (aorta < 0.55 * speed) unsupportedCount++;
+  }
+  const needed = Math.max(2, Math.ceil(apexCount / 2));
+  if (atrialCount >= needed)
+    return {
+      ok: false,
+      reason: 'mixed-jet',
+      message:
+        'La línea CW recoge un chorro sistólico en la aurícula izquierda. Comprueba el origen con color y reorienta el cursor por la válvula aórtica.',
+    };
+  if (proximalCount >= needed)
+    return {
+      ok: false,
+      reason: 'subvalvular-flow',
+      message:
+        'El flujo ya está acelerado en el TSVI. No se puede atribuir el gradiente CW solo a la válvula aórtica. Localiza la aceleración con PW escalonado.',
+    };
+  if (apexCount < 2 || unsupportedCount >= needed)
+    return {
+      ok: false,
+      reason: 'unconfirmed-aortic-flow',
+      message:
+        'El pico de la tira no se identifica en el flujo que atraviesa la aorta. Revisa la alineación con color y vuelve a adquirir el CW.',
+    };
+  return null;
+}

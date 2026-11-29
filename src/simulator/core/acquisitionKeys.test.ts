@@ -258,3 +258,14 @@ test('frames with matching dials retain their actual orientation in caches and a
     core.dispose();
   }
 });
+
+test('a PW high-PRF toggle reaches the worker and starts a newly calibrated strip', () => {
+  const pw = makeInput({ modality: 'pw' });
+  const highPrf = { ...pw, spectral: { ...pw.spectral, hprf: true } };
+  assert.notEqual(simInputKey(pw), simInputKey(highPrf));
+  assert.notEqual(stripAcquisitionKey(pw), stripAcquisitionKey(highPrf));
+  assert.equal(
+    stripAcquisitionKey({ ...pw, modality: 'cw' }),
+    stripAcquisitionKey({ ...highPrf, modality: 'cw' }),
+  );
+});

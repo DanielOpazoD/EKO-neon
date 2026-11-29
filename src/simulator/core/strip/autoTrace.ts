@@ -10,6 +10,7 @@ import {
   spectralRange,
   type SpectralSettings,
 } from '@/simulator/doppler/spectral/spectrum';
+import { checkAorticEnvelope, type CwOrigins, type OutflowTarget } from './outflowQuality';
 import { summarizeEnvelope } from '@/simulator/measurements/vti';
 import type { PhaseMarks, SimResponse } from '../protocol';
 
@@ -306,7 +307,11 @@ export type AutoTraceBeatFailureReason =
   | 'wrong-modality'
   | 'incomplete-beat'
   | 'no-flow'
-  | 'aliased';
+  | 'aliased'
+  | 'clipped-envelope'
+  | 'mixed-jet'
+  | 'subvalvular-flow'
+  | 'unconfirmed-aortic-flow';
 
 export type SystolicBeatWindow = 'ejection' | 'holosystolic';
 
@@ -363,6 +368,13 @@ export function detectSpectralAliasing(
   return false;
 }
 
+export const lvotAliasFailure: AutoTraceBeatFailure = {
+  ok: false,
+  reason: 'aliased',
+  message:
+    'La señal PW del TSVI presenta aliasing. Comprueba la posición de la muestra antes de la aceleración y ajusta la escala o la línea de base antes de repetir.',
+};
+
 export interface AutoTraceBeatSuccess {
   ok: true;
   velocitiesMps: number[];
@@ -404,6 +416,8 @@ export function autoTraceBestSystolicBeat(
   phaseMarks: PhaseMarks,
   modal: boolean,
   window: SystolicBeatWindow = 'ejection',
+  outflow?: OutflowTarget,
+  origins: CwOrigins = [],
 ): AutoTraceBeatResult {
   if (cols < 16 || strip.length < cols * SPECTRAL_BINS) {
     return {
@@ -478,6 +492,7 @@ export function autoTraceBestSystolicBeat(
     ? Math.min(0.88, Math.max(ejEnd + 0.08, phaseMarks.mitralOpen - 0.005))
     : Math.min(0.95, ejEnd + 0.06);
 
+  let rejected: AutoTraceBeatFailure | undefined;
   for (const cand of candidates) {
     let sys0 = -1;
     let sys1 = -1;
@@ -491,6 +506,7 @@ export function autoTraceBestSystolicBeat(
     if (sys0 < 0 || sys1 - sys0 < 4) continue;
 
     if (modal && detectSpectralAliasing(strip, cols, sys0, sys1, spectral)) {
+      if (outflow === 'lvot') { rejected ??= lvotAliasFailure; continue; }
       return {
         ok: false,
         reason: 'aliased',
@@ -524,6 +540,20 @@ export function autoTraceBestSystolicBeat(
     const trimmed = vels.slice(i0, i1 + 1);
     const summary = summarizeEnvelope(trimmed, traced.secondsPerColumn);
     if (summary.vtiCm >= MIN_AUTO_BEAT_VTI_CM && summary.vmaxMps >= MIN_AUTO_BEAT_VMAX_MPS) {
+      if (outflow === 'aortic') {
+        const error = checkAorticEnvelope(
+          strip,
+          origins,
+          sys0 + i0,
+          trimmed,
+          spectral,
+          traced.secondsPerColumn,
+        );
+        if (error) {
+          rejected ??= error;
+          continue;
+        }
+      }
       return {
         ok: true,
         velocitiesMps: trimmed,
@@ -539,7 +569,7 @@ export function autoTraceBestSystolicBeat(
     }
   }
 
-  return {
+  return rejected ?? {
     ok: false,
     reason: 'no-flow',
     message: 'No se detectó un flujo sistólico claro en la tira; verifica la alineación del cursor o gate.',

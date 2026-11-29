@@ -1,3 +1,6 @@
+import type { SimOutput } from '@/simulator/core/protocol';
+import { Structure } from '@/simulator/anatomy/tissue';
+import { frameBus } from '@/app/frameBus';
 import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useHudStore, useSimStore } from '@/app/store';
@@ -575,6 +578,7 @@ async function waitForCompleteStripBeat(
   expectedKind: 'spectral' | 'm-mode',
   needsDiastole: boolean,
   token: number,
+  previousAcquisition?: number | null,
 ): Promise<boolean> {
   const reqMinPhase = 0.08;
   const reqMaxPhase = needsDiastole ? 0.9 : 0.5;
@@ -590,6 +594,7 @@ async function waitForCompleteStripBeat(
       if (acqMod !== expectedModality || h.strip.kind !== expectedKind) return false;
 
       const curId = h.acquisition?.stripAcquisitionId ?? 0;
+      if (previousAcquisition != null && curId === previousAcquisition) return false;
       if (stripAcqId === null || curId !== stripAcqId) {
         stripAcqId = curId;
         stripStartTimeS = h.timeS;
@@ -723,6 +728,130 @@ const STRIP_PIPELINES: Partial<Record<AutoMeasureActionId, StripPipelineConfig>>
   },
 };
 
+function chamberAtFarEdge(hud: SimOutput): boolean {
+  if (!hud.polar || !hud.structure?.length) return false;
+  const { lines, samples } = hud.polar;
+  if (hud.structure.length !== lines * samples) return false;
+  const chambers = [
+    Structure.LvCavity,
+    Structure.RvCavity,
+    Structure.LaCavity,
+    Structure.RaCavity,
+    Structure.Ivc,
+  ];
+  let hits = 0;
+  for (let line = 0; line < lines; line++) {
+    if (chambers.includes(hud.structure[(line + 1) * samples - 2]!)) hits++;
+  }
+  return hits >= Math.max(2, Math.ceil(lines * 0.03));
+}
+
+async function frameLinearMeasurement(
+  token: number,
+  current: () => boolean,
+  emit: (label: string) => void,
+) {
+  for (;;) {
+    const state = useSimStore.getState();
+    const frame = useHudStore.getState().hud;
+    if (!current() || !frame) return false;
+    if (state.settings.depthCm >= 30 || !chamberAtFarEdge(frame)) return true;
+    const depthCm = Math.min(30, state.settings.depthCm + 2);
+    emit('Ampliando la profundidad a ' + depthCm + ' cm…');
+    state.setSettings({ depthCm });
+    if (state.frozen) useSimStore.getState().toggleFreeze();
+    if (!(await acquireFramedBeat(token))) return false;
+  }
+}
+
+async function adaptStripForMeasurement(
+  pipe: StripPipelineConfig,
+  token: number,
+  current: () => boolean,
+  emit: (label: string) => void,
+): Promise<string | null> {
+  const measure = pipe.stripAction;
+  const target = measure.kind === 'vti' ? (measure.id === 'av-vti' ? 'aortic' : 'lvot') : measure.target;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const hud = useHudStore.getState().hud;
+    const state = useSimStore.getState();
+    if (!hud || hud.strip.kind !== pipe.expectedKind || hud.acquisition?.modality !== pipe.expectedModality)
+      return null;
+    const oldId = hud.acquisition.stripAcquisitionId;
+    const sweep = hud.rrS > 1.25 ? 25 : hud.rrS < 0.55 ? 100 : 50;
+    const recommendation =
+      target === 'tapse' ? null : await frameBus.request({ kind: 'autoStripScale', target });
+    if (!current() || useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== oldId)
+      return 'La adquisición cambió durante el ajuste. Repite la medición.';
+    const setup = recommendation?.kind === 'autoStripScale' ? recommendation.setup : null;
+    if (!setup && target !== 'tapse') return null;
+    const spatialDepth =
+      target === 'tapse'
+        ? clampSettings({ ...state.settings, depthCm: 2 * Math.ceil((state.gateDepthCm + 2.5) / 2) })
+            .depthCm
+        : state.settings.depthCm;
+    const acquiredWidth = (hud.strip.topValue - hud.strip.bottomValue) / 2;
+    const acquiredShift = (hud.strip.topValue + hud.strip.bottomValue) / 2;
+    const tight = setup && !setup.currentFits && setup.fits;
+    const widthChanged =
+      setup &&
+      Math.abs(setup.scaleMps - acquiredWidth) > (tight ? 0.001 : Math.max(0.006, 0.1 * setup.scaleMps));
+    const baselineChanged =
+      setup &&
+      Math.abs(setup.baselineShiftMps - acquiredShift) >
+        (tight ? 0.001 : Math.max(0.006, 0.08 * setup.scaleMps));
+    const freqChanged =
+      setup && Math.abs(setup.frequencyMHz - hud.acquisition.settings.frequencyMHz) > 0.01;
+    const disableGhosts =
+      pipe.expectedModality === 'pw' && (!!state.spectral.hprf || !!hud.strip.hprfActive);
+    const change =
+      widthChanged ||
+      baselineChanged ||
+      freqChanged ||
+      disableGhosts ||
+      spatialDepth !== hud.acquisition.settings.depthCm ||
+      sweep !== (hud.strip.sweepSpeedMmPerS ?? state.spectral.sweepSpeedMmPerS);
+    if (!change || attempt === 2) {
+      if (setup && (!setup.fits || !setup.currentFits))
+        return pipe.expectedModality === 'pw'
+          ? 'El flujo supera el rango PW sin ambigüedad a esta profundidad. Revisa la muestra y la ventana antes de medir.'
+          : 'El espectro excede la escala disponible para esta adquisición. Revisa la ventana antes de medir.';
+      return null;
+    }
+    if (state.frozen && (state.cineOffset !== 0 || !sameAcquisitionPose(hud.acquisition, state))) {
+      return 'Esta tira corresponde a una adquisición anterior. Vuelve al directo para ajustar la escala y adquirir un nuevo latido.';
+    }
+    emit('Ajustando la escala y adquiriendo un nuevo latido…');
+    if (
+      freqChanged ||
+      spatialDepth !== state.settings.depthCm ||
+      (setup && state.settings.frequencyMHz !== setup.frequencyMHz)
+    )
+      state.setSettings({
+        frequencyMHz: setup?.frequencyMHz ?? state.settings.frequencyMHz,
+        depthCm: spatialDepth,
+      });
+    state.setSpectral({
+      sweepSpeedMmPerS: sweep,
+      ...(setup ? { scaleMps: setup.scaleMps, baselineShiftMps: setup.baselineShiftMps } : {}),
+      ...(disableGhosts ? { hprf: false } : {}),
+    });
+    if (useSimStore.getState().frozen) useSimStore.getState().toggleFreeze();
+    if (
+      !(await waitForCompleteStripBeat(
+        pipe.expectedModality,
+        pipe.expectedKind,
+        pipe.needsDiastole,
+        token,
+        oldId,
+      )) ||
+      !current()
+    )
+      return 'No se completó un nuevo latido con la escala ajustada. Repite la adquisición.';
+  }
+  return null;
+}
+
 function formatStripSuccess(
   cfg: StripPipelineConfig,
   res: Awaited<ReturnType<typeof runAutoSpectralVti>> | Awaited<ReturnType<typeof runAutoStripMeasure>>,
@@ -835,8 +964,14 @@ export async function runGuidedAutoMeasure(
           : { ok: false, message: res.message };
       }
       const pipe = STRIP_PIPELINES[actionId]!;
+      const live = useSimStore.getState();
+      if (live.modality === pipe.expectedModality && !live.frozen) {
+        await waitForCompleteStripBeat(pipe.expectedModality, pipe.expectedKind, pipe.needsDiastole, token);
+      }
+      const warning = await adaptStripForMeasurement(pipe, token, current, emit);
+      if (warning) return {ok:false, message:warning};
       if (pipe.stripAction.kind === 'vti') {
-        const res = await deps.runAutoSpectralVti(pipe.stripAction.id);
+        const res = await deps.runAutoSpectralVti(pipe.stripAction.id, current);
         return res.ok
           ? { ok: true, message: formatStripSuccess(pipe, res) }
           : { ok: false, message: res.message };
@@ -867,6 +1002,7 @@ export async function runGuidedAutoMeasure(
         return { ok: false, message: 'No se pudo estabilizar la vista subcostal VCI en espiración.' };
       }
 
+      if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se pudo completar la adquisición de la vena cava.'};
       emit('Midiendo VCI en espiración…');
       const expRes = await deps.runAutoIvc();
       if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
@@ -931,6 +1067,7 @@ export async function runGuidedAutoMeasure(
 
       emit(`Midiendo ${spec.shortLabel}…`);
       if (actionId === 'plax-all') {
+        if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se completó el cine para medir en PLAX.'};
         const res = await deps.runAutoPlax();
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
@@ -991,10 +1128,27 @@ export async function runGuidedAutoMeasure(
     }
 
     emit(pipe.placingLabel);
-    const gateRes =
+    const place = () =>
       pipe.dopplerTarget === 'lvot'
-        ? await deps.runAutoLvotGate()
-        : await deps.runAutoDopplerTarget(pipe.dopplerTarget);
+        ? deps.runAutoLvotGate()
+        : deps.runAutoDopplerTarget(pipe.dopplerTarget);
+    let gateRes = await place();
+    while (
+      !gateRes.ok &&
+      ['lvot-not-visible', 'structure-not-visible'].includes(gateRes.reason) &&
+      current()
+    ) {
+      const s = useSimStore.getState();
+      // Avoid chasing an off-axis target. A deeper acquisition helps when the current view ends in a chamber.
+      const frame = useHudStore.getState().hud;
+      if (!frame || !chamberAtFarEdge(frame) || s.settings.depthCm >= 30) break;
+      const depthCm = Math.min(30, s.settings.depthCm + 2);
+      emit('Ampliando la profundidad a ' + depthCm + ' cm para localizar la muestra…');
+      s.setSettings({ depthCm });
+      if (s.frozen) useSimStore.getState().toggleFreeze();
+      if (!(await acquireFramedBeat(token)) || !current()) break;
+      gateRes = await place();
+    }
     if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
     if (!gateRes.ok) return { ok: false, message: gateRes.message };
 
@@ -1010,15 +1164,14 @@ export async function runGuidedAutoMeasure(
       return { ok: false, message: 'No se completó un latido en la tira. Intenta de nuevo.' };
     }
 
+    const warning = await adaptStripForMeasurement(pipe, token, current, emit);
+    if (warning) return {ok:false, message:warning};
     emit(`Midiendo ${spec.shortLabel}…`);
-    if (pipe.stripAction.kind === 'vti') {
-      const mRes = await deps.runAutoSpectralVti(pipe.stripAction.id);
-      if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
-      if (!mRes.ok) return { ok: false, message: mRes.message };
-      return { ok: true, message: formatStripSuccess(pipe, mRes) };
-    }
-    const { target, tdiSite } = pipe.stripAction;
-    const measure = () => deps.runAutoStripMeasure(target, tdiSite ? { tdiSite } : undefined);
+    const action = pipe.stripAction;
+    const measure = () =>
+      action.kind === 'vti'
+        ? deps.runAutoSpectralVti(action.id, current)
+        : deps.runAutoStripMeasure(action.target, action.tdiSite ? { tdiSite: action.tdiSite } : undefined);
     let mRes = await measure();
     // The sweep head can divide the last beat even when the HUD saw both endpoints.
     // Reacquire once so the strip detector gets a contiguous beat on one side of the head.

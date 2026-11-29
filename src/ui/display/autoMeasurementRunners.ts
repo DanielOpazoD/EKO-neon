@@ -5,7 +5,7 @@ import { evaluateTechnique } from '@/education/technique';
 import { frameBus } from '@/app/frameBus';
 import { evaluateCapture, specFor } from '@/app/measurementCapture';
 import { useHudStore, useSimStore } from '@/app/store';
-import type { AutoTraceBeatResult } from '@/simulator/core/strip/autoTrace';
+import type { AutoTraceBeatFailure, AutoTraceBeatResult } from '@/simulator/core/strip/autoTrace';
 import type {
   AutoStripMeasureResult,
   AutoStripMeasureTarget,
@@ -469,12 +469,20 @@ export async function runAutoDopplerTarget(
   return res.result;
 }
 
+export function outflowWarning(failure: AutoTraceBeatFailure, exam: boolean) {
+  if (exam && ['mixed-jet', 'subvalvular-flow', 'unconfirmed-aortic-flow'].includes(failure.reason)) {
+    return 'La tira no permite identificar un espectro transaórtico medible. Revisa la adquisición.';
+  }
+  return failure.message;
+}
+
 /**
  * Freeze the current spectral strip and automatically trace the newest complete systolic beat
  * envelope (LVOT VTI in PW, or AV VTI if in CW), committing a full protocol measurement.
  */
 export async function runAutoSpectralVti(
   measurementId: 'lvot-vti' | 'av-vti' = 'lvot-vti',
+  current = () => true,
 ): Promise<AutoTraceBeatResult> {
   const st = useSimStore.getState();
   const initialHud = useHudStore.getState().hud;
@@ -491,7 +499,11 @@ export async function runAutoSpectralVti(
     };
   }
   await freezeAndAwaitStripSync(st);
-  const res = await frameBus.request({ kind: 'autoTraceBeat' });
+  const capture = useHudStore.getState().hud?.acquisition;
+  const res = await frameBus.request({
+    kind: 'autoTraceBeat',
+    outflow: measurementId === 'av-vti' ? 'aortic' : 'lvot',
+  });
   if (!res || res.kind !== 'autoTraceBeat') {
     return {
       ok: false,
@@ -499,7 +511,22 @@ export async function runAutoSpectralVti(
       message: 'El simulador no respondió al cálculo automático de VTI.',
     };
   }
-  if (!res.result.ok) return res.result;
+  const live = useSimStore.getState();
+  if (
+    !current() ||
+    live.sessionEpoch !== st.sessionEpoch ||
+    live.caseId !== st.caseId ||
+    live.mode !== st.mode ||
+    !live.frozen ||
+    capture?.stripAcquisitionId !== useHudStore.getState().hud?.acquisition?.stripAcquisitionId
+  ) {
+    return {
+      ok: false,
+      reason: 'incomplete-beat',
+      message: 'La adquisición cambió durante el trazado. Repite la medición en la tira actual.',
+    };
+  }
+  if (!res.result.ok) return { ...res.result, message: outflowWarning(res.result, st.mode === 'exam') };
   const traced = res.result;
 
   const hud = useHudStore.getState().hud;
@@ -653,7 +680,7 @@ export async function runAutoStripMeasure(
 
   await freezeAndAwaitStripSync(st);
 
-  const res = await frameBus.request({ kind: 'autoMeasureStrip', target });
+  const res = await frameBus.request({ kind: 'autoMeasureStrip', target, checkScale:true });
   if (!res || res.kind !== 'autoMeasureStrip') {
     return {
       ok: false,

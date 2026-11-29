@@ -25,6 +25,8 @@ import {
   toolActsAt,
 } from './measurementGeometry';
 
+import { outflowWarning } from './autoMeasurementRunners';
+
 export {
   colorPisaAliasingVelocityMps,
   computeDecelerationTime,
@@ -274,17 +276,33 @@ export function handleMeasurementToolClick(
       void frameBus
         .request({
           kind: 'autoTrace',
+          outflow: spec?.id === 'av-vti' ? 'aortic' : spec?.id === 'lvot-vti' ? 'lvot' : undefined,
           x0: Math.round(x0 - strip.x),
           x1: Math.round(x1 - strip.x),
         })
         .then((res) => {
-          if (!res || res.kind !== 'autoTrace' || res.velocitiesMps.length < 2) return;
+          const now = useSimStore.getState();
+          if (
+            !res ||
+            res.kind !== 'autoTrace' ||
+            now.sessionEpoch !== st.sessionEpoch ||
+            now.activeMeasurementId !== st.activeMeasurementId ||
+            now.activeTool !== st.activeTool ||
+            !now.frozen ||
+            now.mode !== st.mode ||
+            hud.acquisition?.stripAcquisitionId !==
+              useHudStore.getState().hud?.acquisition?.stripAcquisitionId
+          )
+            return;
+          if (res.failure) {
+            useSimStore.getState().setError(outflowWarning(res.failure, st.mode === 'exam'));
+            return;
+          }
+          if (res.velocitiesMps.length < 2) return;
           const s = summarizeEnvelope(res.velocitiesMps, res.secondsPerColumn);
           const geometry = res.velocitiesMps.map((v, i) => ({
             x: strip.x + res.x0 + i * res.pixelsPerColumn,
-            y:
-              strip.y +
-              ((v - strip.topValue) / (strip.bottomValue - strip.topValue)) * strip.height,
+            y: strip.y + ((v - strip.topValue) / (strip.bottomValue - strip.topValue)) * strip.height,
           }));
           commit(
             {

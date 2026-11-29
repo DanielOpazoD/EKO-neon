@@ -19,7 +19,9 @@ import type {
   AutoDopplerTargetResult,
   DopplerTargetId,
 } from '@/simulator/measurements/autoDopplerTarget';
-import type { AutoTraceBeatResult } from './strip/autoTrace';
+import type { ScaleTarget, AutoStripScale } from './strip/autoScale';
+import type { OutflowTarget } from './strip/outflowQuality';
+import type { AutoTraceBeatFailure, AutoTraceBeatResult } from './strip/autoTrace';
 import type {
   AutoStripMeasureResult,
   AutoStripMeasureTarget,
@@ -262,7 +264,8 @@ export interface PhaseMarks {
 /** On-demand requests answered by the simulator (rare events, not per frame). */
 export type SimRequest =
   | { kind: 'wallMotionBeat' }
-  | { kind: 'autoTrace'; x0: number; x1: number }
+  | { kind: 'autoStripScale'; target: ScaleTarget }
+  | { kind: 'autoTrace'; x0: number; x1: number; outflow?: OutflowTarget }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
   | { kind: 'canonicalControl'; viewId: string }
   /** What the model holds at one point of the displayed frame — polar in the image, or a torso point of the 3D
@@ -292,18 +295,20 @@ export type SimRequest =
   /** Locate a clinical Doppler/M-mode gate or cursor target from the rendered 2D polar structure map. */
   | { kind: 'autoDopplerTarget'; target: DopplerTargetId }
   /** Automatically locate the newest complete systolic beat on the spectral strip and trace its envelope. */
-  | { kind: 'autoTraceBeat'; window?: 'ejection' | 'holosystolic' }
+  | { kind: 'autoTraceBeat'; outflow?: OutflowTarget; window?: 'ejection' | 'holosystolic' }
   /** Automatically measure Mitral E/A/TD, TDI e′, TR Vmax, or M-mode TAPSE from the acquired strip. */
-  | { kind: 'autoMeasureStrip'; target: AutoStripMeasureTarget }
+  | { kind: 'autoMeasureStrip'; target: AutoStripMeasureTarget; checkScale?: boolean }
   /**
    * Dev hook (`__echotwin.frameBus.request`): lose the GPU port's WebGL context, or restore the one so lost, through
    * WEBGL_lose_context, to check the recovery in a browser (`core/gpuRecovery.ts`).
    */
   | { kind: 'gpuContext'; action: 'lose' | 'restore' };
 export type SimResponse =
+  | { kind: 'autoStripScale'; setup: AutoStripScale | null }
   | { kind: 'wallMotionBeat'; beat: WallMotionBeat | null }
   | {
       kind: 'autoTrace';
+      failure?: AutoTraceBeatFailure;
       velocitiesMps: number[];
       secondsPerColumn: number;
       /** Display position and spacing of the original acquisition columns. */

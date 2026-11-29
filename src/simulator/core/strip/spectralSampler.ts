@@ -1,6 +1,6 @@
 import { createRng } from '@/core/random';
 import { smoothstep } from '@/core/vec3';
-import { computeHeartPose } from '@/simulator/anatomy/heartModel';
+import { computeHeartPose, ROOT_EXCURSION } from '@/simulator/anatomy/heartModel';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { Structure, Tissue, type TissueSample } from '@/simulator/anatomy/tissue';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
@@ -40,6 +40,9 @@ import type { PolarFrameSpec } from '@/simulator/renderer/types';
 import type { GateInfo } from '../protocol';
 import type { StripCtx } from '../stripEngine';
 
+import { receivedVelocityRange } from './autoScale';
+import { CwSite } from './outflowQuality';
+
 // Relative powers calibrated against the displayed LVOT PW strips in EchoXFlow (step 4).
 const LVOT_PERIPHERAL_POWER_FRACTION = 0.08;
 const LVOT_DIFFUSE_DISPLAY_POWER = 0.01;
@@ -66,6 +69,8 @@ export interface SpectralSampleOptions {
     clickPoints: readonly number[],
     clickPowers: readonly number[],
     rayHeartDir: { x: number; y: number; z: number },
+    origins: Float32Array,
+    range: readonly [number, number],
   ) => void;
 }
 
@@ -82,13 +87,14 @@ export function sampleSpectralColumn(
   tissueSample: TissueSample,
   timing?: SpectralFrameTiming,
   options?: SpectralSampleOptions,
-): { column: Float32Array; display: Float32Array } {
+): { column: Float32Array; display: Float32Array; origins?: Float32Array; range: readonly [number, number] } {
   const inp = ctx.input;
   const hf = ctx.heart.frame;
   const f0MHz = inp.settings.frequencyMHz;
   const focusCm = spec.focusCm;
   const isTdi = inp.modality === 'tdi';
   const isCw = inp.modality === 'cw';
+  const origins = isCw ? new Float32Array(6) : undefined;
   const gateLenOrNull = isCw ? null : inp.spectral.gateLengthCm;
   const backscatterScale = rayleighBackscatterGain(f0MHz, isTdi);
   const theta = Math.max(-spec.sectorRad / 2, Math.min(spec.sectorRad / 2, inp.cursorThetaRad));
@@ -107,6 +113,10 @@ export function sampleSpectralColumn(
   const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
   const scene = ctx.scene(phase);
   const hp = scene.heartPose;
+  const av = ctx.flow.avCenter;
+  const axis = ctx.flow.avAxis;
+  const valveX = av.x + hp.swingX;
+  const valveZ = av.z + hp.zAnn * ROOT_EXCURSION;
   const classifyScene = sceneClassifier(scene);
   const tAcoustic = timing ? performance.now() : 0;
   const received =
@@ -251,6 +261,21 @@ export function sampleSpectralColumn(
       return cls;
     }
     const axial = flowSample.vx * dhx + flowSample.vy * dhy + flowSample.vz * dhz;
+    if (origins) {
+      const st = tissueSample.structure;
+      let site: CwSite | undefined;
+      if (st === Structure.AorticRoot || st === Structure.AscendingAorta) site = CwSite.Aorta;
+      else if (st === Structure.LaCavity || st === Structure.LaAppendage) site = CwSite.LeftAtrium;
+      else if (st === Structure.Lvot) {
+        // Keep the subvalvular sample upstream of valve convergence and inside the anatomical tract.
+        const upstream = (hx - valveX) * axis.x + (hy - av.y) * axis.y + (hz - valveZ) * axis.z;
+        if (upstream <= -0.35 && upstream >= -1.8) site = CwSite.Proximal;
+      }
+      if (site !== undefined) {
+        const index = site + (axial >= 0 ? 0 : 1);
+        origins[index] = Math.max(origins[index]!, Math.abs(axial));
+      }
+    }
     const vPerp = Math.sqrt(
       Math.max(
         0,
@@ -397,6 +422,7 @@ export function sampleSpectralColumn(
     timing.columns += 1;
   }
 
+  const range = receivedVelocityRange(samples);
   const column = options?.outColumn ?? new Float32Array(SPECTRAL_BINS);
   const display = options?.outDisplay ?? new Float32Array(SPECTRAL_BINS);
   const tClicks = timing ? performance.now() : 0;
@@ -462,8 +488,8 @@ export function sampleSpectralColumn(
       focusCm,
     );
     if (timing) timing.spectrumSynthMs += performance.now() - tSynth;
-    if (isCw && options?.onRawCw) {
-      options.onRawCw(column, clickPoints, clickPowers, { x: dhx, y: dhy, z: dhz });
+    if (origins && options?.onRawCw) {
+      options.onRawCw(column, clickPoints, clickPowers, { x: dhx, y: dhy, z: dhz }, origins, range);
     }
     const tPres = timing ? performance.now() : 0;
     presentSpectralColumn(
@@ -481,7 +507,7 @@ export function sampleSpectralColumn(
     );
     if (timing) timing.spectrumPresentMs += performance.now() - tPres;
   }
-  return { column, display };
+  return { column, display, origins, range };
 }
 
 /** Structures at the Doppler/M-mode cursor and the beam-flow angle at the PW/TDI gate (technique checks). */
