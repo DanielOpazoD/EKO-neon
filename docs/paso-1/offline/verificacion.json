@@ -1,0 +1,158 @@
+{
+  "status": "passed",
+  "chromium": "153.0.8010.12",
+  "platform": "darwin",
+  "arch": "arm64",
+  "indexSha256": "b985c2005f86fb6faa36b89f690b7c44a851e579d53c0923fd8f467c874e8126",
+  "gpu": "ANGLE/SwiftShader software rendering",
+  "server": "built-in local static server",
+  "method": "Fresh Chromium context, blocked service workers, loopback HTTP, rejecting proxy for external requests including workers.",
+  "blockedControl": "eko-offline-control.invalid",
+  "deniedProxyHosts": [
+    "eko-offline-control.invalid"
+  ],
+  "externalRequests": [],
+  "localAssetCount": 15,
+  "paths": [
+    "/",
+    "/anatomy/rodero-mean.json",
+    "/anatomy/rodero-mean.runs",
+    "/assets/DevPanel-CEikgZwg.js",
+    "/assets/TorsoView-Bjc9ZPuO.js",
+    "/assets/coleImage-DAllAqtT.js",
+    "/assets/heartMesh.worker-CeAzUGik.js",
+    "/assets/heartModel-CWA5rQ4V.js",
+    "/assets/index--xA1wkGx.js",
+    "/assets/index-B-pXz92C.css",
+    "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+    "/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2",
+    "/assets/pose-CaqmwEJz.js",
+    "/assets/roderoHeart-ClgXV1VK.js",
+    "/assets/sim.worker-BHzwQecY.js"
+  ],
+  "missingAssets": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "coldStart": {
+    "frame": 52,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "software WebGL (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0): CPU tracer",
+    "presentation": "cpu",
+    "tier": "medium",
+    "lines": 119,
+    "samples": 224,
+    "dopplerPipe": "off"
+  },
+  "reload": {
+    "frame": 33,
+    "anatomy": "analítica",
+    "imagen": "red",
+    "backend": "atlas",
+    "gpuStatus": "software WebGL (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0): CPU tracer",
+    "presentation": "cpu",
+    "tier": "medium",
+    "lines": 119,
+    "samples": 224,
+    "dopplerPipe": "off"
+  },
+  "variants": [
+    {
+      "frame": 63,
+      "anatomy": "analítica",
+      "imagen": "red",
+      "backend": "atlas",
+      "gpuStatus": "software WebGL (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0): CPU tracer",
+      "presentation": "cpu",
+      "tier": "medium",
+      "lines": 119,
+      "samples": 224,
+      "dopplerPipe": "off",
+      "previousFrame": 58,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2445,
+        "peak": 231
+      }
+    },
+    {
+      "frame": 93,
+      "anatomy": "analítica",
+      "imagen": "convolución",
+      "backend": "atlas",
+      "gpuStatus": "software WebGL (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0): CPU tracer",
+      "presentation": "cpu",
+      "tier": "medium",
+      "lines": 119,
+      "samples": 224,
+      "dopplerPipe": "off",
+      "previousFrame": 92,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2443,
+        "peak": 246
+      }
+    },
+    {
+      "frame": 99,
+      "anatomy": "Rodero (CPU)",
+      "imagen": "red",
+      "backend": "procedural",
+      "gpuStatus": "software WebGL (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0): CPU tracer",
+      "presentation": "cpu",
+      "tier": "medium",
+      "lines": 119,
+      "samples": 224,
+      "dopplerPipe": "off",
+      "previousFrame": 96,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2444,
+        "peak": 231
+      }
+    },
+    {
+      "frame": 104,
+      "anatomy": "Rodero (CPU)",
+      "imagen": "convolución",
+      "backend": "procedural",
+      "gpuStatus": "software WebGL (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0): CPU tracer",
+      "presentation": "cpu",
+      "tier": "medium",
+      "lines": 119,
+      "samples": 224,
+      "dopplerPipe": "off",
+      "previousFrame": 103,
+      "pixels": {
+        "width": 632,
+        "height": 690,
+        "aboveBlack": 2437,
+        "peak": 227
+      }
+    }
+  ],
+  "caseChange": "Estenosis aórtica severa con flujo conservado",
+  "colorDoppler": {
+    "frame": 2,
+    "anatomy": "Rodero (CPU)",
+    "imagen": "convolución",
+    "backend": "procedural",
+    "gpuStatus": "software WebGL (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0): CPU tracer",
+    "presentation": "cpu",
+    "tier": "medium",
+    "lines": 119,
+    "samples": 224,
+    "dopplerPipe": "cpu",
+    "previousFrame": 1,
+    "pixels": {
+      "width": 632,
+      "height": 690,
+      "aboveBlack": 2449,
+      "peak": 221
+    }
+  }
+}

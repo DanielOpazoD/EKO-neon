@@ -1,0 +1,42 @@
+{
+  "dataset": "TU/e Cardiac RF Multi-Transmit",
+  "authors": [
+    "Simon Penninga",
+    "Ruud van Sloun"
+  ],
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://github.com/open-h/Open-H-RF/tree/cb776348203fd12ab8ba2a98107934ab66a37125/datasets/tue-cardiac",
+  "changes": "Fotograma 0 de la reconstrucción PLAX armónica enfocada publicada por los autores, extraído del GIF a PNG RGB, sin recorte ni ajuste de intensidad.",
+  "scope": "Capturas de presentación. No son RF de canal ni fantomas de resolución.",
+  "records": [
+    {
+      "subject": 2,
+      "file": "plax-sujeto-002.png",
+      "original": "https://raw.githubusercontent.com/open-h/Open-H-RF/cb776348203fd12ab8ba2a98107934ab66a37125/datasets/tue-cardiac/assets/subject2_focused_harm_nb80.gif",
+      "originalSha256": "d3db3d0a1d32c4ef3a4a122838b9e132c17ec728ee71c413c09c9cf50eed92ad",
+      "frame": 0,
+      "dimensions": [
+        240,
+        170
+      ],
+      "availableFrames": 100,
+      "pixelsSha256": "4f8365ea458a1d889c46b5fd380a5f1e0d7e588b4cfa93a90a132a18375a6a17",
+      "use": "exploración"
+    },
+    {
+      "subject": 6,
+      "file": "plax-sujeto-006.png",
+      "original": "https://raw.githubusercontent.com/open-h/Open-H-RF/cb776348203fd12ab8ba2a98107934ab66a37125/datasets/tue-cardiac/assets/subject6_focused_harm_nb80.gif",
+      "originalSha256": "4125aea699901df5ec51561af2f1630cc32f46dee397c99e3e1c14b2e60c1379",
+      "frame": 0,
+      "dimensions": [
+        240,
+        170
+      ],
+      "availableFrames": 100,
+      "pixelsSha256": "ef869dd8b59b9de44fbb84ae029dfd75e2e94bae862a40225c39f732f196b2eb",
+      "use": "reservado"
+    }
+  ]
+}

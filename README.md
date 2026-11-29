@@ -1,0 +1,30 @@
+# EKO-OPENAI
+
+Simulador educativo de ecocardiografía transtorácica en adultos. La sonda, el corazón y los controles de adquisición permiten explorar diez casos en modo B, M, color, PW, CW y Doppler tisular. Esta copia local proviene de EKO-neon, revisión `0fffa48`.
+
+## Abrir en terreno desde macOS
+
+Extrae por completo **EKO-OPENAI-offline-macOS.zip** y abre **Iniciar-EKO.command**. Mantén abierta la Terminal mientras usas el navegador. El paquete de producción contiene la anatomía Rodero, las fuentes y los módulos COLE. El lanzador sirve estos recursos en la interfaz local con el Apache incluido en macOS. Ctrl+C lo detiene. Para un sistema con Python 3, el LEEME de la carpeta indica el comando alternativo.
+
+## Desarrollo y pruebas
+
+Con Node moderno compatible con Vite (se verificó con Node 26) y npm, usa `npm ci` al instalar un checkout limpio. `npm run dev` inicia el simulador y `npm run check` comprueba tipos, pruebas, calibraciones y compilación.
+
+| Comando desde la raíz | Resultado |
+|---|---|
+| `npm run cine:export` | Cuatro cines del barrido de inclinación que parte de A4C, un comparador sincronizado y los manifiestos en `docs/paso-1/cines/`. El exportador usa FFmpeg y ffprobe. |
+| `npm run cine:canonical` | Cuatro cines entre las poses predefinidas exactas A4C y A5C, guardados en `docs/paso-1/cines/entre-presets/`. |
+| `npm run --silent baseline:maneuvers` | Medición basal de A4C→A5C, A4C→A2C y PLAX→PSAX a fase fija, en JSON. |
+| `npm run --silent calibrate:phantom -- --out docs/paso-1/fantoma` | Perfiles del reflector, quiste anecoico, referencias de fondo, señal IQ y envolventes en amplitud lineal. |
+| `npm run --silent calibrate:psf` | Regresión axial y lateral a varias frecuencias y profundidades. Con `-- --strict-reference`, comprueba también el objetivo exploratorio frente al DAS interno. |
+| `npm run --silent calibrate:doppler -- --json` | Errores en 14 configuraciones analíticas de color y Doppler pulsado. |
+| `npm run offline:package` | Compila el simulador y crea el ZIP de macOS en `build/`. |
+| `npm run offline:verify -- dist docs/paso-1/offline/verificacion.json` | Comprueba el paquete con Chromium. Admite `EKO_OFFLINE_URL` para probar el lanzador que ya esté sirviendo en 127.0.0.1. |
+
+Para la auditoría del navegador, instala Playwright y Chromium en un entorno de herramientas o usa los ya disponibles. `PLAYWRIGHT_MODULE` admite el paquete playwright-core y `CHROMIUM_EXECUTABLE` la ruta al navegador. Para empaquetar de nuevo hacen falta macOS, Node y las dependencias de compilación. Para utilizar el ZIP preparado bastan macOS y un navegador compatible.
+
+## Referencias de investigación
+
+- [Resultados y límites del paso 1](docs/paso-1/RESULTADOS.md). El estudio del reflector en PyMUST se puede repetir con Python y `python -m pip install pymust==0.1.9`, seguido de `python scripts/referencias/punto_pymust.py` y `python scripts/referencias/comparar_perfiles.py`. Las versiones de la ejecución constan en el JSON de resultados.
+- [Procedencia de los dos fotogramas PLAX](docs/paso-1/referencias/TUe/procedencia.json). Los archivos locales permiten revisarlos sin conexión. El script `python scripts/referencias/capturas_tue.py`, con Pillow, verifica los hashes de los GIF de origen antes de extraer el primer fotograma.
+- [Plan técnico inicial](PLAN-DE-MEJORAS.md) y [aviso de licencia](LICENSE).
