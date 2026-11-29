@@ -149,7 +149,25 @@ try {
         depthFrequency = await page.locator('.img-hud .hud-tr span').nth(1).innerText();
         await page.locator('#console-tab-medir').click();
       }
-      rows.push({ id, action, ok, value, notice, biplane, metrics, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
+      let trReport;
+      if (action === 'tr-vmax' && ok && !process.env.EKO_CAPTURE_BASELINE) {
+        await menu.click();
+        await page.getByRole('menuitem', { name: /^Informe/ }).click();
+        const report = page.getByRole('article', { name: 'Informe ecocardiográfico' });
+        const pressure = report.locator('[data-derived="rvsp"]');
+        const mean = report.locator('[data-derived="avg-tr-vmax"] .cr-kpi-val');
+        trReport = {
+          mean: await mean.innerText(),
+          pressure: await pressure.locator('.cr-kpi-val').innerText(),
+          pad: await pressure.locator('.cr-kpi-label').innerText(),
+          source: await pressure.getAttribute('data-tip'),
+        };
+        if (id === 'pulmonary-hypertension-rv') {
+          await report.locator('.cr-kpi-strip').screenshot({ path: join(output, 'informe-htp.png') });
+        }
+        await button('← Simulador').click();
+      }
+      rows.push({ id, action, ok, value, notice, biplane, metrics, trReport, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
       await writeFile(join(output, 'consola.json'), JSON.stringify({ engine, rows, errors }, null, 2));
       console.log(id, action, ok, notice);
     }
@@ -200,7 +218,12 @@ try {
         const reference = Math.sqrt((h.paspMmHg - h.rapMmHg) / 4);
         assert.ok(Math.abs(speed / reference - 1) <= 0.1, r.notice);
         assert.ok(Math.abs(4*speed*speed+pad-pressure)<1, r.notice);
-        assert.ok(r.metrics.includes('PSVD '+pressure+' mmHg'), r.metrics);
+        assert.ok(r.metrics.includes('PSVD ' + pressure + ' mmHg'), r.metrics);
+        assert.equal(parseFloat(r.trReport.mean), speed);
+        assert.equal(r.trReport.pressure, pressure + ' mmHg');
+        assert.ok(r.trReport.pad.includes('PAD ' + pad + ' mmHg'));
+        const selected = r.notice.match(/m\/s \((apical|paraesternal), media de (\d+) latidos/);
+        assert.ok(selected && r.trReport.source.includes(selected[1]) && r.trReport.source.includes('prom. ' + selected[2] + ' lat.'), r.trReport.source);
         continue;
       }
       const fused = r.action === 'mitral-ea' && r.id === 'pericardial-effusion-tamponade';
