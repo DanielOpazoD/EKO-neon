@@ -197,6 +197,21 @@ describe('direct drag-to-edit on frozen measurements', () => {
     assert.ok(Math.abs((velEdit.patch.value ?? 0) - 2.0) < 1e-6);
     assert.ok(Math.abs((velEdit.patch.derived?.gradientMmHg ?? 0) - 16.0) < 1e-6);
 
+    // A verified peak represents a jet and specific beats. Moving the point alone cannot re-survey them.
+    const tr = makeMeasurement({ ...velMs, measurementId: 'tr-vmax',
+      trComparison: { window: 'apical', beats: [{ beatIndex: 7, speedMps: 1 }], windows: { apical: 1, parasternal: null } } });
+    const subaortic = makeMeasurement({ ...velMs, measurementId: 'lvot-peak-velocity',
+      derived: { peakEjectionFraction: 0.86, peakGradientMmHg: 4 } });
+    for (const verified of [tr, subaortic]) {
+      assert.equal(editableVertexCount(verified), 0);
+      assert.equal(hitTestMeasurementVertex(verified.geometry[0]!, [verified], specHud, 'cw'), null);
+      assert.equal(recomputeEditedMeasurement(verified, 0, { x: 160, y: 200 }, specHud, OPTS), null);
+    }
+    for (const id of ['tr-vmax', 'lvot-peak-velocity']) {
+      const manual = makeMeasurement({ ...velMs, measurementId: id });
+      assert.equal(recomputeEditedMeasurement(manual, 0, { x: 160, y: 200 }, specHud, OPTS)?.patch.value, 2);
+    }
+
     // Spectral deceleration slope (3-point: only vertices 0 & 1 editable, intercept recomputed)
     const slopeMs = makeMeasurement({
       id: 's1',

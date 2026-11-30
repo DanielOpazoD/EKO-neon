@@ -125,7 +125,7 @@ export interface AutoTapseSuccess {
 export interface AutoStripMeasureFailure {
   ok: false;
   target: AutoStripMeasureTarget;
-  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased' | 'fused-waves' | 'mixed-lvot' | 'no-dynamic-pattern' | 'aortic-regurgitation' | 'unconfirmed-mitral';
+  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased' | 'fused-waves' | 'mixed-lvot' | 'no-dynamic-pattern' | 'aortic-regurgitation' | 'unconfirmed-mitral' | 'unconfirmed-aortic-regurgitation';
   message: string;
 }
 
