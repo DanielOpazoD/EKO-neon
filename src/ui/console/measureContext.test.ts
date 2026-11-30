@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { useSimStore } from '@/app/store';
 import { buildEducationalReport, deriveCalculations } from '@/education/report';
+import { rvVolumeStudy } from '@/education/rvVolumeStudy';
+import { Structure } from '@/simulator/anatomy/tissue';
 import { baseInput } from '@/simulator/core/baseInput';
+import type {
+  AutoChamberFrameSnapshot,
+  AutoChamberVolumeSuccess,
+} from '@/simulator/measurements/autoVolume';
 import { MEASUREMENT_SPECS } from '@/simulator/measurements/protocol';
 import type { Measurement } from '@/simulator/measurements/types';
+import { commitAutoChamberVolume } from '@/ui/display/autoMeasurementRunners';
 import {
   captureModalityCheck,
   computeQuickStudySteps,
@@ -438,5 +446,328 @@ describe('measurement context & compatibility helpers', () => {
     assert.equal(sFull.completedCount, 4);
     assert.ok(sFull.steps.every((st) => st.status === 'done'));
     assert.equal(sFull.steps[3]!.active, true);
+  });
+});
+
+type Acquisition = NonNullable<Measurement['acquisition']>;
+
+/** A current 2D acquisition: study, session, anatomy and probe control are all recorded. */
+function rvAcquisition(over: Partial<Acquisition> = {}): Acquisition {
+  const base = baseInput();
+  return {
+    modality: '2d',
+    probe: base.probe,
+    patient: base.patient,
+    settings: base.settings,
+    color: base.color,
+    spectral: base.spectral,
+    cursorThetaRad: base.cursorThetaRad,
+    gateDepthCm: base.gateDepthCm,
+    modelVersion: 1,
+    tablesVersion: 1,
+    phaseMarks: {
+      ejectionStart: 0.08, ejectionEnd: 0.4, endSystole: 0.4,
+      mitralOpen: 0.45, eEnd: 0.63, aStart: 0.84, aEnd: 0.96, hasAWave: true,
+    },
+    stripAcquisitionId: null,
+    colorTimeS: null,
+    anatomy: 'analytic',
+    caseId: 'pulmonary-hypertension-rv',
+    sessionEpoch: 3,
+    ...over,
+  };
+}
+
+function rvTrace(
+  phase: 'ed' | 'es',
+  volumeMl: number,
+  areaCm2: number,
+  frameId: number,
+  over: Partial<Measurement> = {},
+): Measurement {
+  return {
+    ...makeSimp(phase === 'ed' ? 'rv-edv' : 'rv-esv', 'rv-focused', volumeMl, frameId, areaCm2),
+    ...over,
+  };
+}
+
+/** Both phases as the automatic capture commits them: one beat, one acquisition, one explicit link. */
+function jointRvCapture(
+  jointCaptureId: string,
+  beatIndex: number,
+  frameId: number,
+  ed: [volumeMl: number, areaCm2: number],
+  es: [volumeMl: number, areaCm2: number],
+  acquisition: Acquisition = rvAcquisition(),
+): [Measurement, Measurement] {
+  const provenance = { beatIndex, acquisition, jointCaptureId };
+  return [
+    rvTrace('ed', ed[0], ed[1], frameId, provenance),
+    rvTrace('es', es[0], es[1], frameId + 12, provenance),
+  ];
+}
+
+const RV_DERIVED_IDS = ['ef-rv', 'sv-rv', 'rv-fac'];
+const rvPanel = (ms: Measurement[], showViewFeedback = true) =>
+  summarizeAutoEf(ms, 'rv-focused', '2d', showViewFeedback).rv;
+const rvReport = (ms: Measurement[]) =>
+  deriveCalculations(ms).filter((r) => RV_DERIVED_IDS.includes(r.id)).map((r) => [r.id, r.value]);
+const near = (actual: number | null, expected: number) =>
+  assert.ok(actual !== null && Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
+
+describe('RV end-diastolic and end-systolic pairing in the console and the report', () => {
+  it('does not combine RV phases of different beats, probe windows, studies or views, and keeps each trace', () => {
+    const acquisition = rvAcquisition();
+    const ed = rvTrace('ed', 115, 17.2, 30, { beatIndex: 7, acquisition });
+    const es = rvTrace('es', 36, 7.9, 42, { beatIndex: 7, acquisition });
+    const movedProbe = rvAcquisition({
+      probe: { ...acquisition.probe, v: acquisition.probe.v + 2.2, tiltDeg: acquisition.probe.tiltDeg - 14 },
+    });
+    const otherDepth = rvAcquisition({ settings: { ...acquisition.settings, depthCm: 12 } });
+    const mismatched: [string, Measurement, RegExp][] = [
+      ['beat', { ...es, beatIndex: 8 }, /latidos distintos/],
+      ['window', { ...es, acquisition: movedProbe }, /sonda o el sector/],
+      ['window', { ...es, acquisition: otherDepth }, /sonda o el sector/],
+      ['study', { ...es, acquisition: rvAcquisition({ caseId: 'normal-excellent-window' }) }, /estudios distintos/],
+      ['study', { ...es, acquisition: rvAcquisition({ sessionEpoch: 4 }) }, /estudios distintos/],
+      ['study', { ...es, acquisition: rvAcquisition({ anatomy: 'rodero' }) }, /estudios distintos/],
+    ];
+    for (const [conflict, otherEs, note] of mismatched) {
+      const ms = [ed, otherEs];
+      const study = rvVolumeStudy(ms);
+      assert.equal(study.conflict, conflict);
+      assert.equal(study.pair, null);
+
+      const rv = rvPanel(ms);
+      assert.equal(rv.efPct, null);
+      assert.equal(rv.svMl, null);
+      assert.equal(rv.facPct, null);
+      assert.equal(rv.hasResult, false);
+      assert.equal(rv.needsPair, true);
+      assert.match(rv.pairNote!, note);
+      // Each trace is still shown and reachable on its own frame.
+      assert.equal(rv.edvMl, 115);
+      assert.equal(rv.esvMl, 36);
+      assert.equal(rv.edAreaCm2, 17.2);
+      assert.equal(rv.esAreaCm2, 7.9);
+      assert.equal(rv.edFrameId, 30);
+      assert.equal(rv.esFrameId, 42);
+
+      const report = buildEducationalReport(ms, null, false);
+      assert.equal(report.rows.length, 2);
+      assert.deepEqual(report.derived, []);
+      const step = computeQuickStudySteps(ms, null).steps[3]!;
+      assert.equal(step.status, 'partial');
+      assert.equal(step.detail, 'Revisar pareja');
+    }
+
+    // Earlier records carry no beat or acquisition: the recognised views are then the available evidence.
+    const otherView = [
+      makeSimp('rv-edv', 'rv-focused', 115, 30, 17.2),
+      makeSimp('rv-esv', 'a4c', 36, 42, 7.9),
+    ];
+    assert.equal(rvVolumeStudy(otherView).conflict, 'view');
+    assert.match(rvPanel(otherView).pairNote!, /vistas distintas/);
+    assert.deepEqual(rvReport(otherView), []);
+    // The blind exam shows the pending state and both traces, without the reason.
+    const exam = rvPanel(otherView, false);
+    assert.equal(exam.efPct, null);
+    assert.equal(exam.needsPair, true);
+    assert.equal(exam.pairNote, undefined);
+    assert.equal(exam.edvMl, 115);
+    assert.equal(exam.esvMl, 36);
+    assert.deepEqual(deriveCalculations(otherView, null, false), []);
+  });
+
+  it('follows deleted and repeated RV traces without borrowing a phase from another capture', () => {
+    const [ed1, es1] = jointRvCapture('rv-a', 7, 30, [115, 17.2], [36, 7.9]);
+    const [ed2, es2] = jointRvCapture('rv-b', 31, 130, [140, 21], [80, 14]);
+
+    // A repeated capture replaces the earlier one as a whole.
+    const repeated = [ed1, es1, ed2, es2];
+    assert.equal(rvVolumeStudy(repeated).pair?.basis, 'joint-capture');
+    const latest = rvPanel(repeated);
+    near(latest.efPct, ((140 - 80) / 140) * 100);
+    assert.equal(latest.svMl, 60);
+    near(latest.facPct, ((21 - 14) / 21) * 100);
+    assert.equal(latest.edFrameId, 130);
+    assert.equal(latest.esFrameId, 142);
+    assert.equal(latest.needsPair, false);
+    assert.equal(latest.pairNote, undefined);
+    assert.deepEqual(rvReport(repeated), [['ef-rv', '43 %'], ['sv-rv', '60 mL'], ['rv-fac', '33 %']]);
+
+    // Deleting one phase of the newest capture used to pair the survivor with the earlier capture
+    // (FEVD 74 % from TD 140 mL and TS 36 mL, or 30 % from TD 115 mL and TS 80 mL).
+    const withoutEs2 = [ed1, es1, ed2];
+    assert.equal(rvVolumeStudy(withoutEs2).conflict, 'beat');
+    const orphanEd = rvPanel(withoutEs2);
+    assert.equal(orphanEd.efPct, null);
+    assert.equal(orphanEd.svMl, null);
+    assert.equal(orphanEd.facPct, null);
+    assert.equal(orphanEd.edvMl, 140);
+    assert.equal(orphanEd.esvMl, 36);
+    assert.equal(orphanEd.edFrameId, 130);
+    assert.equal(orphanEd.esFrameId, 42);
+    assert.equal(orphanEd.needsPair, true);
+    assert.deepEqual(rvReport(withoutEs2), []);
+    assert.equal(buildEducationalReport(withoutEs2, null, false).rows.length, 3);
+
+    const withoutEd2 = [ed1, es1, es2];
+    const orphanEs = rvPanel(withoutEd2);
+    assert.equal(orphanEs.efPct, null);
+    assert.equal(orphanEs.edvMl, 115);
+    assert.equal(orphanEs.esvMl, 80);
+    assert.equal(orphanEs.edFrameId, 30);
+    assert.equal(orphanEs.esFrameId, 142);
+    assert.deepEqual(rvReport(withoutEd2), []);
+
+    // Once the orphan is deleted too, the complete earlier capture is the study again.
+    near(rvPanel([ed1, es1]).efPct, ((115 - 36) / 115) * 100);
+    assert.deepEqual(rvReport([ed1, es1]), [['ef-rv', '69 %'], ['sv-rv', '79 mL'], ['rv-fac', '54 %']]);
+
+    // A manual retrace on the captured beat replaces that phase and pairs with the other one.
+    const retraced = rvTrace('es', 40, 8.6, 43, { beatIndex: 7, acquisition: es1.acquisition });
+    const sameBeat = [ed1, es1, retraced];
+    assert.equal(rvVolumeStudy(sameBeat).pair?.basis, 'same-beat');
+    const edited = rvPanel(sameBeat);
+    near(edited.efPct, ((115 - 40) / 115) * 100);
+    assert.equal(edited.svMl, 75);
+    near(edited.facPct, 50);
+    assert.equal(edited.esFrameId, 43);
+    assert.deepEqual(rvReport(sameBeat), [['ef-rv', '65 %'], ['sv-rv', '75 mL'], ['rv-fac', '50 %']]);
+
+    // The same retrace on another beat leaves both phases unpaired.
+    const otherBeat = [ed1, es1, { ...retraced, beatIndex: 31 }];
+    assert.equal(rvVolumeStudy(otherBeat).conflict, 'beat');
+    assert.equal(rvPanel(otherBeat).efPct, null);
+    assert.deepEqual(rvReport(otherBeat), []);
+
+    // Two captures of one frozen beat describe the same beat: the survivor of each can be paired.
+    const [, es1b] = jointRvCapture('rv-c', 7, 30, [116, 17.3], [38, 8.1], ed1.acquisition);
+    assert.equal(rvVolumeStudy([ed1, es1, es1b]).pair?.basis, 'same-beat');
+
+    // An earlier clipped automatic trace is ignored by both consumers and does not displace a valid one.
+    const clipped: Measurement = {
+      ...rvTrace('es', 20, 5, 150, { beatIndex: 7, acquisition: es1.acquisition }),
+      technique: { score: 0.4, findings: [{ code: 'depth', level: 'invalid', message: 'VD recortado' }] },
+    };
+    near(rvPanel([ed1, es1, clipped]).efPct, ((115 - 36) / 115) * 100);
+    assert.deepEqual(rvReport([ed1, es1, clipped]), [['ef-rv', '69 %'], ['sv-rv', '79 mL'], ['rv-fac', '54 %']]);
+  });
+
+  it('keeps earlier histories paired unless their recorded evidence contradicts', () => {
+    // No beat, acquisition or link: the pairing of a saved history is kept.
+    const legacy = [
+      makeSimp('rv-edv', 'rv-focused', 115, 30, 17.2),
+      makeSimp('rv-esv', 'rv-focused', 36, 42, 7.9),
+    ];
+    assert.equal(rvVolumeStudy(legacy).pair?.basis, 'legacy');
+    const rv = rvPanel(legacy);
+    near(rv.efPct, ((115 - 36) / 115) * 100);
+    assert.equal(rv.svMl, 79);
+    near(rv.facPct, ((17.2 - 7.9) / 17.2) * 100);
+    assert.equal(rv.hasResult, true);
+    assert.equal(rv.needsPair, false);
+    assert.deepEqual(rvReport(legacy), [['ef-rv', '69 %'], ['sv-rv', '79 mL'], ['rv-fac', '54 %']]);
+    const done = computeQuickStudySteps(legacy, null).steps[3]!;
+    assert.equal(done.status, 'done');
+    assert.equal(done.detail, null);
+
+    // A view that was not recognised is missing evidence, not a contradiction.
+    const unknownView = [legacy[0]!, { ...legacy[1]!, sourceViewId: null }];
+    assert.equal(rvVolumeStudy(unknownView).pair?.basis, 'legacy');
+
+    // Acquisitions saved before the study and session identifiers: the beat still decides.
+    const unidentified = rvAcquisition({ caseId: undefined, sessionEpoch: undefined, anatomy: undefined });
+    const oldEd = rvTrace('ed', 115, 17.2, 30, { beatIndex: 7, acquisition: unidentified });
+    const oldEs = rvTrace('es', 36, 7.9, 42, { beatIndex: 7, acquisition: unidentified });
+    assert.equal(rvVolumeStudy([oldEd, oldEs]).pair?.basis, 'legacy');
+    assert.equal(rvVolumeStudy([oldEd, { ...oldEs, beatIndex: 9 }]).conflict, 'beat');
+
+    // A trace of a joint capture is never paired by default with an unidentified trace.
+    const linked = (m: Measurement, jointCaptureId: string): Measurement => ({ ...m, jointCaptureId });
+    assert.equal(rvVolumeStudy([linked(legacy[0]!, 'x'), linked(legacy[1]!, 'x')]).pair?.basis, 'joint-capture');
+    assert.equal(rvVolumeStudy([linked(legacy[0]!, 'x'), linked(legacy[1]!, 'y')]).conflict, 'capture');
+    assert.equal(rvVolumeStudy([linked(legacy[0]!, 'x'), legacy[1]!]).conflict, 'capture');
+
+    // An identified beat stays paired when the recognised view changes label between its two frames.
+    const acquisition = rvAcquisition();
+    const identified = [
+      rvTrace('ed', 115, 17.2, 30, { beatIndex: 7, acquisition }),
+      rvTrace('es', 36, 7.9, 42, { beatIndex: 7, acquisition, sourceViewId: 'a4c' }),
+    ];
+    assert.equal(rvVolumeStudy(identified).pair?.basis, 'same-beat');
+    near(rvPanel(identified).efPct, ((115 - 36) / 115) * 100);
+
+    // One phase alone is pending, and another right-heart measurement still completes the quick step.
+    const onlyEd = [legacy[0]!];
+    const pending = rvPanel(onlyEd);
+    assert.equal(pending.needsPair, true);
+    assert.match(pending.pairNote!, /completa la telediástole y la telesístole/);
+    assert.equal(pending.edvMl, 115);
+    assert.equal(pending.esvMl, null);
+    assert.equal(pending.efPct, null);
+    assert.equal(pending.edFrameId, 30);
+    const partial = computeQuickStudySteps(onlyEd, null).steps[3]!;
+    assert.equal(partial.status, 'partial');
+    assert.equal(partial.detail, '1/2');
+    const tapse: Measurement = {
+      ...makeSimp('rv-edv', 'a4c', 2.2, 60), kind: 'linear', measurementId: 'tapse', modality: 'm-mode', units: 'cm',
+    };
+    assert.equal(computeQuickStudySteps([...onlyEd, tapse], null).steps[3]!.status, 'done');
+    assert.equal(rvPanel([]).needsPair, false);
+    assert.equal(rvPanel([]).pairNote, undefined);
+  });
+
+  it('links both phases of an automatic RV capture when it is committed to the study', () => {
+    const acquisition = rvAcquisition();
+    const snapshot = (
+      frameId: number, beatIndex: number, phase: number, volumeMl: number, areaCm2: number,
+    ): AutoChamberFrameSnapshot => {
+      const trace = makeSimp('rv-edv', 'rv-focused', volumeMl, frameId, areaCm2);
+      return {
+        offset: 0, frameId, phase, timeS: frameId / 30, beatIndex, volumeMl, areaCm2,
+        longAxisCm: 7, cutByDepth: false, contourPx: trace.geometry, sector: trace.captureSector!,
+        viewId: 'rv-focused', viewScore: 92, gainScore: 90, acquisition,
+        interiorStructures: Array.from({ length: 12 }, () => Structure.RvCavity),
+      };
+    };
+    const capture = (
+      beatIndex: number, frameId: number, ed: [number, number], es: [number, number],
+    ): AutoChamberVolumeSuccess => ({
+      ok: true, chamber: 'rv', edvMl: ed[0], esvMl: es[0], svMl: ed[0] - es[0],
+      efPct: ((ed[0] - es[0]) / ed[0]) * 100, edAreaCm2: ed[1], esAreaCm2: es[1],
+      facPct: ((ed[1] - es[1]) / ed[1]) * 100, rrS: 0.9,
+      ed: snapshot(frameId, beatIndex, 0, ed[0], ed[1]),
+      es: snapshot(frameId + 12, beatIndex, 0.4, es[0], es[1]),
+    });
+
+    useSimStore.getState().clearMeasurements();
+    commitAutoChamberVolume(capture(7, 30, [115, 17.2], [36, 7.9]));
+    commitAutoChamberVolume(capture(31, 130, [140, 21], [80, 14]));
+    const committed = useSimStore.getState().measurements;
+    useSimStore.getState().clearMeasurements();
+
+    assert.deepEqual(committed.map((m) => m.measurementId), ['rv-edv', 'rv-esv', 'rv-edv', 'rv-esv']);
+    const [ed1, es1, ed2, es2] = committed as [Measurement, Measurement, Measurement, Measurement];
+    assert.ok(ed1.jointCaptureId);
+    assert.equal(es1.jointCaptureId, ed1.jointCaptureId);
+    assert.ok(ed2.jointCaptureId);
+    assert.equal(es2.jointCaptureId, ed2.jointCaptureId);
+    assert.notEqual(ed2.jointCaptureId, ed1.jointCaptureId);
+    assert.equal(ed1.beatIndex, 7);
+    assert.equal(es2.beatIndex, 31);
+
+    assert.equal(rvVolumeStudy(committed).pair?.basis, 'joint-capture');
+    near(rvPanel(committed).efPct, ((140 - 80) / 140) * 100);
+    // The learner deletes the newest telesystole: the console and the report wait instead of mixing captures.
+    const afterDelete = committed.filter((m) => m !== es2);
+    const rv = rvPanel(afterDelete);
+    assert.equal(rv.efPct, null);
+    assert.equal(rv.needsPair, true);
+    assert.equal(rv.edFrameId, 130);
+    assert.equal(rv.esFrameId, 42);
+    assert.deepEqual(rvReport(afterDelete), []);
+    near(rvPanel(afterDelete.filter((m) => m !== ed2)).efPct, ((115 - 36) / 115) * 100);
   });
 });

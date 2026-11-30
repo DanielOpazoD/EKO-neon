@@ -98,7 +98,9 @@ export function buildProgram(
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
       const log = gl.getShaderInfoLog(sh) ?? '';
       gl.deleteShader(sh);
-      throw new Error(`shader compile error: ${log}`);
+      const stage = type === gl.VERTEX_SHADER ? 'vertex' : 'fragment';
+      const reason = gl.isContextLost() ? 'WebGL context lost' : log || 'driver supplied no log';
+      throw new Error(`${stage} shader compile error: ${reason}`);
     }
     return sh;
   };

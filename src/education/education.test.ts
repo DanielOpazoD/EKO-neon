@@ -85,6 +85,21 @@ describe('Educational grading, ASE clinical rules & curriculum', () => {
     assert.equal(aggregateProtocolMeasurement([e(1, 1), e(2, 2)], 'mitral-e')?.value, 1.5);
   });
 
+  it('computes each PISA flow from its own colour scale before averaging the beats', () => {
+    const shell = (value: number, aliasingVelocityMps: number, beatIndex: number): Measurement => ({
+      ...fakeSimpsonMeasurement('mr-pisa-radius', 'a4c', 1, 2), kind: 'linear', modality: 'color',
+      units: 'cm', value, beatIndex, derived: { aliasingVelocityMps },
+    });
+    const cw = { ...shell(5, .4, 3), measurementId: 'mr-vmax', modality: 'cw' as const, units: 'm/s' };
+    const a = shell(1, .2, 1), b = shell(.5, .8, 2);
+    for (const beats of [[a, b], [b, a], [a, b, b]]) {
+      const row = deriveCalculations([...beats, cw]).find(r => r.id === 'mr-eroa-pisa');
+      assert.equal(row?.value, '0.25 cm²');
+      assert.match(row.inputs, /0.20 m\/s/);
+      assert.match(row.inputs, /0.80 m\/s/);
+    }
+  });
+
   it('derives the dynamic LVOT gradient from the last verified CW caliper and keeps other sources out', () => {
     const m: Measurement = {
       ...fakeSimpsonMeasurement('lvot-peak-velocity', 'a4c', 10, 20),
