@@ -15,10 +15,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:4173';
 
 const browser = await chromium.launch({
-  headless: true,
+  headless: process.env.GPU_PARITY_ANGLE !== 'gl',
   args: [
     '--use-gl=angle',
-    '--use-angle=swiftshader',
+    '--use-angle=' + (process.env.GPU_PARITY_ANGLE || 'swiftshader'),
     '--enable-webgl',
     '--enable-unsafe-swiftshader',
     '--ignore-gpu-blocklist',
@@ -34,6 +34,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
+    if (msg.type() === 'error' || msg.text().includes('CONTEXT_LOST')) console.error(msg.text());
   });
   page.on('pageerror', (err) => {
     pageErrors.push(err?.stack || String(err));
