@@ -44,6 +44,11 @@ export type RendererBackendChoice = (typeof RENDERER_BACKEND_CHOICES)[number];
 export const ANATOMY_CHOICES = ['analytic', 'rodero'] as const;
 export type AnatomyChoice = (typeof ANATOMY_CHOICES)[number];
 /**
+ * How `stats.anatomy` begins when the experimental heart could not be loaded: the analytic heart draws for good, where a
+ * heart still loading («cargando…») is replaced as soon as it arrives. What tells the two apart on the main thread.
+ */
+export const ANATOMY_LOAD_FAILED = 'Rodero: error';
+/**
  * How the frames form the image (decision 354): the lattice phasor in two looks (decisions 52 and 145), or the
  * experimental convolution of point scatterers anchored in tissue with the kernels of a delay-and-sum array (decision
  * 351), in the CPU tracer and the GPU port.

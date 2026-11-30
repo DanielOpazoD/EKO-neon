@@ -5,7 +5,7 @@ import type { LabelVolume, VolumeHeart } from '@/simulator/anatomy/volumeHeart';
 import type { HeartVolumeGpu } from '@/simulator/renderer/types';
 import type * as RoderoHeartModule from '@/simulator/core/roderoHeart';
 import type * as ColeImageModule from '@/simulator/core/coleImage';
-import type { AnatomyChoice, ImageFormationChoice } from './protocol';
+import { ANATOMY_LOAD_FAILED, type AnatomyChoice, type ImageFormationChoice } from './protocol';
 
 import { fitDiaphragmMap } from '@/simulator/anatomy/diaphragm';
 import type { DiaphragmMap } from '@/simulator/anatomy/thoraxModel';
@@ -121,7 +121,7 @@ export class ExperimentalLoaders {
   /** What heart the frames draw, for the Dev panel. */
   anatomyStatus(anatomy: AnatomyChoice | undefined, isCpuBackend: boolean): string {
     if (anatomy !== 'rodero') return 'analítica';
-    if (this.roderoFailure) return `Rodero: error (${this.roderoFailure})`;
+    if (this.roderoFailure) return `${ANATOMY_LOAD_FAILED} (${this.roderoFailure})`;
     if (!this.roderoLib || !this.roderoVolume) return 'Rodero (cargando…)';
     return isCpuBackend ? 'Rodero (CPU)' : 'Rodero (GPU)';
   }
