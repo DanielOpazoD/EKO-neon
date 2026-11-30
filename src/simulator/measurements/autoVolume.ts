@@ -67,6 +67,43 @@ export interface ExtractedChamberContour {
   };
 }
 
+/**
+ * What a frame lacked for an apical trace: the first guard of `traceChamberContour` that stopped it, in the order
+ * the guards are evaluated. A name only reports the guard. Its threshold stays where it was.
+ */
+export type ChamberContourGap =
+  /** No usable polar map, or fewer than 24 connected cavity cells. */
+  | 'no-cavity'
+  /** The largest connected cavity section is under `MIN_CAVITY_AREA_CM2`. */
+  | 'small-section'
+  /** Fewer than two cavity cells touch the annulus, the leaflets or the atrium. */
+  | 'base-contact'
+  /** The two hinges lie closer than `MIN_BASE_SPAN_CM`. */
+  | 'base-span'
+  /** Under `MIN_LONG_AXIS_CM` from the annular midpoint to the farthest cavity point. */
+  | 'long-axis'
+  /** The apex lies within three scan lines of a lateral sector border. */
+  | 'apex-at-border'
+  /** The apex does not lie towards the transducer from the annular plane (`MIN_APICAL_ALIGNMENT`). */
+  | 'apical-axis'
+  /** The annular plane is not horizontal on the image (`MIN_BASE_HORIZONTAL`). */
+  | 'base-tilt'
+  /** The wall interface cannot be followed from hinge to hinge through the apex, or encloses no volume. */
+  | 'outline'
+  /** The traced cavity is under 0.8 cm wide or wider than long. */
+  | 'proportions';
+
+/** One pass over a frame: its contour, or the guard that stopped it. */
+export type ChamberContourTrace =
+  | { ok: true; contour: ExtractedChamberContour }
+  | { ok: false; gap: ChamberContourGap };
+
+/** The guard that stopped each frame of the selected pair. A phase that was traced is absent. */
+export interface ChamberTraceGaps {
+  ed?: ChamberContourGap;
+  es?: ChamberContourGap;
+}
+
 export interface AutoRvBasalCaliper {
   valueCm: number;
   aPx: { x: number; y: number };
@@ -88,6 +125,8 @@ export interface AutoChamberVolumeFailure {
   chamber: ChamberId;
   reason: AutoChamberFailureReason;
   message: string;
+  /** With `chamber-not-visible`: what the end-diastolic and end-systolic frames of the pair lacked. */
+  missing?: ChamberTraceGaps;
 }
 
 export interface AutoChamberFrameSnapshot {
@@ -162,9 +201,26 @@ export function extractChamberContour(
   spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
   chamber: ChamberId,
 ): ExtractedChamberContour | null {
+  const trace = traceChamberContour(structure, spec, chamber);
+  return trace.ok ? trace.contour : null;
+}
+
+function stoppedAt(gap: ChamberContourGap): ChamberContourTrace {
+  return { ok: false, gap };
+}
+
+/**
+ * The single pass behind `extractChamberContour`: the same guards in the same order, each rejection carrying the
+ * guard that made it. The measurement reads the reason from this pass and never traces a frame twice.
+ */
+export function traceChamberContour(
+  structure: Uint8Array,
+  spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
+  chamber: ChamberId,
+): ChamberContourTrace {
   const { lines, samples, sectorRad, depthCm } = spec;
   const total = lines * samples;
-  if (structure.length < total || lines < 8 || samples < 16) return null;
+  if (structure.length < total || lines < 8 || samples < 16) return stoppedAt('no-cavity');
 
   const cavSet = chamber === 'lv' ? LV_CAVITY_SET : RV_CAVITY_SET;
   const baseSet = chamber === 'lv' ? LV_BASE_SET : RV_BASE_SET;
@@ -233,7 +289,7 @@ export function extractChamberContour(
     }
     if (comp.length > bestCells.length) bestCells = comp;
   }
-  if (bestCells.length < 24) return null;
+  if (bestCells.length < 24) return stoppedAt('no-cavity');
 
   const dr = depthCm / samples;
   const dth = sectorRad / lines;
@@ -276,7 +332,10 @@ export function extractChamberContour(
     }
   }
 
-  if (maskCm2 < MIN_CAVITY_AREA_CM2 || basePts.length < 2) return null;
+  // The same rejection as before, named by its first cause: a section this small is reported as such
+  // even when it also fails to reach the base.
+  if (maskCm2 < MIN_CAVITY_AREA_CM2) return stoppedAt('small-section');
+  if (basePts.length < 2) return stoppedAt('base-contact');
 
   // The open leaflets extend down the cavity. A leaflet tip is not an annular
   // insertion: choose opposite lateral margins at the ventricular wall and atrial junction.
@@ -341,7 +400,7 @@ export function extractChamberContour(
     }
   }
   const baseSpanCm = Math.hypot(h2.x - h1.x, h2.y - h1.y);
-  if (baseSpanCm < MIN_BASE_SPAN_CM) return null;
+  if (baseSpanCm < MIN_BASE_SPAN_CM) return stoppedAt('base-span');
 
   const bx = 0.5 * (h1.x + h2.x);
   const by = 0.5 * (h1.y + h2.y);
@@ -357,13 +416,13 @@ export function extractChamberContour(
       apex = p;
     }
   }
-  if (longAxisCm < MIN_LONG_AXIS_CM) return null;
+  if (longAxisCm < MIN_LONG_AXIS_CM) return stoppedAt('long-axis');
 
   // Apical orientation guards: apex must lie inside the sector (not chopped by a lateral border
   // as in PLAX) and shallower than a horizontally oriented AV annular plane.
-  if (apex.li <= 2 || apex.li >= lines - 3) return null;
-  if ((by - apex.y) / longAxisCm < MIN_APICAL_ALIGNMENT) return null;
-  if (Math.abs(h2.x - h1.x) / baseSpanCm < MIN_BASE_HORIZONTAL) return null;
+  if (apex.li <= 2 || apex.li >= lines - 3) return stoppedAt('apex-at-border');
+  if ((by - apex.y) / longAxisCm < MIN_APICAL_ALIGNMENT) return stoppedAt('apical-axis');
+  if (Math.abs(h2.x - h1.x) / baseSpanCm < MIN_BASE_HORIZONTAL) return stoppedAt('base-tilt');
 
   const ax = (apex.x - bx) / longAxisCm;
   const ay = (apex.y - by) / longAxisCm;
@@ -379,13 +438,13 @@ export function extractChamberContour(
   // In particular, preserve the asymmetric RV free wall on both sides of the basal plane.
   const contourCm = endocardialBoundary(bestCells, lines, samples, dth, dr, [h1, h2], apex);
   const prof = discProfileFromContour(contourCm, 1);
-  if (!prof) return null;
+  if (!prof) return stoppedAt('outline');
   const maxWidthCm = Math.max(...prof.diametersCm);
-  if (maxWidthCm < 0.8 || prof.longAxisCm / maxWidthCm < 0.85) return null;
+  if (maxWidthCm < 0.8 || prof.longAxisCm / maxWidthCm < 0.85) return stoppedAt('proportions');
   const areaCm2 = polygonAreaCm2(contourCm, 1);
 
   const volumeMl = chamber === 'lv' ? volumeFromProfileMl(prof) : rvVolumeFromAreaMl(areaCm2);
-  if (!(volumeMl > 0) || !Number.isFinite(volumeMl)) return null;
+  if (!(volumeMl > 0) || !Number.isFinite(volumeMl)) return stoppedAt('outline');
 
   // For RV, also locate the ASE basal-third transverse cavity diameter (parallel to the tricuspid plane,
   // just apical to the open tricuspid leaflet tips, bounded by RV free wall and interventricular septum).
@@ -452,15 +511,39 @@ export function extractChamberContour(
   }
 
   return {
-    chamber,
-    areaCm2,
-    volumeMl,
-    longAxisCm: prof.longAxisCm,
-    baseSpanCm,
-    contourCm,
-    cutByDepth: cutBySectorDepth({ structure, polar: spec }, [chamber === 'lv' ? Structure.LvCavity : Structure.RvCavity]),
-    ...(rvBasalCm ? { rvBasalCm } : {}),
+    ok: true,
+    contour: {
+      chamber,
+      areaCm2,
+      volumeMl,
+      longAxisCm: prof.longAxisCm,
+      baseSpanCm,
+      contourCm,
+      cutByDepth: cutBySectorDepth({ structure, polar: spec }, [chamber === 'lv' ? Structure.LvCavity : Structure.RvCavity]),
+      ...(rvBasalCm ? { rvBasalCm } : {}),
+    },
   };
+}
+
+const rvGapDescription: Record<ChamberContourGap, string> = {
+  'no-cavity': 'no se distingue la cavidad',
+  'small-section': `la sección visible es menor de ${MIN_CAVITY_AREA_CM2} cm²`,
+  'base-contact': 'faltan los contactos con la base tricuspídea',
+  'base-span': 'las dos inserciones tricuspídeas están demasiado juntas en este corte',
+  'long-axis': 'el eje desde el anillo hasta el ápex está acortado',
+  'apex-at-border': 'el ápex queda en el borde del sector',
+  'apical-axis': 'el eje largo queda oblicuo',
+  'base-tilt': 'el plano del anillo queda oblicuo',
+  outline: 'el endocardio no forma un contorno completo',
+  proportions: 'el corte está acortado o es demasiado estrecho',
+};
+
+function rvTraceGuidance({ ed, es }: ChamberTraceGaps, viewId: string | null): string {
+  const findings = ed && ed === es ? [`En TD y TS ${rvGapDescription[ed]}`] : [
+    ed && `En TD ${rvGapDescription[ed]}`, es && `En TS ${rvGapDescription[es]}`,
+  ].filter(Boolean);
+  const action = viewId === 'rv-focused' ? 'Ajusta la inclinación de la sonda' : 'Pasa a la apical enfocada del VD';
+  return `${findings.join('. ')}. ${action} hasta incluir el ápex y ambas inserciones tricuspídeas durante todo el latido.`;
 }
 
 function pointInPolygon(x: number, y: number, pts: readonly { x: number; y: number }[]): boolean {
@@ -591,16 +674,28 @@ export function computeAutoChamberVolume(
   let esFrame = pair.es.frame;
   const framing = checkSectorFraming(edFrame, chamber) ?? checkSectorFraming(esFrame, chamber);
   if (framing) return { ok: false, chamber, ...framing };
-  let edExt = extractChamberContour(edFrame.structure, edFrame.spec, chamber);
-  let esExt = extractChamberContour(esFrame.structure, esFrame.spec, chamber);
-  if (!edExt || !esExt) {
+  const edTrace = traceChamberContour(edFrame.structure, edFrame.spec, chamber);
+  const esTrace = traceChamberContour(esFrame.structure, esFrame.spec, chamber);
+  if (!edTrace.ok || !esTrace.ok) {
+    // Same pair, same rejection. Each pass already knows which guard stopped it and in which phase.
+    const missing: ChamberTraceGaps = {
+      ...(edTrace.ok ? {} : { ed: edTrace.gap }),
+      ...(esTrace.ok ? {} : { es: esTrace.gap }),
+    };
+    const viewId =
+      (edTrace.ok ? esFrame : edFrame).analysis?.bestViewId ?? displayed.analysis?.bestViewId ?? null;
     return {
       ok: false,
       chamber,
       reason: 'chamber-not-visible',
-      message: `No se detecta el contorno apical completo ${chamberLabel} en este corte; adquiere un plano apical (${viewHint}) sin cortar el ápex ni el anillo.`,
+      message:
+        (chamber === 'rv' ? rvTraceGuidance(missing, viewId) : null) ??
+        `No se detecta el contorno apical completo ${chamberLabel} en este corte; adquiere un plano apical (${viewHint}) sin cortar el ápex ni el anillo.`,
+      missing,
     };
   }
+  let edExt = edTrace.contour;
+  let esExt = esTrace.contour;
   // Use the actual largest diastolic and smallest systolic cavity in the phase windows.
   // RV area can reach its minimum before a regurgitant LV finishes ejecting.
   const size = (ext: ExtractedChamberContour) => chamber === 'rv' ? ext.areaCm2 : ext.volumeMl;
