@@ -50,6 +50,24 @@ function historicalTrWindow(view: string | null): string {
   return view ?? 'sin ventana';
 }
 
+/** Measurements are saved in acquisition order. A later study can reuse beat numbers. */
+function currentStudy(ms: Measurement[]): Measurement[] {
+  let study: Pick<NonNullable<Measurement['acquisition']>, 'caseId' | 'sessionEpoch' | 'anatomy'> | undefined;
+  let firstKnown = ms.length;
+  for (let i = ms.length - 1; i >= 0; i--) {
+    const a = ms[i]!.acquisition;
+    if (!a) continue;
+    if (!sameAcquisitionStudy(study, a)) return ms.slice(firstKnown);
+    firstKnown = i;
+    study = {
+      caseId: study?.caseId ?? a.caseId,
+      sessionEpoch: study?.sessionEpoch ?? a.sessionEpoch,
+      anatomy: study?.anatomy ?? a.anatomy,
+    };
+  }
+  return ms;
+}
+
 /**
  * Resolve the representative value for a protocol measurement ID.
  * - Keeps latest capture per distinct `beatIndex` (so re-measuring the same beat replaces it).
@@ -61,7 +79,7 @@ export function aggregateProtocolMeasurement(
   ms: Measurement[],
   id: string,
 ): MeasurementAggregate | null {
-  const all = ms.filter((m) => m.measurementId === id && !isTruncatedAutoVolume(m));
+  const all = currentStudy(ms).filter((m) => m.measurementId === id && !isTruncatedAutoVolume(m));
   if (all.length === 0) return null;
   if (id === 'tr-vmax') {
     const windows = new Map<string, Measurement[]>();
@@ -162,7 +180,7 @@ function aggregateGroup(all: Measurement[], id: string): MeasurementAggregate {
 /** A PW trace can be measured outside the LVOT. Keep that attempt in the worksheet and scoring,
  * but exclude it from forward-flow calculations when the recorded placement check rules it out. */
 export function lvotVtiForFlow(measurements: Measurement[]): MeasurementAggregate | null {
-  const eligible = measurements.filter(
+  const eligible = currentStudy(measurements).filter(
     (m) => m.measurementId === 'lvot-vti' &&
       !m.technique?.findings.some((f) => f.code === 'placement' && f.level === 'invalid'),
   );
