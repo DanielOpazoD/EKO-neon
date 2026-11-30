@@ -67,6 +67,21 @@ const valueOn = (strip: StripInfo, y: number) =>
   strip.topValue + ((y - strip.y) / strip.height) * (strip.bottomValue - strip.topValue);
 
 describe('measurements stay on the acquisition they were taken on', () => {
+  it('rejects repeated frame and strip numbers from another patient, session or anatomy', () => {
+    const acquisition = { caseId: 'sano', sessionEpoch: 0, anatomy: 'analytic' } as NonNullable<SimOutput['acquisition']>;
+    const image = hud({ acquisition });
+    for (const captureStrip of [undefined, STRIP]) {
+      const saved = measurement({ acquisition, captureStrip });
+      assert.ok(measurementGeometryOn(saved, image));
+      for (const changed of [{ caseId: 'infarto' }, { sessionEpoch: 1 }, { anatomy: 'rodero' as const }]) {
+        const other = hud({ acquisition: { ...acquisition, ...changed } });
+        assert.equal(measurementGeometryOn(saved, other), null);
+        assert.notEqual(pendingAcquisitionKey(image, !captureStrip), pendingAcquisitionKey(other, !captureStrip));
+      }
+      assert.ok(measurementGeometryOn(measurement({ captureStrip }), image));
+    }
+  });
+
   it('moves strip points with what they stand for when the strip is redrawn at another size', () => {
     const points = [
       { x: 100, y: 350 },

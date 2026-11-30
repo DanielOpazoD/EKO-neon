@@ -48,12 +48,7 @@ export function isPhtMeasurementId(id: string | null | undefined): boolean {
   return id === 'ar-pht' || id === 'mitral-pht';
 }
 
-/** Effective Color PISA aliasing velocity (m/s) toward the shifted baseline edge: |v_N| − |baselineShift|. */
-export function colorPisaAliasingVelocityMps(
-  color: { scaleMps: number; baselineShiftMps: number },
-): number {
-  return Math.max(0.05, color.scaleMps - Math.abs(color.baselineShiftMps));
-}
+export { colorPisaAliasingVelocityMps } from '@/clinical/formulas';
 
 /**
  * Deceleration time from peak click `a` to slope click `b`, extrapolated linearly to the zero baseline.

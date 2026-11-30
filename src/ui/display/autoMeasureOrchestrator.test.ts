@@ -485,6 +485,40 @@ describe('1-click guided auto-measurement orchestrator', () => {
     }
   });
 
+  it('readjusts the current frozen TAPSE strip and keeps a historical strip or changed cursor frozen', async () => {
+    const original = useSimStore.getState();
+    try {
+      for (const scenario of ['actual', 'histórica', 'cursor'] as const) {
+        useSimStore.setState({ ...original, mode: 'exam', frozen: true, cineOffset: scenario === 'histórica' ? -3 : 0,
+          gateDepthCm: 9, modality: 'm-mode', settings: { ...original.settings, depthCm: 16 } });
+        const hud = makeHud();
+        const strip = { ...hud.strip, kind: 'm-mode' as const, sweepSpeedMmPerS: 50 as const };
+        useHudStore.getState().setHud({ ...hud, strip });
+        if (scenario === 'cursor') useSimStore.setState({ cursorThetaRad: original.cursorThetaRad + 0.1 });
+        const calls: string[] = [];
+        const pending = runGuidedAutoMeasure('tapse', undefined, stubDeps(calls));
+        if (scenario === 'actual') {
+          assert.equal(useSimStore.getState().settings.depthCm, 12);
+          assert.equal(useSimStore.getState().frozen, false);
+          for (let i = 0; i <= 9; i++) {
+            const next = makeHud({ frameId: 2 + i, timeS: i * 0.08, phase: i * 0.1, strip });
+            next.acquisition = { ...next.acquisition!, stripAcquisitionId: 2 };
+            useHudStore.getState().setHud(next);
+          }
+          const result = await pending;
+          assert.equal(result.ok, true, result.message);
+          assert.equal(calls.length, 1);
+        } else {
+          assert.match((await pending).message, /adquisición anterior/);
+          assert.equal(useSimStore.getState().frozen, true);
+          assert.equal(calls.length, 0);
+        }
+      }
+    } finally {
+      useSimStore.setState(original);
+    }
+  });
+
   it('defines all 19 clinical 1-click measurement specs with valid views and modality badges', () => {
     const ids = Object.keys(AUTO_MEASURE_SPECS);
     assert.equal(ids.length, 19);

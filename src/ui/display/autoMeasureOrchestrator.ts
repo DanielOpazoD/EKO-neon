@@ -10,7 +10,8 @@ import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useHudStore, useSimStore } from '@/app/store';
 import { clampProbe, clampSettings } from '@/app/store/helpers';
-import { sameAcquisitionPose, sameCineProbePosition } from '@/simulator/measurements/acquisitionPose';
+import { sameAcquisitionPose, sameAcquisitionStudy, sameCineProbePosition } from '@/simulator/measurements/acquisitionPose';
+import { patientKey, stripAcquisitionKey } from '@/simulator/core/acquisitionKeys';
 import type { AutoChamberFailureReason } from '@/simulator/measurements/autoVolume';
 import type { AutoStripMeasureTarget } from '@/simulator/core/strip/autoMeasureStrip';
 import type { DopplerTargetId } from '@/simulator/measurements/autoDopplerTarget';
@@ -862,7 +863,10 @@ async function adaptStripForMeasurement(
           : 'El espectro excede la escala disponible para esta adquisición. Revisa la ventana antes de medir.';
       return null;
     }
-    if (state.frozen && (state.cineOffset !== 0 || !sameAcquisitionPose(hud.acquisition, state))) {
+    if (state.frozen && (state.cineOffset !== 0 || !sameAcquisitionStudy(hud.acquisition, state) ||
+      patientKey(hud.acquisition.patient) !== patientKey(state.patient) ||
+      !sameCineProbePosition(hud.acquisition.probe, state.probe, true) ||
+      stripAcquisitionKey(hud.acquisition) !== stripAcquisitionKey(state))) {
       return 'Esta tira corresponde a una adquisición anterior. Vuelve al directo para ajustar la escala y adquirir un nuevo latido.';
     }
     emit('Ajustando la escala y adquiriendo un nuevo latido…');

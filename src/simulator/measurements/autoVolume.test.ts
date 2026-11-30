@@ -15,7 +15,7 @@ import { scenePhysicsFor } from '@/simulator/renderer/scenePhysics';
 import { allocPolarFrame, DEFAULT_ACQUISITION } from '@/simulator/renderer/types';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
 import { focusAnalyticRightVentricle } from '@/simulator/windows/rightAtrialFocus';
-import { extractChamberContour, polygonAreaCm2, type ChamberId } from './autoVolume';
+import { extractChamberContour, polygonAreaCm2, traceChamberContour, type ChamberId } from './autoVolume';
 import type { Measurement } from './types';
 
 const SPEC = {
@@ -62,6 +62,15 @@ function measurePairOnView(caseId: string, viewId: string, chamber: ChamberId) {
 }
 
 describe('Automatic 2D LV and RV volume & ejection fraction', () => {
+  it('distinguishes a small visible RV section from an adequate section without tricuspid contacts', () => {
+    const labels = new Uint8Array(SPEC.lines * SPEC.samples);
+    const trace = () => traceChamberContour(labels, SPEC, 'rv');
+    assert.deepEqual(trace(), { ok: false, gap: 'no-cavity' });
+    for (let line = 45; line < 50; line++) labels.fill(Structure.RvCavity, line * SPEC.samples + 80, line * SPEC.samples + 86);
+    assert.deepEqual(trace(), { ok: false, gap: 'small-section' });
+    for (let line = 35; line < 70; line++) labels.fill(Structure.RvCavity, line * SPEC.samples + 65, line * SPEC.samples + 125);
+    assert.deepEqual(trace(), { ok: false, gap: 'base-contact' });
+  });
   it('traces LV endocardial contours on A4C/A2C accurately across normal, HFrEF, and volume-loaded MVP (and biplane)', () => {
     for (const id of ['normal-excellent-window', 'hfref-severe-mr', 'mvp-primary-mr'] as const) {
       const truth = computeGroundTruth(loadCaseById(id));
