@@ -75,6 +75,7 @@ export function ReportScreen() {
       impressionChecked: st.impressionChecked,
       impressionSelection: st.impressionSelection,
       measurements: st.measurements,
+      measureSection: st.ui.measureSection,
       wallMotionReadings: st.wallMotionReadings,
       mode: st.mode,
       redoImpression: st.redoImpression,
@@ -168,7 +169,7 @@ export function ReportScreen() {
             className="ghost"
             onClick={() => s.setUi({ screen: 'simulator', consoleTab: 'medir' })}
           >
-            ← Simulador
+            {s.measureSection === 'capturas' ? '← Volver al estudio' : '← Simulador'}
           </button>
           <button
             type="button"
@@ -206,7 +207,7 @@ export function ReportScreen() {
             <button
               type="button"
               className="btn-primary-soft no-print"
-              onClick={() => s.setUi({ screen: 'simulator', consoleTab: 'medir' })}
+              onClick={() => s.setUi({ screen: 'simulator', consoleTab: 'medir', measureSection: 'medir' })}
             >
               Ir a medir
             </button>

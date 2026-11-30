@@ -13,6 +13,7 @@ import { examSummaryOf, impressionCorrected } from '../examSummary';
 import { examClosed, modePolicy, screenInMode } from '../modePolicy';
 import { OPENING_VIEW_LOST_BELOW, appPlacedPose, drawExamCase, freshSession } from './helpers';
 import type { EducationSlice, SimSliceCreator } from './types';
+import { captureMeasurementEvidence, hasEvidenceProtocol } from '../measurementEvidence';
 
 /** Upper bound on stored JPEG thumbnails per study so session memory stays bounded. */
 export const MAX_STUDY_CAPTURES = 18;
@@ -62,6 +63,7 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
         ...(m === 'exam' ? freshSession() : {}),
         ui: {
           ...s.ui,
+          ...(m === 'exam' ? { measureSection: 'medir' as const } : {}),
           screen: screenInMode(s.ui.screen, m),
           showHints: policy.hintsEnabled,
           showPhysics: policy.devToolsAllowed ? s.ui.showPhysics : false,
@@ -91,10 +93,10 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
     // free practice opens on the canonical PLAX once the case's models exist (decision 343)
     get().openOnStartView();
   },
-  addMeasurement: (m) =>
+  addMeasurement: (m) => {
+    if (examClosed(get())) return;
+    const evidence = !m.evidence && hasEvidenceProtocol(m) ? captureMeasurementEvidence(m) : null;
     set((s) => {
-      // the measurements of a finished exam are the ones it was scored on
-      if (examClosed(s)) return s;
       const progress = addEvent(s.progress, {
         t: Date.now(),
         kind: 'measurement',
@@ -105,7 +107,15 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
       });
       saveProgress(typeof localStorage !== 'undefined' ? localStorage : null, progress);
       return { measurements: [...s.measurements, m], progress };
-    }),
+    });
+    void evidence?.then(image => {
+      if (!image) return;
+      set(s => {
+        if (!s.measurements.some(row => row.id === m.id && row.acquisition === m.acquisition)) return s;
+        return { measurements: s.measurements.map(row => row.id === m.id ? { ...row, evidence: image } : row) };
+      });
+    }).catch(error => console.warn('No se pudo conservar la imagen de la medición', error));
+  },
   updateMeasurement: (id, patch) =>
     set((s) => {
       if (examClosed(s)) return s;
@@ -294,6 +304,7 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
       return {
         caseId,
         ...freshSession(),
+        ui: { ...s.ui, measureSection: 'medir' },
         progress,
         // another case's truth waits for its own core's `ready`
         ...(caseId !== s.caseId ? { truth: null } : {}),

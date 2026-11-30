@@ -26,6 +26,11 @@ const key = (k: string, mods: { ctrl?: boolean; meta?: boolean; alt?: boolean } 
 });
 
 describe('keyboard shortcuts', () => {
+  it('leaves Space, Escape and probe controls to the open measurement dialog', () => {
+    const button = Object.assign(el('BUTTON'), { closest: (selector: string) => selector === 'dialog[open]' ? {} : null });
+    assert.equal(freezeKeyApplies(button, 'simulator'), false);
+    for (const key of ['Escape', 'ArrowLeft', 'c']) assert.equal(focusOwnsKey(button, key), true);
+  });
   it('leaves Space to text fields and to the checkboxes and radios it alone toggles', () => {
     assert.equal(typesText(el('INPUT', { type: 'text' })), true);
     assert.equal(typesText(el('INPUT', { type: 'checkbox' })), false);

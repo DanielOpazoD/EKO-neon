@@ -35,6 +35,9 @@ import { explainPointAt } from './explainPoint';
 import { probePointAt, probeTorsoPointAt } from './probePoint';
 import type { PhaseMarks, SimInput, SimRequest, SimResponse } from './protocol';
 import type { StripEngine } from './stripEngine';
+import { buildScanLut, scanConvertLut } from '@/simulator/renderer/scanConvert';
+import { overlayColorField } from '@/simulator/doppler/color/colorDoppler';
+import { resolveFrozenColorSettings } from './acquisitionKeys';
 
 function withinDopplerWindow(a: ProbeControl, b: ProbeControl): boolean {
   const d = probeAngleDifferences(a, b);
@@ -54,6 +57,7 @@ export interface RequestRouterCtx {
   mirrorLevel: number;
   cine: CineBuffer;
   strips: StripEngine;
+  prepareFrozenColor(frame: CineFrame): void;
   phaseMarks(): PhaseMarks;
   getExplainTracer(): ProceduralSliceRenderer;
 }
@@ -72,6 +76,23 @@ function isApicalRaWindow(ctx: RequestRouterCtx, frame: CineFrame): boolean {
 
 /** Dispatch an on-demand SimRequest (probePoint, explainPoint, canonicalControl, autoOpt, cinePhaseJump, autoTrace). */
 export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResponse | null {
+  if (req.kind === 'measurementSector') {
+    const found = ctx.cine.findFrameOffset(req.frameId);
+    const frame = found && ctx.cine.select(found.offset);
+    if (!frame || frame.timeS !== req.timeS || frame.acquisition.caseId !== req.caseId ||
+        frame.acquisition.sessionEpoch !== req.sessionEpoch ||
+        !['2d', 'color'].includes(frame.acquisition.modality)) return null;
+    // Use the acquired B-mode samples, including persistence and speckle, for the specific ED or ES contour.
+    const rgba = new Uint8ClampedArray(req.sector.width * req.sector.height * 4);
+    const lut = buildScanLut(frame.spec, req.sector);
+    scanConvertLut(frame.display, lut, rgba, ctx.input.settings.tintMap);
+    if (frame.acquisition.modality === 'color') {
+      ctx.prepareFrozenColor(frame);
+      if (frame.colorVel && frame.colorVar) overlayColorField(rgba, lut, frame.colorVel, frame.colorVar,
+        resolveFrozenColorSettings(frame.acquisition.color, ctx.input.color), frame.colorPower ?? undefined);
+    }
+    return { kind: req.kind, rgba };
+  }
   if (req.kind === 'lvotSurvey') {
     const frame = ctx.displayedFrame ?? ctx.cine.newest;
     return frame ? { kind: 'lvotSurvey', aim: aimLvotSurvey(frame, req.view) } : null;
@@ -201,6 +222,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
       ctx.input.display,
       ctx.input.settings,
       req.chamber,
+      req.expectedView,
     );
     return { kind: 'autoChamberVolume', result };
   }

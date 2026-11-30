@@ -906,12 +906,17 @@ export class SimulatorCore {
       mirrorLevel: this.artifactLevels.mirror,
       cine: this.cine,
       strips: this.strips,
+      prepareFrozenColor: frame => this.prepareFrozenColor(frame),
       phaseMarks: () => this.phaseMarks(),
       getExplainTracer: () => {
         this.explainTracer ??= new ProceduralSliceRenderer();
         return this.explainTracer;
       },
     });
+  }
+
+  private prepareFrozenColor(frame: CineFrame): void {
+    ensureFrozenColorField(frame, frame === this.cine.newest, this.dopplerOnGpu, this.gpu, this.colorDriver, this.caseDef.seed);
   }
 
   private frozenOutput(): SimOutput | null {
@@ -923,14 +928,7 @@ export class SimulatorCore {
     const key = `${cf.frameId}|${this.inputVersion}|${this.strips.historyId}|${this.gpuLive}`;
     if (key === this.frozenShown) return null;
     // a frame acquired on the GPU deferred path keeps no colour field (zero readback): form it on its first frozen display
-    ensureFrozenColorField(
-      cf,
-      cf === this.cine.newest,
-      this.dopplerOnGpu,
-      this.gpu,
-      this.colorDriver,
-      this.caseDef.seed,
-    );
+    this.prepareFrozenColor(cf);
     const out = this.composite(cf.beam, cf.spec, true, cf);
     this.frozenShown = out ? key : '';
     return out;

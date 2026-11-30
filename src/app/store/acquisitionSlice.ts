@@ -117,6 +117,24 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
       }
       return constrainAcquisition({ ...s, ...out });
     }),
+  resumePwSample: (measurement) => {
+    const s = get();
+    const a = measurement.acquisition;
+    if (s.mode === 'exam' || measurement.measurementId !== 'lvot-vti' || a?.modality !== 'pw' ||
+        a.caseId !== s.caseId || a.sessionEpoch !== s.sessionEpoch ||
+        !s.measurements.some(m => m.id === measurement.id && m.acquisition === a)) return false;
+    cancelPendingPresets();
+    const memory = { ...s.spectralByMode };
+    if (isSpectralModality(s.modality)) memory[s.modality as SpectralModality] = spectralVelocitySetup(s.spectral);
+    memory.pw = spectralVelocitySetup(a.spectral);
+    set(constrainAcquisition<SimStore>({ ...s, modality: 'pw', anatomy: a.anatomy ?? s.anatomy,
+      probe: a.probe, patient: a.patient, settings: a.settings, color: a.color, spectral: a.spectral,
+      spectralByMode: memory, cursorThetaRad: a.cursorThetaRad, gateDepthCm: a.gateDepthCm,
+      ui: { ...s.ui, screen: 'simulator', consoleTab: 'medir', measureSection: 'medir' },
+      targetViewId: measurement.sourceViewId, presetAnim: null, frozen: false, cineOffset: 0, cinePlaying: false,
+      activeTool: 'none', activeMeasurementId: null, teachingPointerOn: false, teachingArrows: [] }));
+    return true;
+  },
   toggleFreeze: () =>
     set((s) => {
       if (examClosed(s)) return s;

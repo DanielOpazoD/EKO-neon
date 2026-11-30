@@ -273,6 +273,10 @@ describe('Automatic 2D LV and RV volume & ejection fraction', () => {
       // Step ~1.2 s (> 1 full beat at 65 bpm) so cine captures both ED and ES at A4C
       for (let i = 0; i < 36; i++) core.step(0.035);
 
+      const otherPlane = core.request({ kind: 'autoChamberVolume', chamber: 'lv', expectedView: 'a2c' });
+      assert.ok(otherPlane?.kind === 'autoChamberVolume' && !otherPlane.result.ok);
+      assert.equal(otherPlane.result.reason, 'incomplete-cycle', 'An A4C beat cannot complete guided A2C');
+
       const lvRes = core.request({ kind: 'autoChamberVolume', chamber: 'lv' });
       assert.ok(lvRes && lvRes.kind === 'autoChamberVolume' && lvRes.result.ok, 'Expected LV Auto-FE to succeed');
       assert.ok(lvRes.result.edvMl > 95 && lvRes.result.edvMl < 145, `LV EDV=${lvRes.result.edvMl}`);

@@ -339,6 +339,7 @@
   color: var(--warn);
   border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
 }
+.auto-ef-notice.review { border-inline-start: 3px solid var(--warn); }
 .auto-ef-notice.ok {
   color: var(--muted);
 }
@@ -663,11 +664,41 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  text-align: left;
   min-width: 0;
 }
+
+.study-counts { margin: 4px 0 8px; color: var(--muted); font-size: var(--fs-sm); }
+.auto-hub input[type="search"] { width: 100%; min-width: 0; }
+.auto-hub[data-filtered="true"] .auto-group:not(:has(.auto-tile)) { display: none; }
+.pw-result, .trace-links { display: grid; gap: 5px; padding: 8px 0 2px; }
+.pw-result p { margin: 0; }
+.pw-result p:empty { display: none; }
+.trace-actions, .trace-links > div {
+  display: flex; gap: 6px 9px; align-items: center; flex-wrap: wrap;
+}
+.trace-links { font-size: var(--fs-sm); }
+.auto-tile:has(.measurement-quality) { flex-wrap: wrap; justify-content: flex-start; gap: 4px 8px; }
+.auto-tile:has(.measurement-quality) .auto-tile-val { color: var(--text); }
+.trace-links > button { justify-self: start; }
+.measurement-quality { display: block; font-size: var(--fs-sm); line-height: 1.4; }
+.measurement-quality.warn, .measurement-quality.invalid { color: var(--text); border-inline-start: 3px solid var(--warn); padding-inline-start: 5px; }
+.measurement-quality.invalid { border-color: var(--danger, #ba4437); }
+.measurement-review {
+  width: min(46rem, calc(100vw - 16px)); max-height: 94dvh; overflow: auto; box-sizing: border-box;
+  margin: auto; border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px;
+  color: var(--text); background: var(--card);
+}
+.measurement-review::backdrop { background: rgb(13 20 30 / 72%); }
+.measurement-review header, .measurement-review footer {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.measurement-review h2 { font-size: 1rem; margin: 0 0 3px; }
+.measurement-review svg { display: block; width: 100%; max-height: 59dvh; background: #000; margin-block: 8px; }
+.measurement-review [data-trace] { fill: none; stroke: #ffd260; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.review-details { display: grid; gap: 4px; margin-block: 6px 12px; font-size: var(--fs-sm); }
+.measure-row .m-right { flex-wrap: wrap; }
 .auto-tile-val {
   font-family: var(--mono);
   font-size: 10.5px;

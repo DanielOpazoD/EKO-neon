@@ -13,7 +13,7 @@ import type { ViewAnalysis } from '@/simulator/view-recognition/viewQuality';
 import type { SectorMapping } from '@/simulator/renderer/scanConvert';
 import type { CaseDefinition } from '@/cases/schema';
 import type { StructuredEchoTruth } from '@/simulator/hemodynamics/groundTruth';
-import type { AutoChamberVolumeResult, ChamberId } from '@/simulator/measurements/autoVolume';
+import type { AutoChamberVolumeResult, ChamberId, ChamberView } from '@/simulator/measurements/autoVolume';
 import type { AutoIvcResult } from '@/simulator/measurements/autoIvc';
 import type { AutoLaVolumeResult, AutoRaAreaResult } from '@/simulator/measurements/autoLaVolume';
 import type { AutoPlaxResult } from '@/simulator/measurements/autoPlax';
@@ -276,6 +276,7 @@ export interface PhaseMarks {
 
 /** On-demand requests answered by the simulator (rare events, not per frame). */
 export type SimRequest =
+  | { kind: 'measurementSector'; caseId: string; sessionEpoch: number; frameId: number; timeS: number; sector: SectorMapping }
   | { kind: 'wallMotionBeat' }
   | { kind: 'autoStripScale'; target: ScaleTarget }
   | { kind: 'autoTrace'; x0: number; x1: number; outflow?: SpectralTraceTarget }
@@ -298,7 +299,7 @@ export type SimRequest =
   /** Jump to the cine frame matching `frameId` (when given) or closest to end-diastole ('ed') / end-systole ('es'). */
   | { kind: 'cinePhaseJump'; target: 'ed' | 'es'; frameId?: number; exact?: boolean }
   /** Automatic 2D endocardial contour tracing, EDV/ESV volume, EF, and RV FAC over the acquired cine loop. */
-  | { kind: 'autoChamberVolume'; chamber: ChamberId }
+  | { kind: 'autoChamberVolume'; chamber: ChamberId; expectedView?: ChamberView }
   /** Automatic 2D end-systolic LA contour & Simpson volume (ASE/EACVI) over the acquired apical cine loop. */
   | { kind: 'autoLaVolume' }
   | { kind: 'autoRaArea' }
@@ -320,6 +321,7 @@ export type SimRequest =
    */
   | { kind: 'gpuContext'; action: 'lose' | 'restore' };
 export type SimResponse =
+  | { kind: 'measurementSector'; rgba: Uint8ClampedArray }
   | { kind: 'autoStripScale'; setup: AutoStripScale | null }
   | { kind: 'wallMotionBeat'; beat: WallMotionBeat | null }
   | {
