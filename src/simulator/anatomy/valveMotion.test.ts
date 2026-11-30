@@ -6,6 +6,8 @@ import { buildCaseModels, REST_PATIENT } from './caseModels';
 import { computeChamberPose, computeHeartPose, dynamicSeptalShiftCm, lvInflowCavitySdf } from './heartPose';
 import {
   mitralFreeEdge,
+  mitralDistance,
+  mitralHit,
   mitralHingeZ,
   mitralLeafletPoint,
   rheumaticDomingFactor,
@@ -334,4 +336,27 @@ test('pulmonary hypertension produces dynamic systolic D-sign septal flattening'
     esPose.septalShiftCm > edPose.septalShiftCm * 1.4,
     `Expected systolic D-sign amplification (ES ${esPose.septalShiftCm.toFixed(2)} vs ED ${edPose.septalShiftCm.toFixed(2)})`,
   );
+});
+
+test('the acoustic anterior leaflet normal follows both tangents of the moving saddle', () => {
+  for (const id of ['normal-excellent-window', 'hocm-sam', 'mvp-primary-mr']) {
+    const {heart,tables}=buildCaseModels(loadCaseById(id),REST_PATIENT);
+    for (const phase of [0.25,0.65]) {
+      const mv=computeHeartPose(heart,cycleStateAt(tables,phase)).valves.mitral;
+      for (const q of [-0.54,0.38]) {
+        const at=(fan:number,along:number) => {
+          const p=[0,0,0]; mitralLeafletPoint(mv,0,fan,along,p); return p;
+        };
+        const f=.42, p=at(q,f);
+        mitralDistance(p[0]!,p[1]!,p[2]!,mv);
+        assert.ok(mitralHit.d < 1e-6 && mitralHit.leaflet===0);
+        const n=[mitralHit.nx,mitralHit.ny,mitralHit.nz];
+        for (const [a,b] of [[at(q-.012,f),at(q+.012,f)],[at(q,f-.01),at(q,f+.01)]]) {
+          const d=b!.map((v,i)=>v-a![i]!);
+          const error=Math.abs(d.reduce((sum,v,i)=>sum+v*n[i]!,0))/(Math.hypot(...d)*Math.hypot(...n));
+          assert.ok(error<.06, id+' '+phase+' '+error);
+        }
+      }
+    }
+  }
 });

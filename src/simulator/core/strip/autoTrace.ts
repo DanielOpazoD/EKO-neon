@@ -10,7 +10,7 @@ import {
   spectralRange,
   type SpectralSettings,
 } from '@/simulator/doppler/spectral/spectrum';
-import { checkAorticEnvelope, type CwOrigins, type OutflowTarget } from './outflowQuality';
+import { checkAorticEnvelope, checkMitralRegurgitationEnvelope, type CwOrigins, type SpectralTraceTarget } from './outflowQuality';
 import { summarizeEnvelope } from '@/simulator/measurements/vti';
 import type { PhaseMarks, SimResponse } from '../protocol';
 
@@ -311,7 +311,8 @@ export type AutoTraceBeatFailureReason =
   | 'clipped-envelope'
   | 'mixed-jet'
   | 'subvalvular-flow'
-  | 'unconfirmed-aortic-flow';
+  | 'unconfirmed-aortic-flow'
+  | 'unconfirmed-mitral-regurgitation';
 
 export type SystolicBeatWindow = 'ejection' | 'holosystolic';
 
@@ -416,7 +417,7 @@ export function autoTraceBestSystolicBeat(
   phaseMarks: PhaseMarks,
   modal: boolean,
   window: SystolicBeatWindow = 'ejection',
-  outflow?: OutflowTarget,
+  outflow?: SpectralTraceTarget,
   origins: CwOrigins = [],
 ): AutoTraceBeatResult {
   if (cols < 16 || strip.length < cols * SPECTRAL_BINS) {
@@ -540,8 +541,9 @@ export function autoTraceBestSystolicBeat(
     const trimmed = vels.slice(i0, i1 + 1);
     const summary = summarizeEnvelope(trimmed, traced.secondsPerColumn);
     if (summary.vtiCm >= MIN_AUTO_BEAT_VTI_CM && summary.vmaxMps >= MIN_AUTO_BEAT_VMAX_MPS) {
-      if (outflow === 'aortic') {
-        const error = checkAorticEnvelope(
+      if (outflow === 'aortic' || outflow === 'mitral-regurgitation') {
+        const check = outflow === 'aortic' ? checkAorticEnvelope : checkMitralRegurgitationEnvelope;
+        const error = check(
           strip,
           origins,
           sys0 + i0,

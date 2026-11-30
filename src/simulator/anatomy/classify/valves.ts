@@ -55,9 +55,9 @@ export function classifyValves(c: ClassifyCtx): boolean {
         aorticHit.nr * rootQx * ur + aorticHit.nt * ax.x,
         aorticHit.nr * rootQy * ur + aorticHit.nt * ax.y,
         aorticHit.nr * rootQz * ur + aorticHit.nt * ax.z,
-        x,
-        y,
-        z,
+        A.avCenter.x + rootQx * ur * aorticHit.restR + ax.x * aorticHit.restT,
+        A.avCenter.y + rootQy * ur * aorticHit.restR + ax.y * aorticHit.restT,
+        A.avCenter.z + rootQz * ur * aorticHit.restR + ax.z * aorticHit.restT,
         calcium * (0.5 + 0.5 * deposit),
         Structure.AorticValve,
       );
@@ -71,8 +71,8 @@ export function classifyValves(c: ClassifyCtx): boolean {
   // valve and were 0.8 mm thick: a long bright line through the middle of the closed valve in PLAX.
   if (V.aortic.open < 1 && rootT > 0 && rootT < V.aortic.hComm && rootRr < rootR * 0.97) {
     const band = aorticContactBand(V.aortic, V.root, rootT, rootRr, rootPhi);
-    const axialDistance = band ? Math.max(band[0] - rootT, rootT - band[1], 0) : Infinity;
-    if (axialDistance < AV_COAPT_HALF) {
+    const axialDistance = band ? Math.max(band.bottom - rootT, rootT - band.top, 0) : Infinity;
+    if (band && axialDistance < AV_COAPT_HALF) {
       const n = V.cuspCount;
       let dphi = (((rootPhi - 0.5 - Math.PI / n) % (TWO_PI / n)) + TWO_PI / n) % (TWO_PI / n);
       if (dphi > Math.PI / n) dphi = TWO_PI / n - dphi;
@@ -90,9 +90,9 @@ export function classifyValves(c: ClassifyCtx): boolean {
           ax.y * uz - ax.z * uy,
           ax.z * ux - ax.x * uz,
           ax.x * uy - ax.y * ux,
-          x,
-          y,
-          z,
+          A.avCenter.x + ux * band.restR + ax.x * band.restT,
+          A.avCenter.y + uy * band.restR + ax.y * band.restT,
+          A.avCenter.z + uz * band.restR + ax.z * band.restT,
           m.anatomy.aorticValve.calcification,
           Structure.AorticValve,
         );

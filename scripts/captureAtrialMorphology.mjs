@@ -1,7 +1,7 @@
 // Capture the displayed B-mode sector and its simultaneous tissue labels on physical WebGL2.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
@@ -73,7 +73,7 @@ try {
       ).split(',')) {
         const folder = join(out, id, anatomy, view);
         const data = await page.evaluate(
-          async ({ id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles }) => {
+          async ({ id, anatomy, view, replayControl, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles }) => {
             const [catalog, sim, base, models, gpuFactory, pose, shapes, map] = await Promise.all([
               import('/src/cases/index.ts'),
               import('/src/simulator/core/simulatorCore.ts'),
@@ -135,24 +135,25 @@ try {
               const rocked = Number(rockBias)
                 ? pose.manipulateProbe(preset, { ...preset, rockDeg: preset.rockDeg + Number(rockBias) })
                 : preset;
-              const ctrl = Number(steering) ? pose.steerSectorInPlane(rocked, Number(steering)) : rocked;
+              const ctrl = replayControl ?? (Number(steering) ? pose.steerSectorInPlane(rocked, Number(steering)) : rocked);
               const frames = [],
                 elapsed = [];
               const rr = 60 / model.rhythm.heartRateBpm;
               const fac = side === 'fac';
               const outflow = side === 'tsvi' && view === 'plax';
+              const visual = side === 'visual';
               // This independent 3D control is recorded only in the offline audit, after the 2D measurement.
               const geometry = outflow && anatomy === 'analytic' ? await Promise.all([
                 import('/src/simulator/anatomy/anchors.ts'), import('/src/simulator/anatomy/heartFrame.ts'),
                 import('/src/core/vec3.ts'),
               ]) : null;
-              const staged = fac || outflow;
+              const staged = fac || outflow || visual;
               const walls = side === 'walls' || staged;
               const commonClock = staged || (walls && sampling === '15hz');
               const stationaryFrames = commonClock ? 32 : 42;
               const tilts = [], stops = [], stages = [];
               if (staged) {
-                const dwell = Math.ceil(4 * rr * 15) + 2;
+                const dwell = Math.ceil((visual ? 2.6 : 4) * rr * 15) + 2;
                 for (const degrees of outflow ? lvotAngles : [0, 4, -4, 0]) {
                   const from = tilts.at(-1) ?? 0;
                   for (let angle = from; angle !== degrees; angle += Math.sign(degrees - from)) tilts.push(angle);
@@ -238,8 +239,14 @@ try {
                 if (staged && stops[stages.length]?.last === i) {
                   const info = stops[stages.length];
                   const start = performance.now();
-                  const request = outflow ? { kind: 'autoPlax' } : { kind: 'autoChamberVolume', chamber: 'rv' };
-                  const result = core.request(request).result;
+                  const result = visual ? Object.fromEntries(
+                    (view === 'plax' ? [['plax', {kind:'autoPlax'}]]
+                      : view === 'a4c' || view === 'a2c' ? [
+                        ['vi', {kind:'autoChamberVolume',chamber:'lv'}], ['ai',{kind:'autoLaVolume'}],
+                        ...(view === 'a4c' ? [['ad',{kind:'autoRaArea'}]] : [])]
+                      : view === 'rv-focused' ? [['vd',{kind:'autoChamberVolume',chamber:'rv'}]] : [])
+                      .map(([name, request]) => [name, core.request(request).result]))
+                    : core.request(outflow ? {kind:'autoPlax'} : {kind:'autoChamberVolume',chamber:'rv'}).result;
                   const elapsedMs = performance.now() - start;
                   let axisDistanceCm;
                   if (geometry && result.ok) {
@@ -330,6 +337,7 @@ try {
                 measurements,
                 facStages: fac ? stages : undefined,
                 plaxStages: outflow ? stages : undefined,
+                viewStages: visual ? stages : undefined,
                 controles,
                 frames,
               };
@@ -338,7 +346,9 @@ try {
               gl.getExtension('WEBGL_lose_context')?.loseContext();
             }
           },
-          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles },
+          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles,
+            replayControl: process.env.EKO_REPLAY_CINE
+              ? JSON.parse(await readFile(join(process.env.EKO_REPLAY_CINE, id, anatomy, view, 'captura.json'), 'utf8')).ctrl : undefined },
         );
         await mkdir(folder, { recursive: true });
         const raw = [];

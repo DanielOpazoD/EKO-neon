@@ -7,6 +7,10 @@ import { buildAorticExtension } from './aorticExtension';
 import { anchorsCached } from './anchors';
 import {
   AV_CONTRACTION_COEFFICIENT,
+  aorticCuspDistance,
+  aorticCuspTip,
+  aorticHit,
+  AV_PHI0,
   aorticOpeningForEoa,
   aorticOrificeAreaCm2,
   aorticRootProfile,
@@ -264,6 +268,22 @@ test('a dilated aorta retains a continuous arch in all three positions at expira
         assert(arch.length > 32 && branches.length === 3, position + ' ' + respiration);
         assert(arch.every(({p, radiusCm})=>radiusCm > 0 && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)));
       }
+    }
+  }
+});
+
+test('cusp free-margin scatterers retain the same material coordinates as the valve opens', () => {
+  const { pose } = peakOf('normal-excellent-window');
+  const { aortic, root } = pose.valves;
+  for (const q of [-0.65, 0, 0.72]) {
+    const closed = aorticCuspTip({ ...aortic, open: 0 }, root, q);
+    const phi = AV_PHI0 + q * Math.PI / aortic.count;
+    for (const open of [0.18, 0.52, 0.91]) {
+      const av = { ...aortic, open };
+      const tip = aorticCuspTip(av, root, q);
+      aorticCuspDistance(av, root, tip.t, tip.r, phi);
+      assert.ok(aorticHit.d < 1e-8 && aorticHit.frac > 0.999);
+      assert.ok(Math.hypot(aorticHit.restT - closed.t, aorticHit.restR - closed.r) < 1e-8);
     }
   }
 });

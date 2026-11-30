@@ -23,7 +23,7 @@ import type {
   DopplerTargetId,
 } from '@/simulator/measurements/autoDopplerTarget';
 import type { ScaleTarget, AutoStripScale } from './strip/autoScale';
-import type { OutflowTarget } from './strip/outflowQuality';
+import type { SpectralTraceTarget } from './strip/outflowQuality';
 import type { AutoTraceBeatFailure, AutoTraceBeatResult } from './strip/autoTrace';
 import type {
   AutoStripMeasureResult,
@@ -278,7 +278,7 @@ export interface PhaseMarks {
 export type SimRequest =
   | { kind: 'wallMotionBeat' }
   | { kind: 'autoStripScale'; target: ScaleTarget }
-  | { kind: 'autoTrace'; x0: number; x1: number; outflow?: OutflowTarget }
+  | { kind: 'autoTrace'; x0: number; x1: number; outflow?: SpectralTraceTarget }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
   | { kind: 'canonicalControl'; viewId: string; focus?: 'ra' | 'mr' }
   | { kind: 'lvotSurvey'; view: LvotView }
@@ -311,7 +311,7 @@ export type SimRequest =
   /** Locate a clinical Doppler/M-mode gate or cursor target from the rendered 2D polar structure map. */
   | { kind: 'autoDopplerTarget'; target: DopplerTargetId }
   /** Automatically locate the newest complete systolic beat on the spectral strip and trace its envelope. */
-  | { kind: 'autoTraceBeat'; outflow?: OutflowTarget; window?: 'ejection' | 'holosystolic' }
+  | { kind: 'autoTraceBeat'; outflow?: SpectralTraceTarget; window?: 'ejection' | 'holosystolic' }
   /** Automatically measure Mitral E/A/TD, TDI e′, TR Vmax, or M-mode TAPSE from the acquired strip. */
   | { kind: 'autoMeasureStrip'; target: AutoStripMeasureTarget; checkScale?: boolean }
   /**

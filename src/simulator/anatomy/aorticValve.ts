@@ -180,7 +180,7 @@ export function aorticContactBand(
   t: number,
   r: number,
   phi: number,
-): [number, number] | null {
+): { bottom: number; top: number; restR: number; restT: number } | null {
   const closed = 1 - av.open;
   if (closed <= 0) return null;
   const hingeT = av.hComm - 0.1;
@@ -191,11 +191,13 @@ export function aorticContactBand(
   const wallR = rootRadiusAt(root, restT, phi);
   if (restR >= wallR * 0.97) return null;
   const [bottom, top] = aorticCoaptationBand(av, restR / wallR);
-  return [closed * bottom + av.open * hingeT, closed * top + av.open * hingeT];
+  return { bottom: closed * bottom + av.open * hingeT, top: closed * top + av.open * hingeT, restR, restT };
 }
 
 const RN = [1, AV_LATERAL_PROFILE_RADIUS, 0.29, 0];
 const prof = new Float64Array(8);
+// Material coordinates at closure, paired with the same four points on the moving cusp.
+const closedProf = new Float64Array(8);
 
 /** Current profile of a cusp at fraction q ∈ [−1, 1] of its sector (0 = centre, ±1 = commissures), as (r, t) × 4 in `prof`. */
 function cuspProfile(av: AorticValve, root: RootProfile, q: number, phi: number): void {
@@ -220,6 +222,8 @@ function cuspProfile(av: AorticValve, root: RootProfile, q: number, phi: number)
     const wallR = rootRadiusAt(root, to, phi) - AV_OPEN_WALL_GAP;
     const hangR = root.avR * (1 - (1 - AV_OPEN_EDGE_FRACTION) * f);
     const ro = Math.min(wallR, wallR + (hangR - wallR) * centreWeight);
+    closedProf[i * 2] = rc;
+    closedProf[i * 2 + 1] = tc;
     prof[i * 2] = rc + (ro - rc) * o;
     prof[i * 2 + 1] = tc + (to - tc) * o;
   }
@@ -236,7 +240,7 @@ export function cuspCalciumPatch(frac: number, phi: number, cuspCount: number): 
 }
 
 /** Result of the last query: distance, fraction along the profile (0 attachment → 1 free end), edge weight, normal in (r, t). */
-export const aorticHit = { d: 1e3, frac: 0, w: 1, nr: 0, nt: 1 };
+export const aorticHit = { d: 1e3, frac: 0, w: 1, nr: 0, nt: 1, restR: 0, restT: 0 };
 
 /**
  * Distance from a point in root coordinates to the cusps; writes `aorticHit` and returns the local half thickness, so
@@ -274,6 +278,9 @@ export function aorticCuspDistance(
     if (d < aorticHit.d) {
       aorticHit.d = d;
       aorticHit.frac = (i - 1 + s) / 3;
+      const a = (i - 1) * 2;
+      aorticHit.restR = closedProf[a]! + s * (closedProf[a + 2]! - closedProf[a]!);
+      aorticHit.restT = closedProf[a + 1]! + s * (closedProf[a + 3]! - closedProf[a + 1]!);
       const l = Math.sqrt(l2) || 1;
       aorticHit.nr = -ez / l;
       aorticHit.nt = ex / l;

@@ -57,11 +57,11 @@ export function mrJetInitialDirection(mrJetDirRad: number): { x: number; y: numb
 }
 
 /**
- * The left atrial wall an eccentric MR jet attaches to (Fase C): the classifier's atrial body at this instant (the
- * ellipsoid samplePulmonaryVeins rides on, inset to the endocardium), where the jet's free centreline meets it, and the
- * great ellipse it then follows in the plane of its initial direction.
+ * Intersection and tangential path of an eccentric MR jet on the active anatomy's
+ * blood boundary at this phase. The stored radial samples register the arc to that wall.
  */
 interface MrWallFrame {
+  radialScale: Float64Array;
   /** Body centre and radii (cm), heart frame. */
   cx: number;
   cy: number;
@@ -85,14 +85,62 @@ interface MrWallFrame {
   bz: number;
 }
 
-/** Share of the body's radii at which the wall jet runs: the endocardium inside the classifier's outer body surface. */
-const MR_WALL_INSET = 0.94;
 /** Wall-jet decay length (cm): U(s) = U₀·(s0 / (s + s0))^½ along the wall (Glauert's plane wall jet). */
 const MR_WALL_S0_CM = 1.0;
 /** Direction of the wall jet at the last sample (unit, heart frame): no allocation per sample. */
-const MR_WALL_DIR = { x: 0, y: 0, z: 0 };
+const MR_WALL_DIR = { x: 0, y: 0, z: 0, attachment: 0 };
+
+const WALL_STEP_CM = 0.5;
+const wallFrames = new WeakMap<HeartPose, { flow: FlowFieldParams; wall: MrWallFrame | null }>();
+type BloodAt = (x: number, y: number, z: number) => boolean;
+
+/** First exit from connected atrial blood along the ray, refined to submillimetre accuracy. */
+function wallExit(
+  blood: BloodAt,
+  x: number,
+  y: number,
+  z: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  inside: number,
+  max: number,
+): number | null {
+  const at = (r: number) => blood(x + r * dx, y + r * dy, z + r * dz);
+  let lo = inside;
+  if (!at(lo)) return null;
+  for (let hi = lo + 0.3; hi <= max + 0.3; hi += 0.3) {
+    if (at(hi)) {
+      lo = hi;
+      continue;
+    }
+    let outer = hi;
+    for (let i = 0; i < 5; i++) {
+      const mid = (lo + outer) / 2;
+      if (at(mid)) lo = mid;
+      else outer = mid;
+    }
+    return (lo + outer) / 2;
+  }
+  return null;
+}
 
 function mrWallFrame(
+  p: FlowFieldParams,
+  hp: HeartPose,
+  ox: number,
+  oy: number,
+  oz: number,
+  dir: Vec3,
+) {
+  const saved = wallFrames.get(hp);
+  if (saved?.flow === p) return saved.wall;
+  const wall = buildMrWallFrame(p, hp, ox, oy, oz, dir);
+  wallFrames.set(hp, { flow: p, wall });
+  return wall;
+}
+
+function buildMrWallFrame(
   p: FlowFieldParams,
   hp: HeartPose,
   ox: number,
@@ -106,34 +154,43 @@ function mrWallFrame(
   const zTop = la.z - lr.z;
   const zBottom = hp.zAnn + 0.25;
   const bo = atrialScale(hp.laBooster, pv.laReservoir, hp.state.contraction);
-  const rx = lr.x * bo * MR_WALL_INSET,
-    ry = lr.y * bo * MR_WALL_INSET,
-    rz = ((zBottom - zTop) / 2) * MR_WALL_INSET;
-  const cx = la.x,
-    cy = la.y,
-    cz = (zTop + zBottom) / 2;
+  let rx = lr.x * bo,
+    ry = lr.y * bo,
+    rz = (zBottom - zTop) / 2;
+  const blood = p.atrialBloodAt?.(hp);
+  if (!blood) return null;
+  let start = 0.2;
+  while (start < 2.5 && !blood(ox + start * dir.x, oy + start * dir.y, oz + start * dir.z))
+    start += 0.15;
+  const hit = wallExit(blood, ox, oy, oz, dir.x, dir.y, dir.z, start, 5.8);
+  if (hit === null || hit < 0.6 || hit > 5.7) return null;
+  const atlas = p.anatomy?.leftAtrialCentre;
+  let cx = atlas?.[0] ?? la.x,
+    cy = atlas?.[1] ?? la.y,
+    cz = atlas?.[2] ?? (zTop + zBottom) / 2;
+  if (!blood(cx, cy, cz)) {
+    const inner = (start + hit) / 2;
+    cx = ox + inner * dir.x;
+    cy = oy + inner * dir.y;
+    cz = oz + inner * dir.z;
+  }
+  const hx = ox + hit * dir.x - cx,
+    hy = oy + hit * dir.y - cy,
+    hz = oz + hit * dir.z - cz;
+  const fit = Math.hypot(hx / rx, hy / ry, hz / rz);
+  rx *= fit;
+  ry *= fit;
+  rz *= fit;
   if (!(rx > 0.3 && ry > 0.3 && rz > 0.3)) return null;
-  // the jet's free centreline against the body: |o + t·d| = 1 in normalized coordinates, its exit
-  const qox = (ox - cx) / rx,
-    qoy = (oy - cy) / ry,
-    qoz = (oz - cz) / rz;
+  // Parameterize the local arc through the measured impact. Each point on the arc is then
+  // placed on the actual blood boundary; the radii only set its angular parameterization.
   const qdx = dir.x / rx,
     qdy = dir.y / ry,
     qdz = dir.z / rz;
   const a = qdx * qdx + qdy * qdy + qdz * qdz;
-  const b = qox * qdx + qoy * qdy + qoz * qdz;
-  const c = qox * qox + qoy * qoy + qoz * qoz - 1;
-  const disc = b * b - a * c;
-  if (!(disc > 0)) return null;
-  const hitAlong = (-b + Math.sqrt(disc)) / a;
-  if (!(hitAlong > 0.6) || hitAlong > 5.2) return null;
-  const hx = qox + qdx * hitAlong,
-    hy = qoy + qdy * hitAlong,
-    hz = qoz + qdz * hitAlong;
-  const hl = Math.hypot(hx, hy, hz) || 1;
-  const ux = hx / hl,
-    uy = hy / hl,
-    uz = hz / hl;
+  const ux = hx / rx,
+    uy = hy / ry,
+    uz = hz / rz;
   // the tangent the jet keeps at the wall: its direction (normalized coordinates) less the wall-normal part, or toward
   // the roof when it meets the wall head on
   const dl = Math.sqrt(a);
@@ -147,23 +204,52 @@ function mrWallFrame(
   let tl = Math.hypot(tx, ty, tz);
   if (tl < 0.15) {
     // toward the roof (−z), less its wall-normal part
-    tx = -uz * ux;
-    ty = -uz * uy;
+    tx = uz * ux;
+    ty = uz * uy;
     tz = -1 + uz * uz;
-    tl = Math.hypot(tx, ty, tz) || 1;
+    tl = Math.hypot(tx, ty, tz);
+    if (tl < 1e-6) {
+      tx = 1 - ux*ux; ty = -ux*uy; tz = -ux*uz;
+      tl = Math.hypot(tx, ty, tz);
+    }
   }
   tx /= tl;
   ty /= tl;
   tz /= tl;
+  const rm = Math.cbrt(rx * ry * rz);
+  const radialScale = new Float64Array(14);
+  for (let i = 0; i < radialScale.length; i++) {
+    const phi = (i * WALL_STEP_CM) / rm,
+      c = Math.cos(phi),
+      sn = Math.sin(phi);
+    const gx = (ux * c + tx * sn) * rx,
+      gy = (uy * c + ty * sn) * ry,
+      gz = (uz * c + tz * sn) * rz;
+    const radius = Math.hypot(gx, gy, gz);
+    const r = wallExit(
+      blood,
+      cx,
+      cy,
+      cz,
+      gx / radius,
+      gy / radius,
+      gz / radius,
+      0,
+      Math.max(8, radius + 2),
+    );
+    if (r === null) return null;
+    radialScale[i] = r / radius;
+  }
   return {
+    radialScale,
     cx,
     cy,
     cz,
     rx,
     ry,
     rz,
-    rm: Math.cbrt(rx * ry * rz),
-    hitAlong,
+    rm,
+    hitAlong: hit,
     hx: ux,
     hy: uy,
     hz: uz,
@@ -181,6 +267,14 @@ function mrWallFrame(
  * its centre `dc` off the wall in a sheet of half-thickness `delta`, spreading along the wall over a lateral half-width
  * `b` that grows five times faster than the sheet thickens, decaying as (s0 / (s + s0))^½ and gone 6 cm round the dome.
  */
+function wallSegment(w: MrWallFrame, s: number): number {
+  return Math.min(w.radialScale.length - 2, Math.max(0, Math.floor(s / WALL_STEP_CM)));
+}
+function wallScale(w: MrWallFrame, i: number, s: number): number {
+  const t = Math.max(0, Math.min(1, s / WALL_STEP_CM - i));
+  return w.radialScale[i]! * (1 - t) + w.radialScale[i + 1]! * t;
+}
+
 function sampleMrWallJet(
   w: MrWallFrame,
   x: number,
@@ -193,7 +287,7 @@ function sampleMrWallJet(
     qy = (y - w.cy) / w.ry,
     qz = (z - w.cz) / w.rz;
   const rn = Math.hypot(qx, qy, qz);
-  if (rn < 0.3 || rn > 1.25) return 0;
+  if (rn < 0.1) return 0;
   const px = qx / rn,
     py = qy / rn,
     pz = qz / rn;
@@ -205,7 +299,10 @@ function sampleMrWallJet(
   const sp = Math.max(0, s);
   // distance to the wall along the body's radius through the point, and across the jet's plane on the wall
   const radial = Math.hypot(x - w.cx, y - w.cy, z - w.cz);
-  const dWall = ((1 - rn) * radial) / rn;
+  const k = wallSegment(w, sp),
+    factor = wallScale(w, k, sp);
+  const dWall = (factor / rn - 1) * radial;
+  if (dWall < 0) return 0;
   const off = Math.asin(Math.max(-1, Math.min(1, px * w.bx + py * w.by + pz * w.bz))) * w.rm;
   const delta = 0.34 + 0.07 * sp;
   const dc = 0.3 + 0.05 * sp;
@@ -223,13 +320,15 @@ function sampleMrWallJet(
   // the great ellipse's tangent at the point, back to the heart frame
   const sinP = Math.sin(phi),
     cosP = Math.cos(phi);
-  const gx = (-w.hx * sinP + w.tx * cosP) * w.rx,
-    gy = (-w.hy * sinP + w.ty * cosP) * w.ry,
-    gz = (-w.hz * sinP + w.tz * cosP) * w.rz;
+  const slope = ((w.radialScale[k + 1]! - w.radialScale[k]!) * w.rm) / WALL_STEP_CM;
+  const gx = ((-w.hx * sinP + w.tx * cosP) * factor + (w.hx * cosP + w.tx * sinP) * slope) * w.rx,
+    gy = ((-w.hy * sinP + w.ty * cosP) * factor + (w.hy * cosP + w.ty * sinP) * slope) * w.ry,
+    gz = ((-w.hz * sinP + w.tz * cosP) * factor + (w.hz * cosP + w.tz * sinP) * slope) * w.rz;
   const gl = Math.hypot(gx, gy, gz) || 1;
   MR_WALL_DIR.x = gx / gl;
   MR_WALL_DIR.y = gy / gl;
   MR_WALL_DIR.z = gz / gl;
+  MR_WALL_DIR.attachment = fn * fl * smoothstep(0, 0.7, s);
   return v;
 }
 
@@ -242,11 +341,19 @@ export function mrWallJetCentre(
   p: FlowFieldParams,
   hp: HeartPose,
   s: number,
-): { x: number; y: number; z: number; nx: number; ny: number; nz: number; hitAlong: number } | null {
+): {
+  x: number;
+  y: number;
+  z: number;
+  nx: number;
+  ny: number;
+  nz: number;
+  hitAlong: number;
+} | null {
   if (smoothstep(0.18, 0.55, Math.abs(p.mrJetDirRad)) <= 0) return null;
   const dir = mrJetInitialDirection(p.mrJetDirRad);
   const o = mitralRegurgitantOrigin(p, hp);
-  const w = mrWallFrame(p,hp,o.x,o.y,o.z,dir);
+  const w = mrWallFrame(p, hp, o.x, o.y, o.z, dir);
   if (!w) return null;
   const phi = s / w.rm;
   const ux = w.hx * Math.cos(phi) + w.tx * Math.sin(phi),
@@ -256,11 +363,20 @@ export function mrWallJetCentre(
     gy = uy * w.ry,
     gz = uz * w.rz;
   const gl = Math.hypot(gx, gy, gz);
-  const k = 1 - (0.3 + 0.05 * Math.max(0, s)) / gl;
-  // the ellipsoid's outward normal: the gradient of |q|², (u / R) componentwise
-  const nx = ux / w.rx,
-    ny = uy / w.ry,
-    nz = uz / w.rz;
+  const i = wallSegment(w, s);
+  const k = wallScale(w, i, s) - (0.3 + 0.05 * Math.max(0, s)) / gl;
+  // Normal of the fitted sheet. Its longitudinal tangent includes the change in
+  // measured wall radius along the arc.
+  const factor = wallScale(w, i, s),
+    slope = ((w.radialScale[i + 1]! - w.radialScale[i]!) * w.rm) / WALL_STEP_CM;
+  const tx = ((-w.hx * Math.sin(phi) + w.tx * Math.cos(phi)) * factor + ux * slope) * w.rx;
+  const ty = ((-w.hy * Math.sin(phi) + w.ty * Math.cos(phi)) * factor + uy * slope) * w.ry;
+  const tz = ((-w.hz * Math.sin(phi) + w.tz * Math.cos(phi)) * factor + uz * slope) * w.rz;
+  const dot =
+    ((ux / w.rx) * tx + (uy / w.ry) * ty + (uz / w.rz) * tz) / (tx * tx + ty * ty + tz * tz || 1);
+  const nx = ux / w.rx - dot * tx,
+    ny = uy / w.ry - dot * ty,
+    nz = uz / w.rz - dot * tz;
   const nl = Math.hypot(nx, ny, nz) || 1;
   return {
     x: w.cx + gx * k,
@@ -385,14 +501,18 @@ export function sampleRegurgitantJets(
             Math.max(0, wall.hitAlong - 0.35) *
               0.28 *
               (1 - 0.055 * Math.min(4, Math.max(0, wall.hitAlong - 0.35))));
-        const vImpact = vj * freeJetCentreline(wall.hitAlong, 2 * rVc) * fadeOut(wall.hitAlong, 4.0, 5.7);
+        const vImpact =
+          vj * freeJetCentreline(wall.hitAlong, 2 * rVc) * fadeOut(wall.hitAlong, 4.0, 5.7);
         const w = sampleMrWallJet(wall, x, y, z, vImpact, rImpact);
-        if (w > fSpeed) {
-          fvx = MR_WALL_DIR.x * w;
-          fvy = MR_WALL_DIR.y * w;
-          fvz = MR_WALL_DIR.z * w;
-          fSpeed = w;
-          fDisp = (p.turbulence['mr-jet'] ?? 0.3) + 0.2;
+        if (w > 0) {
+          // In the attached sheet the wall turns momentum even when the continuation
+          // of the ideal free-jet profile would have a larger wall-normal velocity.
+          const share = w >= fSpeed ? 1 : smoothstep(0.12, 0.83, MR_WALL_DIR.attachment);
+          fvx += share * (MR_WALL_DIR.x * w - fvx);
+          fvy += share * (MR_WALL_DIR.y * w - fvy);
+          fvz += share * (MR_WALL_DIR.z * w - fvz);
+          fSpeed = Math.hypot(fvx, fvy, fvz);
+          fDisp += share * ((p.turbulence['mr-jet'] ?? 0.3) + 0.2 - fDisp);
         }
       }
       if (fSpeed > 0.03) {
@@ -461,7 +581,9 @@ export function sampleRegurgitantJets(
           const vyRaw = -ax.y - amlBend;
           const vzRaw = -ax.z;
           const vLen = Math.hypot(vxRaw, vyRaw, vzRaw) || 1;
-          if (ray) ray.aorticRegurgitation = -(vxRaw * ray.dx + vyRaw * ray.dy + vzRaw * ray.dz) * v / vLen;
+          if (ray)
+            ray.aorticRegurgitation =
+              (-(vxRaw * ray.dx + vyRaw * ray.dy + vzRaw * ray.dz) * v) / vLen;
           out.vx += (vxRaw / vLen) * v;
           out.vy += (vyRaw / vLen) * v;
           out.vz += (vzRaw / vLen) * v;
@@ -485,8 +607,7 @@ export function sampleRegurgitantJets(
           const rho = Math.sqrt(qx * qx + qy * qy + qz * qz);
           const vHemisphere = q / (2 * Math.PI * d * d * 100);
           const hemiWeight = convergenceWeight(rho, -along, r0, 0.12, 0.38);
-          const v =
-            Math.min(vj * 0.85, vHemisphere) * fadeOut(d, rMax * 0.78, rMax) * hemiWeight;
+          const v = Math.min(vj * 0.85, vHemisphere) * fadeOut(d, rMax * 0.78, rMax) * hemiWeight;
           if (v > 0.03) {
             out.vx += (-dx / d) * v;
             out.vy += (-dy / d) * v;

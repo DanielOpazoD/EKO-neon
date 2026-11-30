@@ -8,6 +8,7 @@ import {
 import type { AutoTraceBeatFailure } from './autoTrace';
 
 export type OutflowTarget = 'lvot' | 'aortic';
+export type SpectralTraceTarget = OutflowTarget | 'mitral-regurgitation';
 
 // Pairs hold the strongest projected blood speed away from / towards the probe at each site.
 export const enum CwSite {
@@ -98,4 +99,60 @@ export function checkAorticEnvelope(
         'El pico de la tira no se identifica en el flujo que atraviesa la aorta. Revisa la alineación con color y vuelve a adquirir el CW.',
     };
   return null;
+}
+
+/** Attribute a systolic CW envelope to the atrial jet using samples from the same received
+ * beam, beat and Doppler direction. Mixed aortic, subaortic and tricuspid edges remain ambiguous. */
+export function checkMitralRegurgitationEnvelope(
+  strip: Float32Array,
+  origins: CwOrigins,
+  start: number,
+  velocities: readonly number[],
+  settings: SpectralSettings,
+  secondsPerColumn: number,
+): AutoTraceBeatFailure | null {
+  const { vMin, vMax } = spectralRange(settings);
+  const bin = (vMax - vMin) / SPECTRAL_BINS;
+  const peak = velocities.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+  let evaluable = 0,
+    supported = 0,
+    clipped = 0;
+  for (let j = 0; j < velocities.length; j++) {
+    const v = velocities[j]!,
+      speed = Math.abs(v),
+      col = start + j;
+    const signal = strip.subarray(col * SPECTRAL_BINS, (col + 1) * SPECTRAL_BINS);
+    if (!v || isClickColumn(signal, settings, true)) {
+      clipped = 0;
+      continue;
+    }
+    const limit = v < 0 ? vMin : vMax,
+      border = v < 0 ? SPECTRAL_BINS - 1 : 0;
+    clipped =
+      Math.abs(v - limit) <= bin && signal[border]! > cwEnvelopeThreshold(0, settings)
+        ? clipped + 1
+        : 0;
+    if (clipped >= Math.max(2, Math.ceil(0.01 / secondsPerColumn)))
+      return {
+        ok: false,
+        reason: 'clipped-envelope',
+        message: 'El CW alcanza el borde de la escala. Reajusta la escala y registra otro latido.',
+      };
+    if (speed < 0.75 * peak) continue;
+    evaluable++;
+    // The three apical MR windows see regurgitation travelling away from the probe.
+    const src = origins[col];
+    if (!src || (settings.invert ? -v : v) >= 0) continue;
+    const atrial = src[CwSite.LeftAtrium]!;
+    const competing = Math.max(src[CwSite.Aorta]!, src[CwSite.Proximal]!, src[CwSite.Tricuspid]!);
+    if (atrial >= Math.max(0.55, 0.65 * speed) && competing < Math.max(1.0, 0.8 * atrial))
+      supported++;
+  }
+  if (supported >= Math.max(3, Math.ceil(0.6 * evaluable))) return null;
+  return {
+    ok: false,
+    reason: 'unconfirmed-mitral-regurgitation',
+    message:
+      'El CW no identifica con claridad un chorro sistólico hacia la aurícula izquierda. Localiza el cuello con color y vuelve a alinear el haz.',
+  };
 }

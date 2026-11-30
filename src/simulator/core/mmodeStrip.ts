@@ -42,7 +42,7 @@ export interface MmodeLine {
   velocity: Float32Array | null;
   /** Absolute Doppler spectral velocity width σ_v (m/s) combining turbulence and transverse aperture broadening; colour M-mode only. */
   sigmaV?: Float32Array | null;
-  /** Two-way transmission relative to soft tissue [0..1] (0 behind a shadow) for CMM gain/power gating; colour M-mode only. */
+  /** Relative received power [0..1], including depth SNR and steering (0 behind a shadow), for CMM gain/power gating; colour M-mode only. */
   relTrans?: Float32Array | null;
   /** Axial myocardial/valve tissue clutter velocity (m/s, + toward the probe) for CMM wall-filter clutter flash; colour M-mode only. */
   wallVelocity?: Float32Array | null;

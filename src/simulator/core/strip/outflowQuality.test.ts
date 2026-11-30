@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_SPECTRAL, SPECTRAL_BINS, spectralRange } from '@/simulator/doppler/spectral/spectrum';
-import { checkAorticEnvelope } from './outflowQuality';
+import { checkAorticEnvelope, checkMitralRegurgitationEnvelope, CwSite } from './outflowQuality';
 
 test('CW flags sustained clipping on either calibrated edge, preserving near-edge peaks and isolated valve clicks', () => {
   for (const invert of [true, false]) {
@@ -54,4 +54,25 @@ test('the source of a CW crest must support its speed, sign and time over severa
   opposite.forEach((p) => (p[5] = 4.5)); // atrial jet travels on the opposite side of the baseline
   opposite[3]![4] = 4.5; // a single coincident sample
   assert.equal(check(opposite), null);
+});
+
+test('the CW attributed to MR follows the received systolic atrial edge through spectral inversion', () => {
+  const velocities = [-1, -2, -3.8, -4, -4, -3.9, -3, -2];
+  const strip = new Float32Array(velocities.length * SPECTRAL_BINS);
+  for (const invert of [false, true]) {
+    const settings = { ...DEFAULT_SPECTRAL, scaleMps: 6.5, invert };
+    const trace = velocities.map((v) => (invert ? -v : v));
+    const columns = velocities.map(() => new Float32Array(17));
+    const read = () => checkMitralRegurgitationEnvelope(strip, columns, 0, trace, settings, 0.004);
+    assert.equal(read()?.reason, 'unconfirmed-mitral-regurgitation');
+    for (const c of columns) c[CwSite.LeftAtrium] = 3.9;
+    assert.equal(read(), null);
+    for (const c of columns) c[CwSite.Proximal] = 4;
+    assert.equal(read()?.reason, 'unconfirmed-mitral-regurgitation');
+    for (const c of columns) {
+      c.fill(0);
+      c[CwSite.LeftAtrium + 1] = 4;
+    }
+    assert.equal(read()?.reason, 'unconfirmed-mitral-regurgitation');
+  }
 });
