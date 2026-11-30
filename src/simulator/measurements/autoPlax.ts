@@ -63,6 +63,7 @@ export interface AutoPlaxSuccess {
   midSysFrameId: number | null;
   esFrameId: number | null;
   edOffset: number;
+  aorticRootClipped?: boolean;
 }
 
 export interface AutoPlaxFailure {
@@ -696,9 +697,41 @@ export function extractPlaxAorticRoot(
   spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
   display?: Uint8ClampedArray,
 ): CmSegment | null {
+  return readPlaxAorticRoot(structure, spec, display).segment;
+}
+
+function readPlaxAorticRoot(
+  structure: Uint8Array,
+  spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
+  display?: Uint8ClampedArray,
+): { segment: CmSegment | null; clipped: boolean } {
   const axes = detectPlaxFrameAxes(structure, spec, display);
-  if (!axes || axes.ao.pts.length < 10) return null;
-  const { grid: g, ao, uAo, pAo } = axes;
+  if (!axes || axes.ao.pts.length < 10) return { segment: null, clipped: false };
+  const { grid: g, ao } = axes;
+  let uAo = axes.uAo;
+  // When the tract is absent from this cut, the centroid of a partly imaged
+  // ascending aorta may point across the vessel. The closed cusps provide the local valve plane.
+  if (axes.lvot.areaCm2 <= 0.15) {
+    const valve = collectPoints(g, s => s === Structure.AorticValve);
+    if (valve.pts.length < 6) return { segment: null, clipped: false };
+    let xx = 0, yy = 0, xy = 0;
+    for (const pt of valve.pts) {
+      const x = pt.x - valve.cx, y = pt.y - valve.cy;
+      xx += x * x;
+      yy += y * y;
+      xy += x * y;
+    }
+    const separation = Math.hypot(xx - yy, 2 * xy);
+    if (separation < 0.5 * (xx + yy)) return { segment: null, clipped: false };
+    const tilt = 0.5 * Math.atan2(2 * xy, xx - yy);
+    const dx = ao.cx - valve.cx, dy = ao.cy - valve.cy;
+    const along = -Math.sin(tilt) * dx + Math.cos(tilt) * dy;
+    if (Math.abs(along) < 0.8 * Math.hypot(dx, dy) || Math.abs(along) < g.dr) {
+      return { segment: null, clipped: false };
+    }
+    uAo = { ux: -Math.sign(along) * Math.sin(tilt), uy: Math.sign(along) * Math.cos(tilt) };
+  }
+  const pAo = perpDown(uAo.ux, uAo.uy);
 
   let tMin = Infinity,
     tMax = -Infinity;
@@ -707,10 +740,11 @@ export function extractPlaxAorticRoot(
     if (t < tMin) tMin = t;
     if (t > tMax) tMax = t;
   }
-  if (tMax - tMin < 0.5) return null;
+  if (tMax - tMin < 0.5) return { segment: null, clipped: false };
 
   const stepCm = 0.02;
   let best: CmSegment | null = null;
+  let clipped = false;
   // Scan through the sinus bulge between aortic annulus and sinotubular junction
   const lo = tMin + 0.25;
   const hi = tMax - 0.15;
@@ -737,11 +771,22 @@ export function extractPlaxAorticRoot(
     const len = trimmed.s1 - trimmed.s0;
     if (len < 1.8 || len > 5.8) continue;
 
-    if (!best || len > best.lengthCm) {
+    // The ray must leave the root into an acquired cell, or already show a resolved
+    // bright wall inside the sector. The edge of the wedge alone cannot close the lumen.
+    const observed = (outer: number, inner: number, direction: number) => {
+      const outside = outer + direction * stepCm * 1.01;
+      const idx = polarIndexAtCm(g, ox + pAo.px * outside, oy + pAo.py * outside);
+      if (idx >= 0 && g.structure[idx] !== Structure.AorticRoot && g.structure[idx] !== Structure.AorticValve) return true;
+      const radius = Math.hypot(ox + pAo.px * outer, oy + pAo.py * outer);
+      return Math.abs(inner - outer) >= Math.max(g.dr, radius * g.dth);
+    };
+    const cut = !observed(run.s0, trimmed.s0, -1) || !observed(run.s1, trimmed.s1, 1);
+    if (!best || len > best.lengthCm + 1e-8 || (Math.abs(len - best.lengthCm) <= 1e-8 && clipped && !cut)) {
+      clipped = cut;
       best = segFromRay(ox, oy, pAo.px, pAo.py, trimmed.s0, trimmed.s1);
     }
   }
-  return best;
+  return { segment: clipped ? null : best, clipped };
 }
 
 /** Measure LA Anteroposterior diameter along the heart AP axis (perpendicular to LV-LA long axis) behind the aortic root on ES PLAX. */
@@ -953,8 +998,8 @@ export function computeAutoPlaxMeasurements(
   if (edLv?.cavity) calipers.push(makeCaliper('lv-edd', 'ed', edFrame, edPick.offset, edLv.cavity));
   if (edLv?.lvpwd) calipers.push(makeCaliper('lvpwd', 'ed', edFrame, edPick.offset, edLv.lvpwd));
 
-  const aoRoot = extractPlaxAorticRoot(edFrame.structure, edFrame.spec, edFrame.display);
-  if (aoRoot) calipers.push(makeCaliper('aortic-root', 'ed', edFrame, edPick.offset, aoRoot));
+  const rootReading = readPlaxAorticRoot(edFrame.structure, edFrame.spec, edFrame.display);
+  if (rootReading.segment) calipers.push(makeCaliper('aortic-root', 'ed', edFrame, edPick.offset, rootReading.segment));
 
   // 2. Mid-systole: LVOT diameter (0.5 cm proximal to open AV annulus)
   if (midSysFrame && midSysPick) {
@@ -996,6 +1041,7 @@ export function computeAutoPlaxMeasurements(
   return {
     ok: true,
     calipers: visible,
+    ...(rootReading.clipped ? { aorticRootClipped: true } : {}),
     edFrameId: edFrame.frameId,
     midSysFrameId: visible.find(c => c.phaseBucket === 'mid-systole')?.frameId ?? null,
     esFrameId: visible.find(c => c.phaseBucket === 'es')?.frameId ?? null,

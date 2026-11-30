@@ -489,6 +489,31 @@ describe('1-click guided auto-measurement orchestrator', () => {
     }
   });
 
+  it('keeps the PLAX cine live until the guided sector retry has acquired the final calipers', async t => {
+    const original = useSimStore.getState();
+    try {
+      useSimStore.setState({ frozen: false, measurements: [] });
+      const hud = makeHud();
+      const caliper = { measurementId: 'lv-edd', valueCm: 4.2, acquisition: hud.acquisition,
+        frameId: 21, beatIndex: 1, rrS: 0.85, phase: 0, timeS: 0.85, viewId: 'plax', viewScore: 94,
+        sector: hud.sector, aPx: { x: 80, y: 60 }, bPx: { x: 80, y: 144 },
+        gainScore: 90, segmentStructures: [], segmentEndsOutside: [0, 0] };
+      let clipped = true;
+      t.mock.method(frameBus, 'request', async () => ({ kind: 'autoPlax', result: {
+        ok: true, edFrameId: 21, aorticRootClipped: clipped, calipers: [caliper],
+      } }));
+      assert((await runAutoPlax(() => true, true)).ok);
+      assert.equal(useSimStore.getState().frozen, false);
+      assert.equal(useSimStore.getState().measurements.length, 0);
+      clipped = false;
+      assert((await runAutoPlax(() => true, true)).ok);
+      assert.equal(useSimStore.getState().frozen, true);
+      assert.deepEqual(useSimStore.getState().measurements.map(m => m.measurementId), ['lv-edd']);
+    } finally {
+      useSimStore.setState(original);
+    }
+  });
+
   it('discards a late PLAX caliper before freezing or saving it after cancellation or a patient change', async t => {
     const original = useSimStore.getState();
     try {
