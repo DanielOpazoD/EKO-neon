@@ -149,7 +149,7 @@ export function recomputeEditedMeasurement(
     const cm = computeLinearCm(a, b, hud.sector.pxPerCm);
     const derived =
       spec?.id === 'mr-pisa-radius'
-        ? { ...ms.derived, aliasingVelocityMps: colorPisaAliasingVelocityMps(opts.color) }
+        ? { ...ms.derived, aliasingVelocityMps: ms.derived?.aliasingVelocityMps ?? colorPisaAliasingVelocityMps(ms.acquisition?.color ?? hud.acquisition?.color ?? opts.color) }
         : ms.derived;
     const technique = evaluateCapture(spec, hud, acquiredMode, opts.phaseMarks, {
       segment: [a, b],
