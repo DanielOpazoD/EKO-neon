@@ -205,9 +205,11 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
     spec.phase !== 'any' &&
     (spec.tool === 'caliper' || spec.tool === 'simpson')
   ) {
-    const tricuspidOpen = ctx.phaseMarks.tricuspidOpen;
-    const w = spec.id === 'ra-area' && tricuspidOpen !== undefined
-      ? { lo: tricuspidOpen - 0.10, hi: tricuspidOpen, label: 'telesístole previa a la apertura tricuspídea' }
+    const opening = spec.id === 'la-volume' ? ctx.phaseMarks.mitralOpen
+      : spec.id === 'ra-area' ? ctx.phaseMarks.tricuspidOpen : undefined;
+    const valve = spec.id === 'la-volume' ? 'mitral' : 'tricuspídea';
+    const w = opening !== undefined
+      ? { lo: opening - 0.10, hi: opening, label: `telesístole previa a la apertura ${valve}` }
       : phaseWindow(spec.phase, ctx.phaseMarks);
     if (w) {
       if (inWindow(ctx.phase, w.lo, w.hi)) add('phase', 'ok', `Cuadro en ${w.label}.`);

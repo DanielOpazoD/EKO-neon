@@ -390,12 +390,12 @@ function measureAtrialContour(
   }
 
   const matcher = chamberCineRun(cine, displayed);
-  // Ventricular end-systole = maximal LA volume just before mitral opening
-  const marks = displayed.acquisition.phaseMarks ?? phaseMarks;
-  const opening = marks.tricuspidOpen ?? marks.ejectionEnd;
-  const esPick = right ? cine.findNearestPhaseOffsetMatching(opening,
-    f => matcher(f) && f.phase <= (f.acquisition.phaseMarks?.tricuspidOpen ?? opening))
-    : cine.findNearestPhaseOffsetMatching(phaseMarks.endSystole, matcher);
+  // In an irregular rhythm each acquired beat has its own valve-opening time.
+  const opening = (frame: CineFrame) => {
+    const marks = frame.acquisition.phaseMarks ?? phaseMarks;
+    return right ? marks.tricuspidOpen ?? marks.ejectionEnd : marks.mitralOpen;
+  };
+  const esPick = cine.findNearestPhaseOffsetMatching(opening, f => matcher(f) && f.phase <= opening(f));
   if (!esPick || esPick.distance > MAX_PHASE_DIST) {
     return {
       ok: false,
