@@ -11,9 +11,13 @@ export EKO_RUNTIME
 EKO_RUNTIME=$(mktemp -d -t eko-offline)
 server_pid=''
 finish() {
+  local result=$?
   if [[ -n "$server_pid" ]]; then
     kill "$server_pid" 2>/dev/null || true
     wait "$server_pid" 2>/dev/null || true
+  fi
+  if (( result != 0 )) && [[ -s "$EKO_RUNTIME/apache-error.log" ]]; then
+    /usr/bin/tail -n 12 "$EKO_RUNTIME/apache-error.log" >&2
   fi
   /bin/rm -rf -- "$EKO_RUNTIME"
 }
@@ -29,7 +33,7 @@ server_pid=$!
 url="http://127.0.0.1:$EKO_PORT"
 for attempt in {1..40}; do
   if ! kill -0 "$server_pid" 2>/dev/null; then
-    print -u2 "El servidor local terminó. Comprueba si el puerto $EKO_PORT está ocupado."
+    print -u2 "El servidor local terminó antes de responder en $url."
     exit 1
   fi
   if [[ -s "$EKO_RUNTIME/httpd.pid" ]] && /usr/bin/curl --noproxy '*' --fail --silent "$url/" -o /dev/null; then
