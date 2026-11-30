@@ -544,7 +544,10 @@ async function measureFramedChamber<T extends { ok: true } | { ok: false; reason
 }
 
 async function acquireLvotPwWindow(
-  targetViewId:string, token:number, emit:(label:string)=>void, upstream=false,
+  targetViewId: string,
+  token: number,
+  emit: (label: string) => void,
+  upstream = false,
 ): Promise<AutoLvotGateSuccess | null> {
   const other = targetViewId === 'a3c' ? 'a5c' : 'a3c';
   const windows = [
@@ -552,14 +555,17 @@ async function acquireLvotPwWindow(
     [targetViewId, 'lvot-pw'],
     [other, 'lvot-pw-intercostal'],
   ] as const;
-  let best:
-    { probe: ProbeControl; viewId: string; gate: AutoLvotGateSuccess; cost: number } | undefined;
-  for (const [viewId, focus] of windows) {
+  let best: { probe: ProbeControl; viewId: string; gate: AutoLvotGateSuccess; cost: number } | undefined;
+  for (const [viewId, focus] of upstream ? windows.slice(0, 2) : windows) {
     if (isCancelled(token)) return null;
     const aim = await frameBus.request({ kind: 'canonicalControl', viewId, focus });
     if (aim?.kind !== 'canonicalControl' || isCancelled(token)) return null;
     const probe = clampProbe(aim.control);
     if (best && sameCineProbePosition(best.probe, probe, true)) continue;
+    const state = useSimStore.getState();
+    if (aim.minDepthCm && state.settings.depthCm < aim.minDepthCm) {
+      state.setSettings({ depthCm: Math.min(30, 2 * Math.ceil(aim.minDepthCm / 2)) });
+    }
     useSimStore.setState({ probe, presetAnim: null, targetViewId: viewId });
     emit('Comprobando la posición y el ángulo en ' + viewLabel(viewId) + '…');
     if (!(await acquireFramedBeat(token, 'expiration', 1.4))) continue;
@@ -1915,27 +1921,38 @@ export async function runGuidedAutoMeasure(
       emit('El PW presenta aliasing. Buscando una muestra más proximal…');
       const distal = useSimStore.getState();
       const distalView = distal.targetViewId === 'a3c' ? 'a3c' : 'a5c';
-      distal.setModality('2d');
-      if (!(await acquireFramedBeat(token,'expiration',1.4)) || !current())
-        return {ok:false,message:'Repite el cine antes de retirar la muestra.'};
-      let proximal = await deps.runAutoLvotGate(true,true);
-      if (!proximal.ok && current()) {
-        const other = distalView === 'a5c' ? 'a3c' : 'a5c';
-        const next = await acquireLvotPwWindow(other,token,emit,true);
-        if (next && current()) proximal = await deps.runAutoLvotGate(true,true,next);
+      const otherView = distalView === 'a5c' ? 'a3c' : 'a5c';
+      let sampledProximal = false;
+      for (const view of [distalView, otherView]) {
+        useSimStore.getState().setModality('2d');
+        if (view === distalView && !(await acquireFramedBeat(token, 'expiration', 1.4))) break;
+        if (!current()) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+        const otherGate =
+          view === otherView ? await acquireLvotPwWindow(otherView, token, emit, true) : undefined;
+        if (!current()) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+        if (view === otherView && !otherGate) break;
+        const proximal = await deps.runAutoLvotGate(true, true, otherGate ?? undefined);
+        if (!current()) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+        if (!proximal.ok) continue;
+        sampledProximal = true;
+        selectedPwGate = proximal;
+        if (!(await waitForCompleteStripBeat('pw', 'spectral', false, token)) || !current())
+          return { ok: false, message: 'No se completó el latido con la muestra proximal.' };
+        warning = await adaptStripForMeasurement(pipe, token, current, emit);
+        mRes = warning ? null : await capture();
+        if (warning !== PW_RANGE_WARNING && !(mRes && !mRes.ok && mRes.reason === 'aliased')) break;
       }
-      if (!current()) return {ok:false,cancelled:true,message:'Medición cancelada.'};
-      if (!proximal.ok) {
-        useSimStore.setState({probe:distal.probe,presetAnim:null,targetViewId:distalView});
-        distal.setCursor(distal.cursorThetaRad,distal.gateDepthCm);
+      if (!current()) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+      if (!sampledProximal || useSimStore.getState().modality === '2d') {
+        useSimStore.setState({ probe: distal.probe, presetAnim: null, targetViewId: distalView });
+        distal.setCursor(distal.cursorThetaRad, distal.gateDepthCm);
         distal.setModality('pw');
-        return {ok:false,message:'PW con aliasing. No se encontró una muestra proximal estable en las ventanas apicales.'};
+        return {
+          ok: false,
+          message:
+            'PW con aliasing. No se obtuvo una muestra proximal interpretable en las ventanas apicales.',
+        };
       }
-      selectedPwGate = proximal;
-      if (!(await waitForCompleteStripBeat('pw', 'spectral', false, token)) || !current())
-        return { ok: false, message: 'No se completó el latido con la muestra proximal.' };
-      warning = await adaptStripForMeasurement(pipe, token, current, emit);
-      mRes = warning ? null : await capture();
     }
     if (warning || !mRes) return { ok: false, message: warning ?? 'No se obtuvo un espectro medible.' };
     // The sweep head can divide the last beat even when the HUD saw both endpoints.

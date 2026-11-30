@@ -157,7 +157,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     if ((req.focus === 'lvot-pw' || req.focus === 'lvot-pw-intercostal') && (view.id === 'a5c' || view.id === 'a3c')) {
       const frame = ctx.displayedFrame ?? ctx.cine.newest;
       if (!frame) return null;
-      control = focusLvotPw(frame, control, req.focus === 'lvot-pw-intercostal');
+      return { kind: 'canonicalControl', ...focusLvotPw(frame, control, req.focus === 'lvot-pw-intercostal') };
     }
     if (view.id === 'rv-focused' && req.focus !== 'ra') {
       if (rodero) {

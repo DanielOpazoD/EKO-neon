@@ -335,7 +335,7 @@ export type SimResponse =
       x0: number;
       pixelsPerColumn: number;
     }
-  | { kind: 'canonicalControl'; control: ProbeControl }
+  | { kind: 'canonicalControl'; control: ProbeControl; minDepthCm?: number }
   | { kind: 'lvotSurvey'; aim: LvotSurveyAim }
   | { kind: 'trWindow'; aim: TrWindowAim }
   | { kind: 'probePoint'; point: ProbePointInfo }

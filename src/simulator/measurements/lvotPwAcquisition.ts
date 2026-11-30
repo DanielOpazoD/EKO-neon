@@ -47,7 +47,7 @@ export function focusLvotPw(
   frame: CineFrame,
   canonical: ProbeControl,
   intercostal = false,
-): ProbeControl {
+): { control: ProbeControl; minDepthCm: number } {
   const { flow, tables, scene } = frame;
   const { heart, thorax } = scene;
   const phase = (tables.timings.ejectionStartS + tables.timings.ejectionEndS) / (2 * tables.rrS);
@@ -153,7 +153,7 @@ export function focusLvotPw(
   const d = sub(centre, origin);
   const forward = normalize(sub(d, scale(normal, dot(d, normal))));
   const right = normalize(cross(normal, forward));
-  return controlAimingAt(
+  const control = controlAimingAt(
     thorax,
     contact.u,
     contact.v,
@@ -161,6 +161,7 @@ export function focusLvotPw(
     right,
     canonical.pressure,
   );
+  return { control, minDepthCm: distance(origin, target) + 2 };
 }
 
 /** Locate a fixed sample with blood at its centre and ends on early, mid and late ejection.

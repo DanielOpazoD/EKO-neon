@@ -18,6 +18,7 @@ const server = await createServer({
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
 });
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const negatives = process.env.EKO_PW_NEGATIVE?.split(',') ?? [];
 let browser;
 try {
   await server.listen();
@@ -64,6 +65,17 @@ try {
         { id, anatomy },
         { timeout: 65000 },
       );
+      const startDepth = Number(process.env.EKO_PW_START_DEPTH_CM);
+      if (Number.isFinite(startDepth) && startDepth >= 6 && startDepth <= 30) {
+        await page.evaluate(
+          (cm) => window.__echotwin.useSimStore.getState().setSettings({ depthCm: cm }),
+          startDepth,
+        );
+        await page.waitForFunction(
+          (cm) => window.__echotwin.useHudStore.getState().hud?.acquisition?.settings.depthCm === cm,
+          startDepth,
+        );
+      }
       await page.getByRole('tab', { name: 'Medir', exact: true }).first().click();
       await page.locator('[data-auto-action="lvot-vti"]').click();
       await page.waitForFunction(
@@ -164,6 +176,7 @@ try {
             const ej = f.phase >= a.phaseMarks.ejectionStart && f.phase <= a.phaseMarks.ejectionEnd;
             rows.push({
               time: f.timeS,
+              rrS: f.rrS,
               phase: f.phase,
               beat: f.beatIndex,
               ejection: ej,
@@ -271,7 +284,20 @@ try {
         );
       await writeFile(
         join(dir, 'medicion.json'),
-        JSON.stringify({ id, anatomy, ...result, errors, lvot: data.lvot, rows: data.rows }, null, 2),
+        JSON.stringify(
+          {
+            id,
+            anatomy,
+            browser: browser.version(),
+            ...result,
+            errors,
+            lvot: data.lvot,
+            images: data.frames.map((f) => f.time),
+            rows: data.rows,
+          },
+          null,
+          2,
+        ),
       );
       execFileSync('ffmpeg', [
         '-loglevel',
@@ -296,7 +322,7 @@ try {
           .map((f) => f.message)
           .join(' ') || result.notice,
       );
-      if (process.env.EKO_PW_NEGATIVE && result.trace) {
+      if ((negatives.includes('1') || negatives.includes(id)) && result.trace) {
         const n = await page.evaluate(() => {
           const s = window.__echotwin.useSimStore.getState();
           const count = s.measurements.length;
