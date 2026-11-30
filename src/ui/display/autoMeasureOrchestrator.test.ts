@@ -171,6 +171,37 @@ describe('1-click guided auto-measurement orchestrator', () => {
     useHudStore.getState().setHud(makeHud());
   });
 
+  it('waits for the current case and the first acquired Rodero frame before using its focused RV cine', async () => {
+    const original = useSimStore.getState();
+    try {
+      useSimStore.setState({ anatomy: 'rodero', caseId: 'pulmonary-hypertension-rv', mode: 'sandbox' });
+      const state = useSimStore.getState();
+      const frame = (id: number, caseId: string, anatomy: 'analytic' | 'rodero') => {
+        const hud = makeHud({ frameId: id, timeS: id * 0.1 });
+        hud.acquisition = { ...hud.acquisition!, caseId, anatomy };
+        hud.view = { ...hud.view!, bestViewId: 'rv-focused' };
+        useHudStore.getState().setHud(hud);
+      };
+      frame(21, 'normal-excellent-window', 'rodero');
+      const deps = stubDeps([]);
+      let measured = 0;
+      const run = deps.runAutoChamberVolume;
+      deps.runAutoChamberVolume = (...args) => { measured++; return run(...args); };
+      const pending = runGuidedAutoMeasure('rv-2d', undefined, deps);
+      frame(22, state.caseId, 'analytic');
+      await new Promise(r => setTimeout(r, 0));
+      assert.equal(measured, 0);
+      frame(23, state.caseId, 'rodero');
+      await new Promise(r => setTimeout(r, 0));
+      for (let i = 24; i < 40; i++) frame(i, state.caseId, 'rodero');
+      const result = await pending;
+      assert.equal(result.ok, true, result.message);
+      assert.equal(measured, 1);
+    } finally {
+      useSimStore.setState(original);
+    }
+  });
+
   it('cleanly disarms active manual tools, teaching pointer, playback, and review mode', () => {
     useSimStore.setState({
       activeTool: 'caliper',
