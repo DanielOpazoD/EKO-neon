@@ -12,11 +12,14 @@ import {
 import { biplaneVolume, deriveCalculations } from '@/education/report';
 import { evaluateTechnique } from '@/education/technique';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
+import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { baseInput } from '@/simulator/core/baseInput';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { steerSectorInPlane } from '@/simulator/probe/pose';
+import { pixelToPolar } from '@/simulator/renderer/scanConvert';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
+import { extractPlaxLvotDiameter } from './autoPlax';
 import { MEASUREMENT_SPECS } from './protocol';
 import type { Measurement } from './types';
 
@@ -204,6 +207,55 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
         core.dispose();
       }
     }
+  });
+
+  it('measures the subvalvular blood in HFrEF on the same mesosystolic frame at two sector widths', () => {
+    const readings: number[] = [];
+    for (const sectorDeg of [80, 100]) {
+      const { core, inp, truth } = runCoreCine('hfref-severe-mr', 'plax', { sectorDeg });
+      try {
+        const result = core.request({ kind: 'autoPlax' });
+        assert(result?.kind === 'autoPlax' && result.result.ok);
+        const cal = result.result.calipers.find(c => c.measurementId === 'lvot-diameter');
+        assert(cal && Math.abs(cal.valueCm / truth.lvot.diameterCm - 1) < 0.08);
+        readings.push(cal.valueCm);
+        core.setInput({ ...inp, frozen: true, cineOffset: cal.offset });
+        const hud = core.step(0.04);
+        assert(hud && hud.phase === cal.phase && hud.beatIndex === cal.beatIndex);
+        for (const fraction of [0.08, 0.25, 0.5, 0.75, 0.92]) {
+          const x = cal.aPx.x + fraction * (cal.bPx.x - cal.aPx.x);
+          const y = cal.aPx.y + fraction * (cal.bPx.y - cal.aPx.y);
+          const polar = pixelToPolar(cal.sector, x, y);
+          const sample = core.request({ kind: 'probePoint', rCm: polar.rCm, thetaRad: polar.thetaRad });
+          assert(sample?.kind === 'probePoint' && sample.point.tissue === Tissue.Blood);
+          if (fraction === 0.5) assert(sample.point.rootT !== null && sample.point.rootT < -0.1);
+        }
+        const { structure, polar } = hud;
+        const native = extractPlaxLvotDiameter(structure, polar);
+        assert(native && Math.abs(native.lengthCm - cal.valueCm) < 1e-6);
+        for (const [lumen, wall] of [[5, 50], [20, 125], [65, 245], [140, 255]] as const) {
+          const gain = Uint8ClampedArray.from(structure, s => s === Structure.Lvot || s === Structure.LvCavity ? lumen : wall);
+          assert.deepEqual(extractPlaxLvotDiameter(structure, polar, gain), native);
+        }
+        assert.equal(extractPlaxLvotDiameter(structure, polar, new Uint8ClampedArray(structure.length).fill(255)), null);
+        const absent = Uint8Array.from(structure, s => s === Structure.AorticValve ? Structure.AorticRoot : s);
+        assert.equal(extractPlaxLvotDiameter(absent, polar), null);
+        const midDepth = (native.a.y + native.b.y) / 2;
+        const oneCusp = Uint8Array.from(structure, (s, index) => {
+          if (s !== Structure.AorticValve) return s;
+          const theta = ((Math.floor(index / polar.samples) + 0.5) / polar.lines - 0.5) * polar.sectorRad;
+          const radius = ((index % polar.samples) + 0.5) * polar.depthCm / polar.samples;
+          return radius * Math.cos(theta) > midDepth ? s : Structure.AorticRoot;
+        });
+        assert(oneCusp.includes(Structure.AorticValve));
+        assert.equal(extractPlaxLvotDiameter(oneCusp, polar), null);
+        const anonymous = Uint8Array.from(structure, s => s === Structure.Lvot ? Structure.LvCavity : s);
+        assert.equal(extractPlaxLvotDiameter(anonymous, polar), null);
+      } finally {
+        core.dispose();
+      }
+    }
+    assert(Math.max(...readings) - Math.min(...readings) < 0.08);
   });
 
   it('withholds the root at a cut sector edge and recovers both walls on a newly acquired wide beat', () => {

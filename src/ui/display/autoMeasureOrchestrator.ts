@@ -32,11 +32,19 @@ import {
   runAutoStripMeasure,
 } from './measurementTools';
 
-function pendingPlaxDimensions({ calipers, aorticRootClipped }: AutoPlaxSuccess): string {
+const LVOT_HINT: Record<NonNullable<AutoPlaxSuccess['lvotLimit']>, string> = {
+  tract: 'El cine no delimita el TSVI. Si ves ambos bordes bajo la válvula abierta, puedes usar el calibre manual.',
+  annulus: 'Reencuadra en PLAX hasta distinguir el plano de inserción de las valvas aórticas abiertas.',
+  walls: 'Busca en mesosístole la cara interna del septo y la continuidad mitroaórtica bajo el anillo.',
+  signal: 'Ajusta la ganancia hasta distinguir la sangre de las paredes del TSVI en mesosístole.',
+};
+
+function pendingPlaxDimensions({ calipers, aorticRootClipped, lvotLimit }: AutoPlaxSuccess): string {
   const present = new Set(calipers.map(c => c.measurementId));
   const missing = PLAX_DIMENSION_IDS.filter(id => !present.has(id)).map(id => specFor(id)!.shortLabel);
   const note = missing.length ? ' Pendiente de otra adquisición: ' + missing.join(', ') + '.' : '';
-  return aorticRootClipped ? note + ' Centra la raíz aórtica o amplía el sector hasta ver sus dos paredes.' : note;
+  const rootHint = aorticRootClipped ? ' Centra la raíz aórtica o amplía el sector hasta ver sus dos paredes.' : '';
+  return note + rootHint + (lvotLimit ? ' ' + LVOT_HINT[lvotLimit] : '');
 }
 
 function examChamberWarning(reason: AutoChamberFailureReason, message: string): string {
