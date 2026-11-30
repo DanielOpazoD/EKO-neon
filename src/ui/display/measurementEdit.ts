@@ -53,6 +53,10 @@ function measurementMatchesModality(ms: Measurement, displayedModality: ImagingM
 export function editableVertexCount(ms: Measurement): number {
   if ((ms.kind === 'volume' || ms.kind === 'area') && ms.geometry.length > 20) return 0;
   if (ms.kind === 'vti' && (ms.geometry.length > 24 || ms.mitralCwRhythm)) return 0;
+  if (ms.kind === 'velocity' && ms.modality === 'cw' && (
+    (ms.measurementId === 'tr-vmax' && ms.trComparison?.beats.length) ||
+    (ms.measurementId === 'lvot-peak-velocity' && Number.isFinite(ms.derived?.peakEjectionFraction))
+  )) return 0;
   if (ms.kind === 'time' && ms.geometry.length === 3) return 2;
   return ms.geometry.length;
 }

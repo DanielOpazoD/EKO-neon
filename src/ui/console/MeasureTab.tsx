@@ -414,7 +414,7 @@ export function MeasureTab() {
               <Section
                 title="Automedición (1 clic)"
                 tip={tip(
-                  'Un solo clic cambia automáticamente a la ventana correcta, activa el modo necesario (2D, PW, CW, TDI o M), desactiva los demás y coloca la medición editable.',
+                  'Adquiere la ventana y coloca la medición. Para marcar otro pico en una comparación de IT o un gradiente dinámico del TSVI, usa el calibre manual sobre la tira congelada.',
                 )}
               >
                 <OneClickAutoHub
