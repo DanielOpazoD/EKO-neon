@@ -100,7 +100,7 @@ export function resolveFrozenColorSettings(
  * strip buffer. Modality-irrelevant and pure-presentation controls (`palette`, `showVariance`,
  * `spectral.reject`) do not wipe strip history.
  */
-export function stripAcquisitionKey(inp: SimInput): string {
+export function stripAcquisitionKey(inp: Pick<SimInput, 'modality' | 'settings' | 'spectral' | 'color' | 'cursorThetaRad' | 'gateDepthCm'>): string {
   const base = `${inp.modality}|${inp.spectral.sweepSpeedMmPerS}|${inp.settings.depthCm}|${inp.settings.frequencyMHz}|${inp.cursorThetaRad}`;
   if (inp.modality === 'm-mode') return base;
   if (inp.modality === 'cmm') {

@@ -240,6 +240,9 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
           ['a4c', r4.result],
           ['a2c', r2.result],
         ] as const) {
+          const opening = res.acquisition.phaseMarks!.mitralOpen;
+          assert.ok(res.phase <= opening && opening - res.phase < 0.06,
+            `${caseId}/${planeName}: selected ${res.phase}, mitral opening ${opening}`);
           const tech = evaluateTechnique(spec, {
             modality: res.acquisition.modality,
             viewId: res.viewId,

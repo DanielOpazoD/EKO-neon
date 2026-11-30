@@ -1,5 +1,6 @@
 import type { SimOutput, StripInfo } from '@/simulator/core/protocol';
 import { reprojectGeometry } from '@/simulator/measurements/geometry';
+import { sameAcquisitionStudy } from '@/simulator/measurements/acquisitionPose';
 import type { Measurement } from '@/simulator/measurements/types';
 import { ecgTimeAtX, ecgX, type EcgLayout } from '../ecgTrace';
 
@@ -67,7 +68,7 @@ export function reprojectStripGeometry(
  * written other beats under them; a strip one kept its capture pixels whatever the strip's size.
  */
 export function measurementGeometryOn(ms: Measurement, hud: SimOutput): Point[] | null {
-  if (!hud.frozen) return null;
+  if (!hud.frozen || !sameAcquisitionStudy(ms.acquisition, hud.acquisition)) return null;
   if (ms.captureStrip) {
     const id = ms.captureStrip.acquisitionId;
     if (id === undefined || hud.strip.acquisitionId !== id) return null;
@@ -84,7 +85,10 @@ export function measurementGeometryOn(ms: Measurement, hud: SimOutput): Point[] 
  */
 export function pendingAcquisitionKey(hud: SimOutput, sectorTool: boolean): string {
   if (!hud.frozen) return 'live';
-  return sectorTool
+  const acquisition = hud.acquisition;
+  const study = JSON.stringify([acquisition?.caseId, acquisition?.sessionEpoch, acquisition?.anatomy]);
+  const image = sectorTool
     ? `frame ${hud.frameId}`
     : `strip ${hud.strip.acquisitionId ?? '-'} ${hud.width}x${hud.height}`;
+  return `${study} ${image}`;
 }

@@ -15,10 +15,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const URL = process.argv[2] || 'http://127.0.0.1:4173';
 
 const browser = await chromium.launch({
-  headless: true,
+  headless: process.env.GPU_PARITY_ANGLE !== 'gl',
   args: [
     '--use-gl=angle',
-    '--use-angle=swiftshader',
+    '--use-angle=' + (process.env.GPU_PARITY_ANGLE || 'swiftshader'),
     '--enable-webgl',
     '--enable-unsafe-swiftshader',
     '--ignore-gpu-blocklist',
@@ -34,31 +34,35 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
+    if (msg.type() === 'error' || msg.text().includes('CONTEXT_LOST')) console.error(msg.text());
   });
   page.on('pageerror', (err) => {
     pageErrors.push(err?.stack || String(err));
   });
 
-  await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  await page.waitForFunction(() => Boolean(window.__echotwin?.compareBackends), null, {
-    timeout: 60_000,
-  });
+  // These comparisons allocate their own renderer. Keep the simulator's live
+  // worker and the 3D navigator out of the software GPU process running QA.
+  await page.route('**/gpu-parity-ci', route => route.fulfill({
+    contentType: 'text/html', body: '<title>WebGL2 parity</title>',
+  }));
+  await page.goto(URL.replace(/\/$/, '') + '/gpu-parity-ci');
 
   const data = await page.evaluate(async () => {
-    const b = await window.__echotwin.compareBackends('plax', 0.25, 'normal-excellent-window', 'low');
-    const img = await window.__echotwin.compareImageChain('plax', 0.25, 'normal-excellent-window', 'low');
-    const dop = await window.__echotwin.compareDeferredDoppler('plax', 0.22, 'normal-excellent-window', 'low');
-    const dopMr = await window.__echotwin.compareDeferredDoppler('a4c', 0.22, 'mvp-primary-mr', 'low', {
+    const { compareBackends, compareImageChain, compareDeferredDoppler } = await import('/src/app/debugCompare.ts');
+    const b = await compareBackends('plax', 0.25, 'normal-excellent-window', 'low');
+    const img = await compareImageChain('plax', 0.25, 'normal-excellent-window', 'low');
+    const dop = await compareDeferredDoppler('plax', 0.22, 'normal-excellent-window', 'low');
+    const dopMr = await compareDeferredDoppler('a4c', 0.22, 'mvp-primary-mr', 'low', {
       gainDb: 6,
       baselineShiftMps: 0.2,
     });
-    const dopAr = await window.__echotwin.compareDeferredDoppler(
+    const dopAr = await compareDeferredDoppler(
       'plax',
       0.56,
       'aortic-regurgitation-severe',
       'low',
     );
-    const dopMs = await window.__echotwin.compareDeferredDoppler(
+    const dopMs = await compareDeferredDoppler(
       'plax',
       0.65,
       'mitral-stenosis-severe',
@@ -104,7 +108,7 @@ try {
       ['pulmonary-hypertension-rv', 'psax-pm', 'endSystole'],
     ]) {
       const phase = phaseOf(caseId, at);
-      const r = await window.__echotwin.compareBackends(view, phase, caseId, 'low');
+      const r = await compareBackends(view, phase, caseId, 'low');
       wiring.push({
         caseId,
         view,

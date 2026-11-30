@@ -146,11 +146,10 @@ export class CineBuffer {
    * its circular phase distance so callers can reject incomplete cardiac cycles or pose mismatches.
    */
   findNearestPhaseOffsetMatching(
-    targetPhase: number,
+    targetPhase: number | ((frame: CineFrame) => number),
     predicate: (frame: CineFrame) => boolean,
   ): { offset: number; phase: number; distance: number } | null {
     if (this.count === 0) return null;
-    const t = ((targetPhase % 1) + 1) % 1;
     let found = false;
     let bestOffset = 0;
     let bestPhase = 0;
@@ -160,6 +159,8 @@ export class CineBuffer {
     for (let i = this.count - 1; i >= 0; i--) {
       const f = this.at(i);
       if (!f || !predicate(f)) continue;
+      const target = typeof targetPhase === 'number' ? targetPhase : targetPhase(f);
+      const t = ((target % 1) + 1) % 1;
       const dRaw = Math.abs(f.phase - t);
       const d = Math.min(dRaw, 1 - dRaw);
       const agePenalty = ((this.count - 1 - i) / Math.max(1, this.count)) * 0.012;

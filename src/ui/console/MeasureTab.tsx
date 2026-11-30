@@ -969,9 +969,20 @@ function OneClickAutoHub({
               : null,
           })}
         </div>
-        {(summary.rv.hasResult || summary.ivc.hasResult || agg.trVmax) && (
+        {summary.rv.needsPair && summary.rv.pairNote && (
+          <p className="small" role="status">
+            {summary.rv.pairNote}
+          </p>
+        )}
+        {(summary.rv.hasResult || summary.rv.needsPair || summary.ivc.hasResult || agg.trVmax) && (
           <div className="auto-group-foot">
             <div className="auto-ef-metrics">
+              {summary.rv.needsPair && summary.rv.edvMl !== null && (
+                <span>VTD VD {summary.rv.edvMl.toFixed(0)} mL</span>
+              )}
+              {summary.rv.needsPair && summary.rv.esvMl !== null && (
+                <span>VTS VD {summary.rv.esvMl.toFixed(0)} mL</span>
+              )}
               {summary.rv.basalCm !== null && <span>Basal {summary.rv.basalCm.toFixed(1)} cm</span>}
               {summary.ivc.expCm !== null && (
                 <span>
