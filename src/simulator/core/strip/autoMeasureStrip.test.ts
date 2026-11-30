@@ -64,6 +64,14 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
           const partial=core.request({kind:'autoMeasureStrip',target:'mitral-mean-gradient'});
           assert(partial?.kind==='autoMeasureStrip' && !partial.result.ok);
           for (let i=0;i<50;i++) core.step(0.05);
+          const ar = core.request({ kind: 'autoMeasureStrip', target: 'ar-pht' });
+          assert(ar?.kind === 'autoMeasureStrip');
+          if (target === 'av-cw') {
+            assert(ar.result.ok && ar.result.target === 'ar-pht' && ar.result.pht, JSON.stringify(ar.result));
+            assert.equal(ar.result.vmax.velocityMps > 0, !invert);
+          } else {
+            assert(!ar.result.ok && ar.result.reason === 'unconfirmed-aortic-regurgitation', JSON.stringify(ar.result));
+          }
           const res=core.request({kind:'autoMeasureStrip',target:'mitral-mean-gradient'});
           assert(res?.kind==='autoMeasureStrip');
           if(target==='av-cw') {

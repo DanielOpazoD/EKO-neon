@@ -226,7 +226,7 @@ try {
                   core.request({ kind: 'autoMeasureStrip', target: t, checkScale: true })?.result;
                 const m = measure('mitral-mean-gradient');
                 const pht = control ? measure('mitral-pht') : null,
-                  ar = control ? measure('ar-pht') : null;
+                  ar = measure('ar-pht');
                 observations.push({
                   frame: f.frameId,
                   t: f.timeS,
@@ -236,6 +236,9 @@ try {
                   gradient: m?.meanGradientMmHg,
                   reason: m?.reason,
                   arVmax: ar?.vmax?.velocityMps,
+                  arPhtMs: ar?.pht?.phtMs,
+                  arAccepted: ar?.ok,
+                  arReason: ar?.reason,
                   mitralPhtOk: pht?.ok,
                 });
                 paint(
@@ -346,6 +349,9 @@ try {
         }
         rows.push({ ...data.row, reading: data.reading, comparison });
         const obs = data.row.observations;
+        if (id === 'mitral-stenosis-severe' && !control) {
+          assert(obs.every(o => !o.arAccepted), 'El PHT aórtico aceptó el llenado mitral en ' + name);
+        }
         console.log(
           name,
           data.row.colourConfirmed,
