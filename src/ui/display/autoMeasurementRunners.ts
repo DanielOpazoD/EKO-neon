@@ -599,6 +599,7 @@ export async function runAutoSpectralVti(
   }
   if (!res.result.ok) return { ...res.result, message: outflowWarning(res.result, st.mode === 'exam') };
   const traced = res.result;
+  const view = res.pwEjectionView ?? hud.view;
 
   if (hud.strip.kind !== 'spectral') {
     return {
@@ -624,7 +625,7 @@ export async function runAutoSpectralVti(
     measurementId: spec ? spec.id : null,
     technique: evaluateCapture(
       spec,
-      hud,
+      res.pwEjectionView ? { ...hud, view } : hud,
       modeNow,
       hud.acquisition?.phaseMarks ?? stateNow.phaseMarks,
       { userAssisted: true },
@@ -645,8 +646,8 @@ export async function runAutoSpectralVti(
     frameId: hud.frameId,
     phase: hud.phase,
     timeS: hud.timeS,
-    sourceViewId: hud.view?.bestViewId ?? null,
-    viewScore: hud.view?.score ?? null,
+    sourceViewId: view?.bestViewId ?? null,
+    viewScore: view?.score ?? null,
     imageQualityScore: hud.view ? Math.round(hud.view.components.gain * 100) : null,
     userAssisted: true,
     referenceGuidelineIds: spec ? spec.referenceIds : ['ase-tte-2019'],

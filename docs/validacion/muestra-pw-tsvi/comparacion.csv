@@ -1,0 +1,41 @@
+version,id,anatomy,quality,pw,vtiCm,modelVtiCm,frames,wholeBlood,centreInTract,wholeTract,centreAtPeak,peakAngle,midDistanceCm,imageOutletCm
+antes,normal-excellent-window,analytic,warn,true,17.901,21.654,11.000,9.000,11.000,9.000,true,26.279,0.520,0.750
+despues,normal-excellent-window,analytic,ok,true,17.794,21.654,11.000,11.000,11.000,11.000,true,17.401,0.815,1.000
+antes,normal-excellent-window,rodero,sin VTI,false,,21.654,19.000,0.000,0.000,0.000,false,,,
+despues,normal-excellent-window,rodero,ok,true,20.290,21.654,12.000,12.000,12.000,12.000,true,19.715,0.762,1.350
+antes,hfref-severe-mr,analytic,warn,true,10.006,11.693,11.000,6.000,11.000,6.000,true,28.042,0.258,0.250
+despues,hfref-severe-mr,analytic,ok,true,9.811,11.693,11.000,11.000,11.000,11.000,true,16.744,0.841,1.000
+antes,hfref-severe-mr,rodero,sin VTI,false,,11.693,15.000,0.000,0.000,0.000,false,,,
+despues,hfref-severe-mr,rodero,warn,true,11.542,11.693,9.000,9.000,9.000,9.000,true,20.381,0.666,0.700
+antes,inferior-rwma,analytic,warn,true,15.220,19.343,11.000,8.000,11.000,8.000,true,26.186,0.359,0.550
+despues,inferior-rwma,analytic,warn,true,16.733,19.343,10.000,10.000,10.000,10.000,true,17.681,0.773,0.850
+antes,inferior-rwma,rodero,sin VTI,false,,19.343,18.000,0.000,0.000,0.000,false,,,
+despues,inferior-rwma,rodero,ok,true,18.214,19.343,10.000,10.000,10.000,10.000,true,19.656,0.805,1.000
+antes,aortic-stenosis-severe,analytic,warn,true,18.638,22.522,11.000,9.000,11.000,9.000,true,26.285,0.534,0.600
+despues,aortic-stenosis-severe,analytic,warn,true,21.731,22.522,10.000,10.000,10.000,10.000,true,20.755,0.574,0.625
+antes,aortic-stenosis-severe,rodero,sin VTI,false,,22.522,19.000,0.000,0.000,0.000,false,,,
+despues,aortic-stenosis-severe,rodero,ok,true,18.562,22.522,11.000,11.000,11.000,11.000,true,19.271,0.521,0.500
+antes,hocm-sam,analytic,sin VTI,true,,18.667,15.000,11.000,15.000,11.000,true,26.064,0.442,0.400
+despues,hocm-sam,analytic,ok,true,23.777,18.667,10.000,10.000,10.000,10.000,true,17.716,1.101,1.150
+antes,hocm-sam,rodero,sin VTI,false,,18.667,17.000,0.000,0.000,0.000,false,,,
+despues,hocm-sam,rodero,ok,true,10.785,18.667,12.000,12.000,12.000,12.000,true,14.012,0.988,1.050
+antes,mvp-primary-mr,analytic,warn,true,12.434,13.339,9.000,7.000,8.000,7.000,true,27.191,0.494,0.600
+despues,mvp-primary-mr,analytic,ok,true,12.400,13.339,12.000,12.000,12.000,12.000,true,17.413,0.667,0.725
+antes,mvp-primary-mr,rodero,sin VTI,false,,13.339,18.000,0.000,0.000,0.000,false,,,
+despues,mvp-primary-mr,rodero,ok,true,11.984,13.339,11.000,11.000,11.000,11.000,true,17.175,0.849,1.275
+antes,pulmonary-hypertension-rv,analytic,warn,true,14.760,17.635,12.000,10.000,12.000,10.000,true,27.640,0.367,0.725
+despues,pulmonary-hypertension-rv,analytic,ok,true,16.105,17.635,9.000,9.000,9.000,9.000,true,18.589,0.778,0.850
+antes,pulmonary-hypertension-rv,rodero,sin VTI,false,,17.635,13.000,0.000,0.000,0.000,false,,,
+despues,pulmonary-hypertension-rv,rodero,ok,true,14.848,17.635,11.000,11.000,11.000,11.000,true,17.806,0.896,1.200
+antes,pericardial-effusion-tamponade,analytic,warn,true,12.345,14.436,10.000,10.000,10.000,10.000,true,26.502,0.572,0.825
+despues,pericardial-effusion-tamponade,analytic,warn,true,12.367,14.436,12.000,12.000,12.000,12.000,true,20.577,0.750,0.825
+antes,pericardial-effusion-tamponade,rodero,sin VTI,false,,14.436,12.000,0.000,0.000,0.000,false,,,
+despues,pericardial-effusion-tamponade,rodero,warn,true,12.171,14.436,10.000,10.000,10.000,10.000,true,20.790,0.784,1.050
+antes,aortic-regurgitation-severe,analytic,warn,true,35.797,31.771,10.000,8.000,9.000,8.000,true,26.890,0.559,0.675
+despues,aortic-regurgitation-severe,analytic,warn,true,35.982,31.771,11.000,11.000,11.000,11.000,true,16.803,0.793,1.050
+antes,aortic-regurgitation-severe,rodero,sin VTI,false,,31.771,18.000,0.000,0.000,0.000,false,,,
+despues,aortic-regurgitation-severe,rodero,ok,true,28.063,31.771,9.000,9.000,9.000,9.000,true,19.435,0.716,1.100
+antes,mitral-stenosis-severe,analytic,warn,true,16.866,19.735,11.000,9.000,11.000,9.000,true,26.382,0.380,0.500
+despues,mitral-stenosis-severe,analytic,ok,true,18.127,19.735,10.000,10.000,10.000,10.000,true,17.008,0.728,0.850
+antes,mitral-stenosis-severe,rodero,sin VTI,false,,19.735,15.000,0.000,0.000,0.000,false,,,
+despues,mitral-stenosis-severe,rodero,ok,true,18.399,19.735,14.000,14.000,14.000,14.000,true,17.804,0.718,0.975

@@ -349,7 +349,7 @@ export type SimResponse =
   | { kind: 'autoIvc'; result: AutoIvcResult }
   | { kind: 'autoLvotGate'; result: AutoLvotGateResult }
   | { kind: 'autoDopplerTarget'; result: AutoDopplerTargetResult }
-  | { kind: 'autoTraceBeat'; result: AutoTraceBeatResult }
+  | { kind: 'autoTraceBeat'; result: AutoTraceBeatResult; pwEjectionView?: ViewAnalysis }
   | { kind: 'autoMeasureStrip'; result: AutoStripMeasureResult }
   /** Whether there was a live context to lose, or a context lost by the hook to restore. */
   | { kind: 'gpuContext'; ok: boolean };

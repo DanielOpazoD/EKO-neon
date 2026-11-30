@@ -1,0 +1,944 @@
+[
+  {
+    "version": "antes",
+    "id": "normal-excellent-window",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 17.900786458058764,
+    "modelVtiCm": 21.65388755509305,
+    "frames": 11,
+    "wholeBlood": 9,
+    "centreInTract": 11,
+    "wholeTract": 9,
+    "centreAtPeak": true,
+    "peakAngle": 26.278511381531786,
+    "medianAngle": 26.278511381531786,
+    "midDistanceCm": 0.5203489472106136,
+    "imageOutletCm": 0.75,
+    "distanceRange": [
+      0.08759267464482007,
+      1.0533905937906436
+    ],
+    "findings": [
+      "Ángulo haz–flujo 26°: la velocidad se subestima un 10 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "normal-excellent-window",
+    "anatomy": "analytic",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 17.79368872898012,
+    "modelVtiCm": 21.65388755509305,
+    "frames": 11,
+    "wholeBlood": 11,
+    "centreInTract": 11,
+    "wholeTract": 11,
+    "centreAtPeak": true,
+    "peakAngle": 17.401092571626908,
+    "medianAngle": 17.401092571626908,
+    "midDistanceCm": 0.815494739736779,
+    "imageOutletCm": 1,
+    "distanceRange": [
+      0.3779117519547922,
+      1.3173429201607216
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "normal-excellent-window",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 21.65388755509305,
+    "frames": 19,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "normal-excellent-window",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 20.289798052159114,
+    "modelVtiCm": 21.65388755509305,
+    "frames": 12,
+    "wholeBlood": 12,
+    "centreInTract": 12,
+    "wholeTract": 12,
+    "centreAtPeak": true,
+    "peakAngle": 19.715035091293437,
+    "medianAngle": 19.715035091293437,
+    "midDistanceCm": 0.7624089076150105,
+    "imageOutletCm": 1.35,
+    "distanceRange": [
+      0.6008564866175843,
+      1.2167969716113012
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "hfref-severe-mr",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 10.006362128069515,
+    "modelVtiCm": 11.692992196401313,
+    "frames": 11,
+    "wholeBlood": 6,
+    "centreInTract": 11,
+    "wholeTract": 6,
+    "centreAtPeak": true,
+    "peakAngle": 28.042156303572334,
+    "medianAngle": 28.04215630357232,
+    "midDistanceCm": 0.2577279130599125,
+    "imageOutletCm": 0.25,
+    "distanceRange": [
+      0.04096847019413148,
+      0.40423296513131124
+    ],
+    "findings": [
+      "Ángulo haz–flujo 28°: la velocidad se subestima un 12 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "hfref-severe-mr",
+    "anatomy": "analytic",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 9.811080496431279,
+    "modelVtiCm": 11.692992196401313,
+    "frames": 11,
+    "wholeBlood": 11,
+    "centreInTract": 11,
+    "wholeTract": 11,
+    "centreAtPeak": true,
+    "peakAngle": 16.744384822542848,
+    "medianAngle": 16.744384822542848,
+    "midDistanceCm": 0.8413293273920329,
+    "imageOutletCm": 1,
+    "distanceRange": [
+      0.6480223992115994,
+      1.0107071979204658
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "hfref-severe-mr",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 11.692992196401313,
+    "frames": 15,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "hfref-severe-mr",
+    "anatomy": "rodero",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 11.542137843448575,
+    "modelVtiCm": 11.692992196401313,
+    "frames": 9,
+    "wholeBlood": 9,
+    "centreInTract": 9,
+    "wholeTract": 9,
+    "centreAtPeak": true,
+    "peakAngle": 20.381271687120524,
+    "medianAngle": 20.38127168712054,
+    "midDistanceCm": 0.6664047534348048,
+    "imageOutletCm": 0.7000000000000001,
+    "distanceRange": [
+      0.5914353272777325,
+      0.7253763904573527
+    ],
+    "findings": [
+      "Ángulo haz–flujo 20,4°: la velocidad se subestima un 6 % (cos θ)."
+    ]
+  },
+  {
+    "version": "antes",
+    "id": "inferior-rwma",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 15.220085151103897,
+    "modelVtiCm": 19.34328512250421,
+    "frames": 11,
+    "wholeBlood": 8,
+    "centreInTract": 11,
+    "wholeTract": 8,
+    "centreAtPeak": true,
+    "peakAngle": 26.186404727019763,
+    "medianAngle": 26.186404727019763,
+    "midDistanceCm": 0.35929763011932375,
+    "imageOutletCm": 0.55,
+    "distanceRange": [
+      0.019345152084048224,
+      0.7759090619233364
+    ],
+    "findings": [
+      "Ángulo haz–flujo 26°: la velocidad se subestima un 10 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "inferior-rwma",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 16.733147454988234,
+    "modelVtiCm": 19.34328512250421,
+    "frames": 10,
+    "wholeBlood": 10,
+    "centreInTract": 10,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 17.680545567611766,
+    "medianAngle": 17.680545567611766,
+    "midDistanceCm": 0.7729246843495945,
+    "imageOutletCm": 0.8500000000000001,
+    "distanceRange": [
+      0.42768778740525715,
+      1.1684223301201389
+    ],
+    "findings": [
+      "Ángulo haz–flujo 21,4°: la velocidad se subestima un 7 % (cos θ)."
+    ]
+  },
+  {
+    "version": "antes",
+    "id": "inferior-rwma",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 19.34328512250421,
+    "frames": 18,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "inferior-rwma",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 18.214495508930334,
+    "modelVtiCm": 19.34328512250421,
+    "frames": 10,
+    "wholeBlood": 10,
+    "centreInTract": 10,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 19.65634114973283,
+    "medianAngle": 19.656341149732825,
+    "midDistanceCm": 0.8051716415388596,
+    "imageOutletCm": 1,
+    "distanceRange": [
+      0.6226423342302244,
+      1.1264591762002234
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "aortic-stenosis-severe",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 18.638386546410754,
+    "modelVtiCm": 22.52202207277305,
+    "frames": 11,
+    "wholeBlood": 9,
+    "centreInTract": 11,
+    "wholeTract": 9,
+    "centreAtPeak": true,
+    "peakAngle": 26.285074126916555,
+    "medianAngle": 26.285074126916566,
+    "midDistanceCm": 0.5336650353742287,
+    "imageOutletCm": 0.6000000000000001,
+    "distanceRange": [
+      0.1366010730218362,
+      0.7790724395729463
+    ],
+    "findings": [
+      "Ángulo haz–flujo 26°: la velocidad se subestima un 10 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "aortic-stenosis-severe",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 21.730500466299603,
+    "modelVtiCm": 22.52202207277305,
+    "frames": 10,
+    "wholeBlood": 10,
+    "centreInTract": 10,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 20.754807186246293,
+    "medianAngle": 20.75480718624631,
+    "midDistanceCm": 0.5738808356980278,
+    "imageOutletCm": 0.625,
+    "distanceRange": [
+      0.3000784183415106,
+      0.9193854087811062
+    ],
+    "findings": [
+      "Ángulo haz–flujo 20,8°: la velocidad se subestima un 6 % (cos θ)."
+    ]
+  },
+  {
+    "version": "antes",
+    "id": "aortic-stenosis-severe",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 22.52202207277305,
+    "frames": 19,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "aortic-stenosis-severe",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 18.561727913524525,
+    "modelVtiCm": 22.52202207277305,
+    "frames": 11,
+    "wholeBlood": 11,
+    "centreInTract": 11,
+    "wholeTract": 11,
+    "centreAtPeak": true,
+    "peakAngle": 19.27063727846157,
+    "medianAngle": 18.37362538639116,
+    "midDistanceCm": 0.5207124004925813,
+    "imageOutletCm": 0.5,
+    "distanceRange": [
+      0.4794972775318761,
+      0.8650053766752368
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "hocm-sam",
+    "anatomy": "analytic",
+    "quality": "sin VTI",
+    "pw": true,
+    "vtiCm": null,
+    "modelVtiCm": 18.66670127487288,
+    "frames": 15,
+    "wholeBlood": 11,
+    "centreInTract": 15,
+    "wholeTract": 11,
+    "centreAtPeak": true,
+    "peakAngle": 26.063877187444298,
+    "medianAngle": 26.063877187444298,
+    "midDistanceCm": 0.4419242683064355,
+    "imageOutletCm": 0.4,
+    "distanceRange": [
+      0.02685304390827069,
+      0.7544464743938639
+    ],
+    "findings": [
+      "El flujo supera el rango PW sin ambigüedad a esta profundidad. Revisa la muestra y la ventana antes de medir.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "hocm-sam",
+    "anatomy": "analytic",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 23.77696614368567,
+    "modelVtiCm": 18.66670127487288,
+    "frames": 10,
+    "wholeBlood": 10,
+    "centreInTract": 10,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 17.716440920859775,
+    "medianAngle": 16.607117573471932,
+    "midDistanceCm": 1.1009274345522482,
+    "imageOutletCm": 1.1500000000000001,
+    "distanceRange": [
+      0.7367111836480129,
+      1.4391289337877529
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "hocm-sam",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 18.66670127487288,
+    "frames": 17,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "hocm-sam",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 10.785218151677558,
+    "modelVtiCm": 18.66670127487288,
+    "frames": 12,
+    "wholeBlood": 12,
+    "centreInTract": 12,
+    "wholeTract": 12,
+    "centreAtPeak": true,
+    "peakAngle": 14.012050608159699,
+    "medianAngle": 12.83095156129247,
+    "midDistanceCm": 0.9879790535199147,
+    "imageOutletCm": 1.05,
+    "distanceRange": [
+      0.8996090110009798,
+      1.4460813476064647
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "mvp-primary-mr",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 12.433815365478734,
+    "modelVtiCm": 13.339130990522312,
+    "frames": 9,
+    "wholeBlood": 7,
+    "centreInTract": 8,
+    "wholeTract": 7,
+    "centreAtPeak": true,
+    "peakAngle": 27.190946505564895,
+    "medianAngle": 27.190946505564906,
+    "midDistanceCm": 0.4936330801875326,
+    "imageOutletCm": 0.6000000000000001,
+    "distanceRange": [
+      -0.00003424415798386482,
+      0.8523095288400786
+    ],
+    "findings": [
+      "Ángulo haz–flujo 27°: la velocidad se subestima un 11 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "mvp-primary-mr",
+    "anatomy": "analytic",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 12.399601100961736,
+    "modelVtiCm": 13.339130990522312,
+    "frames": 12,
+    "wholeBlood": 12,
+    "centreInTract": 12,
+    "wholeTract": 12,
+    "centreAtPeak": true,
+    "peakAngle": 17.41309344532762,
+    "medianAngle": 17.413093445327576,
+    "midDistanceCm": 0.6673865463829549,
+    "imageOutletCm": 0.7250000000000001,
+    "distanceRange": [
+      0.1938599329770654,
+      1.1456988286619207
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "mvp-primary-mr",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 13.339130990522312,
+    "frames": 18,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "mvp-primary-mr",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 11.984235915402321,
+    "modelVtiCm": 13.339130990522312,
+    "frames": 11,
+    "wholeBlood": 11,
+    "centreInTract": 11,
+    "wholeTract": 11,
+    "centreAtPeak": true,
+    "peakAngle": 17.175095186395815,
+    "medianAngle": 17.17509518639579,
+    "midDistanceCm": 0.849017088666268,
+    "imageOutletCm": 1.2750000000000001,
+    "distanceRange": [
+      0.6746858009660354,
+      1.2033869228862237
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "pulmonary-hypertension-rv",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 14.760117446313314,
+    "modelVtiCm": 17.63493144369418,
+    "frames": 12,
+    "wholeBlood": 10,
+    "centreInTract": 12,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 27.63988330017785,
+    "medianAngle": 27.639883300177857,
+    "midDistanceCm": 0.36687623006828995,
+    "imageOutletCm": 0.7250000000000001,
+    "distanceRange": [
+      0.01950516905482886,
+      0.8228793185774588
+    ],
+    "findings": [
+      "Ángulo haz–flujo 28°: la velocidad se subestima un 11 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "pulmonary-hypertension-rv",
+    "anatomy": "analytic",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 16.105084432386853,
+    "modelVtiCm": 17.63493144369418,
+    "frames": 9,
+    "wholeBlood": 9,
+    "centreInTract": 9,
+    "wholeTract": 9,
+    "centreAtPeak": true,
+    "peakAngle": 18.5888564697866,
+    "medianAngle": 18.588856469786577,
+    "midDistanceCm": 0.7777434251208852,
+    "imageOutletCm": 0.8500000000000001,
+    "distanceRange": [
+      0.2991491603231603,
+      1.1085914764020508
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "pulmonary-hypertension-rv",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 17.63493144369418,
+    "frames": 13,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "pulmonary-hypertension-rv",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 14.84808116762136,
+    "modelVtiCm": 17.63493144369418,
+    "frames": 11,
+    "wholeBlood": 11,
+    "centreInTract": 11,
+    "wholeTract": 11,
+    "centreAtPeak": true,
+    "peakAngle": 17.806064731393185,
+    "medianAngle": 17.616212232107692,
+    "midDistanceCm": 0.8958293947385647,
+    "imageOutletCm": 1.2000000000000002,
+    "distanceRange": [
+      0.5733343365171941,
+      1.3210667529640112
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "pericardial-effusion-tamponade",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 12.34540294938241,
+    "modelVtiCm": 14.435925796514965,
+    "frames": 10,
+    "wholeBlood": 10,
+    "centreInTract": 10,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 26.502115623459392,
+    "medianAngle": 22.863045706298003,
+    "midDistanceCm": 0.5723507927281756,
+    "imageOutletCm": 0.8250000000000001,
+    "distanceRange": [
+      0.2424955286006488,
+      0.9671330164413219
+    ],
+    "findings": [
+      "Ángulo haz–flujo 27°: la velocidad se subestima un 11 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "pericardial-effusion-tamponade",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 12.366809383987732,
+    "modelVtiCm": 14.435925796514965,
+    "frames": 12,
+    "wholeBlood": 12,
+    "centreInTract": 12,
+    "wholeTract": 12,
+    "centreAtPeak": true,
+    "peakAngle": 20.57717840906087,
+    "medianAngle": 20.577178409060828,
+    "midDistanceCm": 0.7500261438861042,
+    "imageOutletCm": 0.8250000000000001,
+    "distanceRange": [
+      0.39702218592456234,
+      1.116994427108069
+    ],
+    "findings": [
+      "Ángulo haz–flujo 20,6°: la velocidad se subestima un 6 % (cos θ)."
+    ]
+  },
+  {
+    "version": "antes",
+    "id": "pericardial-effusion-tamponade",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 14.435925796514965,
+    "frames": 12,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se pudo estabilizar A5C para colocar el cursor.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "pericardial-effusion-tamponade",
+    "anatomy": "rodero",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 12.171071556837855,
+    "modelVtiCm": 14.435925796514965,
+    "frames": 10,
+    "wholeBlood": 10,
+    "centreInTract": 10,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 20.79039740930186,
+    "medianAngle": 15.035499703349775,
+    "midDistanceCm": 0.7841416530112126,
+    "imageOutletCm": 1.05,
+    "distanceRange": [
+      0.6224051687549551,
+      1.3257449720649963
+    ],
+    "findings": [
+      "Ángulo haz–flujo 20,8°: la velocidad se subestima un 7 % (cos θ)."
+    ]
+  },
+  {
+    "version": "antes",
+    "id": "aortic-regurgitation-severe",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 35.796600727049906,
+    "modelVtiCm": 31.77088761723769,
+    "frames": 10,
+    "wholeBlood": 8,
+    "centreInTract": 9,
+    "wholeTract": 8,
+    "centreAtPeak": true,
+    "peakAngle": 26.890029809247277,
+    "medianAngle": 26.890029809247263,
+    "midDistanceCm": 0.558784327064236,
+    "imageOutletCm": 0.675,
+    "distanceRange": [
+      -0.07099368085966035,
+      0.984297388019376
+    ],
+    "findings": [
+      "Ángulo haz–flujo 27°: la velocidad se subestima un 11 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "aortic-regurgitation-severe",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 35.98213554247961,
+    "modelVtiCm": 31.77088761723769,
+    "frames": 11,
+    "wholeBlood": 11,
+    "centreInTract": 11,
+    "wholeTract": 11,
+    "centreAtPeak": true,
+    "peakAngle": 16.802649031601277,
+    "medianAngle": 16.802649031601277,
+    "midDistanceCm": 0.7931982579940483,
+    "imageOutletCm": 1.05,
+    "distanceRange": [
+      0.2407087395424461,
+      1.3254754905251709
+    ],
+    "findings": [
+      "Ángulo haz–flujo 22°: la velocidad se subestima un 7 % (cos θ)."
+    ]
+  },
+  {
+    "version": "antes",
+    "id": "aortic-regurgitation-severe",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 31.77088761723769,
+    "frames": 18,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "aortic-regurgitation-severe",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 28.063270013700624,
+    "modelVtiCm": 31.77088761723769,
+    "frames": 9,
+    "wholeBlood": 9,
+    "centreInTract": 9,
+    "wholeTract": 9,
+    "centreAtPeak": true,
+    "peakAngle": 19.435383679165444,
+    "medianAngle": 19.435383679165422,
+    "midDistanceCm": 0.7157405967380747,
+    "imageOutletCm": 1.1,
+    "distanceRange": [
+      0.5599084207186269,
+      1.1390964853254955
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "mitral-stenosis-severe",
+    "anatomy": "analytic",
+    "quality": "warn",
+    "pw": true,
+    "vtiCm": 16.865905358889435,
+    "modelVtiCm": 19.735257146105056,
+    "frames": 11,
+    "wholeBlood": 9,
+    "centreInTract": 11,
+    "wholeTract": 9,
+    "centreAtPeak": true,
+    "peakAngle": 26.382105183720324,
+    "medianAngle": 26.38210518372031,
+    "midDistanceCm": 0.3799323686903216,
+    "imageOutletCm": 0.5,
+    "distanceRange": [
+      0.015352163747936978,
+      0.8831017305988471
+    ],
+    "findings": [
+      "Ángulo haz–flujo 26°: la velocidad se subestima un 10 % (cos θ)."
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "mitral-stenosis-severe",
+    "anatomy": "analytic",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 18.12746615119729,
+    "modelVtiCm": 19.735257146105056,
+    "frames": 10,
+    "wholeBlood": 10,
+    "centreInTract": 10,
+    "wholeTract": 10,
+    "centreAtPeak": true,
+    "peakAngle": 17.007512336735434,
+    "medianAngle": 17.762625573950505,
+    "midDistanceCm": 0.7284880918965391,
+    "imageOutletCm": 0.8500000000000001,
+    "distanceRange": [
+      0.36526690073992096,
+      1.2300911462585014
+    ],
+    "findings": []
+  },
+  {
+    "version": "antes",
+    "id": "mitral-stenosis-severe",
+    "anatomy": "rodero",
+    "quality": "sin VTI",
+    "pw": false,
+    "vtiCm": null,
+    "modelVtiCm": 19.735257146105056,
+    "frames": 15,
+    "wholeBlood": 0,
+    "centreInTract": 0,
+    "wholeTract": 0,
+    "centreAtPeak": false,
+    "peakAngle": null,
+    "medianAngle": null,
+    "midDistanceCm": null,
+    "imageOutletCm": null,
+    "distanceRange": null,
+    "findings": [
+      "No se visualiza el TSVI en este corte. Adquiere una vista apical A5C o A3C.\n×"
+    ]
+  },
+  {
+    "version": "despues",
+    "id": "mitral-stenosis-severe",
+    "anatomy": "rodero",
+    "quality": "ok",
+    "pw": true,
+    "vtiCm": 18.399368093181952,
+    "modelVtiCm": 19.735257146105056,
+    "frames": 14,
+    "wholeBlood": 14,
+    "centreInTract": 14,
+    "wholeTract": 14,
+    "centreAtPeak": true,
+    "peakAngle": 17.80387075518423,
+    "medianAngle": 17.80387075518423,
+    "midDistanceCm": 0.7181252011702367,
+    "imageOutletCm": 0.9750000000000001,
+    "distanceRange": [
+      0.6142717802755079,
+      1.1068234429445196
+    ],
+    "findings": []
+  }
+]

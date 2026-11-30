@@ -32,7 +32,7 @@ import {
 } from '@/simulator/probe/pose';
 import { windowFromSkin } from '@/simulator/windows/skinWindow';
 
-import { chamberCineRun } from './acquisitionPose';
+import { chamberCineRun, sameCineProbePosition } from './acquisitionPose';
 
 import {
   insideLvot,
@@ -40,6 +40,46 @@ import {
   LVOT_GATE_LENGTH_CM,
   ventricularBlood,
 } from '@/simulator/doppler/lvotSection';
+
+/** The score of a spectral acquisition belongs to the view seen during the traced
+ * ejection. A closed valve on the freeze frame may briefly lose its outflow landmarks. */
+export function pwViewInEjection(cine: CineBuffer, reference: CineFrame, beat: number) {
+  const a = reference.acquisition;
+  if (a.modality !== 'pw' || a.stripAcquisitionId === null) return undefined;
+  const scores = [];
+  for (let offset = 0; offset > -cine.length; offset--) {
+    const f = cine.select(offset)!;
+    if (f.beatIndex < beat) break;
+    const x = f.acquisition,
+      view = f.analysis;
+    if (
+      f.beatIndex !== beat ||
+      !view?.probe ||
+      x.modality !== 'pw' ||
+      x.stripAcquisitionId !== a.stripAcquisitionId ||
+      x.modelVersion !== a.modelVersion ||
+      x.caseId !== a.caseId ||
+      x.sessionEpoch !== a.sessionEpoch ||
+      x.anatomy !== a.anatomy ||
+      x.spectral.gateLengthCm !== a.spectral.gateLengthCm ||
+      Math.abs(x.cursorThetaRad - a.cursorThetaRad) > 1e-4 ||
+      Math.abs(x.gateDepthCm - a.gateDepthCm) > 0.005 ||
+      !sameCineProbePosition(x.probe, a.probe, true) ||
+      !sameCineProbePosition(view.probe, a.probe, true) ||
+      f.phase < x.phaseMarks.ejectionStart ||
+      f.phase > x.phaseMarks.ejectionEnd
+    )
+      continue;
+    scores.push(view);
+  }
+  if (scores.length < 3) return undefined;
+  const counts = new Map<(typeof scores)[number]['bestViewId'], number>();
+  for (const v of scores) counts.set(v.bestViewId, (counts.get(v.bestViewId) ?? 0) + 1);
+  const majority = scores
+    .filter((v) => counts.get(v.bestViewId)! > scores.length / 2)
+    .sort((a, b) => a.score - b.score);
+  return majority[Math.floor((majority.length - 1) / 2)];
+}
 
 /** A small intercostal slide for guided PW. Preserve the apical imaging plane and place the
  * outflow within the fan; the gate itself will be selected on the subsequently acquired cine. */

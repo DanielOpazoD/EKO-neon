@@ -1,4 +1,4 @@
-import { focusLvotPw, gateFromEjectionCine } from '@/simulator/measurements/lvotPwAcquisition';
+import { focusLvotPw, gateFromEjectionCine, pwViewInEjection } from '@/simulator/measurements/lvotPwAcquisition';
 import { aimLvotSurvey } from '@/simulator/measurements/lvotSurvey';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 import type { ProbeControl } from '@/simulator/probe/pose';
@@ -369,5 +369,9 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     return null;
   const annulus = req.kind === 'autoMeasureStrip' && req.target === 'tapse'
     ? tapseCine(ctx.cine, ctx.strips.historyId) : undefined;
-  return ctx.strips.request(req, ctx.phaseMarks(), annulus);
+  const response = ctx.strips.request(req, ctx.phaseMarks(), annulus);
+  if (req.kind === 'autoTraceBeat' && req.outflow === 'lvot' && response?.kind === 'autoTraceBeat' &&
+      response.result.ok && ctx.displayedFrame)
+    response.pwEjectionView = pwViewInEjection(ctx.cine, ctx.displayedFrame, response.result.beatIndex);
+  return response;
 }

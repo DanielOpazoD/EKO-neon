@@ -6,6 +6,7 @@ import { DEFAULT_SPECTRAL } from '@/simulator/doppler/spectral/spectrum';
 import { DEFAULT_ACQUISITION, type Scene } from '@/simulator/renderer/types';
 import { CineBuffer, type CineFrame } from './cineBuffer';
 import { wallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
+import { pwViewInEjection } from '@/simulator/measurements/lvotPwAcquisition';
 import { computeAutoPlaxMeasurements } from '@/simulator/measurements/autoPlax';
 
 test('PLAX does not combine an isolated TD with TS on a different beat or an earlier visit to a plane', () => {
@@ -92,6 +93,29 @@ function makeCineFrame(frameId: number, phase: number, timeS: number, fillByte: 
     analysis: null,
   };
 }
+
+test('la calidad del VTI procede de la eyección trazada en la misma muestra y posición', () => {
+  const cine = new CineBuffer(16);
+  const acquire = (beat: number, phase: number, score: number, strip = 8, depth = 7, view = 'a5c') => {
+    const frame = makeCineFrame(cine.length, phase, beat + phase, 0);
+    Object.assign(frame.acquisition, { modality: 'pw', stripAcquisitionId: strip, gateDepthCm: depth });
+    frame.analysis = { probe: frame.acquisition.probe, score, bestViewId: view } as NonNullable<CineFrame['analysis']>;
+    cine.capture(frame);
+  };
+  acquire(2, 0.2, 95);
+  acquire(3, 0.10, 98, 7);
+  acquire(3, 0.13, 99, 8, 10);
+  acquire(3, 0.16, 90, 8, 7, 'plax');
+  acquire(3, 0.20, 42);
+  acquire(3, 0.24, 78);
+  acquire(3, 0.28, 56);
+  acquire(3, 0.75, 25);
+  acquire(4, 0.12, 80);
+  const ejection = pwViewInEjection(cine, cine.newest!, 3);
+  assert.equal(ejection?.bestViewId, 'a5c');
+  assert.equal(ejection?.score, 56);
+  assert.equal(pwViewInEjection(cine, cine.newest!, 4), undefined);
+});
 
 test('motilidad usa TD y TS del latido visible en congelado y del último evaluable en vivo', () => {
   const cine = new CineBuffer(12);
