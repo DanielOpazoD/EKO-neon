@@ -22,6 +22,11 @@ const [
   plaxWidth = '80',
 ] = process.argv.slice(2);
 assert(destination, 'Indica una carpeta de salida.');
+const quality = process.env.EKO_CINE_QUALITY || 'high';
+assert(['low', 'medium', 'high'].includes(quality), 'Calidad de adquisición desconocida.');
+const gainOverride = process.env.EKO_CINE_GAIN_DB;
+const gainDb = gainOverride === undefined ? undefined : Number(gainOverride);
+assert(gainDb === undefined || (Number.isFinite(gainDb) && Math.abs(gainDb) <= 30), 'Ganancia fuera del intervalo del equipo.');
 const root = resolve(source),
   out = resolve(destination);
 const { chromium } = createRequire(import.meta.url)(
@@ -65,7 +70,7 @@ try {
       ).split(',')) {
         const folder = join(out, id, anatomy, view);
         const data = await page.evaluate(
-          async ({ id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth }) => {
+          async ({ id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb }) => {
             const [catalog, sim, base, models, gpuFactory, pose, shapes, map] = await Promise.all([
               import('/src/cases/index.ts'),
               import('/src/simulator/core/simulatorCore.ts'),
@@ -81,7 +86,7 @@ try {
             const input = base.baseInput({
               display,
               patient: models.REST_PATIENT,
-              quality: 'high',
+              quality,
               needStructure: true,
               modality: '2d',
               anatomy,
@@ -92,6 +97,7 @@ try {
             input.settings = {
               ...input.settings,
               depthCm: depth,
+              ...(gainDb === undefined ? {} : { gainDb }),
               sectorDeg: view === 'a4c' ? Number(apicalWidth) : view === 'plax' ? Number(plaxWidth) : 80,
             };
             const surface = new OffscreenCanvas(4, 4);
@@ -131,26 +137,28 @@ try {
                 elapsed = [];
               const rr = 60 / model.rhythm.heartRateBpm;
               const fac = side === 'fac';
-              const walls = side === 'walls' || fac;
-              const commonClock = fac || (walls && sampling === '15hz');
+              const outflow = side === 'tsvi' && view === 'plax';
+              const staged = fac || outflow;
+              const walls = side === 'walls' || staged;
+              const commonClock = staged || (walls && sampling === '15hz');
               const stationaryFrames = commonClock ? 32 : 42;
-              const facSweep = [], facStops = [], facStages = [];
-              if (fac) {
+              const tilts = [], stops = [], stages = [];
+              if (staged) {
                 const dwell = Math.ceil(4 * rr * 15) + 2;
                 for (const degrees of [0, 4, -4, 0]) {
-                  const from = facSweep.at(-1) ?? 0;
-                  for (let angle = from; angle !== degrees; angle += Math.sign(degrees - from)) facSweep.push(angle);
-                  const first = facSweep.length;
-                  facSweep.push(...Array(dwell).fill(degrees));
-                  facStops.push({ first, last: facSweep.length - 1, degrees });
+                  const from = tilts.at(-1) ?? 0;
+                  for (let angle = from; angle !== degrees; angle += Math.sign(degrees - from)) tilts.push(angle);
+                  const first = tilts.length;
+                  tilts.push(...Array(dwell).fill(degrees));
+                  stops.push({ first, last: tilts.length - 1, degrees });
                 }
               }
-              const count = fac ? facSweep.length : walls ? (commonClock ? 68 : 87) : 26;
+              const count = staged ? tilts.length : walls ? (commonClock ? 68 : 87) : 26;
               const visualSweep = [1, 2, 3, 4, 4, 4, 3, 2, 1, 0, -1, -2, -3, -4, -4, -4, -3, -2, -1, 0];
               let polar, sector, automatic, bundle, controles, measurements;
               for (let i = 0; i < count; i++) {
                 const tilt = walls
-                  ? (motion === 'fixed' ? 0 : fac ? facSweep[i] : visualSweep[i - stationaryFrames] ?? 0)
+                  ? (motion === 'fixed' ? 0 : staged ? tilts[i] : visualSweep[i - stationaryFrames] ?? 0)
                   : i < 19 ? 0 : [-4, -3, -1.5, 0, 1.5, 3, 4][i - 19];
                 const probe = tilt ? pose.nudgedControl(ctrl, tilt, 0) : ctrl;
                 core.setInput({ ...input, probe });
@@ -185,8 +193,8 @@ try {
                   i,
                   id: f.frameId,
                   phase: f.phase,
-                  beat: fac ? f.beatIndex : undefined,
-                  phaseMarks: fac ? f.acquisition.phaseMarks : undefined,
+                  beat: staged ? f.beatIndex : undefined,
+                  phaseMarks: staged ? f.acquisition.phaseMarks : undefined,
                   t: f.timeS,
                   tilt,
                   es:
@@ -219,12 +227,14 @@ try {
                       }
                     : res;
                 }
-                if (fac && facStops.some(stop => stop.last === i)) {
-                  const info = facStops[facStages.length];
-                  const result = core.request({ kind: 'autoChamberVolume', chamber: 'rv' }).result;
-                  facStages.push({ ...info, result });
+                if (staged && stops[stages.length]?.last === i) {
+                  const info = stops[stages.length];
+                  const start = performance.now();
+                  const request = outflow ? { kind: 'autoPlax' } : { kind: 'autoChamberVolume', chamber: 'rv' };
+                  const result = core.request(request).result;
+                  stages.push({ ...info, result, ...(outflow ? { elapsedMs: performance.now() - start } : {}) });
                 }
-                if (!fac && walls && i === stationaryFrames - 1) {
+                if (!staged && walls && i === stationaryFrames - 1) {
                   measurements = {};
                   if (view === 'plax') {
                     measurements.plax = core.request({ kind: 'autoPlax' }).result;
@@ -280,6 +290,7 @@ try {
                 view,
                 anatomy,
                 display,
+                quality,
                 depth,
                 sector,
                 polar,
@@ -293,7 +304,8 @@ try {
                 apCm: model.anatomy.la.apDiameterCm,
                 automatic,
                 measurements,
-                facStages: fac ? facStages : undefined,
+                facStages: fac ? stages : undefined,
+                plaxStages: outflow ? stages : undefined,
                 controles,
                 frames,
               };
@@ -302,7 +314,7 @@ try {
               gl.getExtension('WEBGL_lose_context')?.loseContext();
             }
           },
-          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth },
+          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb },
         );
         await mkdir(folder, { recursive: true });
         const raw = [];

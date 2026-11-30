@@ -64,6 +64,7 @@ export interface AutoPlaxSuccess {
   esFrameId: number | null;
   edOffset: number;
   aorticRootClipped?: boolean;
+  lvotLimit?: LvotLimit;
 }
 
 export interface AutoPlaxFailure {
@@ -82,12 +83,6 @@ const LV_CAVITY_RUN_SET = new Set<number>([
   Structure.PapillaryMuscle,
 ]);
 const MITRAL_SET = new Set<number>([Structure.MitralAnterior, Structure.MitralPosterior]);
-const LVOT_LUMEN_SET = new Set<number>([
-  Structure.Lvot,
-  Structure.AorticRoot,
-  Structure.LvCavity,
-  Structure.AorticValve,
-]);
 const BLOOD_SET = new Set<number>([
   Structure.LvCavity,
   Structure.RvCavity,
@@ -586,109 +581,157 @@ function extractPlaxLvEsAtTransect(
   return null;
 }
 
-/** Measure ASE LVOT diameter (~0.5 cm proximal to aortic annulus, inner-edge to inner-edge) on mid-systole PLAX. */
+type LvotLimit = 'tract' | 'annulus' | 'walls' | 'signal';
+type LvotReading = { segment: CmSegment; limit?: never } | { segment: null; limit: LvotLimit };
+type LvotPlane = { x: number; y: number; ux: number; uy: number; px: number; py: number };
+const isSubvalvularBlood = (id: number) => id === Structure.Lvot || id === Structure.LvCavity;
+const isAorticSide = (id: number) => id === Structure.AorticRoot || id === Structure.AorticValve;
+
+/** Occupancy between the centres of the four acquired polar cells. An unsampled margin cannot close a lumen. */
+function polarOccupancy(g: PolarGrid, x: number, y: number, belongs: (id: number) => boolean): number {
+  const l = (Math.atan2(x, y) / g.sectorRad + 0.5) * g.lines - 0.5;
+  const s = Math.hypot(x, y) / g.dr - 0.5;
+  const il = Math.floor(l), is = Math.floor(s);
+  if (il < 0 || il + 1 >= g.lines || is < 0 || is + 1 >= g.samples) return NaN;
+  const index = il * g.samples + is, fracS = s - is, fracL = l - il;
+  const row = (i: number) => (1 - fracS) * Number(belongs(g.structure[i]!)) + fracS * Number(belongs(g.structure[i + 1]!));
+  return (1 - fracL) * row(index) + fracL * row(index + g.samples);
+}
+
+/** Fit longitudinal distance t against transverse distance s along the subvalvular–aortic interface. */
+function fitHinge(points: { s: number; t: number }[], aperture: number) {
+  if (points.length < 5 || points[points.length - 1]!.s - points[0]!.s < 0.3 * aperture) return null;
+  const meanS = points.reduce((sum, p) => sum + p.s, 0) / points.length;
+  const meanT = points.reduce((sum, p) => sum + p.t, 0) / points.length;
+  let ss = 0, st = 0;
+  for (const p of points) {
+    ss += (p.s - meanS) ** 2;
+    st += (p.s - meanS) * (p.t - meanT);
+  }
+  const slope = st / ss;
+  return { slope, intercept: meanT - slope * meanS };
+}
+
+function acquiredLvotPlane(axes: NonNullable<ReturnType<typeof detectPlaxFrameAxes>>): LvotPlane | null {
+  const { grid: g, lvot, ao } = axes;
+  const valve = collectPoints(g, s => s === Structure.AorticValve);
+  if (valve.pts.length < 6) return null;
+  const dx = ao.cx - lvot.cx, dy = ao.cy - lvot.cy;
+  const length = Math.hypot(dx, dy);
+  if (length < 0.3) return null;
+  const ux = dx / length, uy = dy / length;
+  const { px, py } = perpDown(ux, uy);
+  const offsets = valve.pts.map(p => (p.x - valve.cx) * px + (p.y - valve.cy) * py).sort((a, b) => a - b);
+  const first = offsets[0]!, aperture = offsets[offsets.length - 1]! - first;
+  if (aperture < 0.9 || aperture > 4) return null;
+  const cell = Math.max(g.dr, Math.hypot(valve.cx, valve.cy) * g.dth);
+  const open = offsets.some((s, i) => {
+    if (i < 2 || i > offsets.length - 2) return false;
+    const previous = offsets[i - 1]!;
+    const center = ((s + previous) / 2 - first) / aperture;
+    return center > 0.2 && center < 0.8 && s - previous >= 2 * cell;
+  });
+  if (!open) return null;
+
+  // Sample the central lumen, away from the lateral vessel walls. Open cusp tips can extend into
+  // the sinus; the boundary between the acquired subvalvular lumen and the aortic side is local.
+  const crossings: { s: number; t: number }[] = [];
+  const step = 0.02;
+  for (let ray = -5; ray <= 5; ray++) {
+    const s = 0.32 * aperture * ray / 5;
+    const x = valve.cx + s * px, y = valve.cy + s * py;
+    const support = (t: number, match: (id: number) => boolean) => polarOccupancy(g, x + t * ux, y + t * uy, match);
+    let best: number | undefined;
+    let previous = support(-1.55, isAorticSide);
+    for (let t = -1.55 + step; t <= 0.36; t += step) {
+      const current = support(t, isAorticSide);
+      if (previous < 0.5 && current >= 0.5 && support(t - 2 * step, isSubvalvularBlood) > 0.5 &&
+        support(t + 3 * step, isAorticSide) > 0.5) {
+        const crossing = t - step + step * (0.5 - previous) / (current - previous);
+        if (best === undefined || Math.abs(crossing + 0.4) < Math.abs(best + 0.4)) best = crossing;
+      }
+      previous = current;
+    }
+    if (best !== undefined) crossings.push({ s, t: best });
+  }
+  const initial = fitHinge(crossings, aperture);
+  if (!initial) return null;
+  const residual = (p: { s: number; t: number }) => Math.abs(p.t - initial.intercept - initial.slope * p.s);
+  const errors = crossings.map(residual).sort((a, b) => a - b);
+  const tolerance = Math.max(cell, 2.5 * errors[Math.floor(errors.length / 2)]!);
+  const supported = crossings.filter(p => residual(p) <= tolerance);
+  const plane = fitHinge(supported, aperture);
+  if (!plane || Math.abs(plane.slope) > 1) return null;
+  const squaredError = supported.reduce((sum, p) => sum + (p.t - plane.intercept - plane.slope * p.s) ** 2, 0);
+  if (squaredError / supported.length > cell ** 2) return null;
+  const scale = Math.hypot(1, plane.slope);
+  return {
+    x: valve.cx + plane.intercept * ux, y: valve.cy + plane.intercept * uy,
+    ux: (ux - plane.slope * px) / scale, uy: (uy - plane.slope * py) / scale,
+    px: (px + plane.slope * ux) / scale, py: (py + plane.slope * uy) / scale,
+  };
+}
+
+function subvalvularEdge(g: PolarGrid, plane: LvotPlane, ox: number, oy: number, sign: number) {
+  let previous = polarOccupancy(g, ox, oy, isSubvalvularBlood);
+  if (!(previous >= 0.5)) return null;
+  const step = 0.02;
+  for (let d = step; d <= 2.9; d += step) {
+    const s = sign * d;
+    const current = polarOccupancy(g, ox + s * plane.px, oy + s * plane.py, isSubvalvularBlood);
+    if (!Number.isFinite(current)) return null;
+    if (current < 0.5) return sign * (d - step + step * (previous - 0.5) / (previous - current));
+    previous = current;
+  }
+  return null;
+}
+
+/** Mesosystolic inner edges on a parallel, strictly ventricular side of the acquired aortic valve plane. */
+function readPlaxLvotDiameter(
+  structure: Uint8Array,
+  spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
+  display?: Uint8ClampedArray,
+): LvotReading {
+  const axes = detectPlaxFrameAxes(structure, spec, display);
+  if (!axes || axes.lvot.pts.length < 6) return { segment: null, limit: 'tract' };
+  const plane = acquiredLvotPlane(axes);
+  if (!plane) return { segment: null, limit: 'annulus' };
+  const { grid: g } = axes, { ux, uy, px, py } = plane;
+  // Start at the intended proximal station. A dilated ventricle may merge into the tract here.
+  // Move only within the acquired subvalvular band until the tract itself accounts for the lumen.
+  for (const distance of [0.42, 0.36, 0.48, 0.30, 0.54, 0.24, 0.60, 0.18, 0.12]) {
+    const ox = plane.x - distance * ux, oy = plane.y - distance * uy;
+    const a = subvalvularEdge(g, plane, ox, oy, -1), b = subvalvularEdge(g, plane, ox, oy, 1);
+    if (a === null || b === null || b - a < 1.3 || b - a > 3.2) continue;
+    const at = (s: number) => sampleAtCm(g, ox + s * px, oy + s * py);
+    const anterior = at(a - 0.13), posterior = at(b + 0.13);
+    if (!SEPTAL_WALL_SET.has(anterior) && anterior !== Structure.AorticRoot) continue;
+    if (posterior !== Structure.AorticRoot && posterior !== Structure.MitralAnterior &&
+      posterior !== Structure.AortomitralCurtain && posterior !== Structure.MitralAnnulus && posterior !== Structure.LvWallSeptal) continue;
+    let tract = 0;
+    for (let i = 0; i < 24; i++) if (at(a + (i + 0.5) * (b - a) / 24) === Structure.Lvot) tract++;
+    if (tract < 16) continue;
+    // Brightness can withhold an unreadable acquisition. It never shifts either endpoint.
+    if (display) {
+      let min = 255, max = 0;
+      for (let s = a - 0.22; s <= b + 0.22; s += 0.04) {
+        const gray = sampleDisplayAtCm(g, ox + s * px, oy + s * py);
+        min = Math.min(min, gray);
+        max = Math.max(max, gray);
+      }
+      if (max - min < 6) return { segment: null, limit: 'signal' };
+    }
+    return { segment: segFromRay(ox, oy, px, py, a, b) };
+  }
+  return { segment: null, limit: 'walls' };
+}
+
 export function extractPlaxLvotDiameter(
   structure: Uint8Array,
   spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
   display?: Uint8ClampedArray,
 ): CmSegment | null {
-  const axes = detectPlaxFrameAxes(structure, spec, display);
-  if (!axes || axes.lvot.pts.length < 6) return null;
-  const { grid: g, lvot, ao, uAo, pAo } = axes;
-
-  // Locate aortic valve / annular plane along uAo (projection relative to lvot centroid)
-  const av = collectPoints(g, (s) => s === Structure.AorticValve);
-  let tAnn = 0.5;
-  if (av.pts.length >= 2) {
-    let minAvT = Infinity;
-    for (const p of av.pts) {
-      const t = (p.x - lvot.cx) * uAo.ux + (p.y - lvot.cy) * uAo.uy;
-      if (t < minAvT) minAvT = t;
-    }
-    tAnn = minAvT;
-  } else if (ao.pts.length >= 4) {
-    let minAoT = Infinity;
-    for (const p of ao.pts) {
-      const t = (p.x - lvot.cx) * uAo.ux + (p.y - lvot.cy) * uAo.uy;
-      if (t < minAoT) minAoT = t;
-    }
-    tAnn = minAoT;
-  }
-
-  // ASE 2015/2019 station: ~0.4–0.5 cm proximal (toward LV) from aortic leaflet insertion.
-  // Allow scanning slightly closer to the annulus (+0.48 cm) for severely dilated LVs (HFrEF)
-  // where the basal septum meets the outflow tract closer to the aortic valve hinge.
-  const tTarget = tAnn - 0.42;
-  const stepCm = 0.02;
-  let best: { seg: CmSegment; score: number } | null = null;
-
-  for (let dt = -0.3; dt <= 0.48; dt += 0.06) {
-    const t = tTarget + dt;
-    const ox = lvot.cx + uAo.ux * t;
-    const oy = lvot.cy + uAo.uy * t;
-
-    // Scan LVOT lumen (including LvCavity at proximal station in dilated ventricles, stopping at septum/mitral/aortic wall)
-    const runs = rayRuns(
-      g,
-      ox,
-      oy,
-      pAo.px,
-      pAo.py,
-      -2.6,
-      2.6,
-      stepCm,
-      (s) => LVOT_LUMEN_SET.has(s),
-    );
-    if (!runs.length) continue;
-
-    // Choose the run closest to s = 0 (LVOT centerline)
-    let run = runs[0]!;
-    let bestCenterDist = Math.abs(0.5 * (run.s0 + run.s1));
-    for (const r of runs) {
-      const d = Math.abs(0.5 * (r.s0 + r.s1));
-      if (d < bestCenterDist) {
-        bestCenterDist = d;
-        run = r;
-      }
-    }
-
-    // Trim bright vessel wall echoes (`Structure.AorticRoot` VesselWall at the posterior aortomitral continuity)
-    const trimmed = trimBrightVesselWall(g, ox, oy, pAo.px, pAo.py, run.s0, run.s1, 0.35, stepCm);
-    const len = trimmed.s1 - trimmed.s0;
-    if (len < 1.3 || len > 3.2) continue;
-
-    // Count Lvot/AorticRoot structure share along trimmed lumen (required >= 50% by technique.ts)
-    let targetCount = 0;
-    const samplesN = 16;
-    for (let k = 0; k < samplesN; k++) {
-      const s = trimmed.s0 + ((k + 0.5) / samplesN) * len;
-      const st = sampleAtCm(g, ox + pAo.px * s, oy + pAo.py * s);
-      if (st === Structure.Lvot || st === Structure.AorticRoot) targetCount++;
-    }
-    const targetShare = targetCount / samplesN;
-    if (targetShare < 0.5) continue;
-
-    // Anterior border must be ventricular septum (or vessel wall), posterior border aortic wall/AML/curtain
-    const antSt = sampleAtCm(g, ox + pAo.px * (trimmed.s0 - 0.14), oy + pAo.py * (trimmed.s0 - 0.14));
-    const postSt = sampleAtCm(g, ox + pAo.px * (trimmed.s1 + 0.12), oy + pAo.py * (trimmed.s1 + 0.12));
-    const postDisp = sampleDisplayAtCm(
-      g,
-      ox + pAo.px * (trimmed.s1 + 0.06),
-      oy + pAo.py * (trimmed.s1 + 0.06),
-    );
-    const antOk = isTissue(antSt) || antSt === Structure.AorticRoot;
-    const postOk =
-      isTissue(postSt) ||
-      postSt === Structure.AorticRoot ||
-      (g.display !== undefined && postDisp >= 60);
-    if (!antOk || !postOk) continue;
-
-    const score = targetShare * 2.5 - Math.abs(dt) * 3.0 - bestCenterDist * 0.5;
-    if (!best || score > best.score) {
-      best = { seg: segFromRay(ox, oy, pAo.px, pAo.py, trimmed.s0, trimmed.s1), score };
-    }
-  }
-  return best?.seg ?? null;
+  return readPlaxLvotDiameter(structure, spec, display).segment;
 }
 
 /** Measure Aortic Root Sinuses of Valsalva maximum perpendicular diameter on end-diastolic PLAX. */
@@ -1002,15 +1045,17 @@ export function computeAutoPlaxMeasurements(
   if (rootReading.segment) calipers.push(makeCaliper('aortic-root', 'ed', edFrame, edPick.offset, rootReading.segment));
 
   // 2. Mid-systole: LVOT diameter (0.5 cm proximal to open AV annulus)
+  let lvotLimit: LvotLimit | undefined;
   if (midSysFrame && midSysPick) {
-    const lvotSeg = extractPlaxLvotDiameter(
+    const reading = readPlaxLvotDiameter(
       midSysFrame.structure,
       midSysFrame.spec,
       midSysFrame.display,
     );
-    if (lvotSeg) {
+    lvotLimit = reading.limit;
+    if (reading.segment) {
       calipers.push(
-        makeCaliper('lvot-diameter', 'mid-systole', midSysFrame, midSysPick.offset, lvotSeg),
+        makeCaliper('lvot-diameter', 'mid-systole', midSysFrame, midSysPick.offset, reading.segment),
       );
     }
   }
@@ -1042,6 +1087,7 @@ export function computeAutoPlaxMeasurements(
     ok: true,
     calipers: visible,
     ...(rootReading.clipped ? { aorticRootClipped: true } : {}),
+    ...(lvotLimit ? { lvotLimit } : {}),
     edFrameId: edFrame.frameId,
     midSysFrameId: visible.find(c => c.phaseBucket === 'mid-systole')?.frameId ?? null,
     esFrameId: visible.find(c => c.phaseBucket === 'es')?.frameId ?? null,

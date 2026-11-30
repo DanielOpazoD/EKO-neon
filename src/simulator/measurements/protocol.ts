@@ -65,7 +65,7 @@ export const MEASUREMENT_SPECS: MeasurementSpec[] = [
       label: 'TSVI, 0,5 cm proximal al anillo, borde interno a borde interno',
     },
     instruction:
-      'PLAX, zoom sobre el TSVI, cuadro de mesosístole (válvula abierta): caliper de borde interno a borde interno paralelo al anillo.',
+      'En PLAX, amplía el TSVI y barre suavemente hasta ver su mayor diámetro con las dos paredes definidas. En mesosístole, mide justo bajo la válvula abierta, de borde interno a borde interno y paralelo al anillo.',
     truth: (t) => t.lvot.diameterCm,
     tolerancePct: 8,
     referenceIds: ['ase-tte-2019', 'ase-eacvi-aortic-stenosis-2017'],
