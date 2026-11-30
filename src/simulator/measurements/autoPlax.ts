@@ -1,4 +1,5 @@
-import { chamberCineRun } from './acquisitionPose';
+import { chamberCineRun, sameCineProbePosition } from './acquisitionPose';
+import { assessLvotSweep, type LvotSweep } from './lvotSweep';
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition, PhaseMarks } from '@/simulator/core/protocol';
@@ -65,6 +66,7 @@ export interface AutoPlaxSuccess {
   edOffset: number;
   aorticRootClipped?: boolean;
   lvotLimit?: LvotLimit;
+  lvotSweep?: LvotSweep;
 }
 
 export interface AutoPlaxFailure {
@@ -581,7 +583,7 @@ function extractPlaxLvEsAtTransect(
   return null;
 }
 
-type LvotLimit = 'tract' | 'annulus' | 'walls' | 'signal';
+type LvotLimit = 'tract' | 'annulus' | 'walls' | 'signal' | 'eccentric' | 'moving';
 type LvotReading = { segment: CmSegment; limit?: never } | { segment: null; limit: LvotLimit };
 type LvotPlane = { x: number; y: number; ux: number; uy: number; px: number; py: number };
 const isSubvalvularBlood = (id: number) => id === Structure.Lvot || id === Structure.LvCavity;
@@ -1046,6 +1048,7 @@ export function computeAutoPlaxMeasurements(
 
   // 2. Mid-systole: LVOT diameter (0.5 cm proximal to open AV annulus)
   let lvotLimit: LvotLimit | undefined;
+  let lvotSweep: LvotSweep | undefined;
   if (midSysFrame && midSysPick) {
     const reading = readPlaxLvotDiameter(
       midSysFrame.structure,
@@ -1053,10 +1056,13 @@ export function computeAutoPlaxMeasurements(
       midSysFrame.display,
     );
     lvotLimit = reading.limit;
-    if (reading.segment) {
-      calipers.push(
-        makeCaliper('lvot-diameter', 'mid-systole', midSysFrame, midSysPick.offset, reading.segment),
-      );
+    if (reading.segment && !sameCineProbePosition(midSysFrame.acquisition.probe, displayed.acquisition.probe, true)) {
+      lvotLimit = 'moving';
+    } else if (reading.segment) {
+      lvotSweep = assessLvotSweep(cine, displayed, midSysFrame, reading.segment, f =>
+        extractPlaxLvotDiameter(f.structure, f.spec, f.display));
+      if (lvotSweep.status === 'eccentric') lvotLimit = 'eccentric';
+      else calipers.push(makeCaliper('lvot-diameter', 'mid-systole', midSysFrame, midSysPick.offset, reading.segment));
     }
   }
 
@@ -1088,6 +1094,7 @@ export function computeAutoPlaxMeasurements(
     calipers: visible,
     ...(rootReading.clipped ? { aorticRootClipped: true } : {}),
     ...(lvotLimit ? { lvotLimit } : {}),
+    ...(lvotSweep ? { lvotSweep } : {}),
     edFrameId: edFrame.frameId,
     midSysFrameId: visible.find(c => c.phaseBucket === 'mid-systole')?.frameId ?? null,
     esFrameId: visible.find(c => c.phaseBucket === 'es')?.frameId ?? null,

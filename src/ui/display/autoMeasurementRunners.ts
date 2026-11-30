@@ -1,5 +1,6 @@
 import { loadCaseById } from '@/cases';
 import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import { compareLvotCuts, type LvotCut } from '@/simulator/measurements/lvotSweep';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
 import { circularArea } from '@/clinical/formulas';
 import { evaluateTechnique } from '@/education/technique';
@@ -337,7 +338,8 @@ export function commitAutoPlax(res: AutoPlaxSuccess): void {
       beatIndex: c.beatIndex,
       rrS: c.rrS,
       ...(c.measurementId === 'lvot-diameter'
-        ? { derived: { areaCm2: circularArea(c.valueCm) } }
+        ? { derived: { areaCm2: circularArea(c.valueCm) },
+          ...(res.lvotSweep && res.lvotSweep.status !== 'eccentric' ? { lvotDiameterPlane: res.lvotSweep.status } : {}) }
         : {}),
       imageQualityScore: c.gainScore,
       userAssisted: true,
@@ -350,7 +352,7 @@ export function commitAutoPlax(res: AutoPlaxSuccess): void {
 }
 
 /** Request automatic 2D PLAX linear dimensions across ED, mid-systole, and ES over the cine loop. */
-export async function runAutoPlax(current = () => true, deferClippedRoot = false): Promise<AutoPlaxResult> {
+export async function runAutoPlax(current = () => true, save: boolean | 'preview' | { peers: LvotCut[] } = false): Promise<AutoPlaxResult> {
   const res = await frameBus.request({ kind: 'autoPlax' });
   if (!res || res.kind !== 'autoPlax') {
     return {
@@ -364,7 +366,19 @@ export async function runAutoPlax(current = () => true, deferClippedRoot = false
       (c.acquisition.anatomy !== undefined && c.acquisition.anatomy !== useSimStore.getState().anatomy))) {
       return { ok: false, reason: 'incomplete-cycle', message: 'La adquisición PLAX cambió. Repite la medición sobre el cine actual.' };
     }
-    if (!(deferClippedRoot && res.result.aorticRootClipped)) commitAutoPlax(res.result);
+    if (save === 'preview' || (save === true && res.result.aorticRootClipped)) return res.result;
+    let result = res.result;
+    if (typeof save === 'object' && result.lvotSweep && result.calipers.some(c => c.measurementId === 'lvot-diameter')) {
+      const sweep = compareLvotCuts(result.lvotSweep, save.peers);
+      result = { ...result, lvotSweep: sweep };
+      if (sweep.status === 'eccentric') {
+        result = { ...result, lvotLimit: 'eccentric', midSysFrameId: null,
+          calipers: result.calipers.filter(c => c.measurementId !== 'lvot-diameter') };
+        if (!result.calipers.length) return {ok:false, reason:'no-calipers', message:'Reencuadra el TSVI en el plano más amplio del barrido.'};
+      }
+    }
+    commitAutoPlax(result);
+    return result;
   }
   return res.result;
 }

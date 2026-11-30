@@ -363,6 +363,10 @@ export function deriveCalculations(
       value: `${lvotArea.toFixed(2)} cm²`,
       formula: 'π·(D/2)²',
       inputs: `D ${lvotD.toFixed(2)} cm${beatNote(lvotDAgg)}`,
+      qualityNote: showViewFeedback && lvotDAgg?.beats.some(m => m.lvotDiameterPlane === 'single')
+        ? 'El diámetro del TSVI incluye una medición en un solo plano. Confirma el centrado antes de interpretar el área y los cálculos de flujo.'
+        : showViewFeedback && lvotDAgg?.beats.some(m => m.lvotDiameterPlane === 'partial')
+          ? 'El TSVI solo se comparó hacia un lado. Completa el barrido para confirmar el área y los cálculos de flujo.' : undefined,
     });
   }
   if (lvotArea !== null && lvotVti !== null) {

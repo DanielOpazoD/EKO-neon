@@ -87,6 +87,48 @@ try {
         await page.waitForFunction(()=>document.querySelector('.img-hud .hud-view')?.textContent?.includes('A3C'));
         await page.getByRole('tab', {name:'Medir',exact:true}).first().click();
       }
+      let startingProbe;
+      if (action === 'plax-all' && process.env.EKO_PLAX_TILT) {
+        const tilt = Number(process.env.EKO_PLAX_TILT);
+        assert.ok(Number.isFinite(tilt) && Math.abs(tilt) <= 8);
+        await page.getByRole('tab', {name:'Vistas', exact:true}).click();
+        await button('PLAX', page.locator('.preset-grid.core')).click();
+        await page.waitForFunction(() => document.querySelector('.img-hud .hud-view')?.textContent?.includes('PLAX'));
+        const pose = async () => {
+          await menu.click();
+          await togglePanel();
+          await menu.click();
+          const value = await page.locator('.dev tr').filter({has:page.getByRole('cell',{name:'probe',exact:true})}).innerText();
+          await menu.click();
+          await togglePanel();
+          await menu.click();
+          return value;
+        };
+        const before = await pose();
+        const box = await page.locator('.torso-3d canvas').boundingBox();
+        assert.ok(box);
+        const x = box.x + box.width * 0.18, y = box.y + box.height * 0.4;
+        await page.keyboard.down('Alt');
+        await page.mouse.move(x,y);
+        await page.mouse.down();
+        await page.mouse.move(x,y - tilt/0.3);
+        await page.mouse.up();
+        await page.keyboard.up('Alt');
+        const after = await pose();
+        const inclination = s => Number(/tilt ([-\d]+)/.exec(s)?.[1]);
+        assert.ok(Math.abs(inclination(after) - inclination(before) - tilt) <= 1, before+' / '+after);
+        startingProbe = {before, after};
+        await page.getByRole('tab', {name:'Medir',exact:true}).first().click();
+        await page.evaluate(() => {
+          window.plaxMessages = [];
+          const observer = new MutationObserver(() => {
+            const message = document.querySelector('.auto-run-text')?.textContent;
+            if (message && window.plaxMessages.at(-1) !== message) window.plaxMessages.push(message);
+          });
+          observer.observe(document.body,{childList:true,characterData:true,subtree:true});
+          window.stopPlaxMessages = () => { observer.disconnect(); return window.plaxMessages; };
+        });
+      }
       const tile = page.locator('[data-auto-action="' + action + '"]');
       await tile.click();
       await page.waitForFunction(
@@ -199,6 +241,26 @@ try {
         if (lvotReport) await report.screenshot({path:join(output, id + '-informe-tsvi.png')});
         await button('← Simulador', page.getByRole('toolbar', {name:'Acciones del informe'})).click();
       }
+      let plaxReport;
+      if (action === 'plax-all') {
+        const messages = startingProbe ? await page.evaluate(() => window.stopPlaxMessages()) : undefined;
+        await menu.click();
+        await page.getByRole('menuitem', {name:/^Informe/}).click();
+        const report = page.getByRole('article', {name:'Informe ecocardiográfico'});
+        await report.waitFor();
+        const diameters = report.locator('tbody tr').filter({has: page.getByRole('cell',{name:'Diámetro del TSVI',exact:true})});
+        const area = report.locator('[data-derived="lvot-area"]');
+        const measured = /TSVI ([\d.]+) cm/.exec(notice);
+        assert.equal(await diameters.count(), measured ? 1 : 0, id + ': lecturas intermedias en el informe');
+        assert.equal(await area.count(), measured ? 1 : 0, id + ': área sin diámetro definitivo');
+        if (anatomy === 'rodero') assert.equal(measured, null, id + ': TSVI sin mapa nativo');
+        plaxReport = {diameters:await diameters.count(), area:await area.locator('.cr-kpi-val').allTextContents(),
+          note:await report.locator('#informe-nota-lvot-area').allTextContents(), startingProbe, messages};
+        if (measured && notice.includes('ambos lados')) assert.deepEqual(plaxReport.note, []);
+        if (measured && (notice.includes('solo plano') || notice.includes('solo lado'))) assert.equal(plaxReport.note.length, 1);
+        if (startingProbe) await report.screenshot({path:join(output,id + '-informe-plax.png')});
+        await button('← Simulador', page.getByRole('toolbar', {name:'Acciones del informe'})).click();
+      }
       let trReport;
       if (action === 'tr-vmax' && ok && !process.env.EKO_CAPTURE_BASELINE) {
         await menu.click();
@@ -221,7 +283,7 @@ try {
         }
         await button('← Simulador', page.getByRole('toolbar', { name: 'Acciones del informe' })).click();
       }
-      rows.push({ id, action, ok, value, notice, biplane, metrics, trReport, lvotReport, mitralReport, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
+      rows.push({ id, action, ok, value, notice, biplane, metrics, trReport, lvotReport, mitralReport, plaxReport, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
       await writeFile(join(output, 'consola.json'), JSON.stringify({ engine, rows, errors }, null, 2));
       console.log(id, action, ok, notice);
     }

@@ -27,6 +27,9 @@ assert(['low', 'medium', 'high'].includes(quality), 'Calidad de adquisición des
 const gainOverride = process.env.EKO_CINE_GAIN_DB;
 const gainDb = gainOverride === undefined ? undefined : Number(gainOverride);
 assert(gainDb === undefined || (Number.isFinite(gainDb) && Math.abs(gainDb) <= 30), 'Ganancia fuera del intervalo del equipo.');
+const lvotAngles = (process.env.EKO_CINE_TSVI_TILTS ?? '0,4,-4,0').split(',').map(Number);
+assert(lvotAngles.length >= 1 && lvotAngles.every(a => Number.isInteger(a) && Math.abs(a) <= 12),
+  'Inclinaciones del barrido TSVI fuera de rango.');
 const root = resolve(source),
   out = resolve(destination);
 const { chromium } = createRequire(import.meta.url)(
@@ -70,7 +73,7 @@ try {
       ).split(',')) {
         const folder = join(out, id, anatomy, view);
         const data = await page.evaluate(
-          async ({ id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb }) => {
+          async ({ id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles }) => {
             const [catalog, sim, base, models, gpuFactory, pose, shapes, map] = await Promise.all([
               import('/src/cases/index.ts'),
               import('/src/simulator/core/simulatorCore.ts'),
@@ -138,6 +141,11 @@ try {
               const rr = 60 / model.rhythm.heartRateBpm;
               const fac = side === 'fac';
               const outflow = side === 'tsvi' && view === 'plax';
+              // This independent 3D control is recorded only in the offline audit, after the 2D measurement.
+              const geometry = outflow && anatomy === 'analytic' ? await Promise.all([
+                import('/src/simulator/anatomy/anchors.ts'), import('/src/simulator/anatomy/heartFrame.ts'),
+                import('/src/core/vec3.ts'),
+              ]) : null;
               const staged = fac || outflow;
               const walls = side === 'walls' || staged;
               const commonClock = staged || (walls && sampling === '15hz');
@@ -145,7 +153,7 @@ try {
               const tilts = [], stops = [], stages = [];
               if (staged) {
                 const dwell = Math.ceil(4 * rr * 15) + 2;
-                for (const degrees of [0, 4, -4, 0]) {
+                for (const degrees of outflow ? lvotAngles : [0, 4, -4, 0]) {
                   const from = tilts.at(-1) ?? 0;
                   for (let angle = from; angle !== degrees; angle += Math.sign(degrees - from)) tilts.push(angle);
                   const first = tilts.length;
@@ -232,7 +240,23 @@ try {
                   const start = performance.now();
                   const request = outflow ? { kind: 'autoPlax' } : { kind: 'autoChamberVolume', chamber: 'rv' };
                   const result = core.request(request).result;
-                  stages.push({ ...info, result, ...(outflow ? { elapsedMs: performance.now() - start } : {}) });
+                  const elapsedMs = performance.now() - start;
+                  let axisDistanceCm;
+                  if (geometry && result.ok) {
+                    const [anchors, coords, vec] = geometry;
+                    const ed = core.cine.findFrameOffset(result.edFrameId);
+                    const beat = ed && core.cine.select(ed.offset)?.beatIndex;
+                    const mid = core.cine.findNearestPhaseOffsetMatching(
+                      f => f.acquisition.phaseMarks.ejectionStart + 0.42 * (f.acquisition.phaseMarks.ejectionEnd - f.acquisition.phaseMarks.ejectionStart),
+                      f => f.beatIndex === beat && f.frameId >= frames[info.first].id && f.frameId <= frames[info.last].id);
+                    if (mid) {
+                      const f = core.cine.select(mid.offset), heart = f.scene.heart, a = anchors.anchorsCached(heart);
+                      const centre = vec.add(a.avCenter, vec.scale(a.avAxis, -0.35));
+                      centre.z += f.scene.heartPose.zAnn * coords.ROOT_EXCURSION;
+                      axisDistanceCm = Math.abs(vec.dot(vec.sub(coords.heartToTorso(heart.frame, centre), f.beam.origin), f.beam.normal));
+                    }
+                  }
+                  stages.push({ ...info, result, ...(outflow ? { elapsedMs, axisDistanceCm } : {}) });
                 }
                 if (!staged && walls && i === stationaryFrames - 1) {
                   measurements = {};
@@ -314,7 +338,7 @@ try {
               gl.getExtension('WEBGL_lose_context')?.loseContext();
             }
           },
-          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb },
+          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles },
         );
         await mkdir(folder, { recursive: true });
         const raw = [];

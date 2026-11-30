@@ -1,5 +1,5 @@
 import { evaluateCapture, specFor } from '@/app/measurementCapture';
-import { rvVolumeFromAreaMl } from '@/clinical/formulas';
+import { circularArea, rvVolumeFromAreaMl } from '@/clinical/formulas';
 import type { PhaseMarks, SimOutput } from '@/simulator/core/protocol';
 import { polygonAreaCm2 } from '@/simulator/measurements/autoVolume';
 import { discProfileFromContour, volumeFromProfileMl } from '@/simulator/measurements/simpson';
@@ -151,10 +151,11 @@ export function recomputeEditedMeasurement(
   if (!ms.captureStrip && ms.kind === 'linear' && pts.length === 2) {
     const [a, b] = pts as [{ x: number; y: number }, { x: number; y: number }];
     const cm = computeLinearCm(a, b, hud.sector.pxPerCm);
-    const derived =
-      spec?.id === 'mr-pisa-radius'
-        ? { ...ms.derived, aliasingVelocityMps: ms.derived?.aliasingVelocityMps ?? colorPisaAliasingVelocityMps(ms.acquisition?.color ?? hud.acquisition?.color ?? opts.color) }
-        : ms.derived;
+    let derived = ms.derived;
+    if (spec?.id === 'lvot-diameter') derived = { ...derived, areaCm2: circularArea(cm) };
+    if (spec?.id === 'mr-pisa-radius') {
+      derived = { ...derived, aliasingVelocityMps: derived?.aliasingVelocityMps ?? colorPisaAliasingVelocityMps(ms.acquisition?.color ?? hud.acquisition?.color ?? opts.color) };
+    }
     const technique = evaluateCapture(spec, hud, acquiredMode, opts.phaseMarks, {
       segment: [a, b],
       userAssisted: ms.userAssisted,
@@ -166,6 +167,7 @@ export function recomputeEditedMeasurement(
         captureSector: { ...hud.sector },
         value: cm,
         technique,
+        ...(ms.lvotDiameterPlane ? {lvotDiameterPlane: 'single' as const} : {}),
         ...(derived ? { derived } : {}),
       },
     };

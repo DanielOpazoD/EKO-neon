@@ -63,6 +63,8 @@ export interface Measurement {
   derived?: Record<string, number>;
   /** Independent peaks in the selected window. The stored caliper and value belong to the displayed beat. */
   trComparison?: TrComparison;
+  /** Evidence for this automatic PLAX diameter. Older studies and manual calipers may omit it. */
+  lvotDiameterPlane?: 'single' | 'partial' | 'compared';
   lvotSurvey?: LvotSurvey;
   imageQualityScore: number | null;
   userAssisted: boolean;

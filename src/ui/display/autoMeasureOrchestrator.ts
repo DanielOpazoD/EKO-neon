@@ -10,6 +10,7 @@ import { measuredRightAtrialPressure } from '@/education/report';
 import type { TrWindow, TrWindowSeries } from '@/simulator/measurements/types';
 import { frameBus } from '@/app/frameBus';
 import { formatAtrialSize } from '../format';
+import { acquireGuidedPlaxSweep } from './guidedPlaxSweep';
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useHudStore, useSimStore } from '@/app/store';
 import { clampProbe, clampSettings } from '@/app/store/helpers';
@@ -37,14 +38,21 @@ const LVOT_HINT: Record<NonNullable<AutoPlaxSuccess['lvotLimit']>, string> = {
   annulus: 'Reencuadra en PLAX hasta distinguir el plano de inserción de las valvas aórticas abiertas.',
   walls: 'Busca en mesosístole la cara interna del septo y la continuidad mitroaórtica bajo el anillo.',
   signal: 'Ajusta la ganancia hasta distinguir la sangre de las paredes del TSVI en mesosístole.',
+  eccentric: 'El barrido muestra un TSVI más amplio en un plano vecino. Vuelve a ese plano, mantén la sonda estable dos latidos y repite.',
+  moving: 'La sonda se movió desde la mesosístole. Mantenla estable en el plano elegido y adquiere otro latido.',
 };
 
-function pendingPlaxDimensions({ calipers, aorticRootClipped, lvotLimit }: AutoPlaxSuccess): string {
+function pendingPlaxDimensions({ calipers, aorticRootClipped, lvotLimit, lvotSweep }: AutoPlaxSuccess): string {
   const present = new Set(calipers.map(c => c.measurementId));
   const missing = PLAX_DIMENSION_IDS.filter(id => !present.has(id)).map(id => specFor(id)!.shortLabel);
   const note = missing.length ? ' Pendiente de otra adquisición: ' + missing.join(', ') + '.' : '';
   const rootHint = aorticRootClipped ? ' Centra la raíz aórtica o amplía el sector hasta ver sus dos paredes.' : '';
-  return note + rootHint + (lvotLimit ? ' ' + LVOT_HINT[lvotLimit] : '');
+  const measured = present.has('lvot-diameter');
+  const comparison = measured && lvotSweep?.status === 'single'
+    ? ' TSVI medido en un solo plano. Haz un barrido corto y mantén dos latidos en cada posición para comparar.'
+    : measured && lvotSweep?.status === 'partial' ? ' Barrido del TSVI por un solo lado. Compara también hacia el lado opuesto.'
+    : measured && lvotSweep?.status === 'compared' ? ' TSVI comparado a ambos lados del plano medido.' : '';
+  return note + rootHint + (lvotLimit ? ' ' + LVOT_HINT[lvotLimit] : comparison);
 }
 
 function examChamberWarning(reason: AutoChamberFailureReason, message: string): string {
@@ -1667,10 +1675,11 @@ export async function runGuidedAutoMeasure(
       if (actionId === 'plax-all') {
         if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se completó el cine para medir en PLAX.'};
         const canWiden = useSimStore.getState().settings.sectorDeg < 100;
-        let res = await deps.runAutoPlax(current, canWiden);
+        const preview = () => deps.runAutoPlax(current, 'preview');
+        let res = await preview();
         if (!res.ok && res.reason === 'incomplete-cycle' && current()) {
           emit('Adquiriendo TD y TS del mismo latido en PLAX…');
-          if (await acquireFramedBeat(token, undefined, 1.7) && current()) res = await deps.runAutoPlax(current, canWiden);
+          if (await acquireFramedBeat(token, undefined, 1.7) && current()) res = await preview();
         }
         if (res.ok && res.aorticRootClipped && canWiden && current()) {
           emit('Ampliando el sector para incluir las paredes de la raíz aórtica…');
@@ -1678,10 +1687,14 @@ export async function runGuidedAutoMeasure(
           if (!(await acquireFramedBeat(token, undefined, 1.7)) || !current()) {
             return { ok: false, message: 'Adquiere un latido con las dos paredes de la raíz visibles y repite la medición.' };
           }
-          res = await deps.runAutoPlax(current);
+          res = await preview();
         }
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
+        const peers = await acquireGuidedPlaxSweep(res, current, () => acquireFramedBeat(token, undefined, 2.2), preview, emit);
+        if (!current() || !peers) return {ok:false, message:'El barrido PLAX se interrumpió. Repite con la sonda estable.'};
+        res = await deps.runAutoPlax(current, {peers});
+        if (!res.ok) return {ok:false, message:res.message};
         const byId = new Map(res.calipers.map((c) => [c.measurementId, c.valueCm]));
         const parts: string[] = [];
         if (byId.has('lv-edd')) parts.push(`DTDVI ${byId.get('lv-edd')!.toFixed(1)}`);

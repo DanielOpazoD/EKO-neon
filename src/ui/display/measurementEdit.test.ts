@@ -163,6 +163,15 @@ describe('direct drag-to-edit on frozen measurements', () => {
     ]);
   });
 
+  it('recomputes LVOT area and marks a manually repositioned automatic diameter as a single-plane reading', () => {
+    const hud = makeHud();
+    const traced = makeMeasurement({measurementId:'lvot-diameter', lvotDiameterPlane:'compared', derived:{areaCm2:12}});
+    const edit = recomputeEditedMeasurement(traced, 1, {x:240, y:120}, hud, OPTS);
+    assert.equal(edit?.patch.value, 2);
+    assert.equal(edit?.patch.derived?.areaCm2, Math.PI);
+    assert.equal(edit?.patch.lvotDiameterPlane, 'single');
+  });
+
   it('recomputes spectral velocity & Bernoulli gradient, M-mode TAPSE, and deceleration slope live', () => {
     // Spectral velocity peak
     const specHud = makeHud({

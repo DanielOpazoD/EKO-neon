@@ -372,6 +372,12 @@ describe('measurement context & compatibility helpers', () => {
     assert.equal(sPlax.plax.lvotCm, 2.1);
     assert.equal(sPlax.plax.edFrameId, 11);
     assert.equal(sPlax.plax.midSysFrameId, 15);
+    const afterWithholding = summarizeAutoEf([
+      {...mkLin('lvot-diameter', 1.45, 15, 0.2), lvotDiameterPlane:'single', createdAt:'2026-01-01T01:00:00Z'},
+      {...mkLin('lv-edd', 4.8, 90, 0), userAssisted:true, createdAt:'2026-01-01T01:01:00Z'},
+    ], 'plax', '2d', true);
+    assert.equal(afterWithholding.plax.lvotCm, null);
+    assert.equal(afterWithholding.plax.midSysFrameId, null);
     assert.equal(sPlax.plax.esFrameId, 19);
     assert.ok((sPlax.plax.massG ?? 0) > 140 && (sPlax.plax.massG ?? 0) < 170);
     assert.ok(Math.abs((sPlax.plax.rwt ?? 0) - 0.375) < 0.005);
