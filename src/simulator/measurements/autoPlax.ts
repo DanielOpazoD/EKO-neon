@@ -1,4 +1,4 @@
-import { sameAcquisitionPose } from './acquisitionPose';
+import { chamberCineRun } from './acquisitionPose';
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
 import type { FrameAcquisition, PhaseMarks } from '@/simulator/core/protocol';
@@ -835,6 +835,32 @@ function sampleSegmentOnFrame(
   };
 }
 
+type PhasePick = { frame: CineFrame; offset: number; distance: number };
+
+function plaxFrames(cine: CineBuffer, displayed: CineFrame, fallback: PhaseMarks, frozen: boolean) {
+  const matches = chamberCineRun(cine, displayed);
+  const beats = new Map<number, { ed?: PhasePick; mid?: PhasePick; es?: PhasePick }>();
+  for (let offset = 0; offset > -cine.length; offset--) {
+    const frame = cine.select(offset)!;
+    if (!matches(frame) || (frozen && frame.beatIndex !== displayed.beatIndex)) continue;
+    const marks = frame.acquisition.phaseMarks ?? fallback;
+    const mid = marks.ejectionStart + 0.42 * (marks.ejectionEnd - marks.ejectionStart);
+    const picks = beats.get(frame.beatIndex) ?? {};
+    for (const [key, phase] of [['ed', 0], ['mid', mid], ['es', marks.endSystole]] as const) {
+      const distance = Math.abs(frame.phase - phase);
+      if (distance <= MAX_PHASE_DIST && distance < (picks[key]?.distance ?? Infinity)) {
+        picks[key] = { frame, offset, distance };
+      }
+    }
+    beats.set(frame.beatIndex, picks);
+  }
+  for (const { ed, mid, es } of beats.values()) {
+    if (!ed || !es || ed.offset >= es.offset) continue;
+    return { ed, es, mid: mid && mid.offset > ed.offset && mid.offset < es.offset ? mid : undefined };
+  }
+  return null;
+}
+
 /**
  * Automatic ASE/EACVI PLAX linear dimensions across ED (IVSd, LVEDD, LVPWd, Aortic Root),
  * mid-systole (LVOT diameter), and ES (LVESD, LA AP) over the acquired 2D/Color cine buffer.
@@ -846,6 +872,7 @@ export function computeAutoPlaxMeasurements(
   phaseMarks: PhaseMarks,
   displaySize: { width: number; height: number },
   settings: Pick<AcquisitionSettings, 'invertLR' | 'zoom'>,
+  frozen = false,
 ): AutoPlaxResult {
   if (!displayed || cine.length === 0) {
     return {
@@ -863,34 +890,13 @@ export function computeAutoPlaxMeasurements(
     };
   }
 
-  const refAcq = displayed.acquisition;
-  const matcher = (f: CineFrame) => sameAcquisitionPose(f.acquisition, refAcq);
-  const edPick = cine.findNearestPhaseOffsetMatching(0, matcher);
-  const midSysPhase =
-    phaseMarks.ejectionStart + 0.42 * (phaseMarks.ejectionEnd - phaseMarks.ejectionStart);
-  const midSysPick = cine.findNearestPhaseOffsetMatching(midSysPhase, matcher);
-  const esPick = cine.findNearestPhaseOffsetMatching(phaseMarks.endSystole, matcher);
-
-  if (!edPick || !esPick || edPick.distance > MAX_PHASE_DIST || esPick.distance > MAX_PHASE_DIST) {
-    return {
-      ok: false,
-      reason: 'incomplete-cycle',
-      message:
-        'Deja correr al menos un latido completo en PLAX para capturar TD, mesosístole y TS.',
-    };
+  const picks = plaxFrames(cine, displayed, phaseMarks, frozen);
+  if (!picks) {
+    return { ok: false, reason: 'incomplete-cycle',
+      message: 'Deja correr un latido en el mismo plano PLAX para medir TD, mesosístole y TS.' };
   }
-
-  const edFrame = cine.select(edPick.offset);
-  const midSysFrame =
-    midSysPick && midSysPick.distance <= MAX_PHASE_DIST ? cine.select(midSysPick.offset) : undefined;
-  const esFrame = cine.select(esPick.offset);
-  if (!edFrame || !esFrame) {
-    return {
-      ok: false,
-      reason: 'no-frame',
-      message: 'No se pudieron recuperar los cuadros de TD/TS del cine.',
-    };
-  }
+  const { ed: edPick, mid: midSysPick, es: esPick } = picks;
+  const edFrame = edPick.frame, midSysFrame = midSysPick?.frame, esFrame = esPick.frame;
 
   // Geometry guard strictly from rendered 2D pixels (no viewId cheating)
   if (!detectPlaxFrameAxes(edFrame.structure, edFrame.spec, edFrame.display)) {

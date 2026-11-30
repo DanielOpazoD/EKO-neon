@@ -1,3 +1,6 @@
+import { PLAX_DIMENSION_IDS } from '@/simulator/measurements/protocol';
+import type { AutoPlaxSuccess } from '@/simulator/measurements/autoPlax';
+import { specFor } from '@/app/measurementCapture';
 import { LVOT_PW_LABELS, pwShowsSubvalvularRise, type LvotView, type LvotSurvey, type LvotSurveyAim, type LvotPwSample } from '@/simulator/measurements/lvotSurvey';
 import { ANATOMY_LOAD_FAILED, type FrameAcquisition, type SimOutput } from '@/simulator/core/protocol';
 import { Structure } from '@/simulator/anatomy/tissue';
@@ -28,6 +31,12 @@ import {
   runAutoSpectralVti,
   runAutoStripMeasure,
 } from './measurementTools';
+
+function pendingPlaxDimensions({ calipers }: AutoPlaxSuccess): string {
+  const present = new Set(calipers.map(c => c.measurementId));
+  const missing = PLAX_DIMENSION_IDS.filter(id => !present.has(id)).map(id => specFor(id)!.shortLabel);
+  return missing.length ? ' Pendiente de otra adquisición: ' + missing.join(', ') + '.' : '';
+}
 
 function examChamberWarning(reason: AutoChamberFailureReason, message: string): string {
   const state = useSimStore.getState();
@@ -442,7 +451,7 @@ async function waitNextHudFrames(count: number, token: number, timeoutMs = 2500)
  * its limit is how long the worker may go without adding to it, not how long the beat takes on a loaded machine; frames
  * that do not belong to it (another posture or plane, the heart of a CT still loading) add nothing.
  */
-async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'inspiration'): Promise<boolean> {
+async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'inspiration', cycles = 1.05): Promise<boolean> {
   const st = useSimStore.getState();
   const before = useHudStore.getState().hud?.frameId;
   if (st.frozen) st.toggleFreeze();
@@ -458,7 +467,7 @@ async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'in
       return false;
     }
     start ??= h.timeS;
-    return h.timeS - start >= Math.max(0.55, h.rrS) * 1.05;
+    return h.timeS - start >= Math.max(0.55, h.rrS) * cycles;
   }, 7000, token, () => (start === undefined ? undefined : liveTime()));
 }
 
@@ -1555,7 +1564,7 @@ export async function runGuidedAutoMeasure(
         const res = await deps.runAutoPlax(current);
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         return res.ok
-          ? { ok: true, message: `PLAX: ${res.calipers.length} dimensiones medidas.` }
+          ? { ok: true, message: `PLAX: ${res.calipers.length} dimensiones medidas.${pendingPlaxDimensions(res)}` }
           : { ok: false, message: res.message };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {
@@ -1648,7 +1657,11 @@ export async function runGuidedAutoMeasure(
       emit(`Midiendo ${spec.shortLabel}…`);
       if (actionId === 'plax-all') {
         if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se completó el cine para medir en PLAX.'};
-        const res = await deps.runAutoPlax(current);
+        let res = await deps.runAutoPlax(current);
+        if (!res.ok && res.reason === 'incomplete-cycle' && current()) {
+          emit('Adquiriendo TD y TS del mismo latido en PLAX…');
+          if (await acquireFramedBeat(token, undefined, 1.7) && current()) res = await deps.runAutoPlax(current);
+        }
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
         const byId = new Map(res.calipers.map((c) => [c.measurementId, c.valueCm]));
@@ -1658,7 +1671,7 @@ export async function runGuidedAutoMeasure(
         if (byId.has('lvot-diameter')) parts.push(`TSVI ${byId.get('lvot-diameter')!.toFixed(2)} cm`);
         return {
           ok: true,
-          message: `PLAX: ${res.calipers.length} medidas (${parts.join(' · ')}).`,
+          message: `PLAX: ${res.calipers.length} medidas${parts.length ? ' (' + parts.join(' · ') + ')' : ''}.${pendingPlaxDimensions(res)}`,
         };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {

@@ -6,6 +6,37 @@ import { DEFAULT_SPECTRAL } from '@/simulator/doppler/spectral/spectrum';
 import { DEFAULT_ACQUISITION, type Scene } from '@/simulator/renderer/types';
 import { CineBuffer, type CineFrame } from './cineBuffer';
 import { wallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
+import { computeAutoPlaxMeasurements } from '@/simulator/measurements/autoPlax';
+
+test('PLAX does not combine an isolated TD with TS on a different beat or an earlier visit to a plane', () => {
+  const cine = new CineBuffer(10);
+  const append = (id: number, beat: number, phase: number, moved = false) => {
+    const f = makeCineFrame(id, phase, id / 30, 7);
+    f.beatIndex = beat;
+    if (moved) f.acquisition.probe.u += 2;
+    cine.capture(f);
+  };
+  const reason = (frozen = false) => {
+    const f = cine.newest!;
+    const res = computeAutoPlaxMeasurements(cine, f, f.acquisition.phaseMarks,
+      { width: 640, height: 480 }, f.acquisition.settings, frozen);
+    assert(!res.ok);
+    return res.reason;
+  };
+  append(1, 1, 0.01);
+  append(2, 2, 0.35);
+  assert.equal(reason(), 'incomplete-cycle');
+  append(3, 3, 0.01);
+  append(4, 3, 0.16, true);
+  append(5, 3, 0.35);
+  assert.equal(reason(), 'incomplete-cycle');
+  append(6, 4, 0.01);
+  append(7, 4, 0.18);
+  append(8, 4, 0.35);
+  assert.equal(reason(), 'not-plax'); // complete beat now advances to validation of the deliberately blank image
+  append(9, 5, 0.01);
+  assert.equal(reason(true), 'incomplete-cycle');
+});
 
 function makeCineFrame(frameId: number, phase: number, timeS: number, fillByte: number): CineFrame {
   return {

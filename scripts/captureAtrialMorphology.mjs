@@ -225,6 +225,9 @@ try {
                 }
                 if (!fac && walls && i === stationaryFrames - 1) {
                   measurements = {};
+                  if (view === 'plax') {
+                    measurements.plax = core.request({ kind: 'autoPlax' }).result;
+                  }
                   if (view === 'a4c' || view === 'a2c') {
                     measurements.vi = core.request({ kind: 'autoChamberVolume', chamber: 'lv' }).result;
                     measurements.ai = core.request({ kind: 'autoLaVolume' }).result;
