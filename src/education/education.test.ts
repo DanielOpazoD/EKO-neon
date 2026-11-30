@@ -68,6 +68,23 @@ function fakeSimpsonMeasurement(
 }
 
 describe('Educational grading, ASE clinical rules & curriculum', () => {
+  it('averages Doppler beats within one patient, examination and anatomy, even when beat numbers restart', () => {
+    const source = { caseId: 'sano', sessionEpoch: 0, anatomy: 'analytic' } as NonNullable<Measurement['acquisition']>;
+    const e = (value: number, beatIndex: number, acquisition?: Measurement['acquisition']): Measurement => ({
+      ...fakeSimpsonMeasurement('mitral-e', 'a4c', 1, 2), kind: 'velocity', modality: 'pw', units: 'm/s',
+      value, beatIndex, acquisition,
+    });
+    for (const patch of [{ caseId: 'estenosis' }, { anatomy: 'rodero' as const }, { sessionEpoch: 1 }]) {
+      const active = { ...source, ...patch };
+      const records = [e(2, 1, source), e(1.8, 2), e(0.5, 1, active), e(0.7, 2, active)];
+      const avg = aggregateProtocolMeasurement(records, 'mitral-e');
+      assert.equal(avg?.value, 0.6);
+      assert.equal(avg.beatCount, 2);
+      assert.equal(aggregateProtocolMeasurement([e(2, 1, source), { ...e(1, 1, active), measurementId: 'mitral-a' }], 'mitral-e'), null);
+    }
+    assert.equal(aggregateProtocolMeasurement([e(1, 1), e(2, 2)], 'mitral-e')?.value, 1.5);
+  });
+
   it('derives the dynamic LVOT gradient from the last verified CW caliper and keeps other sources out', () => {
     const m: Measurement = {
       ...fakeSimpsonMeasurement('lvot-peak-velocity', 'a4c', 10, 20),
