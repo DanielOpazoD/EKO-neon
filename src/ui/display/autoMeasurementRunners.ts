@@ -57,6 +57,8 @@ export function commitAutoChamberVolume(res: AutoChamberVolumeSuccess): void {
   const esSpec = specFor(isLv ? 'lv-esv-simpson' : 'rv-esv');
   const now = new Date().toISOString();
   const baseId = Date.now().toString(36);
+  // Both phases come from one beat of one cine run: the link lets the report pair exactly these two traces.
+  const jointCaptureId = `${res.chamber}-${baseId}-${res.ed.frameId}-${res.es.frameId}`;
 
   const buildRecord = (
     snap: AutoChamberFrameSnapshot,
@@ -106,6 +108,7 @@ export function commitAutoChamberVolume(res: AutoChamberVolumeSuccess): void {
       acquisition: snap.acquisition,
       beatIndex: snap.beatIndex,
       rrS: res.rrS,
+      jointCaptureId,
       derived: {
         areaCm2: snap.areaCm2,
         longAxisCm: snap.longAxisCm,
