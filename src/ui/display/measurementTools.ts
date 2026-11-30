@@ -277,7 +277,8 @@ export function handleMeasurementToolClick(
       void frameBus
         .request({
           kind: 'autoTrace',
-          outflow: spec?.id === 'av-vti' ? 'aortic' : spec?.id === 'lvot-vti' ? 'lvot' : undefined,
+          outflow: spec?.id === 'mr-vti' ? 'mitral-regurgitation' :
+            spec?.id === 'av-vti' ? 'aortic' : spec?.id === 'lvot-vti' ? 'lvot' : undefined,
           x0: Math.round(x0 - strip.x),
           x1: Math.round(x1 - strip.x),
         })

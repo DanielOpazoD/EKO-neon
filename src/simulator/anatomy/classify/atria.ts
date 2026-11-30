@@ -18,6 +18,7 @@ import {
   LA_CORNER_FLAT_CM,
   LA_FLOOR_Y_CM,
   LA_DOME_TRANSVERSE,
+  laEllipsoidZ,
   LA_DOME_AP,
   LA_POSTERIOR_CURVATURE,
   laFootprintScale,
@@ -204,10 +205,10 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   );
   // the gap between the plane and the ellipsoid's medial chord at this (y, z) (decision 327)
   const uL = (y - la.y) / (lr.y * boL),
-    wL = (z - czL) / rzL;
+    wL = (laEllipsoidZ(z, czL, rzL) - czL) / rzL;
   const gap = la.x - lr.x * boL * Math.sqrt(Math.max(0, 1 - uL * uL - wL * wL)) - xFace;
   const zRef = zAnn - LA_CORNER_HEIGHT_CM;
-  const wRef = (zRef - czL) / rzL;
+  const wRef = (laEllipsoidZ(zRef, czL, rzL) - czL) / rzL;
   const gapRef = la.x - lr.x * boL * Math.sqrt(Math.max(0, 1 - uL * uL - wRef * wRef)) - xFace;
   const cornerOff = laMedialFaceOffset(gapRef, LA_CORNER_FLAT_CM);
   const dCrossRef = leftAtrialFreeSdf(la.x, y, zRef, la.x, la.y, czL, lr.x, lr.y, rzL, zTop);

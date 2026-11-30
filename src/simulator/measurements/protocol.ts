@@ -755,7 +755,7 @@ export const MEASUREMENT_SPECS: MeasurementSpec[] = [
     },
     maxAngleDeg: 20,
     instruction:
-      'A4C/A3C/A2C, Doppler continuo alineado con el chorro regurgitante mitral (guiado por color): marca el pico de la envolvente holosistólica.',
+      'A4C/A3C/A2C, Doppler continuo alineado con el chorro regurgitante mitral (guiado por color): marca el pico de la envolvente regurgitante sistólica.',
     truth: (t) => t.regurgitation.mr?.vmaxMps ?? null,
     tolerancePct: 8,
     referenceIds: ['ase-scmr-regurgitation-2017'],

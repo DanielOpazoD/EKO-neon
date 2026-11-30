@@ -30,7 +30,10 @@ import { sampleTable } from '@/simulator/cardiac-cycle/cycleModel';
 import type { CaseDefinition } from '@/cases/schema';
 import { smoothstep } from '@/core/vec3';
 import { lvotRadiusAt } from '@/simulator/anatomy/aorticValve';
-import { Structure } from '@/simulator/anatomy/tissue';
+import { makeSample, Structure } from '@/simulator/anatomy/tissue';
+import { classifyHeart } from '@/simulator/anatomy/classify';
+import { computeHeartPose } from '@/simulator/anatomy/heartPose';
+import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import {
   convergenceWeight,
   conventionalPropagation,
@@ -93,7 +96,9 @@ export {
  * radial profiles, spreading and turbulence; regurgitant jets exist only when the case defines them.
  */
 export interface FlowFieldParams {
-  anatomy?: Pick<VolumeHeart, 'mitralImagingPoint' | 'ivcOffset'>;
+  anatomy?: Pick<VolumeHeart, 'mitralImagingPoint' | 'ivcOffset'> & Partial<Pick<VolumeHeart, 'classifier' | 'leftAtrialCentre'>>;
+  /** The blood boundary of the anatomy displayed at this phase, in unswung flow coordinates. */
+  atrialBloodAt?: (pose: HeartPose) => (x: number, y: number, z: number) => boolean;
   /** Snapshot belonging to the same immutable beat as the other derived flow parameters. */
   flowPeaks: FlowPeaks;
   heart: HeartModel;
@@ -155,8 +160,19 @@ export function buildFlowParams(
     enabled[fp.site] = fp.enabled;
   }
   const tr = c.hemodynamics.trPresent ? tables.regurgitation.trVmaxMps : null;
+  const eccentric = Math.abs(c.hemodynamics.regurgitation.mr?.jetDirectionDeg ?? 0) > 10;
+  const ed = eccentric && anatomy?.classifier ? computeHeartPose(heart, cycleStateAt(tables, 0)) : null;
+  const atrialBloodAt = eccentric ? (pose: HeartPose) => {
+    const q = makeSample();
+    const ct = ed && anatomy?.classifier?.({ motion: { pose, endDiastole: ed }, apparatus: pose });
+    return (x: number, y: number, z: number) => {
+      const hit = ct ? ct(x + pose.swingX, y, z, q) : classifyHeart(heart, pose, x + pose.swingX, y, z, q);
+      return hit && q.structure === Structure.LaCavity;
+    };
+  } : undefined;
   return {
     anatomy,
+    atrialBloodAt,
     flowPeaks: measureFlowPeaks(tables),
     heart,
     thorax,

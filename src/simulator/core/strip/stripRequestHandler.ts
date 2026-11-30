@@ -15,7 +15,7 @@ import {
   type AutoStripMeasureResult,
   type AutoStripMeasureTarget,
 } from './autoMeasureStrip';
-import { checkAorticEnvelope, type CwOrigins, type OutflowTarget } from './outflowQuality';
+import { checkAorticEnvelope, checkMitralRegurgitationEnvelope, CwSite, type CwOrigins, type SpectralTraceTarget } from './outflowQuality';
 import {
   autoTraceBestSystolicBeat,
   autoTraceSpectralEnvelope,
@@ -92,14 +92,14 @@ function scaleOnStrip(
 }
 
 function outflowModalityFailure(
-  outflow: OutflowTarget,
+  outflow: SpectralTraceTarget,
   modality?: AcquiredStripCalibration['modality'],
 ): AutoTraceBeatFailure | null {
-  if (modality === (outflow === 'aortic' ? 'cw' : 'pw')) return null;
+  if (modality === (outflow === 'lvot' ? 'pw' : 'cw')) return null;
   return {
     ok: false,
     reason: 'wrong-modality',
-    message:
+    message: outflow === 'mitral-regurgitation' ? 'Adquiere un CW del chorro de insuficiencia mitral.' :
       outflow === 'aortic'
         ? 'Adquiere un CW aórtico para medir el VTI de la válvula.'
         : 'Adquiere un PW en el TSVI para medir su VTI.',
@@ -107,7 +107,7 @@ function outflowModalityFailure(
 }
 
 function checkOutflowInterval(
-  target: OutflowTarget,
+  target: SpectralTraceTarget,
   state: StripRequestState,
   phaseMarks: PhaseMarks | undefined,
   trace: Extract<SimResponse, { kind: 'autoTrace' }>,
@@ -131,24 +131,29 @@ function checkOutflowInterval(
       return {
         ok: false,
         reason: 'incomplete-beat',
-        message: 'Marca el inicio y el fin de una sola eyección completa en la tira.',
+        message: target === 'mitral-regurgitation' ? 'Marca la señal sistólica de un solo latido.' : 'Marca el inicio y el fin de una sola eyección completa en la tira.',
       };
     }
     const speed = Math.abs(trace.velocitiesMps[col - start]!);
     totalSignal += speed;
     const phase = state.stripPhase[col]!;
-    if (phaseMarks && phase >= phaseMarks.ejectionStart - 0.03 && phase <= phaseMarks.ejectionEnd + 0.06)
-      ejectionSignal += speed;
+    if (phaseMarks) {
+      const mitralOpen = state.cwOrigins?.[col]?.[CwSite.MitralOpenPhase] || phaseMarks.mitralOpen;
+      const validPhase = target === 'mitral-regurgitation' ? phase <= mitralOpen
+        : phase >= phaseMarks.ejectionStart - 0.03 && phase <= phaseMarks.ejectionEnd + 0.06;
+      if (validPhase) ejectionSignal += speed;
+    }
   }
   if (!totalSignal || ejectionSignal < 0.9 * totalSignal) {
     return {
       ok: false,
       reason: 'no-flow',
-      message: 'Selecciona el flujo de eyección sistólica para medir este VTI.',
+      message: target === 'mitral-regurgitation' ? 'Selecciona la regurgitación durante la sístole mitral.' : 'Selecciona el flujo de eyección sistólica para medir este VTI.',
     };
   }
-  if (target === 'aortic')
-    return checkAorticEnvelope(
+  if (target !== 'lvot') {
+    const check = target === 'aortic' ? checkAorticEnvelope : checkMitralRegurgitationEnvelope;
+    return check(
       state.stripSpectral!,
       state.cwOrigins ?? [],
       start,
@@ -156,6 +161,7 @@ function checkOutflowInterval(
       spectral,
       trace.secondsPerColumn,
     );
+  }
   return scaleOnStrip(state, phaseMarks, target, start, end)?.currentFits === false ||
     detectSpectralAliasing(state.stripSpectral!, state.stripCols, start, end, spectral)
     ? lvotAliasFailure
@@ -217,7 +223,7 @@ export function handleStripRequest(
       effectiveSpectralSettings(state.acquired),
       phaseMarks,
       state.acquired.aliasing,
-      req.window ?? 'ejection',
+      req.outflow === 'mitral-regurgitation' ? 'holosystolic' : (req.window ?? 'ejection'),
       req.outflow,
       state.cwOrigins ?? [],
     );

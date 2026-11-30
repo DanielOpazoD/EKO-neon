@@ -432,6 +432,7 @@ export function papillaryTether(
 export const mitralHit = { d: 1e3, frac: 0, leaflet: 0, w: 1, nx: 0, ny: 0, nz: 1, insetX: 0, insetY: 0 };
 
 const poly = new Float64Array(6);
+const fibreLeft = [0, 0, 0], fibreRight = [0, 0, 0];
 
 function sampleBins(tab: Float64Array, f: number): number {
   const x = Math.max(0, Math.min(MV_BINS - 1, f - 0.5));
@@ -559,7 +560,27 @@ export function mitralDistance(x: number, y: number, z: number, mv: MitralValve)
   let best = leafletDistance(v, u, zr0, mv, mv.anterior, 0, mv.open, mv.samBlend, Infinity);
   best = leafletDistance(v, u, zr0, mv, mv.posterior, 1, mv.open, 0, best);
   if (!(best < Infinity)) return 0;
-  return mitralHalfThickness(mv.thickness, mitralHit.frac, mitralHit.w);
+  const half = mitralHalfThickness(mv.thickness, mitralHit.frac, mitralHit.w);
+  if (best < half) {
+    // A saddle or a prolapsing scallop also slopes across fibres. Keep the meridional
+    // normal and add its circumferential component so it is orthogonal to both tangents.
+    const leaf = mitralHit.leaflet === 0 ? 0 : 1;
+    const L = leaf === 0 ? mv.anterior : mv.posterior;
+    const dv = v - L.focusV;
+    const q = Math.atan2(u, dv * L.axisSign) / L.halfSpan;
+    mitralLeafletPoint(mv, leaf, Math.max(-1, q - 1 / MV_BINS), mitralHit.frac, fibreLeft);
+    mitralLeafletPoint(mv, leaf, Math.min(1, q + 1 / MV_BINS), mitralHit.frac, fibreRight);
+    const tx = fibreRight[0]! - fibreLeft[0]!, ty = fibreRight[1]! - fibreLeft[1]!;
+    const tz = fibreRight[2]! - fibreLeft[2]!;
+    const px = -(dv * mv.uy + u * mv.ux), py = dv * mv.ux - u * mv.uy;
+    const den = px * tx + py * ty;
+    if (Math.abs(den) > 1e-6) {
+      const k = -(mitralHit.nx * tx + mitralHit.ny * ty + mitralHit.nz * tz) / den;
+      mitralHit.nx += k * px;
+      mitralHit.ny += k * py;
+    }
+  }
+  return half;
 }
 
 /**

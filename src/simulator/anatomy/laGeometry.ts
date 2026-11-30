@@ -379,8 +379,15 @@ export const LA_FLOOR_Y_CM = -2.97;
 
 // Dimensionless shape parameters of the analytic substitute. The roof has a slightly
 // steeper transverse than AP arch. The posterior curve is tangent over the descending aorta.
-export const LA_DOME_TRANSVERSE = 0.44;
-export const LA_DOME_AP = 0.32;
+// Upper-body shoulder. The equator, pole and annular half are fixed points of the map.
+export const LA_ROOF_SHOULDER = 0.75;
+export function laEllipsoidZ(z: number, cz: number, rz: number): number {
+  const w = Math.max(0, Math.min(1, (cz - z) / rz));
+  return z + rz * LA_ROOF_SHOULDER * w * w * (1 - w);
+}
+
+export const LA_DOME_TRANSVERSE = 0.26;
+export const LA_DOME_AP = 0.23;
 export const LA_POSTERIOR_CURVATURE = 0.13;
 /**
  * The atrium's AP span is drawn whole in front of the posterior wall (decision 330): the groove's floor at the centre's
@@ -414,7 +421,7 @@ export function leftAtrialFreeSdf(
   rz: number,
   zTop: number,
 ): number {
-  const d = sdEllipsoid(x, y, z, cx, cy, cz, rx, ry, rz);
+  const d = sdEllipsoid(x, y, laEllipsoidZ(z, cz, rz), cx, cy, cz, rx, ry, rz);
   return smax(smax(d, cy - LA_POSTERIOR_RATIO * ry - y, 0.6), zTop + 0.15 * rz - z, 0.5);
 }
 

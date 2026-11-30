@@ -292,7 +292,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
       .then(() => {
         if (token !== currentPresetToken() || get().mode === 'exam') return null;
         const measure = get().activeMeasurementId;
-        const focus = measure && ['mr-vena-contracta', 'mr-pisa-radius', 'mr-vmax'].includes(measure) ? 'mr' : undefined;
+        const focus = measure && ['mr-vena-contracta', 'mr-pisa-radius', 'mr-vmax', 'mr-vti'].includes(measure) ? 'mr' : undefined;
         return frameBus.request({ kind: 'canonicalControl', viewId, focus });
       })
       .then((res) => {

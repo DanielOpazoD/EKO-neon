@@ -108,3 +108,22 @@ class Track:
                 self.area[inside & np.isin(lab, self.accessories)].sum()
             ),
         )
+
+
+def roof_width(la, lv):
+    """Relative transverse width of the distal 80–90% of the LA, measured along the LV→LA centroid axis."""
+    y, x = np.nonzero(la)
+    vy, vx = np.nonzero(lv)
+    if len(x) < 100 or not len(vx):
+        return np.nan
+    points = np.stack((x - x.mean(), y - y.mean()))
+    axis = np.array([x.mean() - vx.mean(), y.mean() - vy.mean()])
+    axis /= np.linalg.norm(axis)
+    t = axis @ points
+    w = np.array([-axis[1], axis[0]]) @ points
+    u = (t - t.min()) / (t.max() - t.min())
+    widths = []
+    for edge in np.arange(20) / 20:
+        section = w[(u >= edge) & (u < edge + 0.05)]
+        widths.append(np.ptp(section) + 1 if len(section) > 1 else 0)
+    return np.mean(widths[16:18]) / max(widths)

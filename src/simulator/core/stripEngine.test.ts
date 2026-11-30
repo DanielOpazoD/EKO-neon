@@ -18,11 +18,12 @@ import { anchorsCached } from '@/simulator/anatomy/anchors';
 import { heartToTorso } from '@/simulator/anatomy/heartFrame';
 import { dot, sub } from '@/core/vec3';
 import { allocPolarFrame, DEFAULT_ACQUISITION, type Scene } from '@/simulator/renderer/types';
-import { softTissueTransmission } from '@/simulator/renderer/acoustic/acoustics';
+import { attenuationFrequencyMHz, softTissueTransmission } from '@/simulator/renderer/acoustic/acoustics';
 import {
   allocColorField,
   colorSpectralWidthMps,
   computeColorField,
+  colorDepthSnrFactor,
   DEFAULT_COLOR,
   type ColorAcquisition,
   type ColorSettings,
@@ -579,7 +580,10 @@ describe('StripEngine integration via SimulatorCore (M-mode, PW spectral & chrom
             const r = ((si + 0.5) / F) * run.depthCm;
             for (let l = 0; l < NL; l++) {
               frame.tissue[l * F + si] = Tissue.Blood;
-              frame.transmission[l * F + si] = rel[si]! * softTissueTransmission(r, frequencyMHz, harmonics);
+              // The central CMM line already includes the depth-dependent SNR.
+              // Reconstruct propagation alone: the 2D integrator applies that loss itself.
+              const depthSnr = colorDepthSnrFactor(r, attenuationFrequencyMHz(frequencyMHz, harmonics));
+              frame.transmission[l * F + si] = rel[si]! / depthSnr * softTissueTransmission(r, frequencyMHz, harmonics);
             }
           }
           const field = allocColorField(NL * F);

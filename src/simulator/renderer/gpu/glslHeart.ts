@@ -16,6 +16,10 @@ import { GLSL_HEART_CHAMBERS } from './glslHeartChambers';
 export { GLSL_HEART_CONSTANTS, GLSL_HEART_VALVES, GLSL_HEART_CHAMBERS };
 
 export const GLSL_HEART = `${GLSL_HEART_CONSTANTS}${GLSL_HEART_VALVES}${GLSL_HEART_CHAMBERS}
+float laEllipsoidZ(float z, float cz, float rz) {
+  float w = clamp((cz - z) / rz, 0.0, 1.0);
+  return z + rz * LA_ROOF_SHOULDER * w * w * (1.0 - w);
+}
 bool classifyInferiorCava(vec3 p, float dIvc, inout Sample s) {
       float dHv = sdCapsule(p, vec3(HV_AX, HV_AY, HV_AZ), vec3(HV_BX, HV_BY, HV_BZ), 0.4);
       if (dIvc < 0.0) { setSample(s, T_BLOOD, dIvc, vec3(0.0, 0.0, 1.0), p, 0.0, S_IVC); return true; }
@@ -86,20 +90,20 @@ bool classifyHeart(vec3 p0, out Sample s) {
   }
   if (rootT > -0.5 && rootRr < rootR + 0.02) {
     float dA, frA;
-    vec2 nA;
-    float hA = aorticCuspDistance(rootT, rootRr, rootPhi, dA, frA, nA);
+    vec2 nA, rest;
+    float hA = aorticCuspDistance(rootT, rootRr, rootPhi, dA, frA, nA, rest);
     float deposit = AV_CALC > 0.0 && hA > 0.0 ? cuspCalciumPatch(frA, rootPhi, CUSP_COUNT) : 0.0;
     hA += 0.09 * AV_CALC * deposit;
     if (dA < hA) {
       vec3 u = rootQ / max(rootRr, 1e-6);
-      setSample(s, T_VALVE, dA - hA, u * nA.x + ax * nA.y, p, AV_CALC * (0.5 + 0.5 * deposit), S_AV);
+      setSample(s, T_VALVE, dA - hA, u * nA.x + ax * nA.y, avC + u * rest.x + ax * rest.y, AV_CALC * (0.5 + 0.5 * deposit), S_AV);
       return true;
     }
   }
   if (AVC_OPEN < 1.0 && rootT > 0.0 && rootT < AVC_HCOMM && rootRr < rootR * 0.97) {
-    vec2 band;
+    vec2 band, rest;
     float axialDistance = 1e3;
-    if (aorticContactBand(rootT, rootRr, rootPhi, band)) axialDistance = max(max(band.x - rootT, rootT - band.y), 0.0);
+    if (aorticContactBand(rootT, rootRr, rootPhi, band, rest)) axialDistance = max(max(band.x - rootT, rootT - band.y), 0.0);
     if (axialDistance < AV_COAPT_HALF) {
       float n = CUSP_COUNT;
       float per = TWO_PI / n;
@@ -108,7 +112,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
       float dist = length(vec2(rootRr * sin(dphi), axialDistance));
       if (dist < AV_COAPT_HALF) {
         vec3 u = rootQ / max(rootRr, 1e-6);
-        setSample(s, T_VALVE, dist - AV_COAPT_HALF, cross(ax, u), p, AV_CALC, S_AV);
+        setSample(s, T_VALVE, dist - AV_COAPT_HALF, cross(ax, u), avC + u * rest.x + ax * rest.y, AV_CALC, S_AV);
         return true;
       }
     }
@@ -305,26 +309,28 @@ bool classifyHeart(vec3 p0, out Sample s) {
     // decision 341: beside the aortic root the body keeps its end-systolic size
     float rootOuter = rootRr - rootR - AORTIC_ROOT_WALL_CM;
     float boL = bo + (1.0 - bo) * laRootHold(rootT, rootOuter, x - (IAS_X + IAS_LEFT_FACE_CM));
-    float dEllLa = sdEllipsoid(p, vec3(la.x, la.y, czL), vec3(lr.x * boL, lr.y * boL, rzL));
+    vec3 bodyP = vec3(p.xy, laEllipsoidZ(z, czL, rzL));
+    float dEllLa = sdEllipsoid(bodyP, vec3(la.x, la.y, czL), vec3(lr.x * boL, lr.y * boL, rzL));
     float dFreeLa = smax(smax(dEllLa, la.y - LA_POSTERIOR_RATIO * lr.y * boL - y, 0.6), zTop + 0.15 * rzL - z, 0.5);
     // the body at the scale of the moment, without the hold: what the right atrium's release reads (decision 341)
-    float dFreeLaNow = boL == bo ? dFreeLa : smax(smax(sdEllipsoid(p, vec3(la.x, la.y, czL), vec3(lr.x * bo, lr.y * bo, rzL)), la.y - LA_POSTERIOR_RATIO * lr.y * bo - y, 0.6), zTop + 0.15 * rzL - z, 0.5);
+    float dFreeLaNow = boL == bo ? dFreeLa : smax(smax(sdEllipsoid(bodyP, vec3(la.x, la.y, czL), vec3(lr.x * bo, lr.y * bo, rzL)), la.y - LA_POSTERIOR_RATIO * lr.y * bo - y, 0.6), zTop + 0.15 * rzL - z, 0.5);
     laEpi = sdCapsule(p, vec3(la.x + lr.x * 0.55, la.y + lr.y * 0.55, czL + 0.4), vec3(la.x + lr.x * 0.95, la.y + lr.y * 0.55 + 2.0, czL + 0.9), 0.55 * bo) - LAA_WALL_CM; // the body's face below (decision 378)
     // the septal corner above the annulus belongs to the atrium (decision 318)
     // only toward the septum, where the atrium's own section reaches at this height
-    vec3 pc = vec3(la.x, y, z);
+    vec3 pc = vec3(la.x, y, bodyP.z);
     float dCross = smax(smax(sdEllipsoid(pc, vec3(la.x, la.y, czL), vec3(lr.x * boL, lr.y * boL, rzL)), la.y - LA_POSTERIOR_RATIO * lr.y * boL - y, 0.6), zTop + 0.15 * rzL - z, 0.5);
     float uL = (y - la.y) / (lr.y * boL);
-    float wL = (z - czL) / rzL;
+    float wL = (bodyP.z - czL) / rzL;
     float gap = la.x - lr.x * boL * sqrt(max(0.0, 1.0 - uL * uL - wL * wL)) - xFace;
     // in the corner the atrium keeps, down to the hinge at this azimuth, the section it has LA_CORNER_HEIGHT_CM above the
     // annulus (decision 327)
     float zRef = zAnn - LA_CORNER_HEIGHT_CM;
-    float wRef = (zRef - czL) / rzL;
+    float zRefBody = laEllipsoidZ(zRef, czL, rzL);
+    float wRef = (zRefBody - czL) / rzL;
     float gapRef = la.x - lr.x * boL * sqrt(max(0.0, 1.0 - uL * uL - wRef * wRef)) - xFace;
     float cornerOff = laMedialFaceOffset(gapRef, LA_CORNER_FLAT_CM);
     // the base keeps the body's full sections (decision 330)
-    float dCrossRef = smax(smax(sdEllipsoid(vec3(la.x, y, zRef), vec3(la.x, la.y, czL), vec3(lr.x, lr.y, rzL)), la.y - LA_POSTERIOR_RATIO * lr.y - y, 0.6), zTop + 0.15 * rzL - zRef, 0.5);
+    float dCrossRef = smax(smax(sdEllipsoid(vec3(la.x, y, zRefBody), vec3(la.x, la.y, czL), vec3(lr.x, lr.y, rzL)), la.y - LA_POSTERIOR_RATIO * lr.y - y, 0.6), zTop + 0.15 * rzL - zRef, 0.5);
     float zHingeA = zHinge;
     // and in front it ends at the aortomitral curtain, the straight anterior edge of the annulus (decision 222)
     float rootClearFaceLine = (xFace - MVL_CX) * MVL_UX + (y - MVL_CY) * MVL_UY - (MVL_D + LA_CORNER_ANTERIOR_MARGIN_CM);

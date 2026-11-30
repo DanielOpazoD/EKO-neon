@@ -159,6 +159,29 @@ float posteriorTipFraction(float q) {
   float shoulder = max(0.0, 1.0 - offset * offset);
   return 1.0 - 0.64 * shoulder * shoulder;
 }
+// Heart-frame offset of the same material point on a neighbouring mitral fibre.
+vec3 mvPointAtFan(float q, float along, bool anterior) {
+  int tab = anterior ? MVL_A_TAB_BASE : MVL_P_TAB_BASE;
+  int prof = anterior ? MVL_A_PROF_BASE : MVL_P_PROF_BASE;
+  float psi = q * (anterior ? MVL_A_HALF : MVL_P_HALF);
+  float f = (q + 1.0) * 0.5 * float(MV_BINS);
+  float op = anterior ? max(MVL_OPEN, MVL_SAM * mvSamShare(q)) : MVL_OPEN;
+  float rot = op > 0.0 ? mvBin(tab, 4, f) : 0.0;
+  float pos = 3.0 * along;
+  int seg = min(2, int(floor(pos)));
+  vec2 prev = seg == 0 ? vec2(0.0) : vec2(P(prof + 2*seg-2), P(prof + 2*seg-1));
+  vec2 next = vec2(P(prof + 2*seg), P(prof + 2*seg+1));
+  if (!anterior && seg == 2) next = mix(prev, next, posteriorTipFraction(q));
+  vec2 opened = mix(prev, next, pos - float(seg)) * (0.55 + 0.45 * sqrt(max(0.0, 1.0-q*q)));
+  vec2 c0 = seg == 0 ? vec2(0.0) : vec2(MV_CLOSED_REACH[seg-1], MV_CLOSED_DEPTH[seg-1]);
+  vec2 c1 = vec2(MV_CLOSED_REACH[seg], MV_CLOSED_DEPTH[seg]);
+  vec2 closed = mix(c0, c1, pos - float(seg)) * vec2(mvBin(tab, 1, f), mvBin(tab, 2, f));
+  vec2 point = mix(closed, mat2(cos(rot), -sin(rot), sin(rot), cos(rot)) * opened, op);
+  float radius = mvBin(tab, 0, f) - point.x;
+  float v = (anterior ? MVL_A_FOCUS : MVL_P_FOCUS) + radius * cos(psi) * (anterior ? MVL_A_AXIS : MVL_P_AXIS);
+  float u = radius * sin(psi);
+  return vec3(v*MVL_UX-u*MVL_UY, v*MVL_UY+u*MVL_UX, mvBin(tab, 3, f) + point.y);
+}
 // one leaflet (fan of fibres from its focus): updates the nearest hit
 void mvLeaflet(float v, float u, float zr0, int tab, int prof, float focusV, float axisSign, float halfSpan, int leaflet, float opening, float samBlend,
                inout float best, inout float bestFrac, inout int bestLeaflet, inout float bestW, inout vec3 bestN, inout vec2 inset) {
@@ -228,8 +251,19 @@ float mitralDistance(vec3 p, out float dOut, out float fracOut, out int leafletO
   dOut = best;
   fracOut = bestFrac;
   leafletOut = bestLeaflet;
+  float halfWidth = mitralHalfThickness(MVL_T, bestFrac, bestW);
+  if (best < halfWidth) {
+    bool anterior = bestLeaflet == 0;
+    float dv = v - (anterior ? MVL_A_FOCUS : MVL_P_FOCUS);
+    float q = atan(u, dv * (anterior ? MVL_A_AXIS : MVL_P_AXIS)) / (anterior ? MVL_A_HALF : MVL_P_HALF);
+    vec3 tangent = mvPointAtFan(min(1.0, q+1.0/float(MV_BINS)), bestFrac, anterior)
+                 - mvPointAtFan(max(-1.0, q-1.0/float(MV_BINS)), bestFrac, anterior);
+    vec2 az = vec2(-(dv*MVL_UY+u*MVL_UX), dv*MVL_UX-u*MVL_UY);
+    float den = dot(az, tangent.xy);
+    if (abs(den) > 1e-6) bestN.xy -= az * (dot(bestN,tangent)/den);
+  }
   nOut = bestN;
-  return mitralHalfThickness(MVL_T, bestFrac, bestW);
+  return halfWidth;
 }
 
 // src/simulator/anatomy/aorticValve.ts: cuspCalciumPatch
@@ -262,7 +296,7 @@ vec2 aorticBand(float rn) {
   float height = inner ? AVC_CH + (AV_LATERAL_COAPTATION_HEIGHT - AVC_CH) * blend : AV_LATERAL_COAPTATION_HEIGHT + (0.1 - AV_LATERAL_COAPTATION_HEIGHT) * blend;
   return vec2(top - height, top);
 }
-bool aorticContactBand(float t, float r, float phi, out vec2 band) {
+bool aorticContactBand(float t, float r, float phi, out vec2 band, out vec2 rest) {
   float closed = 1.0 - AVC_OPEN;
   if (closed <= 0.0) return false;
   float hingeT = AVC_HCOMM - 0.1;
@@ -272,13 +306,15 @@ bool aorticContactBand(float t, float r, float phi, out vec2 band) {
   if (restT < 0.0 || restR < 0.0) return false;
   float wallR = rootRadiusAt(restT, phi);
   if (restR >= wallR * 0.97) return false;
+  rest = vec2(restR, restT);
   band = closed * aorticBand(restR / wallR) + AVC_OPEN * hingeT;
   return true;
 }
-float aorticCuspDistance(float t, float rr, float phi, out float dOut, out float fracOut, out vec2 nOut) {
+float aorticCuspDistance(float t, float rr, float phi, out float dOut, out float fracOut, out vec2 nOut, out vec2 rest) {
   dOut = 1e3;
   fracOut = 0.0;
   nOut = vec2(0.0, 1.0);
+  rest = vec2(0.0);
   if (t < -0.5 || t > AVC_HCOMM + 0.3) return 0.0;
   float per = TWO_PI / CUSP_COUNT;
   float psi = mod(phi - AV_PHI0, per);
@@ -292,7 +328,7 @@ float aorticCuspDistance(float t, float rr, float phi, out float dOut, out float
   float centreWeight = 1.0 - aq * aq;
   float best = 1e9, bestFrac = 0.0;
   vec2 bestN = vec2(0.0, 1.0);
-  vec2 a = vec2(0.0);
+  vec2 a = vec2(0.0), lastRest = vec2(0.0);
   for (int i = 0; i < 4; i++) {
     float rn = i == 0 ? 1.0 : (i == 1 ? AV_LATERAL_PROFILE_RADIUS : (i == 2 ? 0.29 : 0.0));
     float tMid = (AVC_EH - AVC_CH) * (1.0 - rn) - AVC_SAG * sin(PI * rn) * (1.0 - aq);
@@ -312,12 +348,14 @@ float aorticCuspDistance(float t, float rr, float phi, out float dOut, out float
       if (dd < best) {
         best = dd;
         bestFrac = (float(i - 1) + sg) / 3.0;
+        rest = mix(lastRest, vec2(rc, tc), sg);
         float l = sqrt(l2);
         if (l == 0.0) l = 1.0;
         bestN = vec2(-e.y / l, e.x / l);
       }
     }
     a = b;
+    lastRest = vec2(rc, tc);
   }
   dOut = best;
   fracOut = bestFrac;
