@@ -250,6 +250,9 @@ export interface VolumeHeart {
   motionParams(pose: HeartPose, endDiastole: HeartPose): MotionParams;
   /** What the GPU samples (decision 353): built on first request and kept. */
   gpu(): VolumeGpuData;
+  /** Signed axial and radial distances to the segmented aortic hinge in the displayed frame (cm).
+   * The returned transform is shared by all samples acquired at one cardiac pose. */
+  lvotSection(pose: HeartPose): ((x:number,y:number,z:number) => { axialCm:number; radialCm:number; radiusCm:number }) | null;
   /** The volume's label at a heart-frame point (cm), the groove fat as 254; −1 beyond the grid. */
   labelAt(hx: number, hy: number, hz: number): number;
   /** cm of the model per mm of the mesh. */
@@ -976,6 +979,70 @@ export function volumeHeart(
       o[c] = F.origin[c]! + a.x * F.ex[c]! + a.y * F.ey[c]! + a.z * F.ez[c]!;
   };
 
+  const lvotSections = new WeakMap<HeartPose, NonNullable<ReturnType<VolumeHeart['lvotSection']>>>();
+  const lvotSection: VolumeHeart['lvotSection'] = (pose) => {
+    if (!aorticPlane) return null;
+    const cached = lvotSections.get(pose);
+    if (cached) return cached;
+    const back = toReference(pose, endDiastole);
+    const local: V3 = [0, 0, 0],
+      hp: V3 = [0, 0, 0];
+    const ref: ReferencePoint = { x: 0, y: 0, z: 0, twist: 0 };
+    const { centre, axis, radius } = aorticPlane;
+    // Invert the renderer's material map on three points of the CT hinge. They
+    // define the annular plane in the displayed frame, where PW distances are in cm.
+    const current = (target: V3): V3 | null => {
+      const p: V3 = [...target];
+      for (let k = 0; k < 32; k++) {
+        toAnat(...p, local);
+        back(...local, ref);
+        toHeartPoint(ref, hp);
+        const dx = target[0] - hp[0],
+          dy = target[1] - hp[1],
+          dz = target[2] - hp[2];
+        if (Math.hypot(dx, dy, dz) < 0.004) return p;
+        p[0] += 0.6 * dx;
+        p[1] += 0.6 * dy;
+        p[2] += 0.6 * dz;
+      }
+      return null;
+    };
+    const tangent = unit(cross(axis, Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]));
+    const across = cross(axis, tangent);
+    const ringPoint = (u: V3): V3 => [
+      centre[0] + radius * u[0],
+      centre[1] + radius * u[1],
+      centre[2] + radius * u[2],
+    ];
+    const c = current(centre),
+      a = current(ringPoint(tangent)),
+      b = current(ringPoint(across));
+    if (!c || !a || !b) return null;
+    const u: V3 = [a[0] - c[0], a[1] - c[1], a[2] - c[2]],
+      v: V3 = [b[0] - c[0], b[1] - c[1], b[2] - c[2]];
+    const perpendicular = cross(u, v),
+      areaScale = Math.hypot(...perpendicular);
+    if (areaScale < 0.01) return null;
+    const normal = unit(perpendicular);
+    const section = (x: number, y: number, z: number) => {
+      const dx = x - c[0],
+        dy = y - c[1],
+        dz = z - c[2];
+      const axialCm = dx * normal[0] + dy * normal[1] + dz * normal[2];
+      return {
+        axialCm,
+        radialCm: Math.hypot(
+          dx - axialCm * normal[0],
+          dy - axialCm * normal[1],
+          dz - axialCm * normal[2],
+        ),
+        radiusCm: Math.sqrt(areaScale),
+      };
+    };
+    lvotSections.set(pose, section);
+    return section;
+  };
+
   const classifier = (options: VolumeHeartOptions = {}): HeartClassifier => {
     const back = options.motion
       ? toReference(options.motion.pose, options.motion.endDiastole)
@@ -1368,5 +1435,6 @@ export function volumeHeart(
     pulmonaryWarp,
     mitralWarp,
     mitralImagingPoint,
+    lvotSection,
   };
 }

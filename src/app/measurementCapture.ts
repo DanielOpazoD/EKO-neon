@@ -109,13 +109,24 @@ export function evaluateCapture(
   extras: CaptureExtras,
 ): Measurement['technique'] {
   if (!spec) return null;
+  const gate = hud.gate;
+  const ejection = spec.id === 'lvot-vti' && modality === 'pw' ? gate?.pwEjection : null;
   const ctx: MeasurementContext = {
     modality,
     viewId: extras.lvotView ?? hud.view?.bestViewId ?? null,
     viewScore: hud.view?.score ?? null,
     phase: hud.phase,
     phaseMarks,
-    gate: hud.gate,
+    gate:
+      gate && ejection
+        ? {
+            ...gate,
+            structure: ejection.structure,
+            peakFlowStructure: ejection.structure,
+            flowAngleDeg: ejection.flowAngleDeg,
+            flowPresent: ejection.flowAngleDeg !== null,
+          }
+        : gate,
     verifiedTrEnvelope: extras.verifiedTrEnvelope,
     verifiedMitralEnvelope: extras.verifiedMitralEnvelope,
     verifiedLvotEnvelope: extras.verifiedLvotEnvelope,

@@ -367,19 +367,22 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
       );
     else {
       const q = classifyDopplerAngle(a, spec.maxAngleDeg);
+      const rounded = Number(a.toFixed(1));
+      const limit = q === 'invalid' ? spec.maxAngleDeg + DOPPLER_ANGLE_WARN_MARGIN_DEG : spec.maxAngleDeg;
+      const angle = a > limit && rounded === limit ? '>' + limit : rounded.toLocaleString('es');
       if (q === 'ok')
-        add('alignment', 'ok', `Ángulo haz–flujo ${a.toFixed(0)}° (≤ ${spec.maxAngleDeg}°).`);
+        add('alignment', 'ok', `Ángulo haz–flujo ${angle}° (≤ ${spec.maxAngleDeg}°).`);
       else if (q === 'warn')
         add(
           'alignment',
           'warn',
-          `Ángulo haz–flujo ${a.toFixed(0)}°: la velocidad se subestima un ${((1 - Math.cos((a * Math.PI) / 180)) * 100).toFixed(0)} % (cos θ).`,
+          `Ángulo haz–flujo ${angle}°: la velocidad se subestima un ${((1 - Math.cos((a * Math.PI) / 180)) * 100).toFixed(0)} % (cos θ).`,
         );
       else
         add(
           'alignment',
           'invalid',
-          `Ángulo haz–flujo ${a.toFixed(0)}°: subestimación del ${((1 - Math.cos((a * Math.PI) / 180)) * 100).toFixed(0)} %; realinea la sonda con el chorro.`,
+          `Ángulo haz–flujo ${angle}°: subestimación del ${((1 - Math.cos((a * Math.PI) / 180)) * 100).toFixed(0)} %; realinea la sonda con el chorro.`,
         );
     }
   }
