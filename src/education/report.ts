@@ -16,6 +16,7 @@ import {
   formatClinical,
   RIGHT_HEART_RULES,
 } from '@/clinical/reference-values';
+import { rvVolumeStudy } from './rvVolumeStudy';
 import { biplaneVolume, lvAxisNote, lvSimpsonStudy } from './simpsonStudy';
 export { biplaneVolume } from './simpsonStudy';
 import {
@@ -546,8 +547,10 @@ export function deriveCalculations(
       inputs: `Vmax IT ${tr.toFixed(2)} m/s${window ? ' · ' + (window === 'apical' ? 'apical' : 'paraesternal') : ''}${beatNote(trAgg)}, PAD ${rap.rapMmHg} mmHg (${rap.basis})`,
     });
   }
-  const rvEdvM = latest(ms, 'rv-edv'),
-    rvEsvM = latest(ms, 'rv-esv');
+  // FEVD, stroke volume and FAC need both phases of one beat and acquisition. Unpaired traces stay in the rows.
+  const rvPair = rvVolumeStudy(ms).pair;
+  const rvEdvM = rvPair?.ed,
+    rvEsvM = rvPair?.es;
   if (rvEdvM && rvEsvM && rvEdvM.value > 0) {
     const rvSv = rvEdvM.value - rvEsvM.value;
     const rvEf = (rvSv / rvEdvM.value) * 100;
