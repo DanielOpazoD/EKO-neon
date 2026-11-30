@@ -16,7 +16,7 @@ import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { baseInput } from '@/simulator/core/baseInput';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
-import { steerSectorInPlane } from '@/simulator/probe/pose';
+import { nudgedControl, steerSectorInPlane } from '@/simulator/probe/pose';
 import { pixelToPolar } from '@/simulator/renderer/scanConvert';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
 import { extractPlaxLvotDiameter } from './autoPlax';
@@ -256,6 +256,41 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
       }
     }
     assert(Math.max(...readings) - Math.min(...readings) < 0.08);
+  });
+
+  it('withholds an eccentric TSVI chord after a measured fan and reacquires the current diameter on return', () => {
+    const { core, inp } = runCoreCine('pericardial-effusion-tamponade', 'plax', {sectorDeg:100, steps:39, stepS:1/15});
+    const read = () => {
+      const answer = core.request({kind:'autoPlax'});
+      assert(answer?.kind === 'autoPlax' && answer.result.ok);
+      return answer.result;
+    };
+    const acquire = (tilt: number, count: number, session = 0) => {
+      core.setInput({...inp, sessionEpoch:session, probe:nudgedControl(inp.probe,tilt,0)});
+      for (let i = 0; i < count; i++) core.step(1 / 15);
+    };
+    try {
+      const centre = read();
+      assert.equal(centre.lvotSweep?.status, 'single');
+      const original = centre.calipers.find(c => c.measurementId === 'lvot-diameter')!;
+      acquire(4, 37);
+      const chord = read();
+      assert.equal(chord.lvotLimit, 'eccentric');
+      assert((chord.lvotSweep?.cut.beats ?? 0) >= 2 && (chord.lvotSweep?.wider?.beats ?? 0) >= 2);
+      assert(!chord.calipers.some(c => c.measurementId === 'lvot-diameter'));
+      assert(chord.calipers.some(c => c.measurementId === 'lv-edd'));
+      acquire(0, 37);
+      const returned = read();
+      assert.equal(returned.lvotSweep?.status, 'partial');
+      const restored = returned.calipers.find(c => c.measurementId === 'lvot-diameter')!;
+      assert(restored.frameId > original.frameId && Math.abs(restored.valueCm - original.valueCm) < 0.13);
+      acquire(4, 37, 1);
+      const isolated = read();
+      assert.equal(isolated.lvotSweep?.status, 'single');
+      assert(isolated.calipers.some(c => c.measurementId === 'lvot-diameter'));
+    } finally {
+      core.dispose();
+    }
   });
 
   it('withholds the root at a cut sector edge and recovers both walls on a newly acquired wide beat', () => {

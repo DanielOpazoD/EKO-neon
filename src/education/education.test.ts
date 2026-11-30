@@ -68,6 +68,17 @@ function fakeSimpsonMeasurement(
 }
 
 describe('Educational grading, ASE clinical rules & curriculum', () => {
+  it('uses the confirmed LVOT sweep for the report when a shorter isolated attempt was also saved', () => {
+    const diameter: Measurement = {...fakeSimpsonMeasurement('lvot-diameter', 'a4c', 1, 1),
+      kind:'linear', sourceViewId:'plax', units:'cm', value:1.42, beatIndex:1, lvotDiameterPlane:'single'};
+    const confirmed: Measurement = {...diameter, id:'centrado', value:2.02, beatIndex:2, lvotDiameterPlane:'compared'};
+    const area = (records: Measurement[]) => deriveCalculations(records, null).find(r => r.id === 'lvot-area')!;
+    assert.match(area([diameter]).qualityNote ?? '', /un solo plano/);
+    assert.equal(area([diameter, confirmed]).value, '3.20 cm²');
+    assert.equal(area([diameter, confirmed]).qualityNote, undefined);
+    const manual = {...diameter, lvotDiameterPlane:undefined};
+    assert.equal(aggregateProtocolMeasurement([manual, {...manual, value:2, beatIndex:3}], 'lvot-diameter')?.value, 1.71);
+  });
   it('averages Doppler beats within one patient, examination and anatomy, even when beat numbers restart', () => {
     const source = { caseId: 'sano', sessionEpoch: 0, anatomy: 'analytic' } as NonNullable<Measurement['acquisition']>;
     const e = (value: number, beatIndex: number, acquisition?: Measurement['acquisition']): Measurement => ({

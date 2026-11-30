@@ -310,9 +310,13 @@ export function summarizeAutoEf(
   const lvEddM = latestByMeasurementId(measurements, 'lv-edd');
   const lvpwdM = latestByMeasurementId(measurements, 'lvpwd');
   const lvEsdM = latestByMeasurementId(measurements, 'lv-esd');
-  const lvotM = latestByMeasurementId(measurements, 'lvot-diameter');
+  const storedDiameter = latestByMeasurementId(measurements, 'lvot-diameter');
   const aoRootM = latestByMeasurementId(measurements, 'aortic-root');
   const laApM = latestByMeasurementId(measurements, 'la-ap');
+  // One automatic batch shares its creation time. A withheld chord has no new systolic caliper to show or jump to.
+  const previousDiameter = storedDiameter?.lvotDiameterPlane && [lvEddM, ivsdM, lvpwdM, aoRootM, lvEsdM, laApM]
+    .some(m => m?.userAssisted && m.createdAt > storedDiameter.createdAt);
+  const lvotM = previousDiameter ? null : storedDiameter;
   const plaxEdM = lvEddM ?? ivsdM ?? lvpwdM ?? aoRootM;
   const plaxEsM = lvEsdM ?? laApM;
   const fsPct =

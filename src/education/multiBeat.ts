@@ -144,7 +144,11 @@ function aggregateGroup(all: Measurement[], id: string): MeasurementAggregate {
     };
   }
   const valid = all.filter((m) => !m.technique?.findings.some((f) => f.level === 'invalid'));
-  const pool = valid.length > 0 ? valid : all;
+  const candidates = valid.length > 0 ? valid : all;
+  // Keep isolated attempts in the worksheet. An earlier short chord must not dilute a later measured sweep.
+  const pool = id === 'lvot-diameter' && candidates.some(m => m.lvotDiameterPlane === 'compared')
+    ? candidates.filter(m => !m.lvotDiameterPlane || m.lvotDiameterPlane === 'compared')
+    : candidates;
   const byBeat = new Map<number | 'single', Measurement>();
   for (const m of pool) {
     const key =

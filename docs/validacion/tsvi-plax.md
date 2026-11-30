@@ -1,5 +1,7 @@
 # Diámetro del TSVI en el eje largo paraesternal
 
+La revisión posterior comprueba el centrado del calibre cuando se inclina la sonda durante la adquisición. [Barrido del TSVI con retorno y control 3D](tsvi-centrado.md)
+
 En el caso de insuficiencia cardíaca con fracción de eyección reducida e insuficiencia mitral severa, ensanchar el sector de 80° a 100° llevaba el calibre del tracto de salida del VI (TSVI) hacia una valva aórtica abierta. En alta resolución, el diámetro pasaba de 2,14 a 2,62 cm. Con la misma integral velocidad-tiempo, esa diferencia aumentaría un 50 % el volumen sistólico calculado. El calibre corregido dio 2,175 y 2,208 cm en los mismos dos cuadros. [Comparación visual](tsvi-plax/comparacion.jpg) · [Cine con pausa en el cuadro medido](tsvi-plax/cine-insuficiencia.mp4)
 
 ## Localización de la medida
