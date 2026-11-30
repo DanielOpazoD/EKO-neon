@@ -113,6 +113,7 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
           `${caseId}: autoPlax should succeed, got ${JSON.stringify(resp)}`,
         );
         const res = resp.result;
+        assert.equal(new Set(res.calipers.map(c => c.beatIndex)).size, 1, caseId + ': TD y TS en latidos distintos');
         const byId = new Map(res.calipers.map((c) => [c.measurementId, c]));
 
         for (const expectedId of [

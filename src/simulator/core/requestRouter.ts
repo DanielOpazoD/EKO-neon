@@ -231,6 +231,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
       ctx.phaseMarks(),
       ctx.input.display,
       ctx.input.settings,
+      ctx.input.frozen,
     );
     return { kind: 'autoPlax', result };
   }

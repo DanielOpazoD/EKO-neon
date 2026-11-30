@@ -372,7 +372,7 @@ async function waitNextHudFrames(count: number, token: number, timeoutMs = 2500)
 }
 
 /** Wait for an entire uninterrupted beat with the controls actually applied to the worker. */
-async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'inspiration'): Promise<boolean> {
+async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'inspiration', cycles = 1.05): Promise<boolean> {
   const st = useSimStore.getState();
   const before = useHudStore.getState().hud?.frameId;
   if (st.frozen) st.toggleFreeze();
@@ -387,7 +387,7 @@ async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'in
       return false;
     }
     start ??= h.timeS;
-    return h.timeS - start >= Math.max(0.55, h.rrS) * 1.05;
+    return h.timeS - start >= Math.max(0.55, h.rrS) * cycles;
   }, 7000, token);
 }
 
@@ -1538,7 +1538,11 @@ export async function runGuidedAutoMeasure(
       emit(`Midiendo ${spec.shortLabel}…`);
       if (actionId === 'plax-all') {
         if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se completó el cine para medir en PLAX.'};
-        const res = await deps.runAutoPlax();
+        let res = await deps.runAutoPlax();
+        if (!res.ok && res.reason === 'incomplete-cycle' && current()) {
+          emit('Adquiriendo TD y TS del mismo latido en PLAX…');
+          if (await acquireFramedBeat(token, undefined, 1.7) && current()) res = await deps.runAutoPlax();
+        }
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
         const byId = new Map(res.calipers.map((c) => [c.measurementId, c.valueCm]));
