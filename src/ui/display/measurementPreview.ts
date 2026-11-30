@@ -166,7 +166,7 @@ export function computeLivePreview(
       };
     }
     const pts = [...pending, cursor];
-    const { summary } = summarizeManualVti(pts, strip);
+    const { summary } = summarizeManualVti(pts, strip, activeMeasurementId === 'mitral-vti');
     return {
       shape: 'polyline',
       points: [pending[pending.length - 1]!, cursor],
@@ -180,12 +180,16 @@ export function computeLivePreview(
     const pts = [...pending, cursor];
     let label = `${pending.length} ${pending.length === 1 ? 'pto' : 'ptos'}`;
     if (pts.length >= 5) {
+      if (activeMeasurementId === 'ra-area') {
+        label = polygonAreaCm2(pts, m.pxPerCm).toFixed(1) + ' cm²';
+      } else {
       const prof = discProfileFromContour(pts, m.pxPerCm);
       if (prof) {
         const isRv = activeMeasurementId === 'rv-edv' || activeMeasurementId === 'rv-esv';
         const area = polygonAreaCm2(pts, m.pxPerCm);
         const vol = isRv && area > 0 ? rvVolumeFromAreaMl(area) : volumeFromProfileMl(prof);
         label = isRv && area > 0 ? `${Math.round(vol)} mL · ${area.toFixed(1)} cm²` : `${Math.round(vol)} mL`;
+      }
       }
     }
     return {

@@ -1,4 +1,4 @@
-import { manipulateProbe, nudgedControl, type ProbeDials } from '@/simulator/probe/pose';
+import { manipulateProbe, nudgedControl, steerSectorInPlane, type ProbeDials } from '@/simulator/probe/pose';
 import { constrainAcquisition } from '@/simulator/core/acquisitionInput';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import { DEFAULT_ACQUISITION } from '@/simulator/renderer/types';
@@ -224,19 +224,33 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
         // the pose arrives asynchronously: a session started or a preset cancelled meanwhile does not get it, even if it
         // went back to practice by then
         if (token !== currentPresetToken() || s.mode === 'exam') return s;
+        const overview = viewId === 'a4c' && s.modality === '2d' && !s.activeMeasurementId &&
+          (s.settings.sectorDeg === DEFAULT_ACQUISITION.sectorDeg || s.settings.sectorDeg === 100) &&
+          s.settings.zoom === 1;
+        // Widening alone can still clip the RV free wall. Aim the array toward it in
+        // the same slice, keeping the shaft available for a pure anterior tilt or turn.
+        let to = canonical;
+        if (overview) to = steerSectorInPlane(canonical, -6);
         // The anatomical five-chamber preset stops where all four chambers and the LVOT coexist.
         // The guided aortic measurement continues along the same fan to the outflow-aligned plane.
-        const to = viewId === 'a5c' && !opts?.aorticOutflow ? nudgedControl(canonical, -4.25, 0) : canonical;
+        if (viewId === 'a5c' && !opts?.aorticOutflow) to = nudgedControl(canonical, -4.25, 0);
+        const settings = overview ? {
+          ...s.settings,
+          sectorDeg: 100,
+          // Leave room for the atrial roofs as they fill, including the dilated heart.
+          depthCm: s.settings.depthCm === DEFAULT_ACQUISITION.depthCm ? 18 : s.settings.depthCm,
+        } : s.settings;
         const box = colorBoxForView(
           viewId,
-          s.settings.depthCm,
-          (s.settings.sectorDeg * Math.PI) / 180,
+          settings.depthCm,
+          (settings.sectorDeg * Math.PI) / 180,
         );
         // the opening jump (decision 343) yields to a probe moved while its pose was on the way
         if (opts?.instant)
           return atStartProbe(s.probe)
             ? constrainAcquisition({
                 ...s,
+                settings,
                 probe: to,
                 presetAnim: null,
                 targetViewId: viewId,
@@ -248,6 +262,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
         const from = { ...s.probe };
         return constrainAcquisition({
           ...s,
+          settings,
           presetAnim: {
             from,
             to,
@@ -273,10 +288,12 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
         : Promise.resolve();
     // the pose comes from the worker's own models — the ones the image is traced from (audit B7); without a
     // worker (tests, inline mode) the main-thread copies answer, as they did before
-    void waitPosture
+    return waitPosture
       .then(() => {
         if (token !== currentPresetToken() || get().mode === 'exam') return null;
-        return frameBus.request({ kind: 'canonicalControl', viewId });
+        const measure = get().activeMeasurementId;
+        const focus = measure && ['mr-vena-contracta', 'mr-pisa-radius', 'mr-vmax'].includes(measure) ? 'mr' : undefined;
+        return frameBus.request({ kind: 'canonicalControl', viewId, focus });
       })
       .then((res) => {
         if (token !== currentPresetToken() || get().mode === 'exam') return;
@@ -286,9 +303,14 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
         return Promise.all([
           import('../caseModels'),
           import('@/simulator/windows/viewTargets'),
-        ]).then(([cm, vt]) => {
-          const { heart, thorax } = cm.getCaseModels(get().caseId, get().patient);
-          begin(clampProbe(vt.canonicalControl(vt.getViewTarget(viewId), heart, thorax)));
+        ]).then(async ([cm, vt]) => {
+          const { heart, thorax, tables } = cm.getCaseModels(get().caseId, get().patient);
+          let control = vt.canonicalControl(vt.getViewTarget(viewId), heart, thorax);
+          if (viewId === 'rv-focused' && get().anatomy === 'analytic') {
+            const { focusAnalyticRightVentricle } = await import('@/simulator/windows/rightAtrialFocus');
+            control = focusAnalyticRightVentricle(control, heart, thorax, tables);
+          }
+          begin(clampProbe(control));
         });
       })
       .catch((e: unknown) => {

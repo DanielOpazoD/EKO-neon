@@ -28,6 +28,7 @@ export interface PhaseMarks {
   ejectionEnd: number;
   /** The smallest cavity (decision 245); aortic closure when omitted. */
   endSystole?: number;
+  tricuspidOpen?: number;
   mitralOpen: number;
   eEnd: number;
   aStart: number;
@@ -49,7 +50,9 @@ export interface GateContext {
 }
 
 export interface MeasurementContext {
+  mitralNeckPlacement?: 'ok' | 'unseen' | 'site' | 'angle';
   verifiedTrEnvelope?: boolean;
+  verifiedMitralEnvelope?: boolean;
   verifiedLvotEnvelope?: boolean;
   modality: string;
   viewId: string | null;
@@ -171,6 +174,7 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   else add('modality', 'ok', `Modalidad ${modalityLabel(ctx.modality)} adecuada.`);
 
   // view
+  const verifiedMitral = spec.id === 'mitral-vti' && ctx.verifiedMitralEnvelope && ctx.modality === 'cw';
   const verifiedTr = spec.id === 'tr-vmax' && ctx.verifiedTrEnvelope && ctx.modality === 'cw';
   const verifiedLvot = spec.id === 'lvot-peak-velocity' && ctx.verifiedLvotEnvelope && ctx.modality === 'cw';
   if (verifiedLvot && (ctx.viewId === 'a5c' || ctx.viewId === 'a3c')) add('view', 'ok', 'Ventana apical con cresta CW de origen subaórtico.');
@@ -201,7 +205,10 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
     spec.phase !== 'any' &&
     (spec.tool === 'caliper' || spec.tool === 'simpson')
   ) {
-    const w = phaseWindow(spec.phase, ctx.phaseMarks);
+    const tricuspidOpen = ctx.phaseMarks.tricuspidOpen;
+    const w = spec.id === 'ra-area' && tricuspidOpen !== undefined
+      ? { lo: tricuspidOpen - 0.10, hi: tricuspidOpen, label: 'telesístole previa a la apertura tricuspídea' }
+      : phaseWindow(spec.phase, ctx.phaseMarks);
     if (w) {
       if (inWindow(ctx.phase, w.lo, w.hi)) add('phase', 'ok', `Cuadro en ${w.label}.`);
       else {
@@ -223,7 +230,8 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   }
 
   // placement
-  if (verifiedLvot) add('placement', 'ok', 'La cresta de eyección procede del TSVI subaórtico.');
+  if (verifiedMitral) add('placement', 'ok', 'La envolvente diastólica procede de las puntas mitrales.');
+  else if (verifiedLvot) add('placement', 'ok', 'La cresta de eyección procede del TSVI subaórtico.');
   else if (verifiedTr) add('placement', 'ok', 'La cresta sistólica procede del chorro que entra en la aurícula derecha.');
   else if (spec.placement) {
     const pl = spec.placement;
@@ -292,7 +300,15 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
           else add('edges', 'ok', 'Extremos sobre los bordes endocárdicos.');
         }
       } else if (pl.segment === 'jet') {
-        if (inTarget < 0.5)
+        if (spec.id === 'mr-vena-contracta' && ctx.mitralNeckPlacement !== 'ok') {
+          const msg =
+            ctx.mitralNeckPlacement === 'angle'
+              ? 'Orienta el cáliper perpendicular al chorro en su cuello.'
+              : ctx.mitralNeckPlacement === 'site'
+                ? 'Sitúa el cáliper inmediatamente después de la coaptación, en el cuello del chorro.'
+                : 'Congela un cuadro sistólico con color visible en el cuello de la insuficiencia mitral.';
+          add('placement', 'invalid', msg);
+        } else if (inTarget < 0.5)
           add(
             'placement',
             'invalid',
@@ -317,11 +333,11 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
     } else if (spec.tool === 'simpson' && ctx.segmentStructures && ctx.segmentStructures.length) {
       const inside =
         ctx.segmentStructures.filter(
-          (s) => pl.structures.includes(s) || s === Structure.PapillaryMuscle,
+          (s) => pl.structures.includes(s) || (pl.structures.includes(Structure.LvCavity) && s === Structure.PapillaryMuscle),
         ).length / ctx.segmentStructures.length;
       const chamber = pl.structures.includes(Structure.LaCavity)
         ? 'de la AI'
-        : pl.structures.includes(Structure.RvCavity)
+        : pl.structures.includes(Structure.RaCavity) ? 'de la AD' : pl.structures.includes(Structure.RvCavity)
           ? 'del VD'
           : 'del VI';
       if (inside < 0.7)
@@ -337,7 +353,8 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   }
 
   // alignment
-  if (verifiedTr || verifiedLvot) add('alignment', 'ok', 'El haz recoge el chorro dentro de 20° durante la cresta sistólica.');
+  if (verifiedMitral) add('alignment', 'ok', 'La línea CW recoge el núcleo del llenado mitral dentro de 20°.');
+  else if (verifiedTr || verifiedLvot) add('alignment', 'ok', 'El haz recoge el chorro dentro de 20° durante la cresta sistólica.');
   else if (spec.maxAngleDeg !== undefined && ctx.gate) {
     const a = ctx.gate.flowAngleDeg;
     if (a === null || !ctx.gate.flowPresent)

@@ -54,6 +54,7 @@ export function scaleForRange(
   below: number,
   above: number,
   acq: AcquiredStripCalibration,
+  measuredSide: 'both' | 'above' | 'below' = 'both',
 ): AutoStripScale | null {
   if (!(Math.max(below, above) > acq.spectral.wallFilterMps)) return null;
   const padding = mode === 'tdi' ? 0.012 : 0.075;
@@ -90,15 +91,19 @@ export function scaleForRange(
   const baselineShiftMps = Math.round(shift * 1000) / 1000;
   const current = effectiveSpectralSettings(acq);
   const bin = (2 * current.scaleMps) / SPECTRAL_BINS;
-  const currentFits =
-    below <= current.scaleMps - current.baselineShiftMps + bin &&
-    above <= current.scaleMps + current.baselineShiftMps + bin;
+  // Keep returns on both sides in the recommended display. A transmitral CW
+  // tracing only requires the incoming side to fit, including when inverted.
+  const within = (negativeLimit: number, positiveLimit: number, margin = 1) =>
+    (measuredSide === 'above' || below * margin <= negativeLimit) &&
+    (measuredSide === 'below' || above * margin <= positiveLimit);
+  const currentFits = within(current.scaleMps - current.baselineShiftMps + bin,
+    current.scaleMps + current.baselineShiftMps + bin);
   return {
     scaleMps,
     baselineShiftMps,
     frequencyMHz,
     currentFits,
-    fits: below * 1.03 <= scaleMps - baselineShiftMps && above * 1.03 <= scaleMps + baselineShiftMps,
+    fits: within(scaleMps - baselineShiftMps, scaleMps + baselineShiftMps, 1.03),
   };
 }
 
@@ -121,7 +126,7 @@ export function recommendStripScale(
     if (!times[i] || newest - times[i]! > 2.5) continue;
     const ph = phases[i]!;
     if (mode !== 'tdi') {
-      const diastolic = target === 'mitral-inflow' || target === 'mitral-pht' || target === 'ar-pht';
+      const diastolic = target === 'mitral-inflow' || target === 'mitral-pht' || target === 'mitral-mean-gradient' || target === 'ar-pht';
       const from = diastolic
         ? target === 'ar-pht'
           ? marks.ejectionEnd
@@ -138,5 +143,7 @@ export function recommendStripScale(
   if (lows.length < 5) return null;
   // One anomalous column cannot set the acquisition range; keep narrow reproducible jet peaks.
   const peak = (v: number[]) => v.sort((a, b) => b - a)[1]!;
-  return scaleForRange(mode, peak(lows), peak(highs), acq);
+  const mitralCw = mode === 'cw' && (target === 'mitral-mean-gradient' || target === 'mitral-pht');
+  const measuredSide = mitralCw ? (acq.spectral.invert ? 'below' : 'above') : 'both';
+  return scaleForRange(mode, peak(lows), peak(highs), acq, measuredSide);
 }

@@ -19,6 +19,12 @@ export interface GuidelineReference {
 
 export const GUIDELINE_REFERENCES: GuidelineReference[] = [
   {
+    id: 'ase-rheumatic-2023', society: 'ASE', year: 2023,
+    title: 'Recommendations for the Use of Echocardiography in the Evaluation of Rheumatic Heart Disease',
+    url: 'https://www.asecho.org/wp-content/uploads/2023/01/PIIS0894731722005211.pdf',
+    accessedAt: '2026-11-29', verification: 'verified-online', usedBy: ['mitral-vti'],
+  },
+  {
     id: 'ase-hcm-2022', society:'ASE', year:2022,
     title:'Recommendations for Multimodality Cardiovascular Imaging of Patients with Hypertrophic Cardiomyopathy',
     url:'https://www.asecho.org/wp-content/uploads/2022/06/PIIS0894731722001407.pdf',

@@ -1,7 +1,8 @@
 import { ROOT_EXCURSION, type HeartPose } from '@/simulator/anatomy/heartModel';
 import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
 import { sampleTable } from '@/simulator/cardiac-cycle/cycleModel';
-import { smoothstep } from '@/core/vec3';
+import { smoothstep, type Vec3 } from '@/core/vec3';
+import { mitralFreeEdge } from '@/simulator/anatomy/mitralValve';
 import { atrialScale } from '@/simulator/anatomy/classify/atria';
 import {
   FLOW_MASK_ALL,
@@ -19,6 +20,7 @@ import {
   jetProfile,
   jetReach,
   type FlowSample,
+  type DiastolicRay,
 } from './jetProfiles';
 
 export { samplePulmonaryVeins } from './pulmonaryVeinsFlow';
@@ -243,7 +245,8 @@ export function mrWallJetCentre(
 ): { x: number; y: number; z: number; nx: number; ny: number; nz: number; hitAlong: number } | null {
   if (smoothstep(0.18, 0.55, Math.abs(p.mrJetDirRad)) <= 0) return null;
   const dir = mrJetInitialDirection(p.mrJetDirRad);
-  const w = mrWallFrame(p, hp, p.mvCenter.x, p.mvCenter.y, hp.zAnn - 0.1, dir);
+  const o = mitralRegurgitantOrigin(p, hp);
+  const w = mrWallFrame(p,hp,o.x,o.y,o.z,dir);
   if (!w) return null;
   const phi = s / w.rm;
   const ux = w.hx * Math.cos(phi) + w.tx * Math.sin(phi),
@@ -270,6 +273,29 @@ export function mrWallJetCentre(
   };
 }
 
+const orifices = new WeakMap<HeartPose, { anatomy: FlowFieldParams['anatomy']; point: Vec3 }>();
+
+/** Midpoint of the facing A2/P2 free edges in the displayed anatomy, in the flow sampler's unswung coordinates. */
+export function mitralRegurgitantOrigin(p: FlowFieldParams, hp: HeartPose): Vec3 {
+  const cached = orifices.get(hp);
+  if (cached && cached.anatomy === p.anatomy) return cached.point;
+  const tips = ([0, 1] as const).map((l) => {
+    const point: [number, number, number] = [0, 0, 0];
+    mitralFreeEdge(hp.valves.mitral, l, 0, point);
+    point[0] += hp.swingX;
+    return p.anatomy?.mitralImagingPoint(hp, point) ?? point;
+  });
+  const a = tips[0]!,
+    b = tips[1]!;
+  const point = {
+    x: (a[0] + b[0]) * 0.5 - hp.swingX,
+    y: (a[1] + b[1]) * 0.5,
+    z: (a[2] + b[2]) * 0.5,
+  };
+  orifices.set(hp, { anatomy: p.anatomy, point });
+  return point;
+}
+
 /** Regurgitant jets (MR in systole into the LA, AR in diastole into the LV) with proximal flow convergence (PISA). */
 export function sampleRegurgitantJets(
   p: FlowFieldParams,
@@ -281,6 +307,7 @@ export function sampleRegurgitantJets(
   z: number,
   out: FlowSample,
   mask = FLOW_MASK_ALL,
+  ray?: DiastolicRay,
 ): void {
   const zAnn = hp.zAnn;
   // ---- MR jet (vena contracta neck + 3D eccentric Coanda LA jet + hemispheric LV PISA) ----
@@ -294,9 +321,7 @@ export function sampleRegurgitantJets(
       // True orifice radius: 2·rVc equals the circular-equivalent vena contracta width
       const rVc = Math.sqrt(areaEff / Math.PI);
       const r0 = rVc * 1.1;
-      const ox = p.mvCenter.x,
-        oy = p.mvCenter.y,
-        oz = zAnn - 0.1;
+      const { x: ox, y: oy, z: oz } = mitralRegurgitantOrigin(p, hp);
       const dir = mrJetInitialDirection(p.mrJetDirRad);
       const dx = x - ox,
         dy = y - oy,
@@ -436,6 +461,7 @@ export function sampleRegurgitantJets(
           const vyRaw = -ax.y - amlBend;
           const vzRaw = -ax.z;
           const vLen = Math.hypot(vxRaw, vyRaw, vzRaw) || 1;
+          if (ray) ray.aorticRegurgitation = -(vxRaw * ray.dx + vyRaw * ray.dy + vzRaw * ray.dz) * v / vLen;
           out.vx += (vxRaw / vLen) * v;
           out.vy += (vyRaw / vLen) * v;
           out.vz += (vzRaw / vLen) * v;

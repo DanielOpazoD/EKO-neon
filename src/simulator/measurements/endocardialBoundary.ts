@@ -10,6 +10,7 @@ export function endocardialBoundary(
   dr: number,
   hinges: [Point, Point],
   apexOrRoof: Point,
+  maxDeviationCm?: number,
 ): Point[] {
   const mask = new Uint8Array(lines * samples);
   let shallowest = cells[0]!;
@@ -46,7 +47,9 @@ export function endocardialBoundary(
   const ring = boundary.map((p, i) => {
     const a = boundary[(i + n - 1) % n]!,
       b = boundary[(i + 1) % n]!;
-    return { x: (a.x + 2 * p.x + b.x) / 4, y: (a.y + 2 * p.y + b.y) / 4 };
+    const dx = (a.x - 2 * p.x + b.x) / 4, dy = (a.y - 2 * p.y + b.y) / 4;
+    const fraction = maxDeviationCm === undefined ? 1 : Math.min(1, maxDeviationCm / (Math.hypot(dx, dy) || 1));
+    return { x: p.x + fraction * dx, y: p.y + fraction * dy };
   });
   const nearest = (p: Point) => {
     let best = 0,
@@ -73,7 +76,7 @@ export function endocardialBoundary(
   }
 
   // Keep editable vertices where curvature requires them; straight runs need two endpoints.
-  const tolerance = Math.max(dr, Math.hypot(apexOrRoof.x, apexOrRoof.y) * dTheta) * 0.33;
+  const tolerance = Math.min(maxDeviationCm ?? Infinity, Math.max(dr, Math.hypot(apexOrRoof.x, apexOrRoof.y) * dTheta) * 0.33);
   const contour = [wall[0]!];
   function append(start: number, end: number) {
     const a = wall[start]!,

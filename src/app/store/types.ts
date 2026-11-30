@@ -178,7 +178,7 @@ export interface AcquisitionSlice {
   setImageFormation: (f: ImageFormationChoice) => void;
   setArtifactLab: (v: ArtifactLabOverrides | null) => void;
   /** Start moving the probe to a predefined view (disabled in exam mode). */
-  startPresetView: (viewId: string, opts?: { instant?: boolean; aorticOutflow?: boolean }) => void;
+  startPresetView: (viewId: string, opts?: { instant?: boolean; aorticOutflow?: boolean }) => void | Promise<void>;
   /**
    * Free practice opens on the canonical parasternal long axis (decision 343): when a case has loaded in sandbox mode and
    * the probe is still at START_PROBE, it goes there at once. It does not count as acquired by hand until the learner

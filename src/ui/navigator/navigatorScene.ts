@@ -1,3 +1,4 @@
+import type { AnatomyChoice } from '@/simulator/core/protocol';
 import { loadCaseById } from '@/cases';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -44,6 +45,7 @@ import { anteriorLiftAt } from './thoraxClearance';
 export { narrowPanelFovDeg, type NavigatorZoom };
 
 export interface NavigatorSceneOptions {
+  heartAnatomy: AnatomyChoice;
   caseId: string;
   patient: PatientState;
   /** What a drag on the torso does, read at each pointer event. */
@@ -63,6 +65,7 @@ export function mountNavigatorScene(
   el: HTMLDivElement,
   {
     caseId,
+    heartAnatomy,
     patient,
     dragAction: dragActionRef,
     zoom: zoomRef,
@@ -200,6 +203,7 @@ export function mountNavigatorScene(
   };
   meshWorker.postMessage({
     caseDef: loadCaseById(caseId),
+    anatomy: heartAnatomy,
     patient,
     stepCm: 0.3,
     phases: MESH_PHASES,

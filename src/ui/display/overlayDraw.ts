@@ -601,12 +601,14 @@ export function drawOverlay(
           ? ` · ΔPm ${Math.round(ms.derived.meanGradientMmHg)} mmHg`
           : '';
       const decimals =
-        ms.kind === 'time' || ms.kind === 'volume' ? 0 : ms.kind === 'vti' || ms.units === 'cm/s' ? 1 : 2;
+        ms.kind === 'time' || ms.kind === 'volume' ? 0 : ms.kind === 'area' || ms.kind === 'vti' || ms.units === 'cm/s' ? 1 : 2;
       drawValueChip(
         ctx,
         ms.measurementId === 'la-volume' && ms.derived?.areaCm2 !== undefined
           ? 'AI · ' + formatAtrialSize(ms.derived.areaCm2, ms.value)
-          : `${ms.label} ${ms.value.toFixed(decimals)} ${ms.units}${vmaxText}${gradText}`,
+          : ms.measurementId === 'mitral-vti' && ms.derived?.meanGradientMmHg !== undefined
+            ? `Gradiente mitral ${ms.derived.meanGradientMmHg.toFixed(1)} mmHg`
+            : `${ms.label} ${ms.value.toFixed(decimals)} ${ms.units}${vmaxText}${gradText}`,
         anchor.x,
         anchor.y,
         '#ffc857',
@@ -900,7 +902,8 @@ function drawGeometry(
 ): void {
   if (!pts.length) return;
   const denseVti = kind === 'vti' && pts.length > 24;
-  const denseVolume = kind === 'volume' && pts.length > 20;
+  const isContour = kind === 'volume' || kind === 'area';
+  const denseVolume = isContour && pts.length > 20;
   let drawPts = pts;
   let caliperPts = pts;
   if (denseVti) {
@@ -956,12 +959,12 @@ function drawGeometry(
   };
   const joined =
     drawPts.length >= 2 &&
-    (kind === 'linear' || kind === 'time' || kind === 'vti' || kind === 'volume');
+    (kind === 'linear' || kind === 'time' || kind === 'vti' || isContour);
   const line = () => {
     ctx.beginPath();
     ctx.moveTo(drawPts[0]!.x, drawPts[0]!.y);
     for (const p of drawPts.slice(1)) ctx.lineTo(p.x, p.y);
-    if (kind === 'volume' && !denseVolume) ctx.closePath();
+    if (isContour && !denseVolume) ctx.closePath();
     ctx.stroke();
   };
   const annularBase = () => {

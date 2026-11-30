@@ -47,6 +47,42 @@ function specById(id: string) {
 }
 
 describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax, M-mode TAPSE)', () => {
+  it('traces the entire CW mitral filling with either polarity and withholds both mitral results on AR', () => {
+    for (const [id, view, target] of [
+      ['mitral-stenosis-severe','a4c','mitral-cw'], ['aortic-regurgitation-severe','a3c','av-cw'],
+    ] as const) {
+      const {core, inp} = coreAtView(id,view);
+      try {
+        for (let i=0;i<20;i++) core.step(0.05);
+        const aim=core.request({kind:'autoDopplerTarget',target});
+        assert(aim?.kind==='autoDopplerTarget' && aim.result.ok);
+        const base={...inp,modality:'cw' as const,cursorThetaRad:aim.result.thetaRad,gateDepthCm:aim.result.rCm};
+        for (const invert of [false,true]) {
+          core.setInput({...base,spectral:{...spectralDefaultsFor('cw'),invert,scaleMps:4.5,
+            baselineShiftMps:invert?-1.25:1.25}});
+          core.step(0.05);
+          const partial=core.request({kind:'autoMeasureStrip',target:'mitral-mean-gradient'});
+          assert(partial?.kind==='autoMeasureStrip' && !partial.result.ok);
+          for (let i=0;i<50;i++) core.step(0.05);
+          const res=core.request({kind:'autoMeasureStrip',target:'mitral-mean-gradient'});
+          assert(res?.kind==='autoMeasureStrip');
+          if(target==='av-cw') {
+            assert(!res.result.ok && res.result.reason==='aortic-regurgitation');
+            const pht=core.request({kind:'autoMeasureStrip',target:'mitral-pht'});
+            assert(pht?.kind==='autoMeasureStrip' && !pht.result.ok && pht.result.reason==='aortic-regurgitation');
+          } else {
+            const m=res.result;
+            assert(m.ok && m.target==='mitral-mean-gradient');
+            assert(m.velocitiesMps.every(v=>invert?v<=0:v>=0));
+            assert(m.meanGradientMmHg>8 && m.meanGradientMmHg<13);
+            assert(m.fillingTimeS>0.25 && m.fillingTimeS<0.6 && m.rrS>0.7 && m.rrS<0.95);
+            assert(m.velocitiesMps.length>35);
+          }
+        }
+      } finally {core.dispose();}
+    }
+  });
+
   it('measures Mitral E, A, and DT on sinus rhythm and omits A wave cleanly in Atrial Fibrillation', () => {
     // 1. Sinus rhythm (normal): detects E, A, and DT cleanly
     {
@@ -230,11 +266,12 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
         assert.ok(plan?.kind === 'lvotSurvey');
         const isDynamic = id === 'hocm-sam';
         const gate = plan.aim.cwGate;
+        const mr = id==='mvp-primary-mr' ? core.request({kind:'canonicalControl',viewId:'a4c',focus:'mr'}) : null;
         const base = {
           ...inp,
           modality: 'cw' as const,
-          probe: isDynamic ? plan.aim.control : inp.probe,
-          cursorThetaRad: isDynamic ? gate.thetaRad : (-3.85 * Math.PI) / 180,
+          probe: isDynamic ? plan.aim.control : mr?.kind==='canonicalControl' ? mr.control : inp.probe,
+          cursorThetaRad: isDynamic ? gate.thetaRad : mr ? 0 : (-3.85 * Math.PI) / 180,
           gateDepthCm: gate.depthCm,
         };
         for (const invert of [false, true]) {
@@ -591,11 +628,14 @@ describe('Pure strip-signal auto-measurements (Mitral E/A/TD, TDI e′, TR Vmax,
     {
       const { core, inp, truth } = coreAtView('hfref-severe-mr', 'a4c');
       try {
-        // Align CW ray through the central mitral coaptation orifice (vena contracta in A4C)
+        const target=core.request({kind:'canonicalControl',viewId:'a4c',focus:'mr'});
+        assert.ok(target?.kind==='canonicalControl');
+        // The centre ray now crosses the patient's systolic coaptation.
         core.setInput({
           ...inp,
           modality: 'cw',
-          cursorThetaRad: 0.05 - 3 * Math.PI / 180,
+          probe: target.control,
+          cursorThetaRad: 0,
           gateDepthCm: 9.5,
           spectral: { ...spectralDefaultsFor('cw'), scaleMps: 6.5, baselineShiftMps: 0 },
         });

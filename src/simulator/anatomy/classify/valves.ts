@@ -8,6 +8,7 @@ import { TWO_PI, skirtDistance, skirtHit, skirtOffset, skirtWarpScale } from '..
 import { setSample, type ClassifyCtx } from './context';
 
 const chainHit: ChainHit = { d: 0, frac: 0 };
+const ringNormal = { x: 0, y: 0, z: 0 };
 
 /** Valves, annuli and chordae (thin, highest priority). True when the point is one of them. */
 export function classifyValves(c: ClassifyCtx): boolean {
@@ -18,6 +19,10 @@ export function classifyValves(c: ClassifyCtx): boolean {
   {
     const t = mitralDistance(x, y, z, V.mitral);
     if (mitralHit.d < t) {
+      const mv = V.mitral;
+      const scale = A.mvR / mv.R;
+      const length = mitralHit.leaflet === 0
+        ? m.anatomy.mitral.anteriorLeafletLengthCm : m.anatomy.mitral.posteriorLeafletLengthCm;
       setSample(
         out,
         Tissue.Valve,
@@ -25,9 +30,9 @@ export function classifyValves(c: ClassifyCtx): boolean {
         mitralHit.nx,
         mitralHit.ny,
         mitralHit.nz,
-        x,
-        y,
-        z,
+        A.mvCenter.x + (x - mv.cx - mitralHit.insetX) * scale,
+        A.mvCenter.y + (y - mv.cy - mitralHit.insetY) * scale,
+        length * mitralHit.frac,
         m.anatomy.mitral.calcification * (0.45 + 0.55 * mitralHit.frac),
         mitralHit.leaflet === 0 ? Structure.MitralAnterior : Structure.MitralPosterior,
       );
@@ -164,18 +169,19 @@ export function classifyValves(c: ClassifyCtx): boolean {
   }
   // fibrous annuli (bright hinge points in long-axis views)
   {
-    const dR = mitralAnnulusDistance(x, y, z, V.mitral, 0.11);
+    const dR = mitralAnnulusDistance(x, y, z, V.mitral, 0.11, ringNormal);
     if (dR < 0) {
+      const scale = A.mvR / V.mitral.R;
       setSample(
         out,
         Tissue.Fibrous,
         dR,
-        x - V.mitral.cx,
-        y - V.mitral.cy,
-        0,
-        x,
-        y,
-        z,
+        ringNormal.x,
+        ringNormal.y,
+        ringNormal.z,
+        A.mvCenter.x + (x - V.mitral.cx) * scale,
+        A.mvCenter.y + (y - V.mitral.cy) * scale,
+        ringNormal.z,
         0.15 * m.anatomy.mitral.calcification,
         Structure.MitralAnnulus,
       );

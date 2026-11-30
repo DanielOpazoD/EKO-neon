@@ -1,3 +1,4 @@
+import type { HeartClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { heartToTorso } from '@/simulator/anatomy/heartFrame';
 import { buildHeartMeshes } from '@/simulator/anatomy/heartMesh';
 import type { HeartModel, HeartPose } from '@/simulator/anatomy/heartModel';
@@ -99,18 +100,20 @@ export function computeAnteriorRibClearanceCm(
   heart: HeartModel,
   thorax: ThoraxModel,
   poses: HeartPose[],
+  classifierFor?: (pose: HeartPose) => HeartClassifier,
 ): number {
   let needed = 0;
 
   for (const pose of poses) {
     const groups = buildHeartMeshes(heart, pose, {
       stepCm: 0.48,
+      heartClassifier: classifierFor?.(pose),
       thorax,
       includeAorta: false,
       includeCoronaries: false,
     });
     for (const g of groups) {
-      if (g.id === 'lv-cavity' || g.id === 'rv-cavity' || g.id === 'valves') continue;
+      if (g.id === 'lv-cavity' || g.id === 'rv-cavity' || g.id === 'la-cavity' || g.id === 'ra-cavity' || g.id === 'valves') continue;
       const pos = g.positions;
       for (let i = 0; i < pos.length; i += 3) {
         const p = heartToTorso(heart.frame, {

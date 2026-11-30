@@ -1,5 +1,5 @@
 import { denseWaveRim, supportedWavePeak } from './denseWavePeak';
-import { meanGradientFromEnvelope } from '@/clinical/formulas';
+import { autoMeasureMitralGradient } from './autoMeasureMitralGradient';
 import { SPECTRAL_BINS, spectralRange, type SpectralSettings } from '@/simulator/doppler/spectral/spectrum';
 import { CwSite, type CwOrigins } from './outflowQuality';
 import type { ImagingModality } from '@/simulator/renderer/types';
@@ -43,6 +43,8 @@ export function autoMeasureMitralInflow(
   phaseMarks: PhaseMarks,
   modality: ImagingModality,
   display?: Float32Array | null,
+  _origins?: CwOrigins,
+  selectedBeat?: number,
 ): AutoStripMeasureResult {
   if (modality !== 'pw' && modality !== 'cw') {
     return {
@@ -68,7 +70,7 @@ export function autoMeasureMitralInflow(
     ? Math.min(0.97, Math.max(0.93, phaseMarks.aStart + 0.08))
     : 0.9;
   const candidates = spans
-    .filter(sp => sp.minPhase <= phaseMarks.mitralOpen + 0.02 && sp.maxPhase >= completeMaxPhase)
+    .filter(sp => (selectedBeat === undefined || sp.beatIndex === selectedBeat) && sp.minPhase <= phaseMarks.mitralOpen + 0.02 && sp.maxPhase >= completeMaxPhase)
     .sort((a, b) => b.maxTimeS - a.maxTimeS);
 
   if (!candidates.length) {
@@ -691,6 +693,8 @@ export function autoMeasureMitralPht(
   spectral: SpectralSettings,
   phaseMarks: PhaseMarks,
   modality: ImagingModality,
+  display?: Float32Array | null,
+  origins: CwOrigins = [],
 ): AutoStripMeasureResult {
   if (modality !== 'cw' && modality !== 'pw') {
     return {
@@ -700,6 +704,9 @@ export function autoMeasureMitralPht(
       message: 'Activa Doppler continuo (CW) sobre el llenado mitral para medir PHT y gradiente medio.',
     };
   }
+  const gradient = modality === 'cw' ? autoMeasureMitralGradient(strip, cols, displayCols, head,
+    stripPhase, stripBeatIndex, stripSampleTime, spectral, phaseMarks, modality, display, origins) : null;
+  if (gradient && !gradient.ok) return { ...gradient, target: 'mitral-pht' };
   const inflow = autoMeasureMitralInflow(
     strip,
     cols,
@@ -710,7 +717,7 @@ export function autoMeasureMitralPht(
     stripSampleTime,
     spectral,
     phaseMarks,
-    modality,
+    modality, display, origins, gradient?.beatIndex,
   );
   if (!inflow.ok) {
     return { ...inflow, target: 'mitral-pht' };
@@ -722,37 +729,6 @@ export function autoMeasureMitralPht(
       reason: 'no-signal',
       message: 'No se pudo medir el PHT mitral sobre la tira espectral.',
     };
-  }
-
-  // Re-trace the matched beat's diastole to compute transmitral mean gradient over active inflow
-  const pixelsPerColumn = (displayCols || cols) / cols;
-  const spans = findSpectralBeatSpans(cols, head, stripPhase, stripBeatIndex, stripSampleTime);
-  const beat = spans.find((sp) => sp.beatIndex === inflow.beatIndex);
-  const dStart = Math.max(0.25, phaseMarks.mitralOpen - 0.02);
-  let meanGradientMmHg = 0;
-  if (beat) {
-    let cStart = -1;
-    let cEnd = -1;
-    for (let c = beat.c0; c <= beat.c1; c++) {
-      const ph = stripPhase[c] ?? 0;
-      if (ph >= dStart && ph <= 0.995) {
-        if (cStart < 0) cStart = c;
-        cEnd = c;
-      }
-    }
-    if (cStart >= 0 && cEnd - cStart >= 4) {
-      const traced = autoTraceSpectralEnvelope(
-        strip,
-        cols,
-        displayCols,
-        spectral,
-        (cStart + 0.5) * pixelsPerColumn,
-        (cEnd + 0.5) * pixelsPerColumn,
-        modality === 'pw',
-      );
-      const active = traced.velocitiesMps.map(Math.abs).filter((v) => v > 0.15);
-      meanGradientMmHg = meanGradientFromEnvelope(active);
-    }
   }
 
   const pht: AutoMitralPhtSuccess['pht'] = inflow.dt
@@ -768,7 +744,7 @@ export function autoMeasureMitralPht(
     target: 'mitral-pht',
     beatIndex: inflow.beatIndex,
     e: inflow.e,
-    meanGradientMmHg,
+    ...(gradient ? {meanGradientMmHg: gradient.meanGradientMmHg} : {}),
     pht,
   };
 }

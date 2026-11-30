@@ -259,6 +259,13 @@ describe('Display measurement tools math', () => {
       );
       assert.ok(Math.abs(summary.vmaxMps - 1.0) < 1e-9);
       assert.ok(Math.abs(summary.meanGradientMmHg - 4 / 3) < 1e-9);
+      // A quiet interval as long as the triangular wave halves its pressure averaged over filling.
+      const waveAndDiastasis = [
+        { x: x0, y: 300 }, { x: x0 + dxPx / 2, y: 200 },
+        { x: x0 + dxPx, y: 300 }, { x: x0 + 2 * dxPx, y: 300 },
+      ];
+      assert.ok(Math.abs(summarizeManualVti(waveAndDiastasis, strip, true).summary.meanGradientMmHg - 2 / 3) < 1e-9);
+      assert.ok(Math.abs(summarizeManualVti(waveAndDiastasis, strip).summary.meanGradientMmHg - 4 / 3) < 1e-9);
     }
   });
 

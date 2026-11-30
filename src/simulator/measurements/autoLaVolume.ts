@@ -15,7 +15,7 @@ import { polygonAreaCm2, sectorCmToPixel, type AutoChamberFailureReason } from '
 import { discProfileFromContour, volumeFromProfileMl } from './simpson';
 
 /**
- * Pure 2D polar Left Atrial end-systolic volume (ASE/EACVI 2015 method of discs).
+ * Pure 2D polar left atrial end-systolic volume (ASE/EACVI 2015 method of discs).
  *
  * Traces strictly `Structure.LaCavity` — excluding `Structure.LaAppendage` and
  * `Structure.PulmonaryVein` per ASE guidelines — closing straight across the mitral
@@ -23,7 +23,7 @@ import { discProfileFromContour, volumeFromProfileMl } from './simpson';
  * Never reads ground truth.
  */
 
-const LA_CAVITY_SET = new Set<number>([Structure.LaCavity]);
+const RA_BASE_SET = new Set<number>([Structure.TricuspidAnnulus, Structure.TricuspidValve, Structure.RvCavity]);
 const LA_BASE_SET = new Set<number>([
   Structure.MitralAnnulus,
   Structure.MitralAnterior,
@@ -77,6 +77,7 @@ export interface AutoLaVolumeFailure {
 }
 
 export type AutoLaVolumeResult = AutoLaVolumeSuccess | AutoLaVolumeFailure;
+export type AutoRaAreaResult = Omit<AutoLaVolumeSuccess, 'volumeMl'> | AutoLaVolumeFailure;
 
 function pointInPolygon(x: number, y: number, pts: readonly { x: number; y: number }[]): boolean {
   let inside = false;
@@ -126,20 +127,34 @@ function sampleInteriorStructures(
 }
 
 /** Extract the apical Left Atrial endocardial contour (excluding LAA & pulmonary veins) from a 2D polar slice. */
-export function extractLaContour(
+type AtrialPolarSpec = Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>;
+
+export function extractLaContour(structure: Uint8Array, spec: AtrialPolarSpec) {
+  return extractAtrialContour(structure, spec, 'la');
+}
+
+export function extractRaContour(structure: Uint8Array, spec: AtrialPolarSpec) {
+  return extractAtrialContour(structure, spec, 'ra');
+}
+
+function extractAtrialContour(
   structure: Uint8Array,
-  spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
+  spec: AtrialPolarSpec,
+  side: 'la' | 'ra',
 ): ExtractedLaContour | null {
   const { lines, samples, sectorRad, depthCm } = spec;
+  const cavity = side === 'la' ? Structure.LaCavity : Structure.RaCavity;
+  const ventricle = side === 'la' ? Structure.LvCavity : Structure.RvCavity;
+  const annularBoundary = side === 'la' ? LA_BASE_SET : RA_BASE_SET;
   const total = lines * samples;
   if (structure.length < total || lines < 8 || samples < 16) return null;
 
-  // 1. Largest 4-connected component of LaCavity (strictly excluding LaAppendage & PulmonaryVein)
+  // Largest connected component of the atrial body. Appendages and venous lumens have distinct labels.
   const visited = new Uint8Array(total);
   const queue = new Int32Array(total);
   let bestCells: number[] = [];
   for (let idx = 0; idx < total; idx++) {
-    if (visited[idx] || !LA_CAVITY_SET.has(structure[idx]!)) continue;
+    if (visited[idx] || structure[idx] !== cavity) continue;
     let qHead = 0;
     let qTail = 0;
     queue[qTail++] = idx;
@@ -152,28 +167,28 @@ export function extractLaContour(
       const si = cur - li * samples;
       if (li > 0) {
         const n = cur - samples;
-        if (!visited[n] && LA_CAVITY_SET.has(structure[n]!)) {
+        if (!visited[n] && structure[n] === cavity) {
           visited[n] = 1;
           queue[qTail++] = n;
         }
       }
       if (li + 1 < lines) {
         const n = cur + samples;
-        if (!visited[n] && LA_CAVITY_SET.has(structure[n]!)) {
+        if (!visited[n] && structure[n] === cavity) {
           visited[n] = 1;
           queue[qTail++] = n;
         }
       }
       if (si > 0) {
         const n = cur - 1;
-        if (!visited[n] && LA_CAVITY_SET.has(structure[n]!)) {
+        if (!visited[n] && structure[n] === cavity) {
           visited[n] = 1;
           queue[qTail++] = n;
         }
       }
       if (si + 1 < samples) {
         const n = cur + 1;
-        if (!visited[n] && LA_CAVITY_SET.has(structure[n]!)) {
+        if (!visited[n] && structure[n] === cavity) {
           visited[n] = 1;
           queue[qTail++] = n;
         }
@@ -223,10 +238,41 @@ export function extractLaContour(
         nl < lines &&
         ns >= 0 &&
         ns < samples &&
-        LA_BASE_SET.has(structure[nl * samples + ns]!)
+        annularBoundary.has(structure[nl * samples + ns]!)
       ) {
         basePts.push(pt);
         break;
+      }
+    }
+  }
+  if (side === 'ra') {
+    // A closed tricuspid leaflet can sag well below its hinge in a dilated chamber.
+    // Prefer the actual fibrous insertions. A single visible ring fragment does
+    // not define a plane, so keep the endocardial inflow boundary in that case.
+    const ring: typeof pts = [];
+    for (let li = 0; li < lines; li++) for (let si = 0; si < samples; si++) {
+      if (structure[li * samples + si] !== Structure.TricuspidAnnulus) continue;
+      const r = (si + 0.5) * dr;
+      ring.push({ x: r * sinTable[li]!, y: r * cosTable[li]!, li, si });
+    }
+    let widest = 0;
+    let pair: [typeof pts[number], typeof pts[number]] | undefined;
+    for (const a of ring) for (const b of ring) {
+      const span = Math.hypot(b.x-a.x, b.y-a.y);
+      if (span > widest) { widest = span; pair = [a,b]; }
+    }
+    if (pair && widest > MIN_LA_BASE_SPAN_CM) {
+      const edges = pair.map(hinge => {
+        let nearest = pts[0]!, least = Infinity;
+        for (const p of pts) {
+          const d = Math.hypot(p.x-hinge.x, p.y-hinge.y);
+          if (d < least) { nearest = p; least = d; }
+        }
+        return { p: nearest, gap: least };
+      });
+      if (edges.every(e => e.gap < 0.75)) {
+        basePts.length = 0;
+        basePts.push(edges[0]!.p, edges[1]!.p);
       }
     }
   }
@@ -256,10 +302,19 @@ export function extractLaContour(
   // 3. Locate the LA roof (posterior dome) as the LaCavity point farthest from the mitral midpoint
   let roof = pts[0]!;
   let longAxisCm = -1;
+  let bestRoof = -Infinity;
+  const normalY = Math.abs(h2.x - h1.x) / baseSpanCm;
+  const normalX = -(h2.y - h1.y) * Math.sign(h2.x - h1.x) / baseSpanCm;
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i]!;
     const d = Math.hypot(p.x - bx, p.y - by);
-    if (d > longAxisCm) {
+    // The RA roof lies opposite the tricuspid midpoint. The farthest corner of a
+    // broad or asymmetric atrium can point sideways even with a well-exposed roof.
+    const axial = (p.x - bx) * normalX + (p.y - by) * normalY;
+    const lateral = Math.abs((p.x - bx) * normalY - (p.y - by) * normalX);
+    const rank = side === 'ra' ? axial - 0.20 * lateral : d;
+    if (rank > bestRoof) {
+      bestRoof = rank;
       longAxisCm = d;
       roof = p;
     }
@@ -277,14 +332,17 @@ export function extractLaContour(
   for (let li = 0; li < lines; li++) {
     const base = li * samples;
     for (let si = 0; si < samples; si++) {
-      if (structure[base + si] !== Structure.LvCavity) continue;
+      if (structure[base + si] !== ventricle) continue;
       const r = (si + 0.5) * dr;
       if (r * cosTable[li]! < by) lvShallowCount++;
     }
   }
   if (lvShallowCount < 20) return null;
 
-  const contourCm = endocardialBoundary(bestCells, lines, samples, dth, dr, [h1, h2], roof);
+  // The native polar samples can be much narrower in depth than across adjacent rays.
+  // Keep both smoothing and simplification inside a fraction of the narrowest cell at the annulus.
+  const edgeTolerance = 0.20 * Math.min(dr, Math.min(Math.hypot(h1.x, h1.y), Math.hypot(h2.x, h2.y)) * dth);
+  const contourCm = endocardialBoundary(bestCells, lines, samples, dth, dr, [h1, h2], roof, edgeTolerance);
   const prof = discProfileFromContour(contourCm, 1);
   if (!prof) return null;
 
@@ -305,13 +363,16 @@ export function extractLaContour(
  * acquired 2D/Color cine buffer on A4C or A2C. Repeat on both planes to derive biplane LA volume
  * and LAVI (mL/m²). Never reads ground truth.
  */
-export function computeAutoLaVolume(
+function measureAtrialContour(
   cine: CineBuffer,
   displayed: CineFrame | undefined,
   phaseMarks: PhaseMarks,
   displaySize: { width: number; height: number },
   settings: Pick<AcquisitionSettings, 'invertLR' | 'zoom'>,
+  side: 'la' | 'ra',
 ): AutoLaVolumeResult {
+  const right = side === 'ra';
+  const target = right ? 'la AD' : 'la AI';
   if (!displayed || cine.length === 0) {
     return {
       ok: false,
@@ -324,19 +385,23 @@ export function computeAutoLaVolume(
     return {
       ok: false,
       reason: 'wrong-modality',
-      message: 'Cambia a modo 2D (o Color) en vista apical (A4C o A2C) para medir el volumen de la AI.',
+      message: right ? 'Adquiere la AD en una vista apical 2D o Color.' : 'Cambia a modo 2D (o Color) en vista apical (A4C o A2C) para medir el volumen de la AI.',
     };
   }
 
   const matcher = chamberCineRun(cine, displayed);
   // Ventricular end-systole = maximal LA volume just before mitral opening
-  const esPick = cine.findNearestPhaseOffsetMatching(phaseMarks.endSystole, matcher);
+  const marks = displayed.acquisition.phaseMarks ?? phaseMarks;
+  const opening = marks.tricuspidOpen ?? marks.ejectionEnd;
+  const esPick = right ? cine.findNearestPhaseOffsetMatching(opening,
+    f => matcher(f) && f.phase <= (f.acquisition.phaseMarks?.tricuspidOpen ?? opening))
+    : cine.findNearestPhaseOffsetMatching(phaseMarks.endSystole, matcher);
   if (!esPick || esPick.distance > MAX_PHASE_DIST) {
     return {
       ok: false,
       reason: 'incomplete-cycle',
       message:
-        'Deja correr al menos un latido completo en A4C o A2C para capturar la telesístole (AI máxima).',
+        right ? 'Adquiere un latido completo con la AD centrada y el techo visible.' : 'Deja correr al menos un latido completo en A4C o A2C para capturar la telesístole (AI máxima).',
     };
   }
 
@@ -349,15 +414,15 @@ export function computeAutoLaVolume(
     };
   }
 
-  const framing = checkSectorFraming(esFrame, 'la');
+  const framing = checkSectorFraming(esFrame, side);
   if (framing) return { ok: false, ...framing };
-  const ext = extractLaContour(esFrame.structure, esFrame.spec);
+  const ext = extractAtrialContour(esFrame.structure, esFrame.spec, side);
   if (!ext) {
     return {
       ok: false,
       reason: 'chamber-not-visible',
       message:
-        'No se detecta el contorno apical completo de la AI en este corte; adquiere A4C o A2C centrando la aurícula.',
+        'Centra ' + target + ' hasta ver todo el techo, las dos inserciones del anillo y el ventrículo en la misma vista apical.',
     };
   }
 
@@ -390,4 +455,21 @@ export function computeAutoLaVolume(
     acquisition: esFrame.acquisition,
     interiorStructures,
   };
+}
+
+export function computeAutoLaVolume(
+  cine: CineBuffer, displayed: CineFrame | undefined, marks: PhaseMarks,
+  display: { width: number; height: number }, settings: Pick<AcquisitionSettings, 'invertLR' | 'zoom'>,
+): AutoLaVolumeResult {
+  return measureAtrialContour(cine, displayed, marks, display, settings, 'la');
+}
+
+export function computeAutoRaArea(
+  cine: CineBuffer, displayed: CineFrame | undefined, marks: PhaseMarks,
+  display: { width: number; height: number }, settings: Pick<AcquisitionSettings, 'invertLR' | 'zoom'>,
+): AutoRaAreaResult {
+  const res = measureAtrialContour(cine, displayed, marks, display, settings, 'ra');
+  if (!res.ok) return res;
+  const { volumeMl: _volumeMl, ...area } = res;
+  return area;
 }

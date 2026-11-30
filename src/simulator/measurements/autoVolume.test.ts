@@ -4,15 +4,17 @@ import { loadCaseById } from '@/cases';
 import { biplaneVolume, deriveCalculations } from '@/education/report';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { computeHeartPose } from '@/simulator/anatomy/heartModel';
+import { Structure } from '@/simulator/anatomy/tissue';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { baseInput } from '@/simulator/core/baseInput';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
-import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
+import { beamFrameFromPose, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
 import { ProceduralSliceRenderer } from '@/simulator/renderer/procedural/sliceRenderer';
 import { scenePhysicsFor } from '@/simulator/renderer/scenePhysics';
 import { allocPolarFrame, DEFAULT_ACQUISITION } from '@/simulator/renderer/types';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
+import { focusAnalyticRightVentricle } from '@/simulator/windows/rightAtrialFocus';
 import { extractChamberContour, polygonAreaCm2, type ChamberId } from './autoVolume';
 import type { Measurement } from './types';
 
@@ -166,6 +168,59 @@ describe('Automatic 2D LV and RV volume & ejection fraction', () => {
     assert.ok(ph.ed.volumeMl > norm.ed.volumeMl + 45, `PH RV EDV (${ph.ed.volumeMl.toFixed(0)}) should clearly exceed normal (${norm.ed.volumeMl.toFixed(0)})`);
     assert.ok(phFac < 35, `PH RV FAC must be reduced (< 35%), got ${phFac.toFixed(1)}%`);
     assert.ok(phEf < 45, `PH RVEF must be reduced (< 45%), got ${phEf.toFixed(1)}%`);
+  });
+
+  it('keeps the LV blood pool across the systolic septum when tilting the focused RV view', () => {
+    for (const id of ['hocm-sam', 'mvp-primary-mr']) {
+      const { heart, thorax, tables } = buildCaseModels(loadCaseById(id), REST_PATIENT);
+      const base = canonicalControl(getViewTarget('rv-focused'), heart, thorax);
+      const focused = focusAnalyticRightVentricle(base, heart, thorax, tables);
+      const phase = tables.timings.ejectionEndS / tables.rrS;
+      for (const angle of [-4, 0, 4]) {
+        const { frame } = renderSlice(id, 'rv-focused', phase, () => nudgedControl(focused, angle, 0));
+        const rv = extractChamberContour(frame.structure, SPEC, 'rv');
+        assert.ok(rv);
+        const depths = rv.contourCm.map(p => Math.hypot(p.x, p.y));
+        const apex = Math.min(...depths), base = Math.max(...depths);
+        const middle = [0.35, 0.5, 0.65].map(f => Math.floor((apex + f * (base - apex)) * SPEC.samples / SPEC.depthCm));
+        const delimited = middle.filter(j => {
+          const row = Array.from({ length: SPEC.lines }, (_, l) => frame.structure[l * SPEC.samples + j]);
+          const rightBlood = row.lastIndexOf(Structure.RvCavity);
+          const leftBlood = row.indexOf(Structure.LvCavity);
+          return rightBlood >= 0 && leftBlood > rightBlood && row.slice(rightBlood + 1, leftBlood).includes(Structure.LvWallSeptal);
+        });
+        assert.ok(delimited.length >= 2, `${id} at ${angle}°: missing systolic LV blood behind the RV septum`);
+      }
+    }
+  });
+
+  it('uses the stationary RV beat even when the last approaching frame samples ED more closely', () => {
+    const c = loadCaseById('pericardial-effusion-tamponade');
+    const { heart, thorax } = buildCaseModels(c, REST_PATIENT);
+    const base = canonicalControl(getViewTarget('rv-focused'), heart, thorax);
+    const input = baseInput({ patient: REST_PATIENT, quality: 'high', rendererBackend: 'procedural' });
+    input.settings = { ...input.settings, depthCm: 20, sectorDeg: 80 };
+    const core = new SimulatorCore(c,input);
+    const dwell = Math.ceil(4 * (60/c.rhythm.heartRateBpm) * 15) + 2;
+    const angles: number[] = [];
+    try {
+      for (const to of [0,4,-4]) {
+        const from = angles.at(-1) ?? 0;
+        for (let angle=from; angle!==to; angle+=Math.sign(to-from)) angles.push(angle);
+        angles.push(...Array<number>(dwell).fill(to));
+      }
+      const firstStationary = angles.length - dwell;
+      for (const angle of angles) {
+        core.setInput({ ...input, probe: angle ? nudgedControl(base,angle,0) : base });
+        core.step(1/15,false);
+      }
+      const r = core.request({kind:'autoChamberVolume',chamber:'rv'});
+      assert(r?.kind==='autoChamberVolume' && r.result.ok);
+      assert(r.result.ed.frameId > firstStationary && r.result.es.frameId > firstStationary);
+      assert.equal(r.result.ed.beatIndex, r.result.es.beatIndex);
+    } finally {
+      core.dispose();
+    }
   });
 
   it('rejects non-apical slices (PLAX, PSAX-PM) from pure 2D slice geometry and computes polygonAreaCm2 accurately', () => {

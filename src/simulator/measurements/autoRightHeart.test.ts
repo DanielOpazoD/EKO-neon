@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
 import { makeAfTestCase } from '@/cases/testFixtures';
-import { deriveCalculations, rightAtrialPressure } from '@/education/report';
+import { deriveCalculations, measuredRightAtrialPressure, rightAtrialPressure } from '@/education/report';
 import { evaluateTechnique } from '@/education/technique';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { baseInput } from '@/simulator/core/baseInput';
@@ -128,6 +128,35 @@ describe('Automatic 2D & Doppler Right-Heart + IVC measurements (Paquete 2)', ()
         mkLin('ivc-diameter-inspiration', insp.valueCm),
       ]);
       assert.ok(derived.some((d) => d.id === 'rap-ivc'));
+      const a = mkLin('ivc-diameter', exp.valueCm);
+      const b = mkLin('ivc-diameter-inspiration', insp.valueCm);
+      const acquired = { ...exp.acquisition, anatomy: 'analytic' as const };
+      const sniff = { ...insp.acquisition, probe: acquired.probe, anatomy: 'analytic' as const };
+      assert.ok(
+        measuredRightAtrialPressure([
+          { ...a, acquisition: acquired },
+          { ...b, acquisition: sniff },
+        ]),
+      );
+      const wrongAnatomy = {...acquired,anatomy:'rodero' as const};
+      const tr = {...mkLin('tr-vmax',3.8),modality:'cw' as const,units:'m/s',acquisition:wrongAnatomy};
+      const samePair = [{...a,acquisition:acquired},{...b,acquisition:sniff}];
+      assert.equal(measuredRightAtrialPressure(samePair,wrongAnatomy),null);
+      assert.ok(!deriveCalculations([...samePair,tr]).some(row=>row.id==='rvsp'));
+      for (const other of [
+        { ...sniff, anatomy: 'rodero' as const },
+        { ...sniff, probe: { ...sniff.probe, u: sniff.probe.u + 1 } },
+        { ...sniff, patient: { ...sniff.patient, respiration: 'expiration' as const } },
+      ]) {
+        const mixed = [
+          { ...a, acquisition: acquired },
+          { ...b, acquisition: other },
+        ];
+        assert.equal(measuredRightAtrialPressure(mixed), null);
+        assert.ok(
+          deriveCalculations(mixed).every((row) => row.id !== 'rap-ivc' && row.id !== 'rvsp'),
+        );
+      }
     }
   });
 

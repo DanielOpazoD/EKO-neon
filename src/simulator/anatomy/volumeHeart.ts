@@ -2,7 +2,7 @@
  * A heart read from a label volume (decision 346), for the CPU tracer's `Scene.heartClassifier`: the mean heart of Rodero
  * et al. 2021 voxelised by `tools/offline/anatomy2/rodero-voxelize.ts` (the data stay outside the repository), placed in the model's heart frame by the anatomical frame both share
  * (`atlasFrame.ts`: origin the mitral centre, z to the LV apex, x from the tricuspid centre to the mitral one, y toward the
- * aortic valve) and scaled so that its LV length is the model's. The end-diastolic shape of the CT, moved by the case's cycle when asked (decision 350).
+ * aortic valve) and scaled to the model's LV length. The native LA body is fitted to the case at end diastole before applying the cycle.
  *
  * What the mesh does not have is added the way the analytic heart draws it: the epicardial fat that fills the grooves
  * (the heart's silhouette closed with a ball of EPI_CLOSING_MM, kept where it lies between an atrium and a ventricle or
@@ -20,9 +20,12 @@ import { rootRadiusAt } from './aorticValve';
 import { ROOT_EXCURSION } from './heartFrame';
 import { hingeHeight } from './mitralValve';
 import { makeSample } from './tissue';
-import { PERICARDIUM_CM } from './classify/pericardium';
+import { parietalSacDistance, parietalSdf, PERICARDIUM_CM, posteriorColumnDistance } from './classify/pericardium';
 import { classifyGreatVessels } from './greatVessels';
-import { classifyHeart, type HeartModel, type HeartPose } from './heartModel';
+import { classifyHeart, computeHeartPose, type HeartModel, type HeartPose } from './heartModel';
+import { ivcDistance, classifyInferiorCava, raFreeWallDisplacement } from './classify/atriaVessels';
+import { fitCtAtrium, markCtRightAppendage } from './volume/fitAtrium';
+import { fitCtRightVentricle } from './volume/fitRightVentricle';
 import type { HeartClassifier } from './sceneClassifier';
 import { Structure, Tissue, type TissueSample } from './tissue';
 import {
@@ -183,6 +186,7 @@ export interface VolumeGpuData {
   hand: number;
   /** Per atrium (left, right): axis centre x, y (cm), reach (cm), 1 when the volume has it. */
   atria: number[];
+  raMidZ: number;
   /** Where the longitudinal stretch's ramp starts (the cavity's tip) and ends (the epicardial apex), cm (decision 362). */
   apicalRamp: [number, number];
 }
@@ -207,6 +211,9 @@ export interface MotionParams {
   twist: number;
   roof: number;
   atrialScales: number[];
+  raCollapse: number;
+  rvCollapse: number;
+  septalShiftCm: number;
   rvRatio: number;
 }
 
@@ -219,6 +226,11 @@ export interface ReferencePoint {
 }
 
 export interface VolumeHeart {
+  /** Fitted end-diastolic LA blood centroid in heart coordinates (cm). */
+  leftAtrialCentre: V3;
+  rightAtrialCentre: V3;
+  /** Translation from the analytic caval insertion to the blood interface in the registered CT, cm. */
+  ivcOffset: V3 | null;
   /** The volume's heart: static at end diastole, or moved by `motion`; with the analytic valve apparatus if asked. */
   classifier(options?: VolumeHeartOptions): HeartClassifier;
   /**
@@ -253,6 +265,8 @@ export interface VolumeHeart {
   pulmonaryWarp(pose: HeartPose): AorticWarp | null;
   /** The map of the left heart onto the analytic mitral apparatus at `pose` (decision 374); null without an annulus. */
   mitralWarp(pose: HeartPose): MitralWarp | null;
+  /** Project a physical point on the analytic leaflet into the displayed, moving CT apparatus. */
+  mitralImagingPoint(pose: HeartPose, point: V3): V3;
 }
 
 /** A label volume in the frame of `heart`, aligned by its end-diastolic pose `endDiastole`. */
@@ -288,7 +302,13 @@ export function volumeHeart(
     PULMONARY_VALVE_LABEL,
     TRUNK_BLOOD,
   );
-  const { h, dEpi, dIf } = volumeFields(h0, label);
+  const { h, dEpi, dIf } = volumeFields(h0, label, () => {
+    fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
+    const target = analyticAtrialVolumes(heart, endDiastole, true);
+    fitCtAtrium(h0, label, k, target.la, 'la');
+    markCtRightAppendage(h0, label);
+    fitCtAtrium(h0, label, k, target.ra, 'ra');
+  });
   const mitralRing = takeMitralRing(h, label, M, F, k, endDiastole);
   const dims = h.dims;
   const [nx, ny, nz] = dims;
@@ -441,6 +461,55 @@ export function volumeHeart(
           f(l, dot(m, M.ex) * k, dot(m, M.ey) * k, dot(m, M.ez) * k);
         }
   };
+  // The CT labels the cut ostium, not the longitudinal intrahepatic IVC. Register the
+  // respiratory vessel and its hepatic tributary to the common RA/IVC voxel faces.
+  const ivcOffset = ((): V3 | null => {
+    const sum: V3 = [0, 0, 0];
+    let count = 0;
+    for (let v = 0; v < label.length; v++) {
+      if (label[v] !== 17) continue;
+      const i = v % nx,
+        j = Math.floor(v / nx) % ny,
+        z = Math.floor(v / (nx * ny));
+      for (const [di, dj, dk] of [
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 1, 0],
+        [0, -1, 0],
+        [0, 0, 1],
+        [0, 0, -1],
+      ] as const) {
+        if (
+          i + di < 0 ||
+          i + di >= nx ||
+          j + dj < 0 ||
+          j + dj >= ny ||
+          z + dk < 0 ||
+          z + dk >= nz ||
+          label[at(i + di, j + dj, z + dk)] !== 34
+        )
+          continue;
+        const mesh: V3 = [
+          h.origin[0] + (i + 0.5 + 0.5 * di) * vox - M.o[0],
+          h.origin[1] + (j + 0.5 + 0.5 * dj) * vox - M.o[1],
+          h.origin[2] + (z + 0.5 + 0.5 * dk) * vox - M.o[2],
+        ];
+        const x = dot(mesh, M.ex) * k,
+          y = dot(mesh, M.ey) * k,
+          zz = dot(mesh, M.ez) * k;
+        for (let m = 0; m < 3; m++)
+          sum[m]! += F.origin[m]! + x * F.ex[m]! + y * F.ey[m]! + zz * F.ez[m]!;
+        count++;
+      }
+    }
+    return count
+      ? [
+          sum[0] / count - anchors0.ivcA.x,
+          sum[1] / count - anchors0.ivcA.y,
+          sum[2] / count - anchors0.ivcA.z,
+        ]
+      : null;
+  })();
   const sliceOf = (z: number): number => Math.round(z / SLICE_CM);
   // first pass: the cavities' centres per slice (LV, RV) and per atrium, and the atrial roof
   const cnt = { lv: new Float64Array(nSlices), rv: new Float64Array(nSlices) };
@@ -451,11 +520,17 @@ export function volumeHeart(
     rvy: new Float64Array(nSlices),
   };
   const atria = [
-    { cav: 33, n: 0, x: 0, y: 0, cx: 0, cy: 0, r: 0 },
-    { cav: 34, n: 0, x: 0, y: 0, cx: 0, cy: 0, r: 0 },
+    { cav: 33, n: 0, x: 0, y: 0, z: 0, cx: 0, cy: 0, r: 0 },
+    { cav: 34, n: 0, x: 0, y: 0, z: 0, cx: 0, cy: 0, r: 0 },
   ];
   let zRoof = 0;
+  const rvMin: V3 = [Infinity, Infinity, Infinity], rvMax: V3 = [-Infinity, -Infinity, -Infinity];
   eachVoxel(new Set([31, 32, 3, 4, 33, 34]), (l, x, y, z) => {
+    if (l === 32) {
+      rvMin[0] = Math.min(rvMin[0], x); rvMax[0] = Math.max(rvMax[0], x);
+      rvMin[1] = Math.min(rvMin[1], y); rvMax[1] = Math.max(rvMax[1], y);
+      rvMin[2] = Math.min(rvMin[2], z); rvMax[2] = Math.max(rvMax[2], z);
+    }
     const si = sliceOf(z);
     if (l === 31 || l === 32) {
       if (si < 0 || si >= nSlices) return;
@@ -476,6 +551,7 @@ export function volumeHeart(
         a2.n++;
         a2.x += x;
         a2.y += y;
+        a2.z += z;
       }
   });
   const centre = (n: Float64Array, sx: Float64Array, sy: Float64Array) => {
@@ -669,6 +745,7 @@ export function volumeHeart(
   };
   // the atria's scales of each bin of the cycle, solved once (they depend on the phase alone, as their curve does)
   const atrialScaleBins = new Map<number, number[]>();
+  let rvGain = 1;
   const motionParams = (pose: HeartPose, ed: HeartPose): MotionParams => {
     const sL = pose.zAnn - ed.zAnn;
     const sR = pose.tvZ - ed.tvZ;
@@ -685,8 +762,8 @@ export function volumeHeart(
     const roof = Math.min(-0.5, zRoof);
     // each atrium follows the volume curve of the analytic atrium: the volume's longitudinal step already stretches it
     // by 1 + s/|roof|, and the radial scale does the rest
-    const vNow = analyticAtrialVolumes(heart, pose),
-      vEd = analyticAtrialVolumes(heart, ed);
+    const vNow = analyticAtrialVolumes(heart, pose, true),
+      vEd = analyticAtrialVolumes(heart, ed, true);
     const ratios = [vNow.la / vEd.la, vNow.ra / vEd.ra];
     const bin = Math.round(pose.state.phase * ATRIAL_PHASE_BINS) % ATRIAL_PHASE_BINS;
     const keptScales = atrialScaleBins.get(bin);
@@ -703,8 +780,21 @@ export function volumeHeart(
         return atrialScaleFor(i, ratios[i]! / stretch);
       });
     if (!keptScales) atrialScaleBins.set(bin, atrialScales);
-    const rvRatio = pose.rvScale / ed.rvScale;
-    return { sL, sR, lambda, capLambda, alpha, twist, roof, atrialScales, rvRatio };
+    const rvRatio = Math.max(0.4, 1 - rvGain * (1 - pose.rvScale / ed.rvScale));
+    return {
+      sL,
+      sR,
+      lambda,
+      capLambda,
+      alpha,
+      twist,
+      roof,
+      atrialScales,
+      rvRatio,
+      raCollapse: pose.raCollapse,
+      rvCollapse: pose.rvCollapse,
+      septalShiftCm: pose.septalShiftCm,
+    };
   };
   const backward = (
     mp: MotionParams,
@@ -729,6 +819,20 @@ export function volumeHeart(
       // mitral annulus). With the descent of each point the map shears where the descent turns toward the tricuspid's,
       // and the wall grew 2.6 % instead of 1.5 % by end systole (decision 363)
       const lz = stretchAt(zr, lambda);
+      // Pressure overload indents the middle of the septum. Spread the slice in its
+      // anteroposterior axis as it narrows across the septum, preserving cavity area.
+      if (mp.septalShiftCm > 0 && zr > 0 && zr < L) {
+        const cx = slice(zr, lvSlices.cx),
+          cy = slice(zr, lvSlices.cy);
+        const radius = Math.max(0.7, sector(zr, Math.PI, lvSlices.rEndo));
+        const level = Math.max(0, 1 - ((zr / L - 0.45) / 0.45) ** 2);
+        const displacement = mp.septalShiftCm * level;
+        const rNow = radius * Math.sqrt(Math.max(0.16, 1 - alpha) / lz);
+        const outer = 1 - smooth(1.4, 2.6, Math.hypot(x - cx, y - cy) / rNow);
+        y = cy + (y - cy) / (1 + (0.34 * displacement * outer) / rNow);
+        const strip = Math.max(0, 1 - ((y - cy) / rNow) ** 2);
+        x -= displacement * strip * strip * (1 - smooth(-0.7, 0.25, (x - cx) / rNow)) * outer;
+      }
       let px = x,
         py = y,
         rot = 0,
@@ -759,7 +863,7 @@ export function volumeHeart(
         }
       }
       // the RV free wall's inward motion (the model's RV scale) toward the RV's slice centre, outside the LV's reach
-      if (wz > 0 && rvRatio !== 1 && lvReach < 1) {
+      if (wz > 0 && (rvRatio !== 1 || mp.rvCollapse > 0) && lvReach < 1) {
         const rcx = slice(zr, rvC.cx),
           rcy = slice(zr, rvC.cy),
           rr = slice(zr, rvR);
@@ -767,7 +871,11 @@ export function volumeHeart(
           const d = Math.hypot(px - rcx, py - rcy) / rr;
           const w = wz * (1 - lvReach) * (1 - smooth(RV_REACH[0], RV_REACH[1], d));
           if (w > 0) {
-            const sc = 1 + (rvRatio - 1) * w;
+            const lat = (rcx - px) / rr,
+              ant = (py - rcy) / rr;
+            const side = smooth(-0.7, 0.35, lat + 0.32 * ant);
+            const base = smooth(-0.08, 0.1, zr / L) * (1 - smooth(0.43, 0.78, zr / L));
+            const sc = (1 + (rvRatio - 1) * w) * (1 - 0.45 * mp.rvCollapse * w * side * base);
             px = rcx + (px - rcx) / sc;
             py = rcy + (py - rcy) / sc;
           }
@@ -784,7 +892,13 @@ export function volumeHeart(
           const d = Math.hypot(px - a2.cx, py - a2.cy) / a2.r;
           const w = atrialWeight(zr, d, a2.r);
           const sc = 1 + (atrialScales[ai]! - 1) * w;
-          return [a2.cx + (px - a2.cx) / sc, a2.cy + (py - a2.cy) / sc];
+          const xRef = a2.cx + (px - a2.cx) / sc;
+          const yRef = a2.cy + (py - a2.cy) / sc;
+          if (ai === 0 || !mp.raCollapse) return [xRef, yRef];
+          const mid = a2.z / a2.n;
+          const shift = raFreeWallDisplacement(mp.raCollapse, (a2.cx - xRef) / a2.r,
+            (yRef - a2.cy) / a2.r, (zr - mid) / Math.max(0.8, Math.abs(mid)));
+          return [xRef - shift, yRef];
         };
         let chosen: [number, number] | null = null;
         for (let ai = 0; ai < atria.length && !chosen; ai++) {
@@ -816,6 +930,40 @@ export function volumeHeart(
   };
   const toReference = (pose: HeartPose, ed: HeartPose) => backward(motionParams(pose, ed));
 
+  // Calibrate the CT free wall once in 3D. The same radial excursion empties different
+  // amounts in a crescent with different dimensions. Neither an imaging plane nor a FAC
+  // reading is an input. Both renderers subsequently use the same scalar per frame.
+  const ejection = heart.rvReferenceEjection;
+  if (ejection && ejection.strokeMl > 0 && Number.isFinite(rvMin[0])) {
+    const peak = motionParams(computeHeartPose(heart, ejection.state), endDiastole);
+    const referenceShortening = 1 - peak.rvRatio;
+    if (referenceShortening > 0.001) {
+      const blood = (l: number) => l === 32 || l === 8 || l === 41 || l === 42;
+      const ref = { x: 0, y: 0, z: 0, twist: 0 };
+      const step = 0.36;
+      const volume = (params?: MotionParams) => {
+        const back = params && backward(params);
+        let n = 0;
+        for (let z = rvMin[2] - 1; z < rvMax[2] + 1; z += step)
+          for (let y = rvMin[1] - 1; y < rvMax[1] + 1; y += step)
+            for (let x = rvMin[0] - 1; x < rvMax[0] + 1; x += step) {
+              if (back) back(x, y, z, ref);
+              const label = back ? labelAtAnat(ref.x, ref.y, ref.z) : labelAtAnat(x, y, z);
+              if (blood(label)) n++;
+            }
+        return n * step ** 3;
+      };
+      const target = volume() - ejection.strokeMl;
+      let lo = 0.4, hi = 1;
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) / 2;
+        if (volume({ ...peak, rvRatio: mid }) < target) lo = mid;
+        else hi = mid;
+      }
+      rvGain = (1 - (lo + hi) / 2) / referenceShortening;
+    }
+  }
+
   // the anatomical frame (cm) of a heart-frame point, and back
   const toAnat = (hx: number, hy: number, hz: number, o: V3): void => {
     const d: V3 = [hx - F.origin[0], hy - F.origin[1], hz - F.origin[2]];
@@ -839,6 +987,8 @@ export function volumeHeart(
     const pWarp = options.apparatus ? pulmonaryWarp(options.apparatus) : null;
     const mWarp = options.apparatus ? mitralWarp(options.apparatus) : null;
     const mq: V3 = [0, 0, 0];
+    const envelope = options.apparatus?.effusion ? anchorsCached(heart) : null;
+    const sac = envelope?.parietal;
     return (hx, hy, hz, q) => {
       let rx = hx,
         ry = hy,
@@ -862,6 +1012,21 @@ export function volumeHeart(
       const outside = i < 0 || j < 0 || kk < 0 || i >= nx || j >= ny || kk >= nz;
       const v = outside ? -1 : at(i, j, kk);
       const l = outside ? 0 : label[v]!;
+      if (
+        ivcOffset &&
+        options.apparatus &&
+        (l === 0 || l === FAT || l === 4 || l === 17 || l === 24)
+      ) {
+        const x = hx - ivcOffset[0],
+          y = hy - ivcOffset[1],
+          z = hz - ivcOffset[2];
+        const d = ivcDistance(anchors0, options.apparatus.ivcCollapse, x, y, z);
+        if (classifyInferiorCava(anchors0, d, x, y, z, q)) return true;
+        if (l === 17 || l === 24) {
+          q.sdf = 0.12;
+          return false;
+        }
+      }
       if (l === 0) {
         // beyond the grid: its margin plus the way out to it; inside it, the distance beyond the epicardium
         const de = outside
@@ -878,7 +1043,24 @@ export function volumeHeart(
         q.sdf = de - PERICARDIUM_CM;
         if (options.apparatus && classifyGreatVessels(heart, options.apparatus, hx, hy, hz, q))
           return true;
-        if (outside || de >= PERICARDIUM_CM) return false;
+        if (outside || de >= PERICARDIUM_CM) {
+          if (!sac || !envelope) return false;
+          // Between the moving native epicardium and the fixed parietal sac of the case.
+          const { colU: u, colAorta: a, colSpine: s, laPostN: n } = envelope;
+          const column = posteriorColumnDistance(hx, hy, hz, u.x, u.y, u.z, a.x, a.y, a.z,
+            s.x, s.y, s.z, n.x, n.y, n.z);
+          const par = parietalSdf(parietalSacDistance(sac, hx, hy, hz), column);
+          q.sdf = Math.min(de, par) - PERICARDIUM_CM;
+          if (par >= PERICARDIUM_CM) return false;
+          const dx = hx-sac.cx, dy = hy-sac.cy, dz = hz-sac.cz;
+          const radius = Math.hypot(dx,dy,dz) || 1;
+          q.nx=dx/radius; q.ny=dy/radius; q.nz=dz/radius;
+          setMaterial(q,hx,hy,hz);
+          q.tissue = par < 0 ? Tissue.Fluid : Tissue.Pericardium;
+          q.structure = par < 0 ? Structure.PericardialEffusion : Structure.Pericardium;
+          q.sdf = par < 0 ? Math.max(par, PERICARDIUM_CM-de) : 0;
+          return true;
+        }
         setMaterial(q, rx, ry, rz);
         q.tissue = Tissue.Pericardium;
         q.structure = Structure.Pericardium;
@@ -1015,6 +1197,7 @@ export function volumeHeart(
       k,
       lvLength: L,
       hand,
+      raMidZ: atria[1]!.z / Math.max(1, atria[1]!.n),
       atria: atria.flatMap((a2) => [a2.cx, a2.cy, a2.r, a2.n ? 1 : 0]),
       apicalRamp: [zTip, L],
     };
@@ -1139,6 +1322,36 @@ export function volumeHeart(
     return { sectors, centre: [mitralRing.cx, mitralRing.cy, mv.cx, mv.cy] };
   };
 
+  const mitralImagingPoint = (pose: HeartPose, point: V3): V3 => {
+    const warp = mitralWarp(pose);
+    if (!warp) return point;
+    const back = toReference(pose, endDiastole),
+      cur: V3 = [...point],
+      local: V3 = [0, 0, 0],
+      refH: V3 = [0, 0, 0],
+      mapped: V3 = [0, 0, 0];
+    const ref: ReferencePoint = { x: 0, y: 0, z: 0, twist: 0 };
+    // Invert the same two maps used to draw the free edges, once per phase.
+    for (let i = 0; i < 32; i++) {
+      toAnat(cur[0], cur[1], cur[2], local);
+      back(local[0], local[1], local[2], ref);
+      toHeartPoint(ref, refH);
+      mitralWarpPoint(warp, ...refH, ...cur, mapped);
+      const dx = point[0] - mapped[0],
+        dy = point[1] - mapped[1],
+        dz = point[2] - mapped[2];
+      if (Math.hypot(dx, dy, dz) < 0.002) break;
+      cur[0] += 0.6 * dx;
+      cur[1] += 0.6 * dy;
+      cur[2] += 0.6 * dz;
+    }
+    return cur;
+  };
+  const chamberCentre = (a: typeof atria[number]): V3 => {
+    const p: V3 = [0, 0, 0];
+    toHeartPoint({ x: a.cx, y: a.cy, z: a.z / Math.max(1, a.n), twist: 0 }, p);
+    return p;
+  };
   return {
     classifier,
     toReference,
@@ -1147,9 +1360,13 @@ export function volumeHeart(
     lvSlices,
     labelAt,
     cmPerMm: k,
+    leftAtrialCentre: chamberCentre(atria[0]!),
+    rightAtrialCentre: chamberCentre(atria[1]!),
+    ivcOffset,
     crux,
     aorticWarp,
     pulmonaryWarp,
     mitralWarp,
+    mitralImagingPoint,
   };
 }

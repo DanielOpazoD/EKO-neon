@@ -100,6 +100,22 @@ describe('Educational grading, ASE clinical rules & curriculum', () => {
     assert.match(row([weak, m, ...others])!.inputs, /3.80 m\/s · A3C · pico al 81/);
   });
 
+  it('reports only verified mitral filling, retaining the rhythm and RR of the measured beats', () => {
+    const m: Measurement = {
+      ...fakeSimpsonMeasurement('mitral-vti', 'a4c', 10, 20), modality:'cw', kind:'vti', units:'cm',
+      beatIndex:7, rrS:0.7, mitralCwRhythm:'atrial-fibrillation', derived:{meanGradientMmHg:8},
+    };
+    const row=(ms:Measurement[])=>deriveCalculations(ms).find(r=>r.id==='mitral-mean-gradient');
+    assert.equal(row([{...m,measurementId:'mitral-pht'}, {...m, mitralCwRhythm:undefined}]),undefined);
+    const next={...m,beatIndex:8,rrS:0.9,derived:{meanGradientMmHg:10}};
+    const average=row([m, next, next]);
+    assert.equal(average?.value,'9.0 mmHg');
+    assert.match(average!.inputs,/75 lpm · FA · A4C · 2 latidos/);
+    const other={...next,sourceViewId:'a3c',derived:{meanGradientMmHg:6}};
+    assert.equal(row([m,next,other])?.value,'6.0 mmHg');
+    assert.doesNotMatch(deriveCalculations([m],null,false).find(r=>r.id==='mitral-mean-gradient')!.inputs,/FA|A4C/);
+  });
+
   it('uses the strongest qualified same-window TR series and requires both measured cava diameters for RVSP', () => {
     const base = fakeSimpsonMeasurement('tr-vmax', 'a4c', 10, 20);
     const peak = (v: number, view: string, beat: number): Measurement => ({
@@ -316,6 +332,7 @@ describe('Educational grading, ASE clinical rules & curriculum', () => {
     );
 
     const vcOnColor = evaluateTechnique(vcSpec, {
+      mitralNeckPlacement: 'ok',
       modality: 'color',
       viewId: 'plax',
       viewScore: 90,

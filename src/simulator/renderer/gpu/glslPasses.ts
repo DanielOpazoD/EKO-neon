@@ -50,6 +50,8 @@ void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, f
         float dphiM = rr > MYO_ANISO_RADIAL_EPS ? dot(dirHM.xy, vec2(-m.y, m.x)) / rr : 0.0;
         gMyo = 0.5 * gMyo + 0.25 * myoHelixGain(dphiP, dirHP.z, trm) + 0.25 * myoHelixGain(dphiM, dirHM.z, trm);
       }
+      if (structure == S_LV_SEPT && transmural > 0.5)
+        gMyo += (RIGHT_WALL_DIFFUSE - gMyo) * RV_SEPTAL_DIFFUSE_SHARE * smoothstep(0.5, 1.0, transmural);
       sigma *= gMyo;
       if (structure != S_RV_WALL) sigma *= MYO_IB;
     } else if (structure == S_PAP || structure == S_RV_PAP) {
@@ -65,6 +67,13 @@ void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, f
   // The PLAX root caliper uses the displayed lumen/wall transition within S_AO_ROOT.
   bool vascular = tissue == T_VESSEL && structure != S_AO_ROOT;
   bool connective = inHeart && (tissue == T_VALVE || vascular || tissue == T_FIBROUS);
+  bool rightWall = structure == S_RV_WALL || structure == S_RA_WALL;
+  bool sheet = tissue == T_VALVE || structure == S_MV_ANN;
+  if (inHeart && (rightWall || sheet)) {
+    float incidence = sc > 0.0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+    sigma *= rightWall ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1.0 - incidence)
+                       : mix(LEAFLET_DIFFUSE_FLOOR, 1.0, incidence);
+  }
   float het = connective ? HETERO_DB_CARDIAC_FIBROUS : heteroDb(tissue);
   float interfaceGain = 1.0;
   if (het > 0.0) {
@@ -338,7 +347,7 @@ float chestWallClutter(int li, float r) {
   // near-field clutter: multi-layer reverberation in the chest wall under the footprint, suppressed in THI
   if (r < CLUTTER_MAX_CM) cm = chestWallNearEnvelope(r, TH_CHESTWALL, HARM) * (CLUTTER_BASE + CLUTTER_AMP * lat(vec3(B_OX * CLUTTER_MOD_FREQ + float(li) * CLUTTER_MOD_LINE_FREQ, B_OY * CLUTTER_MOD_FREQ + B_OZ * CLUTTER_MOD_FREQ, r * CLUTTER_MOD_DEPTH_FREQ), 2));
   // decision 296: texture comes from the incoherent phasors and receive PSF, not coarse image-plane spots
-  cm += CLUTTER_HAZE;
+  cm += chestWallDiffuseHaze(r, TH_CHESTWALL, HARM);
   return cm * CLUTTER;
 }
 

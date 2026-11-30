@@ -62,8 +62,13 @@ const atrialCache = new WeakMap<HeartModel, Map<number, { la: number; ra: number
 export function analyticAtrialVolumes(
   heart: HeartModel,
   pose: HeartPose,
+  beforeWallInversion = false,
 ): { la: number; ra: number } {
-  const bin = Math.round(pose.state.phase * ATRIAL_PHASE_BINS) % ATRIAL_PHASE_BINS;
+  // CT motion applies the free-wall indentation as a local warp, independently of reservoir filling.
+  const uncompressed = beforeWallInversion && heart.anatomy.pericardium.tamponade > 0;
+  if (uncompressed) pose = { ...pose, raCollapse: 0 };
+  const bin = Math.round(pose.state.phase * ATRIAL_PHASE_BINS) % ATRIAL_PHASE_BINS +
+    (uncompressed ? ATRIAL_PHASE_BINS : 0);
   let bins = atrialCache.get(heart);
   if (!bins) atrialCache.set(heart, (bins = new Map<number, { la: number; ra: number }>()));
   const kept = bins.get(bin);

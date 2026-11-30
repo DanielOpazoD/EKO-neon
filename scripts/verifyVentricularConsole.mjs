@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { listCases, loadCaseById } from '../src/cases/index.ts';
 
-const [origin, output, subset] = process.argv.slice(2);
+const [origin, output, subset, anatomy] = process.argv.slice(2);
 assert(['127.0.0.1', 'localhost'].includes(new URL(origin).hostname));
 const engine = 'webgl2';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
@@ -37,6 +37,7 @@ await page.route('**/*', (route) => {
 await mkdir(output, { recursive: true });
 try {
   await page.goto(origin);
+  assert.ok(await page.title());
   await page.locator('.splash').waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => !!window.__echotwin), false);
   const menu = button('Menú');
@@ -48,6 +49,14 @@ try {
   await menu.click();
   const panel = page.getByRole('region', { name: 'Panel de desarrollador' });
   await button(engine, panel).click();
+  if (anatomy) {
+    assert(['analytic', 'rodero'].includes(anatomy));
+    const name = anatomy === 'rodero' ? 'Rodero (experimental)' : 'analítica';
+    await button(name, panel).click();
+    await page.waitForFunction((label) => [...document.querySelectorAll('.dev table tr')].some(
+      (row) => row.cells[0]?.textContent === 'anatomy' && row.cells[1]?.textContent === label),
+      anatomy === 'rodero' ? 'Rodero (GPU)' : 'analítica');
+  }
   const backend = engine === 'webgl2' ? 'webgl2-procedural' : 'atlas';
   await page.waitForFunction(
     (value) =>
@@ -63,7 +72,7 @@ try {
   const cases = listCases().filter((c) => !subset || subset.split(',').includes(c.id));
   const allActions = ['lv-a4c', 'lv-a2c', 'rv-2d', 'mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'];
   const actions = process.env.EKO_MEASURES?.split(',') ?? allActions;
-  const allowed = [...allActions, 'lvot-vti', 'av-vti', 'tr-vmax', 'lvot-peak-velocity', 'rvot-at','plax-all','ivc-full','la-a4c','la-a2c'];
+  const allowed = [...allActions, 'lvot-vti', 'av-vti', 'tr-vmax', 'mitral-mean-gradient', 'lvot-peak-velocity', 'rvot-at','plax-all','ivc-full','la-a4c','la-a2c'];
   assert(actions.length && actions.every(a => allowed.includes(a)));
   for (const { id, title } of cases) {
     await page.locator('.topbar-case-btn').click();
@@ -72,6 +81,12 @@ try {
     for (const action of actions) {
       const resume = button('Reanudar').first();
       if (await resume.isVisible()) await resume.click();
+      if (action === 'mitral-mean-gradient' && process.env.EKO_MITRAL_VIEW === 'a3c') {
+        await page.getByRole('tab', {name:'Vistas', exact:true}).click();
+        await page.locator('.preset-grid.core').getByRole('button',{name:'A3C',exact:true}).click();
+        await page.waitForFunction(()=>document.querySelector('.img-hud .hud-view')?.textContent?.includes('A3C'));
+        await page.getByRole('tab', {name:'Medir',exact:true}).first().click();
+      }
       const tile = page.locator('[data-auto-action="' + action + '"]');
       await tile.click();
       await page.waitForFunction(
@@ -156,6 +171,20 @@ try {
         depthFrequency = await page.locator('.img-hud .hud-tr span').nth(1).innerText();
         await page.locator('#console-tab-medir').click();
       }
+      let mitralReport;
+      if (action === 'mitral-mean-gradient') {
+        await page.screenshot({path:join(output, id + '-gradiente-mitral.png')});
+        await menu.click();
+        await page.getByRole('menuitem', {name:/^Informe/}).click();
+        const report = page.getByRole('article', {name:'Informe ecocardiográfico'});
+        await report.waitFor();
+        const result = report.locator('[data-derived="mitral-mean-gradient"]');
+        mitralReport = await result.count() ? {
+          value:await result.locator('.cr-kpi-val').innerText(), context:await result.getAttribute('data-tip')
+        } : null;
+        if (mitralReport) await result.screenshot({path:join(output, id + '-informe-mitral.png')});
+        await button('← Simulador', page.getByRole('toolbar', {name:'Acciones del informe'})).click();
+      }
       let lvotReport;
       if (action === 'lvot-peak-velocity') {
         await page.screenshot({path:join(output, id + '-estudio-tsvi.png')});
@@ -192,7 +221,7 @@ try {
         }
         await button('← Simulador', page.getByRole('toolbar', { name: 'Acciones del informe' })).click();
       }
-      rows.push({ id, action, ok, value, notice, biplane, metrics, trReport, lvotReport, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
+      rows.push({ id, action, ok, value, notice, biplane, metrics, trReport, lvotReport, mitralReport, scale, scaleLimit, prfLimited, baseline, sweep, depthFrequency });
       await writeFile(join(output, 'consola.json'), JSON.stringify({ engine, rows, errors }, null, 2));
       console.log(id, action, ok, notice);
     }
@@ -224,6 +253,20 @@ try {
         } else if (r.id === 'aortic-stenosis-severe' && !pw) {
           assert.match(r.notice, /Vmáx 4[.,]/);
           assert.match(r.metrics, /ΔPm 4\d mmHg/);
+        }
+        continue;
+      }
+      if (r.action === 'mitral-mean-gradient') {
+        // The two canonical lines traverse the aortic regurgitant jet in this case.
+        assert.equal(r.ok, r.id !== 'aortic-regurgitation-severe', r.id + ' ' + r.notice);
+        if (r.ok) {
+          assert.ok(r.mitralReport && r.notice.includes(r.mitralReport.value), r.notice);
+          const view = process.env.EKO_MITRAL_VIEW === 'a3c' ? 'A3C' : 'A4C';
+          assert.match(r.mitralReport.context, /lpm.*(sinusal|FA).*latido/);
+          assert.ok(r.mitralReport.context.includes(view), r.mitralReport.context);
+        } else {
+          assert.match(r.notice, /no estimable.*insuficiencia aórtica/i);
+          assert.equal(r.mitralReport, null);
         }
         continue;
       }

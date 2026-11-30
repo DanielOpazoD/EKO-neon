@@ -7,7 +7,7 @@ import { baseInput } from '@/simulator/core/baseInput';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { aha17FromCode, lv16FromCode } from '@/simulator/anatomy/lvSegments';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
-import { beamFrameFromPose, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
+import { beamFrameFromPose, nudgedControl, poseFromControl, steerSectorInPlane } from '@/simulator/probe/pose';
 import { shortestArcDeg } from '@/simulator/probe/interpolate';
 import { canonicalControl, getViewTarget } from './viewTargets';
 
@@ -40,6 +40,24 @@ test('all ten hearts reach the three canonical sections using a single angular d
         const invariant = tilt ? 'lateral' : 'forward';
         assert.ok(length(sub(a[invariant], b[invariant])) < 1e-10);
       }
+    }
+  }
+});
+
+test('the panoramic four-chamber fan leaves the shaft and subsequent apical cuts in place', () => {
+  const steeringDeg = -6;
+  for (const { id } of CASE_INPUTS) {
+    const { heart, thorax } = buildCaseModels(loadCaseById(id), REST_PATIENT);
+    const original = canonicalControl(getViewTarget('a4c'), heart, thorax);
+    const overview = steerSectorInPlane(original, steeringDeg);
+    for (const [tilt, turn] of [[0, 0], [4, 0], [-4, 0], [8, 0], [0, -60]]) {
+      const poses = [original, overview].map(p => poseFromControl(thorax, nudgedControl(p, tilt!, turn!)));
+      const [a, b] = poses.map(p => beamFrameFromPose(p));
+      assert.deepEqual(a!.origin, b!.origin);
+      assert.ok(length(sub(a!.normal, b!.normal)) < 1e-10, id);
+      const shafts = poses.map(p => qRotate(p.shaftOrientation, v3(0, 0, 1)));
+      assert.ok(length(sub(shafts[0]!, shafts[1]!)) < 1e-10, id);
+      if (!tilt && !turn) assert.ok(Math.abs(dot(a!.forward, b!.forward) - Math.cos(steeringDeg * Math.PI / 180)) < 1e-10);
     }
   }
 });

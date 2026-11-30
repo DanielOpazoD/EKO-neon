@@ -104,6 +104,10 @@ function stubDeps(calls: string[]): OrchestratorDeps {
         rvBasal: chamber === 'rv' ? { valueCm: 3.4 } : undefined,
       } as never;
     },
+    runAutoRaArea: async () => {
+      calls.push('runAutoRaArea');
+      return { ok: false, reason: 'no-frame', message: 'Sin cine.' };
+    },
     runAutoLaVolume: async () => {
       calls.push('runAutoLaVolume');
       return { ok: true, volumeMl: 48, areaCm2: 18, cutByDepth: false } as never;
@@ -452,9 +456,11 @@ describe('1-click guided auto-measurement orchestrator', () => {
     }
   });
 
-  it('defines all 17 clinical 1-click measurement specs with valid views and modality badges', () => {
+  it('defines all 19 clinical 1-click measurement specs with valid views and modality badges', () => {
     const ids = Object.keys(AUTO_MEASURE_SPECS);
-    assert.equal(ids.length, 17);
+    assert.equal(ids.length, 19);
+    assert.equal(AUTO_MEASURE_SPECS['ra-area'].targetViewId, 'rv-focused');
+    assert.equal(AUTO_MEASURE_SPECS['mitral-mean-gradient'].targetModality, 'cw');
     assert.equal(AUTO_MEASURE_SPECS['lvot-peak-velocity'].targetModality, 'cw');
     for (const spec of Object.values(AUTO_MEASURE_SPECS)) {
       assert.ok(spec.label.length > 0);

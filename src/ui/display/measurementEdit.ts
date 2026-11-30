@@ -51,8 +51,8 @@ function measurementMatchesModality(ms: Measurement, displayedModality: ImagingM
  * deceleration slopes expose only the peak (0) and slope (1) points because point 2 is derived.
  */
 export function editableVertexCount(ms: Measurement): number {
-  if (ms.kind === 'volume' && ms.geometry.length > 20) return 0;
-  if (ms.kind === 'vti' && ms.geometry.length > 24) return 0;
+  if ((ms.kind === 'volume' || ms.kind === 'area') && ms.geometry.length > 20) return 0;
+  if (ms.kind === 'vti' && (ms.geometry.length > 24 || ms.mitralCwRhythm)) return 0;
   if (ms.kind === 'time' && ms.geometry.length === 3) return 2;
   return ms.geometry.length;
 }
@@ -167,6 +167,13 @@ export function recomputeEditedMeasurement(
     };
   }
 
+  if (!ms.captureStrip && ms.kind === 'area' && pts.length >= 3) {
+    return { vertexIndex, patch: { geometry: pts, captureSector: { ...hud.sector },
+      value: polygonAreaCm2(pts, hud.sector.pxPerCm),
+      technique: evaluateCapture(spec, hud, acquiredMode, opts.phaseMarks, { contour: pts, userAssisted: ms.userAssisted }),
+    } };
+  }
+
   // 2. Manual Simpson / 2D chamber volume contour
   if (!ms.captureStrip && ms.kind === 'volume' && pts.length >= 5) {
     const prof = discProfileFromContour(pts, hud.sector.pxPerCm);
@@ -270,7 +277,7 @@ export function recomputeEditedMeasurement(
   // 7. Manual VTI polyline (2..24 vertices)
   if (ms.captureStrip && ms.kind === 'vti' && pts.length >= 2 && hud.strip.kind === 'spectral') {
     const movedRef = pts[vertexIndex]!;
-    const { sorted, summary } = summarizeManualVti(pts, hud.strip);
+    const { sorted, summary } = summarizeManualVti(pts, hud.strip, ms.measurementId === 'mitral-vti');
     const nextIdx = Math.max(0, sorted.indexOf(movedRef));
     return {
       vertexIndex: nextIdx,

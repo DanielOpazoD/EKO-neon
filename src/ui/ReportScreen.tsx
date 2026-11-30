@@ -226,6 +226,7 @@ export function ReportScreen() {
                     >
                       <span className="cr-kpi-label">{d.label}</span>
                       <span className="cr-kpi-val">{d.value}</span>
+                      {d.id === 'mitral-mean-gradient' && <span className="cr-kpi-label">{d.inputs}</span>}
                     </div>
                   ))}
                 </div>

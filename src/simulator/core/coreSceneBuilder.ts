@@ -54,19 +54,21 @@ export function buildCoreScene(
 ): Scene {
   const rodero = experimental.roderoHeart(input.anatomy, activeHeart, activeTables);
   const cole = experimental.coleImage(input.imageFormation);
+  const native = rodero?.heart === heart ? rodero : null;
+  const activeThorax = native ? { ...thorax, diaphragmMap: native.diaphragm } : thorax;
   return {
     heart,
     heartPose,
-    thorax: thoraxAtTime(thorax, input.patient.respiration, timeS),
+    thorax: thoraxAtTime(activeThorax, input.patient.respiration, timeS),
     physics,
     ...(cole ? { imageFormation: cole.COLE_FORMATION, scatterGpu: cole.COLE_GPU } : {}),
-    ...(rodero && rodero.heart === heart
+    ...(native
       ? {
-          heartClassifier: rodero.vh.classifier({
+          heartClassifier: native.vh.classifier({
             apparatus: heartPose,
-            motion: { pose: heartPose, endDiastole: rodero.endDiastole },
+            motion: { pose: heartPose, endDiastole: native.endDiastole },
           }),
-          heartVolumeGpu: rodero.gpu,
+          heartVolumeGpu: native.gpu,
         }
       : {}),
   };

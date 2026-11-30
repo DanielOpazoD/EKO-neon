@@ -8,6 +8,9 @@ import {
   autoMeasureRvSPrime,
 } from './autoMeasureStrip';
 
+import { autoMeasureMitralGradient } from './autoMeasureMitralGradient';
+import { CwSite } from './outflowQuality';
+
 const marks = {
   ejectionStart: 0.08,
   ejectionEnd: 0.42,
@@ -148,4 +151,31 @@ test('one rising transmitral wave across atrial onset cannot yield an E/A ratio'
     signal,
   );
   assert(!result.ok && result.reason === 'fused-waves');
+});
+
+test('mitral mean pressure includes quiet diastasis and rejects a missing segment of active flow', () => {
+  const settings = { ...spectralDefaultsFor('cw'), scaleMps: 1.5, baselineShiftMps: 0 };
+  const {vMax,vMin} = spectralRange(settings);
+  const data=new Float32Array(cols*SPECTRAL_BINS);
+  const origins=Array.from(phases,phase=>{
+    const source=new Float32Array(CwSite.MitralOpenPhase+1);
+    source[CwSite.MitralOpenPhase]=0.5;
+    if ((phase>=0.5 && phase<0.625) || phase>=0.875) source[CwSite.Mitral+1]=1;
+    return source;
+  });
+  for (let c=0;c<cols;c++) {
+    if (!origins[c]![CwSite.Mitral+1]) continue;
+    for (let b=0;b<SPECTRAL_BINS;b++) {
+      const speed=vMax-(b+0.5)*(vMax-vMin)/SPECTRAL_BINS;
+      if(speed>=0.35 && speed<=1) data[c*SPECTRAL_BINS+b]=0.8;
+    }
+  }
+  const read=()=>autoMeasureMitralGradient(data,cols,cols,0,phases,beats,times,settings,marks,'cw',null,origins);
+  const measured=read();
+  assert(measured.ok);
+  assert(Math.abs(measured.meanGradientMmHg-2)<0.12);
+  assert(Math.abs(measured.rrS-1)<0.001);
+  for (let c=0;c<cols;c++) if(phases[c]!>=0.5) origins[c]![CwSite.Mitral+1]=1;
+  const lost=read();
+  assert(!lost.ok && lost.reason==='unconfirmed-mitral');
 });

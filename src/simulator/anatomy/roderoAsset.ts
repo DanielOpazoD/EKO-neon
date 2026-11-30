@@ -15,6 +15,13 @@ export const RODERO_RUNS_PATH = 'anatomy/rodero-mean.runs';
 /** Fetches one of the asset's files (a path under the app's base URL) as bytes. */
 export type AssetFetcher = (path: string) => Promise<ArrayBuffer>;
 
+/** Same-origin public assets, accessible from the simulation and navigation workers. */
+export const fetchFromAppBase: AssetFetcher = async (path) => {
+  const r = await fetch(`${import.meta.env.BASE_URL}${path}`);
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return r.arrayBuffer();
+};
+
 const LANDMARKS = ['mitral', 'tricuspid', 'aortic', 'pulmonary', 'apex'] as const;
 
 /** The shipped label volume, checked: three positive dimensions, the five landmarks and as many labels as voxels. */

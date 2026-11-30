@@ -17,6 +17,10 @@ export const enum CwSite {
   Tricuspid = 6,
   AlignedTricuspid = 8,
   AlignedLvot = 10,
+  Mitral = 12,
+  AorticRegurgitation = 14,
+  // Single timing value for the acquired beat, also when a different beat is on screen.
+  MitralOpenPhase = 16,
 }
 export type CwOrigins = ReadonlyArray<Float32Array | undefined>;
 

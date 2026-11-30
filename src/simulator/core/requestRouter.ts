@@ -1,19 +1,28 @@
 import { aimLvotSurvey } from '@/simulator/measurements/lvotSurvey';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 import type { ProbeControl } from '@/simulator/probe/pose';
-import { v3 } from '@/core/vec3';
-import type { HeartModel } from '@/simulator/anatomy/heartModel';
+import { add, dot, normalize, scale, sub, v3 } from '@/core/vec3';
+import { focusMitralRegurgitation } from '@/simulator/windows/mitralRegurgitationFocus';
+import type { FlowFieldParams } from '@/simulator/doppler/flow-primitives/flowField';
+import { focusAnalyticRightVentricle, focusRightAtrium, focusRightVentricle } from '@/simulator/windows/rightAtrialFocus';
+import { heartToTorso, heartDirToTorso } from '@/simulator/anatomy/heartFrame';
+import { anchorsCached } from '@/simulator/anatomy/anchors';
+import { beamFrameFromPose, controlAimingAt, poseFromControl } from '@/simulator/probe/pose';
+import { framePlaxAtrium } from '@/simulator/windows/plaxAtrialFraming';
+import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
+import { classifyHeart, computeHeartPose, type HeartModel } from '@/simulator/anatomy/heartModel';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
 import { computeAutoChamberVolume } from '@/simulator/measurements/autoVolume';
 import { computeAutoIvc } from '@/simulator/measurements/autoIvc';
 import { wallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
 import { chamberCineRun, sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
-import { computeAutoLaVolume } from '@/simulator/measurements/autoLaVolume';
+import { computeAutoLaVolume, computeAutoRaArea } from '@/simulator/measurements/autoLaVolume';
 import { computeAutoPlaxMeasurements } from '@/simulator/measurements/autoPlax';
 import { findLvotGateFromPolar } from '@/simulator/measurements/autoLvotGate';
 import { tapseCine } from '@/simulator/measurements/tapseCine';
 import { mitralGateInterference } from '@/simulator/measurements/mitralGateFlow';
+import { mitralCwCursor } from '@/simulator/measurements/mitralCwCursor';
 import { aimTrWindow, trCursorInPlane } from '@/simulator/measurements/tricuspidWindow';
 import { findDopplerTargetFromPolar } from '@/simulator/measurements/autoDopplerTarget';
 import { computeAutoOpt } from '@/simulator/renderer/postprocess/autoOpt';
@@ -33,6 +42,7 @@ function withinDopplerWindow(a: ProbeControl, b: ProbeControl): boolean {
 }
 
 export interface RequestRouterCtx {
+  flow: FlowFieldParams;
   input: SimInput;
   displayedFrame: CineFrame | undefined;
   display: Uint8ClampedArray | null;
@@ -46,6 +56,18 @@ export interface RequestRouterCtx {
   strips: StripEngine;
   phaseMarks(): PhaseMarks;
   getExplainTracer(): ProceduralSliceRenderer;
+}
+
+/** Same apical footprint and long-axis family, even if view recognition was disabled during recording. */
+function isApicalRaWindow(ctx: RequestRouterCtx, frame: CineFrame): boolean {
+  const probe = frame.acquisition.probe;
+  const normal = (p: ProbeControl) => beamFrameFromPose(poseFromControl(ctx.thorax, p)).normal;
+  const n = normal(probe);
+  return ['a4c', 'rv-focused'].some(id => {
+    const base = controlThroughCrux(getViewTarget(id), ctx.heart, ctx.thorax, null);
+    return Math.hypot(probe.u - base.u, probe.v - base.v) < 2.8 &&
+      Math.abs(dot(n, normal(base))) > Math.cos(30 * Math.PI / 180);
+  });
 }
 
 /** Dispatch an on-demand SimRequest (probePoint, explainPoint, canonicalControl, autoOpt, cinePhaseJump, autoTrace). */
@@ -72,7 +94,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     return {
       kind: 'probePoint',
       point: req.torso
-        ? probeTorsoPointAt(scene.heart, scene.thorax, scene.heartPose, beam, req.torso, phase)
+        ? probeTorsoPointAt(scene.heart, scene.thorax, scene.heartPose, beam, req.torso, phase, scene.heartClassifier)
         : probePointAt(
             scene.heart,
             scene.thorax,
@@ -81,6 +103,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
             req.rCm ?? 0,
             req.thetaRad ?? 0,
             phase,
+            scene.heartClassifier,
           ),
     };
   }
@@ -108,10 +131,53 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         ? ctx.experimental.roderoHeart(ctx.input.anatomy, ctx.heart, ctx.tables)
         : null;
     const c = rodero?.vh.crux();
-    return {
-      kind: 'canonicalControl',
-      control: controlThroughCrux(view, ctx.heart, ctx.thorax, c ? v3(c[0], c[1], c[2]) : null),
-    };
+    let control = controlThroughCrux(view, ctx.heart, ctx.thorax, c ? v3(...c) : null);
+    if (view.id === 'rv-focused' && req.focus !== 'ra') {
+      if (rodero) {
+        const { vh, endDiastole } = rodero;
+        control = focusRightVentricle(control, ctx.heart, ctx.thorax, vh, () => {
+          const phase = ctx.tables.timings.ejectionEndS / ctx.tables.rrS;
+          const es = computeHeartPose(ctx.heart, cycleStateAt(ctx.tables, phase));
+          const section = (pose: typeof es) => vh.classifier({ apparatus: pose, motion: { pose, endDiastole } });
+          return [section(endDiastole), section(es)];
+        });
+      } else {
+        control = focusAnalyticRightVentricle(control, ctx.heart, ctx.thorax, ctx.tables);
+      }
+    }
+    if (view.id === 'subcostal-ivc' && rodero?.vh.ivcOffset) {
+      const a = anchorsCached(ctx.heart),
+        axis = normalize(sub(a.ivcB, a.ivcA));
+      const mouth = add(a.ivcA, v3(...rodero.vh.ivcOffset));
+      const target = heartToTorso(ctx.heart.frame, add(mouth, scale(axis, 1.7)));
+      const right = heartDirToTorso(
+        ctx.heart.frame,
+        dot(axis, view.planeRight) < 0 ? scale(axis, -1) : axis,
+      );
+      control = controlAimingAt(ctx.thorax, control.u, control.v, target, right, control.pressure);
+    }
+    if ((view.id === 'rv-focused' && req.focus === 'ra') || (view.id === 'subcostal-4c' && rodero)) {
+      control = focusRightAtrium(control, ctx.heart, ctx.thorax, rodero?.vh ?? ctx.heart, () => {
+        const phase = (ctx.tables.timings.tricuspidOpenS - 0.004) / ctx.tables.rrS;
+        const pose = computeHeartPose(ctx.heart, cycleStateAt(ctx.tables, phase));
+        return rodero ? rodero.vh.classifier({ apparatus: pose, motion: { pose, endDiastole: rodero.endDiastole } })
+          : (x, y, z, q) => classifyHeart(ctx.heart, pose, x, y, z, q);
+      }, view.id === 'subcostal-4c' ? 'subcostal' : 'apical', rodero?.diaphragm);
+    }
+    if (view.id === 'plax' && rodero) {
+      const { vh, endDiastole } = rodero;
+      control = framePlaxAtrium(control, ctx.heart, ctx.thorax, vh, () => {
+        const beforeOpening = (ctx.tables.timings.mitralOpenS - 0.004) / ctx.tables.rrS;
+        const es = computeHeartPose(ctx.heart, cycleStateAt(ctx.tables, beforeOpening));
+        return [endDiastole, es].map((pose) =>
+          vh.classifier({ apparatus: pose, motion: { pose, endDiastole } }),
+        );
+      }, 32); // Allow for the posterior venous shoulders exposed by a small fan of the CT plane.
+    }
+    if (req.focus === 'mr' && ['plax', 'a4c', 'a3c', 'a5c'].includes(view.id)) {
+      control = focusMitralRegurgitation(control, ctx.heart, ctx.thorax, ctx.tables, ctx.flow);
+    }
+    return { kind: 'canonicalControl', control };
   }
   if (req.kind === 'autoOpt') {
     if (!ctx.display || !ctx.frame) return null;
@@ -137,6 +203,14 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
       req.chamber,
     );
     return { kind: 'autoChamberVolume', result };
+  }
+  if (req.kind === 'autoRaArea') {
+    const frame = ctx.displayedFrame ?? ctx.cine.newest;
+    if (frame && frame.acquisition.modality !== '2d' && frame.acquisition.modality !== 'color')
+      return { kind: req.kind, result: { ok: false, reason: 'wrong-modality', message: 'Adquiere la AD en 2D o Color.' } };
+    if (frame && !isApicalRaWindow(ctx, frame))
+      return { kind: req.kind, result: { ok: false, reason: 'chamber-not-visible', message: 'Adquiere una apical de cuatro cámaras enfocada en la AD con el anillo tricuspídeo visible.' } };
+    return { kind: req.kind, result: computeAutoRaArea(ctx.cine, frame, ctx.phaseMarks(), ctx.input.display, ctx.input.settings) };
   }
   if (req.kind === 'autoLaVolume') {
     const refFrame = ctx.displayedFrame ?? ctx.cine.newest;
@@ -211,6 +285,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         },
       };
     }
+    if (req.target === 'mitral-cw') return {kind: 'autoDopplerTarget', result: mitralCwCursor(refFrame)};
     if (req.target === 'tr-cw') {
       // The colour locator evaluates systolic flow in the currently displayed plane.
       return { kind: 'autoDopplerTarget', result: trCursorInPlane(refFrame) };

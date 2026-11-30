@@ -324,8 +324,8 @@ export function extractIvcDiameter(
 
   // ASE 2025 station: 1.5 cm proximal (caudal) to IVC-RA junction (`tMax`), clear of hepatic vein ostium
   const tTarget = Math.max(tMin + 0.6, tMax - 1.7);
-  const tLo = Math.max(tMin + 0.45, tMax - 3.4);
-  const tHi = Math.min(tMax - 0.8, tMax - 0.9);
+  const tLo = Math.max(tMin + 0.45, tMax - 2.5);
+  const tHi = tMax - 0.9;
   if (tHi < tLo) return null;
 
   const stepCm = 0.02;
@@ -393,7 +393,54 @@ export function extractIvcDiameter(
     }
   }
 
-  return best ? { a: best.a, b: best.b, valueCm: best.valueCm } : null;
+  if (!best) return null;
+  // The hepatic segment curves beyond the tributary. Its global principal axis identifies a
+  // longitudinal section, but the two adjacent wall midpoints determine the local perpendicular.
+  const mx = (best.a.x + best.b.x) / 2,
+    my = (best.a.y + best.b.y) / 2;
+  function crossSection(x: number, y: number, nx: number, ny: number) {
+    if (sampleAtCm(g, x, y) !== Structure.Ivc) return null;
+    let lo = 0,
+      hi = 0;
+    while (
+      lo > -4 &&
+      sampleAtCm(g, x + (lo - stepCm) * nx, y + (lo - stepCm) * ny) === Structure.Ivc
+    )
+      lo -= stepCm;
+    while (
+      hi < 4 &&
+      sampleAtCm(g, x + (hi + stepCm) * nx, y + (hi + stepCm) * ny) === Structure.Ivc
+    )
+      hi += stepCm;
+    if (
+      !isNonBloodTissue(sampleAtCm(g, x + (lo - 0.16) * nx, y + (lo - 0.16) * ny)) ||
+      !isNonBloodTissue(sampleAtCm(g, x + (hi + 0.16) * nx, y + (hi + 0.16) * ny))
+    )
+      return null;
+    return { lo, hi };
+  }
+  const mids: { off: number; s: number }[] = [];
+  for (const off of [-0.7, -0.45, -0.25, 0.25, 0.45, 0.7]) {
+    const edges = crossSection(mx + off * ux, my + off * uy, px, py);
+    if (edges) mids.push({ off, s: (edges.lo + edges.hi) / 2 });
+  }
+  if (mids.length < 3 || !mids.some((m) => m.off < 0) || !mids.some((m) => m.off > 0)) return best;
+  const avg = mids.reduce((v, m) => v + m.off, 0) / mids.length;
+  const slope =
+    mids.reduce((v, m) => v + (m.off - avg) * m.s, 0) /
+    mids.reduce((v, m) => v + (m.off - avg) ** 2, 0);
+  const norm = Math.hypot(1, slope),
+    nx = (px - slope * ux) / norm,
+    ny = (py - slope * uy) / norm;
+  const edges = crossSection(mx, my, nx, ny);
+  if (!edges) return best;
+  const { s0, s1 } = trimBrightIvcWalls(g, mx, my, nx, ny, edges.lo, edges.hi, stepCm);
+  if (s1 - s0 < 0.25 || s1 - s0 > 4.2) return null;
+  return {
+    a: { x: mx + nx * s0, y: my + ny * s0 },
+    b: { x: mx + nx * s1, y: my + ny * s1 },
+    valueCm: s1 - s0,
+  };
 }
 
 function sampleSegmentOnFrame(

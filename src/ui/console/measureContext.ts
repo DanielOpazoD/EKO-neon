@@ -4,7 +4,7 @@ import {
   lvMassDevereuxG,
   relativeWallThickness,
 } from '@/clinical/formulas';
-import { rightAtrialPressure } from '@/education/report';
+import { measuredRightAtrialPressure } from '@/education/report';
 import { biplaneVolume, lvAxisNote, lvSimpsonStudy, type SimpsonPlane } from '@/education/simpsonStudy';
 import {
   MEASUREMENT_SPECS,
@@ -365,12 +365,12 @@ export function summarizeAutoEf(
   const ivcInspM = latestByMeasurementId(measurements, 'ivc-diameter-inspiration');
   const ivcExp = ivcExpM?.value ?? null;
   const ivcInsp = ivcInspM?.value ?? null;
+  const compatibleRap = measuredRightAtrialPressure(measurements);
   const ivcCollapsePct =
-    ivcExp !== null && ivcExp > 0 && ivcInsp !== null
+    compatibleRap && ivcExp !== null && ivcExp > 0 && ivcInsp !== null
       ? Math.max(0, (1 - ivcInsp / ivcExp) * 100)
       : null;
-  const ivcRapMmHg =
-    ivcExp !== null && ivcExp > 0 ? rightAtrialPressure(ivcExp, ivcInsp).rapMmHg : null;
+  const ivcRapMmHg = compatibleRap?.rapMmHg ?? null;
 
   const plaxViewReady = showViewFeedback ? is2dReady && currentViewId === 'plax' : null;
   const lvViewReady = showViewFeedback

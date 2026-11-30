@@ -1,5 +1,5 @@
 import type { SimOutput, StripInfo } from '@/simulator/core/protocol';
-import type { VtiSummary } from '@/simulator/measurements/vti';
+import { meanGradientOnSegment, type VtiSummary } from '@/simulator/measurements/vti';
 
 /** Linear distance in cm between two sector pixels. */
 export function computeLinearCm(
@@ -108,6 +108,7 @@ export function resampleManualVti(
 export function summarizeManualVti(
   points: readonly { x: number; y: number }[],
   strip: Pick<StripInfo, 'y' | 'height' | 'topValue' | 'bottomValue' | 'secondsPerColumn'>,
+  includeDiastasis = false,
 ): { sorted: { x: number; y: number }[]; summary: VtiSummary } {
   const sorted = [...points].sort((a, b) => a.x - b.x);
   if (sorted.length < 2) {
@@ -133,16 +134,14 @@ export function summarizeManualVti(
       const dt1 = dtS * f;
       const dt2 = dtS * (1 - f);
       areaM += 0.5 * Math.abs(va) * dt1 + 0.5 * Math.abs(vb) * dt2;
-      gradTimeSum += (4 / 3) * (va * va * dt1 + vb * vb * dt2);
-      flowTimeS += dtS;
     } else {
       const a = Math.abs(va);
       const b = Math.abs(vb);
       areaM += 0.5 * (a + b) * dtS;
-      if (a > 0 || b > 0) {
-        gradTimeSum += (4 / 3) * (a * a + a * b + b * b) * dtS;
-        flowTimeS += dtS;
-      }
+    }
+    if (includeDiastasis || va !== 0 || vb !== 0) {
+      gradTimeSum += meanGradientOnSegment(va, vb) * dtS;
+      flowTimeS += dtS;
     }
   }
   return {

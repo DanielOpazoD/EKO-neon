@@ -1,3 +1,4 @@
+import { sameAcquisitionStudy } from '@/simulator/measurements/acquisitionPose';
 import { windowFromSkin } from '@/simulator/windows/skinWindow';
 import { isTruncatedAutoVolume, type Measurement } from '@/simulator/measurements/types';
 
@@ -64,7 +65,9 @@ export function aggregateProtocolMeasurement(
   if (all.length === 0) return null;
   if (id === 'tr-vmax') {
     const windows = new Map<string, Measurement[]>();
+    const study = all[all.length - 1]!.acquisition;
     for (const m of all) {
+      if (!sameAcquisitionStudy(m.acquisition, study)) continue;
       if (m.technique?.findings.some((f) => f.level === 'invalid')) continue;
       const pose = m.acquisition?.probe;
       const window =

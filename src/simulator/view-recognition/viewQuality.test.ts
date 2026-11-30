@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
 import { makeDifficultWindowTestCase } from '@/cases/testFixtures';
 import { baseInput } from '@/simulator/core/baseInput';
+import { REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { getViewTarget } from '@/simulator/windows/viewDefinitions';
 import { canonicalControl } from '@/simulator/windows/viewTargets';
@@ -55,6 +57,47 @@ describe('View recognition & canonical window classification', () => {
     }
 
     core.dispose();
+  });
+
+  it('distinguishes the focused Rodero RV in pulmonary hypertension from the apical outflow views', async () => {
+    const input = baseInput({ anatomy: 'rodero', rendererBackend: 'procedural', quality: 'low', patient: REST_PATIENT });
+    input.settings = { ...input.settings, depthCm: 20, sectorDeg: 80 };
+    const core = new SimulatorCore(loadCaseById('pulmonary-hypertension-rv'), input, {
+      fetchAsset: async path => Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
+    });
+    try {
+      await core.roderoReady();
+      for (const viewId of ['rv-focused', 'a5c', 'a3c']) {
+        const preset = core.request({ kind: 'canonicalControl', viewId });
+        assert.ok(preset?.kind === 'canonicalControl');
+        core.setInput({ ...input, probe: preset.control });
+        for (let i = 0; i < 18; i++) {
+          core.step(1 / 15);
+          if (i >= 5) assert.equal(core.lastView?.bestViewId, viewId);
+        }
+      }
+    } finally {
+      core.dispose();
+    }
+  });
+
+  it('distinguishes the RV-centred plane in systolic septal hypertrophy from a standard A4C', () => {
+    const input = baseInput({ anatomy: 'analytic', rendererBackend: 'procedural', quality: 'low', patient: REST_PATIENT });
+    input.settings = { ...input.settings, depthCm: 20, sectorDeg: 80 };
+    const core = new SimulatorCore(loadCaseById('hocm-sam'), input);
+    try {
+      for (const viewId of ['rv-focused', 'a4c', 'a5c']) {
+        const preset = core.request({ kind: 'canonicalControl', viewId });
+        assert.ok(preset?.kind === 'canonicalControl');
+        core.setInput({ ...input, probe: preset.control });
+        for (let i = 0; i < 24; i++) {
+          core.step(1 / 15);
+          if (i >= 5) assert.equal(core.lastView?.bestViewId, viewId);
+        }
+      }
+    } finally {
+      core.dispose();
+    }
   });
 
   it('separates diffuse chest-wall habitus attenuation from focal rib/lung/calcium shadowing across difficult and subcostal views', () => {

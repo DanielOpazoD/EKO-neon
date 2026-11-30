@@ -10,6 +10,7 @@ export type AutoStripMeasureTarget =
   | 'rvot-at'
   | 'ar-pht'
   | 'mitral-pht'
+  | 'mitral-mean-gradient'
   | 'tapse';
 
 export interface AutoMitralInflowSuccess {
@@ -82,12 +83,25 @@ export interface AutoArPhtSuccess {
   } | null;
 }
 
+export interface AutoMitralGradientSuccess {
+  ok: true;
+  target: 'mitral-mean-gradient';
+  beatIndex: number;
+  rrS: number;
+  fillingTimeS: number;
+  meanGradientMmHg: number;
+  vtiCm: number;
+  x0: number;
+  pixelsPerColumn: number;
+  velocitiesMps: number[];
+}
+
 export interface AutoMitralPhtSuccess {
   ok: true;
   target: 'mitral-pht';
   beatIndex: number;
   e: { xPx: number; velocityMps: number };
-  meanGradientMmHg: number;
+  meanGradientMmHg?: number;
   pht: {
     peakXPx: number;
     peakVelocityMps: number;
@@ -111,7 +125,7 @@ export interface AutoTapseSuccess {
 export interface AutoStripMeasureFailure {
   ok: false;
   target: AutoStripMeasureTarget;
-  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased' | 'fused-waves' | 'mixed-lvot' | 'no-dynamic-pattern';
+  reason: 'wrong-modality' | 'incomplete-beat' | 'no-signal' | 'aliased' | 'fused-waves' | 'mixed-lvot' | 'no-dynamic-pattern' | 'aortic-regurgitation' | 'unconfirmed-mitral';
   message: string;
 }
 
@@ -123,6 +137,7 @@ export type AutoStripMeasureResult =
   | AutoLvotPeakSuccess
   | AutoRvotAtSuccess
   | AutoArPhtSuccess
+  | AutoMitralGradientSuccess
   | AutoMitralPhtSuccess
   | AutoTapseSuccess
   | AutoStripMeasureFailure;

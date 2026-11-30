@@ -32,6 +32,13 @@ export function rvOutflowScale(contraction: number): number {
   return 0.85 + 0.15 * (1 - contraction);
 }
 
+/** Invert longitudinal shortening from the moving tricuspid hinge to the fixed apex. */
+function rvWallMaterialZ(c: ClassifyCtx) {
+  const apex = c.A.rvApexFrac * c.m.lv.lengthCm;
+  const basal = Math.max(0, Math.min(1, (apex - c.z) / Math.max(0.5, apex - c.A.tvCenter.z - c.hp.tvZ)));
+  return c.z - c.hp.tvZ * basal;
+}
+
 /**
  * RV: crescent around the septum, infundibulum, outflow, pulmonary trunk and branches. Leaves c.rvSdf[0] as the
  * distance to the RV cavity united with the tricuspid inflow and the outflow tract, the cavity its wall is drawn around,
@@ -174,7 +181,7 @@ export function classifyRightVentricle(c: ClassifyCtx): boolean {
       0,
       x / sc3,
       y / sc3,
-      z,
+      rvTrab ? rvWallMaterialZ(c) : z,
       0,
       rvTrab
         ? Structure.RvWall
@@ -204,7 +211,7 @@ export function classifyRightVentricle(c: ClassifyCtx): boolean {
       0,
       x / (1 - 0.3 * s),
       y / (1 - 0.3 * s),
-      z,
+      rvWallMaterialZ(c),
       0,
       Structure.RvWall,
     );

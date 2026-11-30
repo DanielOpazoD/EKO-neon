@@ -47,7 +47,11 @@ import type { ChamberPose, HeartPose } from './heartPose';
 
 export interface HeartModel {
   anatomy: AnatomyConfig;
+  /** Scale of the RA body at the case's maximal reservoir phase. */
+  raBodyScale?: number;
   physiology: PhysiologyConfig;
+  /** Nominal pulmonary closure and integrated RV ejection (forward plus tricuspid regurgitation). */
+  rvReferenceEjection?: { state: HeartPose['state']; strokeMl: number };
   lv: LvGeometry;
   segAmp: SegmentAmplitudes;
   frame: HeartFrame;

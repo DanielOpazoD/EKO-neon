@@ -1,3 +1,4 @@
+import { autoMeasureMitralGradient } from './autoMeasureMitralGradient';
 import { autoMeasureDynamicLvot } from './autoMeasureLvot';
 import { recommendStripScale } from './autoScale';
 import type { AnnularDepthAt } from '@/simulator/measurements/tapseCine';
@@ -66,6 +67,7 @@ const SPECTRAL_AUTO_MEASURERS: Record<SpectralMeasureTarget, SpectralAutoMeasure
   'lvot-peak-velocity': autoMeasureDynamicLvot,
   'ar-pht': autoMeasureArPht,
   'mitral-pht': autoMeasureMitralPht,
+  'mitral-mean-gradient': autoMeasureMitralGradient,
 };
 
 function scaleOnStrip(

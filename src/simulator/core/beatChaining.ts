@@ -76,6 +76,7 @@ export function computePhaseMarks(tables: BeatTables): PhaseMarks {
     ejectionEnd: t.ejectionEndS / rr,
     endSystole: tables.endSystoleS / rr,
     mitralOpen: t.mitralOpenS / rr,
+    tricuspidOpen: t.tricuspidOpenS / rr,
     eEnd: (t.mitralOpenS + t.eAccelS + t.eDecelS) / rr,
     aStart: t.hasAWave ? t.aStartS / rr : 1,
     aEnd: t.hasAWave ? t.aEndS / rr : 1,

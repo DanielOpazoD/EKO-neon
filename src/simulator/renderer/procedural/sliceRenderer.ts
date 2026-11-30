@@ -57,12 +57,16 @@ import {
   HETERO_FREQ,
   HETERO_DB_CARDIAC_FIBROUS,
   FIBROUS_CENTRE_DB,
+  RIGHT_WALL_DIFFUSE,
+  RIGHT_WALL_OBLIQUE,
+  LEAFLET_DIFFUSE_FLOOR,
   HETERO_OFFSET,
   heteroDb,
   MYO_ANISO_FLOOR,
   MYO_ANISO_RADIAL_EPS,
   myoCvibGain,
   myoHelixGain,
+  rvSeptalDiffuseGain,
   papillaryFibreGain,
   PHASOR_IM_A,
   PHASOR_IM_B,
@@ -557,6 +561,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
               0.25 * myoHelixGain(dphiP, dhzP, trm) +
               0.25 * myoHelixGain(dphiM, dhzM, trm);
           }
+          if (q.structure === Structure.LvWallSeptal && q.transmural > 0.5)
+            gMyo = rvSeptalDiffuseGain(gMyo, q.transmural);
           sigma *= gMyo;
           if (q.structure !== Structure.RvWall) sigma *= myoIb;
         } else if (
@@ -586,6 +592,14 @@ export class ProceduralSliceRenderer implements RendererBackend {
       // The PLAX root caliper locates lumen edges by displayed brightness within AorticRoot.
       const vascular = q.tissue === Tissue.VesselWall && q.structure !== Structure.AorticRoot;
       const connective = cardiacB && (q.tissue === Tissue.Valve || vascular || q.tissue === Tissue.Fibrous);
+      const rightWall = q.structure === Structure.RvWall || q.structure === Structure.RaWall;
+      const sheet = q.tissue === Tissue.Valve || q.structure === Structure.MitralAnnulus;
+      if (cardiacB && (rightWall || sheet)) {
+        const incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+        sigma *= rightWall
+          ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1 - incidence)
+          : LEAFLET_DIFFUSE_FLOOR + (1 - LEAFLET_DIFFUSE_FLOOR) * incidence;
+      }
       const het = connective ? HETERO_DB_CARDIAC_FIBROUS : heteroDb(q.tissue);
       let interfaceGain = 1;
       if (het > 0) {

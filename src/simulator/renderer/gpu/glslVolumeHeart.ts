@@ -40,6 +40,8 @@ uniform vec3 uVolAoC, uVolAoN, uVolAoO; // the CT's valve plane: centre and axis
 uniform mat3 uVolAoM;                // the map of a reference point onto the analytic valve
 uniform vec2 uVolAoReach;            // reach of the cusps along the axis (cm)
 uniform int uVolPvLabel;             // the trunk's blood label where the analytic pulmonary cusps are drawn, -1 for none (375)
+uniform vec4 uVolIvcOffset;
+uniform vec2 uVolRightMotion; // ventricular free-wall inversion and septal displacement (cm)
 uniform vec3 uVolPvC, uVolPvN, uVolPvO; // the CT's pulmonary valve plane and the map's offset
 uniform mat3 uVolPvM;                // the map of a reference point onto the analytic pulmonary valve
 uniform int uVolMvOn;                // the mitral leaflets carried onto the CT's annulus (decision 374)
@@ -49,6 +51,7 @@ uniform vec4 uVolMvC;                // the CT's centre (x, y) and the analytic 
 uniform vec2 uVolMvFade;             // depth below the hinge over which the map fades (cm)
 uniform float uVolSL, uVolSR, uVolCapLambda, uVolAlpha, uVolTwist, uVolRoof, uVolRvRatio;
 uniform vec2 uVolAtrialScale;
+uniform vec2 uVolRaInversion; // phase-dependent amplitude, mid-atrial height (cm)
 
 bool volHas(uvec2 set, int l) {
   if (l < 0 || l >= 64) return false;
@@ -101,7 +104,11 @@ vec2 volAtrialBack(int ai, float px, float py, float zr) {
   float d = length(vec2(px - a.x, py - a.y)) / a.z;
   float w = volAtrialWeight(zr, d, a.z);
   float sc = 1.0 + (uVolAtrialScale[ai] - 1.0) * w;
-  return vec2(a.x + (px - a.x) / sc, a.y + (py - a.y) / sc);
+  vec2 q = a.xy + (vec2(px, py) - a.xy) / sc;
+  if (ai == 1 && uVolRaInversion.x > 0.0)
+    q.x -= raFreeWallDisplacement(uVolRaInversion.x, (a.x-q.x)/a.z, (q.y-a.y)/a.z,
+      (zr-uVolRaInversion.y)/max(0.8, abs(uVolRaInversion.y)));
+  return q;
 }
 /** The cavity's longitudinal stretch for a base descent s0: the LV's end stays at L (decision 362). */
 float volCavityLambda(float s0) {
@@ -129,6 +136,15 @@ vec4 volBackward(float x, float y, float z) {
   float lc = volCavityLambda(s0);
   float zr = z >= L || z <= roof ? z : z >= s0 ? volLongBack(z, s0, lc) : (z - s0) / (1.0 + s0 / -roof);
   float lz = volStretchAt(zr, volCavityLambda(sL)); // the LV's stretch: the radial step's area times height (decision 363)
+  if(uVolRightMotion.y>0.0 && zr>0.0 && zr<L) {
+    float cx=volSlice(zr,0), cy=volSlice(zr,1), radius=max(0.7,volSector(zr,PI,5));
+    float v=(zr/L-0.45)/0.45, displacement=uVolRightMotion.y*max(0.0,1.0-v*v);
+    float rNow=radius*sqrt(max(0.16,1.0-uVolAlpha)/lz);
+    float outerWeight=1.0-volSmooth(1.4,2.6,length(vec2(x-cx,y-cy))/rNow);
+    y=cy+(y-cy)/(1.0+0.34*displacement*outerWeight/rNow);
+    float ap=(y-cy)/rNow, strip=max(0.0,1.0-ap*ap);
+    x-=displacement*strip*strip*(1.0-volSmooth(-0.7,0.25,(x-cx)/rNow))*outerWeight;
+  }
   float px = x, py = y, rot = 0.0, lvReach = 0.0;
   float wz = volSmooth(uVolBand.x, uVolBand.y, zr);
   if (wz > 0.0) {
@@ -151,13 +167,15 @@ vec4 volBackward(float x, float y, float z) {
       py = cy + f * sin(th);
     }
   }
-  if (wz > 0.0 && uVolRvRatio != 1.0 && lvReach < 1.0) {
+  if (wz > 0.0 && (uVolRvRatio != 1.0 || uVolRightMotion.x > 0.0) && lvReach < 1.0) {
     float rcx = volSlice(zr, 2), rcy = volSlice(zr, 3), rr = volSlice(zr, 4);
     if (rr > 0.0) {
       float d = length(vec2(px - rcx, py - rcy)) / rr;
       float w = wz * (1.0 - lvReach) * (1.0 - volSmooth(uVolRvShape.z, uVolRvShape.w, d));
       if (w > 0.0) {
-        float sc = 1.0 + (uVolRvRatio - 1.0) * w;
+        float side=volSmooth(-0.70,0.35,((rcx-px)+0.32*(py-rcy))/rr);
+        float base=volSmooth(-0.08,0.10,zr/L)*(1.0-volSmooth(0.43,0.78,zr/L));
+        float sc = (1.0 + (uVolRvRatio - 1.0) * w)*(1.0-0.45*uVolRightMotion.x*w*side*base);
         px = rcx + (px - rcx) / sc;
         py = rcy + (py - rcy) / sc;
       }
@@ -252,6 +270,12 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
   bool outside = any(lessThan(c, ivec3(0))) || any(greaterThanEqual(c, uVolDims));
   int l = outside ? 0 : int(texelFetch(uVolLabel, c, 0).r);
   vec4 fld = outside ? vec4(0.0) : texelFetch(uVolField, c, 0);
+  if (uVolApparatus == 1 && uVolIvcOffset.w > 0.0 && (l==0 || l==uVolFatLabel || l==4 || l==17 || l==24)) {
+    vec3 p=pH-uVolIvcOffset.xyz, b=vec3(IVC_BX,IVC_BY,IVC_BZ);
+    float d=min(sdCapsule(p,vec3(IVC_AX,IVC_AY,IVC_AZ),b,IVC_R),sdCapsule(p,b,b+vec3(IVC_HEPATIC_X,IVC_HEPATIC_Y,IVC_HEPATIC_Z),IVC_R));
+    if(classifyInferiorCava(p,d,s)) return true;
+    if(l==17 || l==24) {s.sdf=0.12;return false;}
+  }
   if (l == 0) {
     // beyond the grid: its margin plus the way out to it; inside it, the distance beyond the epicardium
     vec3 o = max(max(vec3(0.0), -f), f - vec3(uVolDims));
@@ -259,7 +283,19 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
     // where the CT has nothing, the great vessels it cut carry on as the analytic heart's (decision 372)
     s.sdf = de - uVolPeri;
     if (uVolApparatus == 1 && classifyGreatVessels(pH, s)) return true;
-    if (outside || de >= uVolPeri) return false;
+    if (outside || de >= uVolPeri) {
+      if (uVolApparatus == 0 || EFFUSION <= 0.0) return false;
+      float column = posteriorColumnDistance(pH.x, pH.y, pH.z, COL_UX, COL_UY, COL_UZ, COL_AX, COL_AY, COL_AZ,
+        COL_SX, COL_SY, COL_SZ, LA_PNX, LA_PNY, LA_PNZ);
+      float par = parietalSdf(parietalSacDistance(pH.x,pH.y,pH.z),column);
+      s.sdf = min(de,par)-uVolPeri;
+      if (par >= uVolPeri) return false;
+      vec3 d = pH-vec3(BOUND_CX,BOUND_CY,BOUND_CZ);
+      vec3 n = d/max(length(d),1e-6);
+      if (par < 0.0) setSample(s,T_FLUID,max(par,uVolPeri-de),n,pH,0.0,S_EFFUSION);
+      else setSample(s,T_PERI,0.0,n,pH,0.0,S_PERI);
+      return true;
+    }
     vec3 g = vec3(
       volEpi(c + ivec3(1, 0, 0)) - volEpi(c - ivec3(1, 0, 0)),
       volEpi(c + ivec3(0, 1, 0)) - volEpi(c - ivec3(0, 1, 0)),

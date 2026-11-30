@@ -1,5 +1,7 @@
 import { extremeState, restAorticArch } from '@/simulator/anatomy/anchors';
-import { computeHeartPose } from '@/simulator/anatomy/heartModel';
+import { framePlaxAtrium } from './plaxAtrialFraming';
+import type { HeartClassifier } from '@/simulator/anatomy/sceneClassifier';
+import { classifyHeart, computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { makeSample, Tissue } from '@/simulator/anatomy/tissue';
 import type { Vec3 } from '@/core/vec3';
@@ -716,7 +718,13 @@ export function canonicalControl(
     const steerDeg = -radToDeg(Math.atan2(dot(mid, beam.lateral), dot(mid, beam.forward)));
     const rotation = degToRad(control.rotationDeg);
     const steering = { at0: steerDeg * Math.cos(rotation), at90: steerDeg * Math.sin(rotation) };
-    return { ...control, grip: { ...gripAt(control), steering } };
+    const plax = { ...control, grip: { ...gripAt(control), steering } };
+    return framePlaxAtrium(plax, heart, thorax, heart, () =>
+      [false, true].map((systole): HeartClassifier => {
+        const hp = computeHeartPose(heart, extremeState(heart, systole));
+        return (x, y, z, q) => classifyHeart(heart, hp, x, y, z, q);
+      }),
+    );
   }
   return { ...control, grip: gripAt(control) };
 }

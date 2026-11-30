@@ -94,7 +94,7 @@ export function sampleSpectralColumn(
   const focusCm = spec.focusCm;
   const isTdi = inp.modality === 'tdi';
   const isCw = inp.modality === 'cw';
-  const origins = isCw ? new Float32Array(CwSite.AlignedLvot + 2) : undefined;
+  const origins = isCw ? new Float32Array(CwSite.MitralOpenPhase + 1) : undefined;
   const gateLenOrNull = isCw ? null : inp.spectral.gateLengthCm;
   const backscatterScale = rayleighBackscatterGain(f0MHz, isTdi);
   const theta = Math.max(-spec.sectorRad / 2, Math.min(spec.sectorRad / 2, inp.cursorThetaRad));
@@ -111,6 +111,10 @@ export function sampleSpectralColumn(
   const dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
   const dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
   const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
+  const diastole = origins && phase >= ctx.tables.timings.ejectionEndS / ctx.tables.rrS
+    ? { dx: dhx, dy: dhy, dz: dhz, mitral: 0, aorticRegurgitation: 0 }
+    : undefined;
+  if (origins) origins[CwSite.MitralOpenPhase] = ctx.tables.timings.mitralOpenS / ctx.tables.rrS;
   const scene = ctx.scene(phase);
   const hp = scene.heartPose;
   const av = ctx.flow.avCenter;
@@ -257,7 +261,7 @@ export function sampleSpectralColumn(
     if (power <= 0) return cls;
     const pwLvot = inp.modality === 'pw' && tissueSample.structure === Structure.Lvot;
     if (pwLvot) lvotReturnPower += power;
-    sampleFlow(ctx.flow, ctx.tables, hp, phase, hx, hy, hz, flowSample, tissueSample.structure);
+    sampleFlow(ctx.flow, ctx.tables, hp, phase, hx, hy, hz, flowSample, tissueSample.structure, diastole);
     if (!flowSample.present) {
       samples.push({ v: 0, weight: 0.3 * power, dispersion: 0.05, depthCm: r });
       return cls;
@@ -265,6 +269,13 @@ export function sampleSpectralColumn(
     const axial = flowSample.vx * dhx + flowSample.vy * dhy + flowSample.vz * dhz;
     const normSq = flowSample.vx * flowSample.vx + flowSample.vy * flowSample.vy + flowSample.vz * flowSample.vz;
     if (origins) {
+      if (diastole && power > 1e-5) {
+        const mv = diastole.mitral, ar = diastole.aorticRegurgitation;
+        const mi = CwSite.Mitral + (mv >= 0 ? 1 : 0);
+        const ai = CwSite.AorticRegurgitation + (ar >= 0 ? 1 : 0);
+        origins[mi] = Math.max(origins[mi]!, Math.abs(mv));
+        origins[ai] = Math.max(origins[ai]!, Math.abs(ar));
+      }
       const st = tissueSample.structure;
       let site: CwSite | undefined;
       if (st === Structure.AorticRoot || st === Structure.AscendingAorta) site = CwSite.Aorta;
