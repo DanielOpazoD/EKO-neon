@@ -1,3 +1,4 @@
+import { focusLvotPw, gateFromEjectionCine } from '@/simulator/measurements/lvotPwAcquisition';
 import { aimLvotSurvey } from '@/simulator/measurements/lvotSurvey';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 import type { ProbeControl } from '@/simulator/probe/pose';
@@ -153,6 +154,11 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         : null;
     const c = rodero?.vh.crux();
     let control = controlThroughCrux(view, ctx.heart, ctx.thorax, c ? v3(...c) : null);
+    if ((req.focus === 'lvot-pw' || req.focus === 'lvot-pw-intercostal') && (view.id === 'a5c' || view.id === 'a3c')) {
+      const frame = ctx.displayedFrame ?? ctx.cine.newest;
+      if (!frame) return null;
+      control = focusLvotPw(frame, control, req.focus === 'lvot-pw-intercostal');
+    }
     if (view.id === 'rv-focused' && req.focus !== 'ra') {
       if (rodero) {
         const { vh, endDiastole } = rodero;
@@ -274,6 +280,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         },
       };
     }
+    if (req.ejectionCine) return { kind: 'autoLvotGate', result: gateFromEjectionCine(ctx.cine, refFrame, req.upstream) };
     // Prefer a mid-systolic frame (~50% of ejection) at the same probe pose so the fixed PW gate
     // sits at the ASE 0.5 cm LVOT station during peak systolic ejection (when VTI velocity is recorded).
     const pm = ctx.phaseMarks();

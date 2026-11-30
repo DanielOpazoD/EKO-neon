@@ -1,3 +1,5 @@
+import { LVOT_GATE_LENGTH_CM } from '@/simulator/doppler/lvotSection';
+
 import { loadCaseById } from '@/cases';
 import { displayedUltrasound } from '@/app/measurementEvidence';
 import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
@@ -465,8 +467,14 @@ export async function runAutoIvc(respiratoryCine = false, current = () => true):
  * Locate the LVOT PW sample volume from the rendered 2D polar frame (~0.5 cm proximal to the AV),
  * snap the cursor/gate there, and switch to live PW Doppler so the LVOT spectrum sweeps immediately.
  */
-export async function runAutoLvotGate(): Promise<AutoLvotGateResult> {
-  const res = await frameBus.request({ kind: 'autoLvotGate' });
+export async function runAutoLvotGate(
+  ejectionCine = false,
+  upstream = false,
+  selected?: Extract<AutoLvotGateResult, { ok: true }>,
+): Promise<AutoLvotGateResult> {
+  const res = selected
+    ? { kind: 'autoLvotGate' as const, result: selected }
+    : await frameBus.request({ kind: 'autoLvotGate', ejectionCine, upstream });
   if (!res || res.kind !== 'autoLvotGate') {
     return {
       ok: false,
@@ -479,6 +487,8 @@ export async function runAutoLvotGate(): Promise<AutoLvotGateResult> {
     st.setCursor(res.result.thetaRad, res.result.rCm);
     if (st.modality !== 'pw') st.setModality('pw');
     else if (st.frozen) st.toggleFreeze();
+    if (ejectionCine)
+      useSimStore.getState().setSpectral({ gateLengthCm: LVOT_GATE_LENGTH_CM, hprf: false });
     // Shift the PW velocity window downward (`baselineShiftMps = -0.25`, raising the zero line)
     // so negative apical LVOT ejection (~1.0–1.2 m/s away from probe) clears Nyquist without aliasing.
     const after = useSimStore.getState();

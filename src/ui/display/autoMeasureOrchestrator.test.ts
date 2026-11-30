@@ -225,28 +225,35 @@ describe('1-click guided auto-measurement orchestrator', () => {
     assert.equal(s.ui.reviewMode, false);
   });
 
-  it('switches off conflicting modes, moves to target view, activates target Doppler modality, waits 1 beat, and measures', async () => {
+  it('switches off conflicting modes, moves to target view, activates target Doppler modality, waits 1 beat, and measures', async (t) => {
     const calls: string[] = [];
     const deps = stubDeps(calls);
     let presetRequested: string | null = null;
 
-    // Start in Color Doppler on PLAX; click VTI TSVI (requires A5C + PW)
-    useSimStore.setState({
-      modality: 'color',
-      startPresetView: (viewId: string) => {
-        presetRequested = viewId;
-        useSimStore.setState({
-          targetViewId: viewId,
-          presetAnim: {
-            from: useSimStore.getState().probe,
-            to: useSimStore.getState().probe,
-            startMs: 0,
-            durationMs: 10,
-            viewId,
-          },
-        });
+    useSimStore.setState({ modality: 'color' });
+    t.mock.method(
+      frameBus,
+      'request',
+      async (req: { kind: string; viewId?: string; focus?: string }) => {
+        if (req.kind === 'autoLvotGate')
+          return {
+            kind: 'autoLvotGate',
+            result: {
+              ok: true,
+              thetaRad: 0,
+              rCm: 10,
+              angle2dDeg: 8,
+              distToAvCm: 0.7,
+              lvotAreaCm2: 1.2,
+              ejection: { angleDeg: 12, viewScore: 92, signalMps: 0.9 },
+            },
+          };
+        if (req.kind !== 'canonicalControl') return null;
+        assert.equal(req.focus, 'lvot-pw-intercostal');
+        presetRequested = req.viewId!;
+        return { kind: 'canonicalControl', control: useSimStore.getState().probe };
       },
-    });
+    );
 
     let frame = 10;
     let timeS = 1.0;

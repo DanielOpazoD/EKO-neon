@@ -40,6 +40,7 @@ import type { PolarFrameSpec } from '@/simulator/renderer/types';
 import type { GateInfo } from '../protocol';
 import type { StripCtx } from '../stripEngine';
 
+import { insideLvot, lvotSectionAt, ventricularBlood } from '@/simulator/doppler/lvotSection';
 import { receivedVelocityRange } from './autoScale';
 import { CwSite } from './outflowQuality';
 
@@ -48,6 +49,7 @@ const LVOT_PERIPHERAL_POWER_FRACTION = 0.08;
 const LVOT_DIFFUSE_DISPLAY_POWER = 0.01;
 
 export interface GateFlowCache {
+  ejection?: GateInfo['pwEjection'];
   key: string;
   best: number;
   bx: number;
@@ -679,15 +681,26 @@ export function computeGateInfo(
       const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
       flowAngleDeg = (Math.acos(Math.min(1, Math.abs(dhz))) * 180) / Math.PI;
     }
-  } else if (inScene && tissueSample.tissue === Tissue.Blood) {
+  } else if (inp.modality === 'pw' || (inScene && tissueSample.tissue === Tissue.Blood)) {
+    // A frozen PW frame can show a cusp at the gate. Evaluate the actual site over the
+    // beat even then, so a moved gate cannot inherit the previous sample's systolic result.
     // Cache peak flow vector & structure over the cycle for this heart-frame gate position.
-    const gateKey = `${hx.toFixed(5)},${hy.toFixed(5)},${hz.toFixed(5)}|${ctx.modelVersion}|${ctx.tablesVersion}`;
+    const gateKey = `${hx.toFixed(5)},${hy.toFixed(5)},${hz.toFixed(5)}|${dx.toFixed(5)},${dy.toFixed(5)},${dz.toFixed(5)}|${ctx.modelVersion}|${ctx.tablesVersion}`;
     if (gateFlow.key !== gateKey) {
       let best = 0;
       let bx = 0,
         by = 0,
         bz = 0;
       let peakStructure = tissueSample.structure;
+      let systolicSpeed = 0;
+      const ejection: NonNullable<GateInfo['pwEjection']> = {
+        structure: Structure.None,
+        flowAngleDeg: null,
+      };
+      const { ejectionStartS, ejectionEndS } = ctx.tables.timings;
+      const dhx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
+      const dhy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
+      const dhz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
       for (let k = 0; k < 16; k++) {
         const ph = k / 16;
         const sc = ctx.scene(ph);
@@ -695,18 +708,25 @@ export function computeGateInfo(
         const inPh = cls(px, py, pz, tissueSample) !== 0;
         if (!inPh || tissueSample.tissue !== Tissue.Blood) continue;
         const gateSt = tissueSample.structure;
-        sampleFlow(
-          ctx.flow,
-          ctx.tables,
-          sc.heartPose,
-          ph,
-          hx,
-          hy,
-          hz,
-          flowSample,
-          gateSt,
-        );
+        sampleFlow(ctx.flow, ctx.tables, sc.heartPose, ph, hx, hy, hz, flowSample, gateSt);
         const sp = Math.hypot(flowSample.vx, flowSample.vy, flowSample.vz);
+        const time = ph * ctx.tables.rrS;
+        const projected = flowSample.vx * dhx + flowSample.vy * dhy + flowSample.vz * dhz;
+        if (
+          flowSample.present &&
+          sp > Math.max(0.05, systolicSpeed) &&
+          projected > 0 &&
+          time >= ejectionStartS &&
+          time <= ejectionEndS
+        ) {
+          systolicSpeed = sp;
+          ejection.flowAngleDeg = (Math.acos(Math.min(1, projected / sp)) * 180) / Math.PI;
+          ejection.structure =
+            ventricularBlood(gateSt) &&
+            insideLvot(lvotSectionAt(ctx.flow, sc.heartPose, { x: hx, y: hy, z: hz }))
+              ? Structure.Lvot
+              : gateSt;
+        }
         if (flowSample.present && sp > best) {
           best = sp;
           bx = flowSample.vx;
@@ -715,6 +735,7 @@ export function computeGateInfo(
           peakStructure = gateSt;
         }
       }
+      gateFlow.ejection = ejection;
       gateFlow.key = gateKey;
       gateFlow.best = best;
       gateFlow.bx = bx;
@@ -744,6 +765,7 @@ export function computeGateInfo(
         : undefined,
     flowPresent,
     flowAngleDeg,
+    ...(inp.modality === 'pw' ? { pwEjection: gateFlow.ejection } : {}),
     lineStructures,
   };
 }

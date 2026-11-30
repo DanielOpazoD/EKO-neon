@@ -186,6 +186,8 @@ export interface GateInfo {
   tissue: number;
   /** Structure occupied by the PW sample volume at peak blood flow over the cycle (immune to diastolic/end-systolic annular bobbing). */
   peakFlowStructure?: number;
+  /** Peak forward PW signal during ejection, with the subannular blood identified on the acquired anatomy. */
+  pwEjection?: { structure: number; flowAngleDeg: number | null };
   flowPresent: boolean;
   /** beam–flow angle at the gate (deg) when flow is present */
   flowAngleDeg: number | null;
@@ -281,7 +283,7 @@ export type SimRequest =
   | { kind: 'autoStripScale'; target: ScaleTarget }
   | { kind: 'autoTrace'; x0: number; x1: number; outflow?: SpectralTraceTarget }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
-  | { kind: 'canonicalControl'; viewId: string; focus?: 'ra' | 'mr' }
+  | { kind: 'canonicalControl'; viewId: string; focus?: 'ra' | 'mr' | 'lvot-pw' | 'lvot-pw-intercostal' }
   | { kind: 'lvotSurvey'; view: LvotView }
   | { kind: 'trWindow'; window: TrWindow }
   /** What the model holds at one point of the displayed frame — polar in the image, or a torso point of the 3D
@@ -308,7 +310,7 @@ export type SimRequest =
   /** Automatic 2D subcostal IVC lumen diameter (expiration or sniff inspiration) from the displayed frame. */
   | { kind: 'autoIvc'; respiratoryCine?: boolean }
   /** Locate the optimal ASE LVOT PW gate position from the rendered 2D polar structure map. */
-  | { kind: 'autoLvotGate' }
+  | { kind: 'autoLvotGate'; ejectionCine?: boolean; upstream?: boolean }
   /** Locate a clinical Doppler/M-mode gate or cursor target from the rendered 2D polar structure map. */
   | { kind: 'autoDopplerTarget'; target: DopplerTargetId }
   /** Automatically locate the newest complete systolic beat on the spectral strip and trace its envelope. */
