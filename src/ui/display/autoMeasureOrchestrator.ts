@@ -1,5 +1,5 @@
 import { LVOT_PW_LABELS, pwShowsSubvalvularRise, type LvotView, type LvotSurvey, type LvotSurveyAim, type LvotPwSample } from '@/simulator/measurements/lvotSurvey';
-import type { SimOutput } from '@/simulator/core/protocol';
+import { ANATOMY_LOAD_FAILED, type FrameAcquisition, type SimOutput } from '@/simulator/core/protocol';
 import { Structure } from '@/simulator/anatomy/tissue';
 import { loadCaseById } from '@/cases';
 import { rvspFromTr } from '@/clinical/formulas';
@@ -312,11 +312,23 @@ export function prepareCleanAcquisition(): void {
   if (st.ui.reviewMode) st.setUi({ reviewMode: false });
 }
 
-/** Event-driven wait on HUD + SimStore updates with instant cancellation and hard timeout. */
+/** With a progress mark, a wait ends this many silence limits after it began, whatever the worker delivers. */
+const PROGRESS_CEILING = 3;
+
+/**
+ * Event-driven wait on HUD + SimStore updates with instant cancellation and hard timeout.
+ *
+ * `progress` makes the deadline follow the worker instead of the wall clock alone: `timeoutMs` becomes the longest the
+ * worker may go without advancing that mark, and the wait still ends `PROGRESS_CEILING` such limits after it began, so
+ * a real failure is reported. The simulated clock advances at most 0.1 s per step and stands still while the worker
+ * fits a CT heart: under load an acquisition that is plainly advancing outlasted the fixed limits a machine on its own
+ * never reaches, and the guided measurement gave up on a cine that was about to be complete.
+ */
 function waitUntil(
   predicate: () => boolean,
   timeoutMs: number,
   token: number,
+  progress?: () => unknown,
 ): Promise<boolean> {
   if (isCancelled(token)) return Promise.resolve(false);
   if (predicate()) return Promise.resolve(true);
@@ -326,31 +338,83 @@ function waitUntil(
     let unsubHud: (() => void) | null = null;
     let unsubSim: (() => void) | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let ceiling: ReturnType<typeof setTimeout> | null = null;
+    let mark = progress?.();
 
     const finish = (ok: boolean) => {
       if (settled) return;
       settled = true;
       cancelWaiters.delete(onCancel);
       if (timer !== null) clearTimeout(timer);
+      if (ceiling !== null) clearTimeout(ceiling);
       unsubHud?.();
       unsubSim?.();
       resolve(ok);
     };
 
     const onCancel = () => finish(false);
+    const expire = () => finish(predicate() && !isCancelled(token));
     const check = () => {
       if (isCancelled(token)) {
         finish(false);
         return;
       }
-      if (predicate()) finish(true);
+      if (predicate()) {
+        finish(true);
+        return;
+      }
+      if (!progress) return;
+      const next = progress();
+      if (next === mark) return;
+      mark = next;
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(expire, timeoutMs);
     };
 
     cancelWaiters.add(onCancel);
     unsubHud = useHudStore.subscribe(check);
     unsubSim = useSimStore.subscribe(check);
-    timer = setTimeout(() => finish(predicate() && !isCancelled(token)), timeoutMs);
+    timer = setTimeout(expire, timeoutMs);
+    if (progress) ceiling = setTimeout(expire, timeoutMs * PROGRESS_CEILING);
   });
+}
+
+type StudyRef = Pick<ReturnType<typeof useSimStore.getState>, 'caseId' | 'sessionEpoch' | 'anatomy'>;
+type AcquiredHud = SimOutput & { acquisition: FrameAcquisition };
+
+/**
+ * Whether the HUD shows a frame the worker acquired for this case, in this session and with the heart selected for it.
+ * After a case switch the last HUD is still the previous patient's, the old core stamps the new session on the frames
+ * it forms until the load reaches it, and the new core draws the analytic heart until its CT is fitted: none of them is
+ * this study's image. Only a CT that failed to load leaves the analytic heart for good, and then it is the image.
+ */
+function acquiredForStudy(h: SimOutput | null, study: StudyRef): h is AcquiredHud {
+  if (!h?.acquisition) return false;
+  const failed = String(h.stats?.['anatomy'] ?? '').startsWith(ANATOMY_LOAD_FAILED);
+  return sameAcquisitionStudy(
+    h.acquisition,
+    failed ? { caseId: study.caseId, sessionEpoch: study.sessionEpoch } : study,
+  );
+}
+
+/**
+ * Progress mark of a wait: the newest live frame the worker delivered for this case and session, whatever it shows yet.
+ * It proves the core alive and working through its inputs; the previous patient's frames prove nothing.
+ */
+function liveFrameOf(study: StudyRef): () => number | undefined {
+  const session = { caseId: study.caseId, sessionEpoch: study.sessionEpoch };
+  return () => {
+    const h = useHudStore.getState().hud;
+    return h?.acquisition && !h.frozen && sameAcquisitionStudy(h.acquisition, session)
+      ? h.frameId
+      : undefined;
+  };
+}
+
+/** Progress mark of a wait measured on the simulated clock: the time of the newest live frame. */
+function liveTime(): number | undefined {
+  const h = useHudStore.getState().hud;
+  return h && !h.frozen ? h.timeS : undefined;
 }
 
 async function waitNextHudFrames(count: number, token: number, timeoutMs = 2500): Promise<boolean> {
@@ -372,24 +436,30 @@ async function waitNextHudFrames(count: number, token: number, timeoutMs = 2500)
   );
 }
 
-/** Wait for an entire uninterrupted beat with the controls actually applied to the worker. */
+/**
+ * Wait for an entire uninterrupted beat with the controls actually applied to the worker: every frame of it acquired for
+ * this study and its heart, with this patient, pose, sector and zoom. The beat is measured on the simulated clock, so
+ * its limit is how long the worker may go without adding to it, not how long the beat takes on a loaded machine; frames
+ * that do not belong to it (another posture or plane, the heart of a CT still loading) add nothing.
+ */
 async function acquireFramedBeat(token: number, respiration?: 'expiration' | 'inspiration', cycles = 1.05): Promise<boolean> {
   const st = useSimStore.getState();
   const before = useHudStore.getState().hud?.frameId;
   if (st.frozen) st.toggleFreeze();
+  const patient = patientKey(st.patient);
   let start: number | undefined;
   return waitUntil(() => {
     const h = useHudStore.getState().hud;
-    const a = h?.acquisition;
-    if (!h || !a || h.frozen || h.frameId === before || a.sessionEpoch !== st.sessionEpoch ||
-        !sameAcquisitionPose(a, st) || a.settings.zoom !== st.settings.zoom ||
-        (respiration !== undefined && a.patient.respiration !== respiration)) {
+    if (!acquiredForStudy(h, st) || h.frozen || h.frameId === before ||
+        h.acquisition.sessionEpoch !== st.sessionEpoch || patientKey(h.acquisition.patient) !== patient ||
+        !sameAcquisitionPose(h.acquisition, st) || h.acquisition.settings.zoom !== st.settings.zoom ||
+        (respiration !== undefined && h.acquisition.patient.respiration !== respiration)) {
       start = undefined;
       return false;
     }
     start ??= h.timeS;
     return h.timeS - start >= Math.max(0.55, h.rrS) * cycles;
-  }, 7000, token);
+  }, 7000, token, () => (start === undefined ? undefined : liveTime()));
 }
 
 async function measureFramedChamber<T extends { ok: true } | { ok: false; reason: AutoChamberFailureReason; message: string }>(
@@ -461,16 +531,23 @@ async function ensureViewReady(
   token: number,
   emit: (phaseLabel: string) => void,
 ): Promise<boolean> {
+  // The study the measurement was asked for. A tile can be clicked while the previous patient's last HUD is still on
+  // screen: frame counters and recognition are meaningful only after the worker acquires this case, and the canonical
+  // pose only once the case has its own heart. Asked for while the CT was on its way, the worker answered with the
+  // analytic heart's plane, and the probe went there to measure a CT heart that arrived during the animation.
+  const study = useSimStore.getState();
+  const ofStudy = () => acquiredForStudy(useHudStore.getState().hud, study);
+  const liveFrame = liveFrameOf(study);
+  // Building a case's models, or rebuilding them for another posture, silences the worker; fitting a CT heart to them
+  // does so for far longer (the allowance its canonical pose already has, `useSimulation`).
+  const modelMs = study.anatomy === 'rodero' ? 20000 : 6000;
+  if (!ofStudy()) {
+    emit('Esperando la imagen del caso…');
+    // a frozen image receives nothing of the study still to come
+    if (study.frozen) study.toggleFreeze();
+    if (!(await waitUntil(ofStudy, modelMs, token, liveFrame))) return false;
+  }
   const st0 = useSimStore.getState();
-  // A tile can be clicked while the previous patient's last HUD is still on screen.
-  // Frame counters and recognition are meaningful only after the worker acquires this case.
-  const belongsToCase = () => {
-    const a = useHudStore.getState().hud?.acquisition;
-    return a && (a.caseId === undefined || a.caseId === st0.caseId) &&
-      (a.sessionEpoch === undefined || a.sessionEpoch === st0.sessionEpoch);
-  };
-  const caseReadyMs = st0.anatomy === 'rodero' && targetViewId === 'rv-focused' ? 20000 : 6000;
-  if (!belongsToCase() && !(await waitUntil(() => Boolean(belongsToCase()), caseReadyMs, token))) return false;
   const hud0 = useHudStore.getState().hud;
 
   const postureMatches =
@@ -505,6 +582,7 @@ async function ensureViewReady(
         },
         3800,
         token,
+        liveTime,
       );
     }
     return true;
@@ -521,7 +599,21 @@ async function ensureViewReady(
   // Update patient posture/respiration BEFORE canonicalControl so worker rebuilds thorax first
   if (!postureMatches) {
     useSimStore.getState().setPatient({ position: posture, respiration });
-    const settled = await waitNextHudFrames(2, token, 1800);
+    // The frames in flight still show the previous posture, and the worker says nothing while it rebuilds the thorax
+    // and refits a CT heart to it: any two frames inside a fixed limit were either the old patient's or too late. Only
+    // frames acquired with this patient settle the posture, and the view analysed in it.
+    const patient = patientKey(useSimStore.getState().patient);
+    let seen = 0;
+    let lastId: number | undefined;
+    const settled = await waitUntil(() => {
+      const h = useHudStore.getState().hud;
+      if (!acquiredForStudy(h, study) || h.frozen || patientKey(h.acquisition.patient) !== patient) return false;
+      if (h.frameId !== lastId) {
+        lastId = h.frameId;
+        seen++;
+      }
+      return seen >= 2;
+    }, modelMs, token, liveFrame);
     if (!settled || isCancelled(token)) return false;
   }
 
@@ -553,13 +645,25 @@ async function ensureViewReady(
 
     const animation = useSimStore.getState().presetAnim;
     let endFrameId: number | undefined;
+    let settledFrames = 0;
+    // Until the image has settled where the probe stopped, any frame of the study shows the worker catching up with
+    // it; after that only the recognition of the outflow plane is pending, within the limit it always had.
+    const catchingUp = () => (settledFrames >= 2 ? 'settled' : liveFrame());
     const arrived = !animation || await waitUntil(() => {
-      if (useSimStore.getState().presetAnim !== null) return false;
+      const state = useSimStore.getState();
+      if (state.presetAnim !== null) return false;
       const h = useHudStore.getState().hud;
-      if (!h || h.frozen) return false;
+      // The frames in flight when the probe stops still show the planes it swept through: counted as settled, the
+      // beat that follows started on the previous plane. Settling starts at the first frame acquired where it stopped.
+      if (!acquiredForStudy(h, study) || h.frozen || !sameCineProbePosition(h.acquisition.probe, state.probe)) {
+        endFrameId = undefined;
+        settledFrames = 0;
+        return false;
+      }
       endFrameId ??= h.frameId;
-      return h.frameId >= endFrameId + 2 && (targetViewId !== 'a5c' || recognized(h));
-    }, animation.durationMs + 2800, token);
+      settledFrames = Math.min(2, h.frameId - endFrameId);
+      return settledFrames >= 2 && (targetViewId !== 'a5c' || recognized(h));
+    }, animation.durationMs + 2800, token, catchingUp);
     if (!arrived || isCancelled(token)) return false;
   }
 
@@ -598,6 +702,7 @@ async function ensureViewReady(
     },
     2800,
     token,
+    liveTime,
   );
 }
 
