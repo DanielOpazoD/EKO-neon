@@ -1,0 +1,45 @@
+caso,anatomia,sector_grados,desplazamiento_grados,cuadros_identicos,cuadro_previo,raiz_previa_cm,cuadro_corregido,raiz_corregida_cm,resultado_corregido,otros_calibres_identicos
+aortic-regurgitation-severe,analytic,80,0,87,24,3.86,24,3.86,medida,6
+aortic-regurgitation-severe,rodero,80,0,87,24,3.42,24,3.24,medida,5
+aortic-stenosis-severe,analytic,80,0,87,24,3.4,24,3.4,medida,6
+aortic-stenosis-severe,rodero,80,0,87,24,3.38,24,3.08,medida,5
+hfref-severe-mr,analytic,80,0,87,20,3.06,20,3.06,medida,6
+hfref-severe-mr,rodero,80,0,87,20,3.78,20,3.46,medida,5
+hocm-sam,analytic,80,0,87,24,2.82,24,2.82,medida,6
+hocm-sam,rodero,80,0,87,24,3.36,24,2.94,medida,5
+inferior-rwma,analytic,80,0,87,25,2.86,25,2.86,medida,6
+inferior-rwma,rodero,80,0,87,25,3.1,25,3.1,medida,5
+mitral-stenosis-severe,analytic,80,0,87,24,2.72,24,2.72,medida,6
+mitral-stenosis-severe,rodero,80,0,87,24,2.48,,,eje o paredes insuficientes,5
+mvp-primary-mr,analytic,80,0,87,25,2.8,25,2.8,medida,6
+mvp-primary-mr,rodero,80,0,87,25,3.56,,,pared recortada,5
+normal-excellent-window,analytic,80,0,87,25,2.86,25,2.86,medida,6
+normal-excellent-window,rodero,80,0,87,25,3.0,25,2.98,medida,5
+pericardial-effusion-tamponade,analytic,80,0,87,34,2.76,,,pared recortada,6
+pericardial-effusion-tamponade,rodero,80,0,87,34,3.36,34,2.62,medida,5
+pulmonary-hypertension-rv,analytic,80,0,87,20,2.66,20,2.66,medida,6
+pulmonary-hypertension-rv,rodero,80,0,87,20,3.34,20,2.62,medida,5
+aortic-regurgitation-severe,analytic,100,0,87,18,3.8,18,3.8,medida,6
+aortic-regurgitation-severe,rodero,100,0,87,18,4.68,18,3.64,medida,5
+aortic-stenosis-severe,analytic,100,0,87,19,3.44,19,3.44,medida,6
+aortic-stenosis-severe,rodero,100,0,87,19,3.56,19,2.78,medida,5
+hfref-severe-mr,analytic,100,0,87,32,3.02,32,3.02,medida,6
+hfref-severe-mr,rodero,100,0,87,32,4.04,32,3.2,medida,5
+hocm-sam,analytic,100,0,87,20,3.0,20,3.0,medida,6
+hocm-sam,rodero,100,0,87,20,4.52,20,2.96,medida,5
+inferior-rwma,analytic,100,0,87,20,3.0,20,3.0,medida,6
+inferior-rwma,rodero,100,0,87,20,4.48,20,3.14,medida,5
+mitral-stenosis-severe,analytic,100,0,87,18,2.82,18,2.82,medida,6
+mitral-stenosis-severe,rodero,100,0,87,18,2.62,,,eje o paredes insuficientes,5
+mvp-primary-mr,analytic,100,0,87,19,2.8,19,2.8,medida,6
+mvp-primary-mr,rodero,100,0,87,19,4.5,19,3.32,medida,5
+normal-excellent-window,analytic,100,0,87,21,2.98,21,2.98,medida,6
+normal-excellent-window,rodero,100,0,87,21,4.28,21,3.24,medida,5
+pericardial-effusion-tamponade,analytic,100,0,87,26,2.92,26,2.92,medida,6
+pericardial-effusion-tamponade,rodero,100,0,87,26,4.46,26,2.88,medida,5
+pulmonary-hypertension-rv,analytic,100,0,87,32,2.66,32,2.66,medida,6
+pulmonary-hypertension-rv,rodero,100,0,87,32,3.46,32,2.78,medida,5
+aortic-stenosis-severe,analytic,100,10,87,19,3.26,19,3.26,medida,6
+aortic-stenosis-severe,rodero,100,10,87,19,3.48,19,2.82,medida,5
+normal-excellent-window,analytic,100,10,87,21,3.0,21,3.0,medida,6
+normal-excellent-window,rodero,100,10,87,21,5.5,21,3.24,medida,5

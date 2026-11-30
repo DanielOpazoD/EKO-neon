@@ -1,5 +1,6 @@
 import { polygonAreaCm2 } from './autoVolume';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
 import { makeAfTestCase } from '@/cases/testFixtures';
@@ -14,6 +15,7 @@ import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { baseInput } from '@/simulator/core/baseInput';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
+import { steerSectorInPlane } from '@/simulator/probe/pose';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
 import { MEASUREMENT_SPECS } from './protocol';
 import type { Measurement } from './types';
@@ -27,7 +29,7 @@ function specById(id: string) {
 function runCoreCine(
   caseId: string | ReturnType<typeof loadCaseById>,
   viewId: string,
-  opts?: { depthCm?: number; steps?: number; stepS?: number },
+  opts?: { depthCm?: number; sectorDeg?: number; steps?: number; stepS?: number },
 ) {
   const c = typeof caseId === 'string' ? loadCaseById(caseId) : caseId;
   const { heart, thorax } = buildCaseModels(c, REST_PATIENT);
@@ -43,6 +45,7 @@ function runCoreCine(
     settings: {
       ...base.settings,
       ...(opts?.depthCm !== undefined ? { depthCm: opts.depthCm } : {}),
+      ...(opts?.sectorDeg !== undefined ? { sectorDeg: opts.sectorDeg } : {}),
     },
   };
   const core = new SimulatorCore(c, inp);
@@ -106,9 +109,14 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
     ] as const;
 
     for (const caseId of cases) {
-      const { core, truth } = runCoreCine(caseId, 'plax');
+      const { core, inp, truth } = runCoreCine(caseId, 'plax');
       try {
-        const resp = core.request({ kind: 'autoPlax' });
+        let resp = core.request({ kind: 'autoPlax' });
+        if (resp?.kind === 'autoPlax' && resp.result.ok && resp.result.aorticRootClipped) {
+          core.setInput({ ...inp, settings: { ...inp.settings, sectorDeg: 100 } });
+          for (let i = 0; i < 42; i++) core.step(0.032);
+          resp = core.request({ kind: 'autoPlax' });
+        }
         assert.ok(
           resp && resp.kind === 'autoPlax' && resp.result.ok,
           `${caseId}: autoPlax should succeed, got ${JSON.stringify(resp)}`,
@@ -195,6 +203,62 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
       } finally {
         core.dispose();
       }
+    }
+  });
+
+  it('withholds the root at a cut sector edge and recovers both walls on a newly acquired wide beat', () => {
+    const { core, inp, truth } = runCoreCine('normal-excellent-window', 'plax', { sectorDeg: 80 });
+    try {
+      const narrow = core.request({ kind: 'autoPlax' });
+      assert(narrow?.kind === 'autoPlax' && narrow.result.ok);
+      assert.equal(narrow.result.aorticRootClipped, true);
+      assert(!narrow.result.calipers.some(c => c.measurementId === 'aortic-root'));
+      assert(narrow.result.calipers.some(c => c.measurementId === 'lv-edd'));
+
+      core.setInput({ ...inp, settings: { ...inp.settings, sectorDeg: 100 } });
+      core.step(0.032);
+      const early = core.request({ kind: 'autoPlax' });
+      assert(early?.kind === 'autoPlax' && !early.result.ok);
+      assert.equal(early.result.reason, 'incomplete-cycle');
+
+      for (let i = 0; i < 42; i++) core.step(0.032);
+      const wide = core.request({ kind: 'autoPlax' });
+      assert(wide?.kind === 'autoPlax' && wide.result.ok);
+      assert(!wide.result.aorticRootClipped);
+      const root = wide.result.calipers.find(c => c.measurementId === 'aortic-root');
+      assert(root && Math.abs(root.valueCm - truth.aorta.sinusCm) <= 0.1 * truth.aorta.sinusCm);
+      assert.equal(new Set(wide.result.calipers.map(c => c.beatIndex)).size, 1);
+    } finally {
+      core.dispose();
+    }
+  });
+
+  it('keeps the Rodero sinus diameter transverse when shifting the sector off the ascending-aorta centroid', async () => {
+    const c = loadCaseById('normal-excellent-window');
+    const input = baseInput({ anatomy: 'rodero', rendererBackend: 'procedural', quality: 'low', patient: REST_PATIENT });
+    input.settings = { ...input.settings, depthCm: 16, sectorDeg: 100 };
+    const core = new SimulatorCore(c, input, {
+      fetchAsset: async path => Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
+    });
+    try {
+      await core.roderoReady();
+      const preset = core.request({ kind: 'canonicalControl', viewId: 'plax' });
+      assert(preset?.kind === 'canonicalControl');
+      const lengths: number[] = [];
+      const expected = computeGroundTruth(c).aorta.sinusCm;
+      for (const shift of [0, 10]) {
+        core.setInput({ ...input, probe: steerSectorInPlane(preset.control, shift) });
+        for (let i = 0; i < 42; i++) core.step(0.032);
+        const result = core.request({ kind: 'autoPlax' });
+        assert(result?.kind === 'autoPlax' && result.result.ok);
+        const root = result.result.calipers.find(cal => cal.measurementId === 'aortic-root');
+        assert(root && Math.abs(root.valueCm - expected) < 0.45);
+        lengths.push(root.valueCm);
+      }
+      const [centered, shifted] = lengths;
+      assert(centered !== undefined && shifted !== undefined && Math.abs(shifted - centered) < 0.4);
+    } finally {
+      core.dispose();
     }
   });
 

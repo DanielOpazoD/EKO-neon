@@ -19,6 +19,7 @@ const [
   rockBias = '0',
   steering = '0',
   apicalDepthCm = '20',
+  plaxWidth = '80',
 ] = process.argv.slice(2);
 assert(destination, 'Indica una carpeta de salida.');
 const root = resolve(source),
@@ -64,7 +65,7 @@ try {
       ).split(',')) {
         const folder = join(out, id, anatomy, view);
         const data = await page.evaluate(
-          async ({ id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm }) => {
+          async ({ id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth }) => {
             const [catalog, sim, base, models, gpuFactory, pose, shapes, map] = await Promise.all([
               import('/src/cases/index.ts'),
               import('/src/simulator/core/simulatorCore.ts'),
@@ -91,7 +92,7 @@ try {
             input.settings = {
               ...input.settings,
               depthCm: depth,
-              sectorDeg: view === 'a4c' ? Number(apicalWidth) : 80,
+              sectorDeg: view === 'a4c' ? Number(apicalWidth) : view === 'plax' ? Number(plaxWidth) : 80,
             };
             const surface = new OffscreenCanvas(4, 4);
             const gpu = gpuFactory.createWebgl2Renderer(surface);
@@ -301,7 +302,7 @@ try {
               gl.getExtension('WEBGL_lose_context')?.loseContext();
             }
           },
-          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm },
+          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth },
         );
         await mkdir(folder, { recursive: true });
         const raw = [];

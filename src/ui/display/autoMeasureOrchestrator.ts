@@ -32,10 +32,11 @@ import {
   runAutoStripMeasure,
 } from './measurementTools';
 
-function pendingPlaxDimensions({ calipers }: AutoPlaxSuccess): string {
+function pendingPlaxDimensions({ calipers, aorticRootClipped }: AutoPlaxSuccess): string {
   const present = new Set(calipers.map(c => c.measurementId));
   const missing = PLAX_DIMENSION_IDS.filter(id => !present.has(id)).map(id => specFor(id)!.shortLabel);
-  return missing.length ? ' Pendiente de otra adquisición: ' + missing.join(', ') + '.' : '';
+  const note = missing.length ? ' Pendiente de otra adquisición: ' + missing.join(', ') + '.' : '';
+  return aorticRootClipped ? note + ' Centra la raíz aórtica o amplía el sector hasta ver sus dos paredes.' : note;
 }
 
 function examChamberWarning(reason: AutoChamberFailureReason, message: string): string {
@@ -1657,10 +1658,19 @@ export async function runGuidedAutoMeasure(
       emit(`Midiendo ${spec.shortLabel}…`);
       if (actionId === 'plax-all') {
         if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se completó el cine para medir en PLAX.'};
-        let res = await deps.runAutoPlax(current);
+        const canWiden = useSimStore.getState().settings.sectorDeg < 100;
+        let res = await deps.runAutoPlax(current, canWiden);
         if (!res.ok && res.reason === 'incomplete-cycle' && current()) {
           emit('Adquiriendo TD y TS del mismo latido en PLAX…');
-          if (await acquireFramedBeat(token, undefined, 1.7) && current()) res = await deps.runAutoPlax(current);
+          if (await acquireFramedBeat(token, undefined, 1.7) && current()) res = await deps.runAutoPlax(current, canWiden);
+        }
+        if (res.ok && res.aorticRootClipped && canWiden && current()) {
+          emit('Ampliando el sector para incluir las paredes de la raíz aórtica…');
+          useSimStore.getState().setSettings({ sectorDeg: 100 });
+          if (!(await acquireFramedBeat(token, undefined, 1.7)) || !current()) {
+            return { ok: false, message: 'Adquiere un latido con las dos paredes de la raíz visibles y repite la medición.' };
+          }
+          res = await deps.runAutoPlax(current);
         }
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
