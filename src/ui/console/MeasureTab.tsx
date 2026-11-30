@@ -11,7 +11,10 @@ import {
 } from '@/simulator/measurements/protocol';
 import { modalityLabel } from '@/simulator/renderer/modality';
 import { viewLabel } from '@/simulator/windows/viewLabels';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { MeasurementReview, ResumeSample, techniqueQuality } from './MeasurementReview';
+import { hasEvidenceProtocol } from '@/app/measurementEvidence';
+import type { Measurement } from '@/simulator/measurements/types';
 import { useShallow } from 'zustand/shallow';
 import { Section } from '../controls';
 import {
@@ -28,6 +31,7 @@ import {
   captureModalityCheck,
   isFreeToolCompatible,
   isTimeInCineWindow,
+  latestByMeasurementId,
   phaseTag,
   summarizeAutoEf,
 } from './measureContext';
@@ -35,6 +39,20 @@ import { useTip } from './useTip';
 import { WallMotionWorksheet } from './WallMotionWorksheet';
 
 type MeasureSubTab = 'medir' | 'motilidad' | 'capturas';
+const OpenTrace = createContext<(id: string) => void>(() => {});
+const clinicalAliases: Partial<Record<AutoMeasureActionId, string>> = {
+  'lvot-vti': 'integral velocidad tiempo tracto de salida ventrículo izquierdo doppler pulsado',
+  'lv-a4c': 'Simpson biplano fracción de eyección ventrículo izquierdo FEVI cuatro cámaras',
+  'lv-a2c': 'Simpson biplano fracción de eyección ventrículo izquierdo FEVI dos cámaras',
+  'rv-2d': 'FAC CAF VD cambio fraccional de área del ventrículo derecho área diastólica sistólica',
+};
+const searchable = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+function TraceLink({ row, label }: { row: Measurement; label: string }) {
+  const open = useContext(OpenTrace);
+  return <button type="button" className="ghost" data-review-id={row.id} disabled={!row.evidence}
+    onClick={() => open(row.id)}>{label}</button>;
+}
 
 const FREE_TOOL_HINT: Partial<Record<MeasurementTool, string>> = {
   caliper: 'Marca los dos extremos de la distancia sobre la imagen 2D.',
@@ -99,17 +117,12 @@ function techniqueBadge(
   m: SimStore['measurements'][number],
   showFeedback: boolean,
 ): { level: 'ok' | 'warn' | 'bad'; label: string; tip: string } | null {
-  if (!showFeedback || !m.technique) return null;
-  const bad = m.technique.findings.some((f) => f.level === 'invalid');
-  const warn = !bad && m.technique.findings.some((f) => f.level === 'warn');
-  const notes = m.technique.findings
-    .filter((f) => f.level !== 'ok')
-    .map((f) => f.message)
-    .join(' ');
+  const quality = showFeedback && techniqueQuality(m);
+  if (!quality) return null;
   return {
-    level: bad ? 'bad' : warn ? 'warn' : 'ok',
-    label: bad ? 'inválida' : warn ? 'revisar' : 'ok',
-    tip: notes || 'Técnica adecuada',
+    level: quality.level === 'invalid' ? 'bad' : quality.level,
+    label: quality.label,
+    tip: quality.detail || quality.label,
   };
 }
 
@@ -121,6 +134,15 @@ function techniqueBadge(
  * - «Midiendo»: step-by-step guided capture card when using manual caliper/trace tools.
  */
 export function MeasureTab() {
+  const [id, setId] = useState<string | null>(null);
+  const selected = useSimStore(st => id ? st.measurements.find(m => m.id === id) : undefined);
+  return <OpenTrace.Provider value={setId}>
+    <MeasureWorkspace />
+    {selected?.evidence && <MeasurementReview key={selected.id} measurement={selected} onClose={() => setId(null)} />}
+  </OpenTrace.Provider>;
+}
+
+function MeasureWorkspace() {
   const s = useSimStore(
     useShallow((st) => ({
       activeMeasurementId: st.activeMeasurementId,
@@ -131,6 +153,7 @@ export function MeasureTab() {
       examFinished: st.examFinished,
       frozen: st.frozen,
       measurements: st.measurements,
+      measureSection: st.ui.measureSection,
       modality: st.modality,
       mode: st.mode,
       truth: st.truth,
@@ -145,9 +168,10 @@ export function MeasureTab() {
       closed: examClosed(st),
     })),
   );
-  const [subTab, setSubTab] = useState<MeasureSubTab>('medir');
+  const subTab = s.measureSection ?? 'medir';
+  const setSubTab = (measureSection: MeasureSubTab) => s.setUi({ measureSection });
   const [progress, setProgress] = useState<OrchestratorProgress | null>(null);
-  const [notice, setNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'review' | 'err'; text: string } | null>(null);
   const tip = useTip();
   const policy = modePolicy(s.mode);
   const showView = policy.showViewFeedback;
@@ -180,13 +204,17 @@ export function MeasureTab() {
   }, [cineBucket]);
   const pendingCount = usePendingPointCount();
 
-  const runAction = async (actionId: AutoMeasureActionId) => {
+  const runAction = async (actionId: AutoMeasureActionId, source: 'preset' | 'current-pw' = 'preset') => {
     if (s.closed) return;
     setNotice(null);
-    const res = await runGuidedAutoMeasure(actionId, setProgress);
+    const res = await runGuidedAutoMeasure(actionId, setProgress, undefined, source);
     setProgress(null);
     if (!res.cancelled) {
-      setNotice({ kind: res.ok ? 'ok' : 'err', text: res.message });
+      const m = res.ok && showView && actionId === 'lvot-vti'
+        ? latestByMeasurementId(useSimStore.getState().measurements, 'lvot-vti') : undefined;
+      const q = m && techniqueQuality(m);
+      setNotice({ kind: !res.ok ? 'err' : q && q.level !== 'ok' ? 'review' : 'ok',
+        text: [res.message, q?.label, q?.detail].filter(Boolean).join(' ') });
     }
   };
 
@@ -325,7 +353,7 @@ export function MeasureTab() {
           </button>
         </Section>
         {s.measurements.length > 0 && (
-          <Section title={`Capturas (${s.measurements.length})`}>
+          <Section title={`Mediciones (${s.measurements.length})`}>
             <MeasureList
               s={s}
               showView={showView}
@@ -362,12 +390,7 @@ export function MeasureTab() {
           className={subTab === 'capturas' ? 'active' : ''}
           onClick={() => setSubTab('capturas')}
         >
-          Capturas
-          {s.measurements.length + s.captures.length > 0 && (
-            <span className="measure-subtab-count">
-              {s.measurements.length + s.captures.length}
-            </span>
-          )}
+          Estudio
         </button>
       </div>
 
@@ -394,7 +417,7 @@ export function MeasureTab() {
 
           {notice && !progress && (
             <div
-              className={`auto-ef-notice auto-notice-row ${notice.kind === 'err' ? 'err' : 'ok'}`}
+              className={`auto-ef-notice auto-notice-row ${notice.kind}`}
               role="status"
             >
               <span>{notice.text}</span>
@@ -417,6 +440,7 @@ export function MeasureTab() {
                   'Adquiere la ventana y coloca la medición. Para marcar otro pico en una comparación de IT o un gradiente dinámico del TSVI, usa el calibre manual sobre la tira congelada.',
                 )}
               >
+                {s.mode === 'guided' && <MeasurementPanel section="required" />}
                 <OneClickAutoHub
                   measurements={s.measurements}
                   modality={s.modality}
@@ -428,7 +452,7 @@ export function MeasureTab() {
                   truth={s.truth}
                   closed={s.closed}
                   runningActionId={progress?.actionId ?? null}
-                  onRun={(id) => void runAction(id)}
+                  onRun={(id, source) => void runAction(id, source)}
                   onInspect={inspectFrame}
                 />
               </Section>
@@ -437,7 +461,7 @@ export function MeasureTab() {
                 <summary>Medición manual (Protocolo y herramientas)</summary>
                 <div className="manual-details-body">
                   <Section title="Protocolo completo">
-                    <MeasurementPanel />
+                    <MeasurementPanel section={s.mode === 'guided' ? 'groups' : 'all'} />
                   </Section>
                   <FreeToolsSection
                     modality={s.modality}
@@ -515,7 +539,7 @@ function OneClickAutoHub({
   truth: SimStore['truth'];
   closed: boolean;
   runningActionId: AutoMeasureActionId | null;
-  onRun: (id: AutoMeasureActionId) => void;
+  onRun: (id: AutoMeasureActionId, source?: 'current-pw') => void;
   onInspect: (frameId: number, target?: 'ed' | 'es') => void;
 }) {
   const summary = useMemo(
@@ -561,6 +585,8 @@ function OneClickAutoHub({
       ? agg.flowVti.value / agg.avVti.value
       : null;
   const reviewLvotPlacement = Boolean(showViewFeedback && agg.lvotVti && !agg.flowVti);
+  const lastPw = latestByMeasurementId(measurements, 'lvot-vti');
+  const pwQuality = lastPw && showViewFeedback ? techniqueQuality(lastPw) : null;
   const reviewSimpson = summary.lv.lengthMismatch || Boolean(summary.lv.poseNote);
 
   const eaRatio =
@@ -584,6 +610,12 @@ function OneClickAutoHub({
     frameId !== null && (displayedFrameId === frameId || isTimeInCineWindow(timeS, cineWindow));
 
   const showAfHint = showIdentity && truth?.rhythm === 'atrial-fibrillation';
+  const [query, setQuery] = useState('');
+  const terms = searchable(query.trim()).split(/\s+/).filter(Boolean);
+  const matching = new Set(Object.values(AUTO_MEASURE_SPECS).filter(spec => {
+    const words = searchable([spec.label, spec.shortLabel, spec.modalityBadge, spec.tip, clinicalAliases[spec.id]].join(' '));
+    return terms.every(term => words.includes(term));
+  }).map(spec => spec.id));
 
   const renderTile = (
     id: AutoMeasureActionId,
@@ -594,9 +626,10 @@ function OneClickAutoHub({
     },
   ) => {
     const spec = AUTO_MEASURE_SPECS[id];
+    if (!matching.has(id)) return null;
     const running = runningActionId === id;
     const done = Boolean(opts.value);
-    const resultClass = opts.reviewNoticeId ? ' review' : done ? ' done' : '';
+    const resultClass = opts.reviewNoticeId && (id !== 'lvot-vti' || pwQuality?.level !== 'ok') ? ' review' : done ? ' done' : '';
     return (
       <button
         key={id}
@@ -608,7 +641,7 @@ function OneClickAutoHub({
         data-tip={spec.tip}
         onClick={() => onRun(id)}
       >
-        <span className="auto-tile-name">{spec.label}</span>
+        <span className="auto-tile-name">{spec.label}{id === 'lvot-vti' && agg.lvotVti?.isAveraged && ' · último latido'}</span>
         {running ? (
           <span className="auto-tile-val">…</span>
         ) : done ? (
@@ -616,6 +649,7 @@ function OneClickAutoHub({
         ) : (
           <span className="mod-chip">{spec.modalityBadge}</span>
         )}
+        {id === 'lvot-vti' && !running && pwQuality && <span className={'measurement-quality ' + pwQuality.level}>{pwQuality.label}</span>}
       </button>
     );
   };
@@ -625,16 +659,15 @@ function OneClickAutoHub({
   const plaxEdReady = inCine(summary.plax.edFrameId, summary.plax.edTimeS);
   const plaxMidReady = inCine(summary.plax.midSysFrameId, summary.plax.midSysTimeS);
   const plaxEsReady = inCine(summary.plax.esFrameId, summary.plax.esTimeS);
-  const lvEdReady = inCine(summary.lv.edFrameId, summary.lv.edTimeS);
-  const lvEsReady = inCine(summary.lv.esFrameId, summary.lv.esTimeS);
   const laEsReady = inCine(summary.la.esFrameId, summary.la.esTimeS);
-  const rvEdReady = inCine(summary.rv.edFrameId, summary.rv.edTimeS);
-  const rvEsReady = inCine(summary.rv.esFrameId, summary.rv.esTimeS);
   const ivcExpReady = inCine(summary.ivc.expFrameId, summary.ivc.expTimeS);
   const ivcInspReady = inCine(summary.ivc.inspFrameId, summary.ivc.inspTimeS);
 
   return (
-    <div className="auto-hub" data-auto-hub="one-click">
+    <div className="auto-hub" data-auto-hub="one-click" data-filtered={terms.length > 0}>
+      <input type="search" aria-label="Buscar automedición" placeholder="Buscar medida, p. ej. Simpson o FAC"
+        value={query} onChange={event => setQuery(event.target.value)} />
+      {matching.size === 0 && <p className="small" role="status">Ninguna automedición coincide con la búsqueda.</p>}
       {showAfHint && (
         <p className="small" role="note">
           FA activa: repetir un botón Doppler en 3–5 latidos calcula automáticamente el promedio ASE.
@@ -753,6 +786,16 @@ function OneClickAutoHub({
             value: laValue(summary.la.a2c),
           })}
         </div>
+        {(summary.lv.a4c || summary.lv.a2c) && <div className="trace-links" aria-label="Trazados de Simpson">
+          {(['a4c', 'a2c'] as const).map(view => {
+            const pair = summary.lv[view];
+            return pair && <div key={view}><strong>{view.toUpperCase()}</strong>
+              <TraceLink row={pair.ed} label="Telediástole" /><TraceLink row={pair.es} label="Telesístole" /></div>;
+          })}
+          {(!summary.lv.a4c || !summary.lv.a2c) && <button type="button" className="btn-primary-soft"
+            disabled={closed || !!runningActionId} onClick={() => onRun(summary.lv.a4c ? 'lv-a2c' : 'lv-a4c')}>
+            Completar Simpson con {summary.lv.a4c ? 'A2C' : 'A4C'}</button>}
+        </div>}
         {showViewFeedback && summary.lv.needsPair && (
           <p className="small" role="status">
             Para calcular la FEVI, completa la telediástole y la telesístole de una misma vista.
@@ -792,26 +835,8 @@ function OneClickAutoHub({
                 auricular.
               </p>
             )}
-            {(lvEdReady || lvEsReady || laEsReady) && (
+            {laEsReady && (
               <div className="auto-ef-jump">
-                {lvEdReady && summary.lv.edFrameId !== null && (
-                  <button
-                    type="button"
-                    className={`ghost${displayedFrameId === summary.lv.edFrameId ? ' active' : ''}`}
-                    onClick={() => onInspect(summary.lv.edFrameId!, 'ed')}
-                  >
-                    VI TD
-                  </button>
-                )}
-                {lvEsReady && summary.lv.esFrameId !== null && (
-                  <button
-                    type="button"
-                    className={`ghost${displayedFrameId === summary.lv.esFrameId ? ' active' : ''}`}
-                    onClick={() => onInspect(summary.lv.esFrameId!, 'es')}
-                  >
-                    VI TS
-                  </button>
-                )}
                 {laEsReady && summary.la.esFrameId !== null && (
                   <button
                     type="button"
@@ -839,8 +864,9 @@ function OneClickAutoHub({
         </div>
         <div className="auto-tile-grid">
           {renderTile('lvot-vti', {
-            value: agg.lvotVti ? `${agg.lvotVti.value.toFixed(1)} cm` : null,
-            reviewNoticeId: reviewLvotPlacement ? 'lvot-placement-note' : undefined,
+            wide: !!lastPw,
+            value: lastPw ? `${lastPw.value.toFixed(1)} cm` : null,
+            reviewNoticeId: reviewLvotPlacement ? 'lvot-placement-note' : pwQuality?.detail ? 'pw-technique-note' : undefined,
           })}
           {renderTile('lvot-peak-velocity', {
             value: agg.lvotPeak ? simplifiedBernoulli(agg.lvotPeak.value).toFixed(0) + ' mmHg' : null,
@@ -853,6 +879,13 @@ function OneClickAutoHub({
               : null,
           })}
         </div>
+        {lastPw && <div className="pw-result">
+          {pwQuality?.detail && <p id="pw-technique-note" className="small">{pwQuality.detail}</p>}
+          {agg.lvotVti?.isAveraged && <p className="small">Promedio de {agg.lvotVti.beatCount} latidos · {agg.lvotVti.value.toFixed(1)} cm</p>}
+          <div className="trace-actions"><TraceLink row={lastPw} label="Ver trazado PW" /><ResumeSample measurement={lastPw} /></div>
+        </div>}
+        {modality === 'pw' && matching.has('lvot-vti') && <button type="button" className="ghost" id="measure-at-sample"
+          disabled={closed || !!runningActionId} onClick={() => onRun('lvot-vti', 'current-pw')}>Medir en esta muestra</button>}
         {agg.lvotPeak?.lvotSurvey && (
           <div className="auto-group-foot">
             <p className="small">
@@ -941,13 +974,7 @@ function OneClickAutoHub({
         <div className="auto-tile-grid">
           {renderTile('ra-area', { value: agg.raArea ? agg.raArea.value.toFixed(1) + ' cm²' : null })}
           {renderTile('rv-2d', {
-            value: summary.rv.hasResult
-              ? summary.rv.efPct !== null
-                ? `${summary.rv.efPct.toFixed(0)}%`
-                : summary.rv.basalCm !== null
-                  ? `${summary.rv.basalCm.toFixed(1)} cm`
-                  : null
-              : null,
+            value: summary.rv.facPct !== null ? `${summary.rv.facPct.toFixed(0)}%` : null,
           })}
           {renderTile('tapse', {
             value: agg.tapse ? `${agg.tapse.value.toFixed(2)} cm` : null,
@@ -969,6 +996,12 @@ function OneClickAutoHub({
               : null,
           })}
         </div>
+        {(summary.rv.ed || summary.rv.es) && <div className="trace-links" aria-label="Trazados de la FAC del VD">
+          {summary.rv.ed && <div><TraceLink row={summary.rv.ed} label="Telediástole" />
+            {summary.rv.edAreaCm2 !== null && <span>{summary.rv.edAreaCm2.toFixed(1)} cm²</span>}</div>}
+          {summary.rv.es && <div><TraceLink row={summary.rv.es} label="Telesístole" />
+            {summary.rv.esAreaCm2 !== null && <span>{summary.rv.esAreaCm2.toFixed(1)} cm²</span>}</div>}
+        </div>}
         {summary.rv.needsPair && summary.rv.pairNote && (
           <p className="small" role="status">
             {summary.rv.pairNote}
@@ -1002,26 +1035,8 @@ function OneClickAutoHub({
                 </span>
               )}
             </div>
-            {(rvEdReady || rvEsReady || ivcExpReady || ivcInspReady) && (
+            {(ivcExpReady || ivcInspReady) && (
               <div className="auto-ef-jump">
-                {rvEdReady && summary.rv.edFrameId !== null && (
-                  <button
-                    type="button"
-                    className={`ghost${displayedFrameId === summary.rv.edFrameId ? ' active' : ''}`}
-                    onClick={() => onInspect(summary.rv.edFrameId!, 'ed')}
-                  >
-                    VD TD
-                  </button>
-                )}
-                {rvEsReady && summary.rv.esFrameId !== null && (
-                  <button
-                    type="button"
-                    className={`ghost${displayedFrameId === summary.rv.esFrameId ? ' active' : ''}`}
-                    onClick={() => onInspect(summary.rv.esFrameId!, 'es')}
-                  >
-                    VD TS
-                  </button>
-                )}
                 {ivcExpReady && summary.ivc.expFrameId !== null && (
                   <button
                     type="button"
@@ -1226,6 +1241,7 @@ function CapturasWorksheet({
 
   return (
     <>
+      <p className="study-counts">{s.measurements.length} {s.measurements.length === 1 ? 'medición' : 'mediciones'} · {s.captures.length} {s.captures.length === 1 ? 'imagen guardada' : 'imágenes guardadas'}</p>
       {showAfTip && (
         <p className="small" role="note">
           FA activa: al medir 2–5 latidos distintos del mismo parámetro, el sistema calcula
@@ -1359,6 +1375,8 @@ function MeasureList({
       {s.measurements.map((m) => {
         const sub = secondaryMeta(m);
         const badge = techniqueBadge(m, showView);
+        const tracked = hasEvidenceProtocol(m);
+        const quality = tracked && showView && techniqueQuality(m);
         const onScreen = displayedFrameId !== null && displayedFrameId === m.frameId;
         const canInspect =
           Boolean(m.captureSector) &&
@@ -1366,11 +1384,11 @@ function MeasureList({
           !s.closed &&
           (onScreen || isTimeInCineWindow(m.timeS, cineWindow));
         return (
-          <div key={m.id} className={`measure-row${onScreen ? ' on-screen' : ''}`}>
+          <div key={m.id} data-measurement-id={m.id} className={`measure-row${onScreen ? ' on-screen' : ''}`}>
             <span className="m-label">
               <span className="m-title-line">
                 {m.label}
-                {badge && (
+                {badge && !tracked && (
                   <span
                     className={`m-tech-dot ${badge.level}`}
                     data-tip={badge.tip}
@@ -1385,10 +1403,11 @@ function MeasureList({
                 </span>
                 {sub && <span className="m-sub">{sub}</span>}
               </span>
+              {quality && <span className={'measurement-quality ' + quality.level}>{quality.label}{quality.detail && ' · ' + quality.detail}</span>}
             </span>
             <span className="m-right">
               <span className="m-value">{primaryValue(m)}</span>
-              {canInspect && (
+              {m.evidence ? <TraceLink row={m} label="Ver trazado" /> : canInspect && (
                 <button
                   type="button"
                   className={`m-inspect${onScreen ? ' active' : ''}`}
@@ -1398,6 +1417,8 @@ function MeasureList({
                   {onScreen ? 'En vista' : 'Ver'}
                 </button>
               )}
+              {tracked && !m.evidence && !canInspect && <small>Imagen no disponible</small>}
+              {m.measurementId === 'lvot-vti' && <ResumeSample measurement={m} />}
             </span>
             <button
               type="button"

@@ -15,6 +15,7 @@ import type { FrameAcquisition, PhaseMarks, SimOutput } from '@/simulator/core/p
 import type { StructuredEchoTruth } from '@/simulator/hemodynamics/groundTruth';
 import { frameOfSession } from './store/helpers';
 import { buildInput } from './useSimulation';
+import type { Measurement } from '@/simulator/measurements/types';
 
 describe('UI preferences schema (prefs.ts)', () => {
   it('accepts valid keys, strips unknown keys, and drops wrong-typed entries without throwing', () => {
@@ -270,6 +271,29 @@ describe('SimStore case identity and the views acquired by hand', () => {
   beforeEach(() => {
     get().setMode('sandbox');
     get().loadCase('normal-excellent-window');
+  });
+
+  it('recalls only a saved PW of the active study and leaves a new patient or exam at its own probe', () => {
+    const s = get();
+    const a = { modality: 'pw', probe: s.probe, settings: s.settings, spectral: s.spectral, color: s.color,
+      patient: s.patient, gateDepthCm: 9, cursorThetaRad: 0.13, caseId: s.caseId, sessionEpoch: s.sessionEpoch } as FrameAcquisition;
+    const m: Measurement = { id: 'saved-pw', measurementId: 'lvot-vti', label: 'VTI', kind: 'vti',
+      value: 18, units: 'cm', modality: 'pw', acquisition: a, geometry: [], sourceViewId: 'a5c',
+      viewScore: null, frameId: 8, phase: 0.5, timeS: 2, imageQualityScore: null, userAssisted: true,
+      referenceGuidelineIds: [], createdAt: '2026-11-30' };
+    s.addMeasurement(m);
+    s.nudgeProbe({ tiltDeg: 7 });
+    assert.equal(get().resumePwSample(m), true);
+    assert.deepEqual(get().probe, a.probe);
+    assert.equal(get().cursorThetaRad, a.cursorThetaRad);
+    get().removeMeasurement(m.id);
+    assert.equal(get().resumePwSample(m), false);
+    get().loadCase('hfref-severe-mr');
+    assert.equal(get().resumePwSample(m), false);
+    get().setMode('exam', s.caseId);
+    const exam = { ...m, acquisition: { ...a, sessionEpoch: get().sessionEpoch } };
+    get().addMeasurement(exam);
+    assert.equal(get().resumePwSample(exam), false);
   });
 
   it('keeps the case the learner chose: a ready sets the truth only, an unknown id resolves to the case loaded', () => {

@@ -74,6 +74,7 @@ const ARROW_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '
 export function focusOwnsKey(target: EventTarget | null, key: string): boolean {
   const t = target as HTMLElement | null;
   if (!t || typeof t.tagName !== 'string') return false;
+  if (t.closest?.('dialog[open]')) return true;
   if (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA') return true;
   if (t.isContentEditable) return true;
   const role = t.getAttribute('role');
@@ -122,7 +123,8 @@ export function spaceToggles(target: EventTarget | null): boolean {
 
 /** Whether Space, pressed on `target`, is the freeze: on the scanner's screen, away from text and from the checkboxes. */
 export function freezeKeyApplies(target: EventTarget | null, screen: string): boolean {
-  return screen === 'simulator' && !typesText(target) && !spaceToggles(target);
+  return screen === 'simulator' && !(target as Element | null)?.closest?.('dialog[open]') &&
+    !typesText(target) && !spaceToggles(target);
 }
 
 /**

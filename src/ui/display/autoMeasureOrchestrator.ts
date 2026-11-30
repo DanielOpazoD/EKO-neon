@@ -110,7 +110,7 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
   },
   'lv-a4c': {
     id: 'lv-a4c',
-    label: 'FEVI · A4C',
+    label: 'Simpson · A4C',
     shortLabel: 'FEVI A4C',
     modalityBadge: '2D',
     targetViewId: 'a4c',
@@ -120,7 +120,7 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
   },
   'lv-a2c': {
     id: 'lv-a2c',
-    label: 'FEVI · A2C',
+    label: 'Simpson · A2C',
     shortLabel: 'FEVI A2C',
     modalityBadge: '2D',
     targetViewId: 'a2c',
@@ -210,7 +210,7 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
   },
   'rv-2d': {
     id: 'rv-2d',
-    label: 'FEVD / CAF / Basal',
+    label: 'FAC del VD',
     shortLabel: 'VD 2D + basal',
     modalityBadge: '2D',
     targetViewId: 'rv-focused',
@@ -1555,6 +1555,7 @@ export async function runGuidedAutoMeasure(
   actionId: AutoMeasureActionId,
   onProgress?: (p: OrchestratorProgress | null) => void,
   deps: OrchestratorDeps = DEFAULT_DEPS,
+  source: 'preset' | 'current-pw' = 'preset',
 ): Promise<OrchestratorResult> {
   const st0 = useSimStore.getState();
   if (examClosed(st0)) {
@@ -1575,7 +1576,7 @@ export async function runGuidedAutoMeasure(
 
   try {
     // Exam mode: strictly measure on the student's manually acquired frame/strip — zero navigation or auto-gating.
-    if (!presetsEnabled) {
+    if (!presetsEnabled || (source === 'current-pw' && actionId === 'lvot-vti')) {
       emit('Analizando imagen actual…');
       if (actionId === 'plax-all') {
         const res = await deps.runAutoPlax(current);
@@ -1706,7 +1707,8 @@ export async function runGuidedAutoMeasure(
         };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {
-        const res = await measureFramedChamber(() => deps.runAutoChamberVolume('lv', current), token, emit);
+        const view = actionId === 'lv-a4c' ? 'a4c' : 'a2c';
+        const res = await measureFramedChamber(() => deps.runAutoChamberVolume('lv', current, view), token, emit);
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
         return {
@@ -1732,7 +1734,7 @@ export async function runGuidedAutoMeasure(
         const res = await measureFramedChamber(() => deps.runAutoRaArea(current), token, emit);
         return res.ok ? { ok: true, message: `Área AD ${res.areaCm2.toFixed(1)} cm².` } : { ok: false, message: res.message };
       }
-      const res = await measureFramedChamber(() => deps.runAutoChamberVolume('rv', current), token, emit);
+      const res = await measureFramedChamber(() => deps.runAutoChamberVolume('rv', current, 'rv-focused'), token, emit);
       if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
       if (!res.ok) return { ok: false, message: res.message };
       return {

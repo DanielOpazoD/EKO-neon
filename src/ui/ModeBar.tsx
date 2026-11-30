@@ -106,10 +106,10 @@ export function ModeBar() {
             : 'Guardar imagen actual en el estudio e informe'
         }
         data-tip-key={s.closed ? undefined : 'K'}
-        aria-label="Guardar captura en el estudio"
+        aria-label="Guardar imagen en el estudio"
       >
         <IconCamera size={14} />
-        <span>{savedFlash ? 'Guardada' : 'Guardar'}</span>
+        <span>{savedFlash ? 'Imagen guardada' : 'Guardar imagen'}</span>
         {s.captureCount > 0 && <span className="store-badge">{s.captureCount}</span>}
       </button>
       {s.frozen && !s.closed && s.mode !== 'exam' && (

@@ -1,4 +1,5 @@
 import { loadCaseById } from '@/cases';
+import { displayedUltrasound } from '@/app/measurementEvidence';
 import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
 import { compareLvotCuts, type LvotCut } from '@/simulator/measurements/lvotSweep';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
@@ -29,21 +30,25 @@ import type {
   AutoChamberVolumeResult,
   AutoChamberVolumeSuccess,
   ChamberId,
+  ChamberView,
 } from '@/simulator/measurements/autoVolume';
 import type { Measurement } from '@/simulator/measurements/types';
 import { isSpectralModality } from '@/simulator/renderer/modality';
 import { computeDecelerationTime, stripYForValue } from './measurementGeometry';
 
-/** Freeze if running and wait two animation frames so the worker's strip head and HUD snapshot align. */
+/** The worker and throttled HUD may take several animation frames to acknowledge freezing. */
 async function freezeAndAwaitStripSync(st: ReturnType<typeof useSimStore.getState>): Promise<void> {
-  if (st.frozen) return;
-  st.toggleFreeze();
-  await new Promise<void>((resolve) => {
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    } else {
-      setTimeout(resolve, 25);
-    }
+  if (!st.frozen) st.toggleFreeze();
+  const settled = () => {
+    const h = useHudStore.getState().hud;
+    return h?.frozen && h.acquisition?.caseId === st.caseId && h.acquisition.sessionEpoch === st.sessionEpoch &&
+      h.strip.kind && h.acquisition.stripAcquisitionId === h.strip.acquisitionId;
+  };
+  if (settled()) return;
+  await new Promise<void>(resolve => {
+    const done = () => { unsubscribe(); clearTimeout(deadline); resolve(); };
+    const unsubscribe = useHudStore.subscribe(() => { if (settled()) done(); });
+    const deadline = setTimeout(done, 3000);
   });
 }
 
@@ -184,8 +189,8 @@ function frameStillCurrent(a: FrameAcquisition, current: () => boolean) {
 }
 
 /** Request automatic 2D LV or RV volume & ejection fraction calculation over the current cine loop. */
-export async function runAutoChamberVolume(chamber: ChamberId, current = () => true): Promise<AutoChamberVolumeResult> {
-  const res = await frameBus.request({ kind: 'autoChamberVolume', chamber });
+export async function runAutoChamberVolume(chamber: ChamberId, current = () => true, expectedView?: ChamberView): Promise<AutoChamberVolumeResult> {
+  const res = await frameBus.request({ kind: 'autoChamberVolume', chamber, expectedView });
   if (!res || res.kind !== 'autoChamberVolume') {
     return {
       ok: false,
@@ -549,7 +554,11 @@ export async function runAutoSpectralVti(
     };
   }
   await freezeAndAwaitStripSync(st);
-  const capture = useHudStore.getState().hud?.acquisition;
+  const capture = displayedUltrasound()?.frame ?? useHudStore.getState().hud;
+  if (!capture?.frozen || capture.acquisition?.modality !== expectedMod ||
+      capture.acquisition.caseId !== st.caseId || capture.acquisition.sessionEpoch !== st.sessionEpoch) {
+    return { ok: false, reason: 'incomplete-beat', message: 'Espera a que se congele la tira y repite el trazado.' };
+  }
   const res = await frameBus.request({
     kind: 'autoTraceBeat',
     outflow: measurementId === 'av-vti' ? 'aortic' : 'lvot',
@@ -562,13 +571,15 @@ export async function runAutoSpectralVti(
     };
   }
   const live = useSimStore.getState();
+  const hud = displayedUltrasound()?.frame ?? useHudStore.getState().hud;
   if (
     !current() ||
     live.sessionEpoch !== st.sessionEpoch ||
     live.caseId !== st.caseId ||
     live.mode !== st.mode ||
     !live.frozen ||
-    capture?.stripAcquisitionId !== useHudStore.getState().hud?.acquisition?.stripAcquisitionId
+    !hud?.frozen || capture.frameId !== hud.frameId || capture.strip.acquisitionId !== hud.strip.acquisitionId ||
+    capture.strip.headTimeS !== hud.strip.headTimeS || capture.strip.width !== hud.strip.width
   ) {
     return {
       ok: false,
@@ -579,8 +590,7 @@ export async function runAutoSpectralVti(
   if (!res.result.ok) return { ...res.result, message: outflowWarning(res.result, st.mode === 'exam') };
   const traced = res.result;
 
-  const hud = useHudStore.getState().hud;
-  if (!hud || hud.strip.kind !== 'spectral') {
+  if (hud.strip.kind !== 'spectral') {
     return {
       ok: false,
       reason: 'wrong-modality',

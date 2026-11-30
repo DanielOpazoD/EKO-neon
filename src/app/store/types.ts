@@ -101,6 +101,7 @@ export interface UiPrefs {
   /** Room mode (decision 205): the chrome dims and only the image keeps its light, as in a dark echo room. */
   roomMode: boolean;
   consoleTab: ConsoleTab;
+  measureSection?: 'medir' | 'motilidad' | 'capturas';
   screen: 'simulator' | 'references' | 'report' | 'curriculum' | 'progress';
 }
 
@@ -160,6 +161,7 @@ export interface AcquisitionSlice {
   resetTgc: () => void;
   autoOptimize: () => void;
   setModality: (m: ImagingModality) => void;
+  resumePwSample: (measurement: Measurement) => boolean;
   toggleFreeze: () => void;
   setCineOffset: (o: number) => void;
   /** One step of the cine loop: the next frame, the newest wrapping to the oldest; it keeps the loop playing. */

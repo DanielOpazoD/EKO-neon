@@ -11,6 +11,7 @@ import type { SimOutput } from '@/simulator/core/protocol';
 import { reprojectGeometry } from '@/simulator/measurements/geometry';
 import { hasGate, isStripModality } from '@/simulator/renderer/modality';
 import { pixelToPolar, polarToPixel } from '@/simulator/renderer/scanConvert';
+import { paintedFrames } from '@/app/measurementEvidence';
 import { useCallback, useEffect, useRef } from 'react';
 import { cineOffsetAtX, cineOffsetOnEcg, ecgLayoutOf } from './ecgTrace';
 import { ImageHud } from './ImageHud';
@@ -140,6 +141,7 @@ export function DisplayCanvas(props: { onSize: (s: { width: number; height: numb
           0,
           0,
         );
+      paintedFrames.set(canvas, out);
     };
     const redrawOverlay = () => {
       const out = lastOutRef.current;

@@ -145,6 +145,8 @@ export function isTimeInCineWindow(
 }
 
 export interface PlaneSimpsonSummary {
+  ed: Measurement;
+  es: Measurement;
   edvMl: number;
   esvMl: number;
   efPct: number;
@@ -234,6 +236,8 @@ export interface AutoEfPanelState {
   };
   la: AutoLaSummary;
   rv: AutoEfChamberSummary & {
+    ed: Measurement | null;
+    es: Measurement | null;
     facPct: number | null;
     edAreaCm2: number | null;
     esAreaCm2: number | null;
@@ -247,7 +251,7 @@ export interface AutoEfPanelState {
   ivc: AutoIvcSummary;
 }
 
-function latestByMeasurementId(ms: readonly Measurement[], id: string): Measurement | null {
+export function latestByMeasurementId(ms: readonly Measurement[], id: string): Measurement | null {
   for (let i = ms.length - 1; i >= 0; i--) {
     if (ms[i]!.measurementId === id && !isTruncatedAutoVolume(ms[i]!)) return ms[i]!;
   }
@@ -270,6 +274,7 @@ function planeSimpsonSummary(pair: SimpsonPlane | null): PlaneSimpsonSummary | n
   if (!pair) return null;
   const { ed, es, efPct } = pair;
   return {
+    ed, es,
     edvMl: ed.value,
     esvMl: es.value,
     efPct,
@@ -466,6 +471,7 @@ export function summarizeAutoEf(
       esTimeS: rvEsvM?.timeS ?? null,
       viewReady: rvViewReady,
       facPct: rvFac,
+      ed: rv.ed, es: rv.es,
       edAreaCm2: rvEdArea,
       esAreaCm2: rvEsArea,
       needsPair: rv.started && !rvPaired,

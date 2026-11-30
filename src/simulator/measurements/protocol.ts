@@ -284,7 +284,7 @@ export const MEASUREMENT_SPECS: MeasurementSpec[] = [
     phase: 'systole',
     placement: {
       structures: [Structure.Lvot],
-      label: 'volumen de muestra en el TSVI, 0,5 cm proximal a la válvula aórtica',
+      label: 'el TSVI, 0,5 cm proximal a la válvula aórtica',
     },
     maxAngleDeg: 20,
     instruction:

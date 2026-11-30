@@ -19,7 +19,7 @@ const GROUP_LABEL: Record<MeasurementSpec['group'], string> = {
  * Measurement protocol panel (spec 16, 28): the case's required measurements first with progress,
  * then the rest of the catalogue by anatomical group with modality badges and completion counts.
  */
-export function MeasurementPanel() {
+export function MeasurementPanel({ section = 'all' }: { section?: 'all' | 'required' | 'groups' } = {}) {
   const s = useSimStore(
     useShallow((st) => ({
       activeMeasurementId: st.activeMeasurementId,
@@ -115,7 +115,7 @@ export function MeasurementPanel() {
 
   return (
     <div className="protocol">
-      {required.length > 0 && (
+      {section !== 'groups' && required.length > 0 && (
         <>
           <div className="protocol-cap-row">
             <span className="protocol-cap">Requeridas por el caso</span>
@@ -126,7 +126,7 @@ export function MeasurementPanel() {
           {required.map(row)}
         </>
       )}
-      {groups.map(({ g, items, done }) =>
+      {section !== 'required' && groups.map(({ g, items, done }) =>
         items.length ? (
           <details key={g} className="protocol-group">
             <summary className="small protocol-group-head">

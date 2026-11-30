@@ -1,7 +1,7 @@
 import { connectRvApex } from './rvContour';
 import { checkDisplayFraming, checkSectorFraming, type FramingReason } from './chamberFraming';
 import { endocardialBoundary } from './endocardialBoundary';
-import { chamberCineRun } from './acquisitionPose';
+import { chamberCineRun, sameCineProbePosition } from './acquisitionPose';
 import { fractionalAreaChange, rvVolumeFromAreaMl } from '@/clinical/formulas';
 import { Structure } from '@/simulator/anatomy/tissue';
 import type { CineBuffer, CineFrame } from '@/simulator/core/cineBuffer';
@@ -16,6 +16,7 @@ import type { AcquisitionSettings, PolarFrameSpec } from '@/simulator/renderer/t
 import { cutBySectorDepth, discProfileFromContour, volumeFromProfileMl } from './simpson';
 
 export type ChamberId = 'lv' | 'rv';
+export type ChamberView = 'a4c' | 'a2c' | 'rv-focused';
 
 /** Endocardial blood + intracavitary structures included inside the traced border (ASE 2015 / 2025). */
 const LV_CAVITY_SET = new Set<number>([
@@ -604,6 +605,7 @@ export function computeAutoChamberVolume(
   displaySize: { width: number; height: number },
   settings: Pick<AcquisitionSettings, 'invertLR' | 'zoom'>,
   chamber: ChamberId,
+  expectedView?: ChamberView,
 ): AutoChamberVolumeResult {
   const chamberLabel = chamber === 'lv' ? 'del VI' : 'del VD';
   const viewHint = chamber === 'lv' ? 'A4C o A2C' : 'apical enfocada en VD o A4C';
@@ -639,7 +641,10 @@ export function computeAutoChamberVolume(
     let bestDistance = Infinity;
     for (let offset = 1 - cine.length; offset <= 0; offset++) {
       const frame = cine.select(offset)!;
-      if (!matches(frame)) continue;
+      if (!matches(frame) || (expectedView && frame.analysis?.bestViewId !== expectedView)) continue;
+      // Recognition runs every fifth frame. A score carried from a moving probe belongs to the earlier cut.
+      if (expectedView && frame.analysis?.probe &&
+          !sameCineProbePosition(frame.analysis.probe, frame.acquisition.probe, true)) continue;
       if (frame.phase <= MAX_PHASE_DIST && (!diastole || diastole.frame.beatIndex !== frame.beatIndex || frame.phase < diastole.frame.phase)) {
         diastole = { offset, frame };
       }
@@ -655,9 +660,9 @@ export function computeAutoChamberVolume(
   };
   // A well-sampled beat after the probe has stopped takes precedence over a
   // better-timed ED acquired during the last degree of the approach.
-  let matcher = chamberCineRun(cine, displayed, chamber === 'rv');
+  let matcher = chamberCineRun(cine, displayed, chamber === 'rv' || !!expectedView);
   let pair = phasePair(matcher);
-  if (!pair && chamber === 'rv') {
+  if (!pair && chamber === 'rv' && !expectedView) {
     matcher = chamberCineRun(cine, displayed);
     pair = phasePair(matcher);
   }

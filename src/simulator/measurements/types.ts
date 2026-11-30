@@ -50,6 +50,8 @@ export interface Measurement {
   captureSector?: SectorMapping;
   /** Historical provenance; absent only on measurements saved by earlier versions. */
   captureStrip?: StripInfo;
+  /** Original raster and calibration in this study. Caliper edits keep their own coordinate system. */
+  evidence?: { png: string; sector: SectorMapping; strip?: StripInfo; flowAngleDeg?: number | null };
   acquisition?: FrameAcquisition;
   beatIndex?: number;
   rrS?: number;
