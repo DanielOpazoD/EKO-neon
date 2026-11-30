@@ -2,6 +2,7 @@ import { polygonAreaCm2 } from './autoVolume';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { loadCaseById } from '@/cases';
+import { makeAfTestCase } from '@/cases/testFixtures';
 import {
   fractionalShorteningPct,
   lvMassDevereuxG,
@@ -24,11 +25,11 @@ function specById(id: string) {
 }
 
 function runCoreCine(
-  caseId: string,
+  caseId: string | ReturnType<typeof loadCaseById>,
   viewId: string,
   opts?: { depthCm?: number; steps?: number; stepS?: number },
 ) {
-  const c = loadCaseById(caseId);
+  const c = typeof caseId === 'string' ? loadCaseById(caseId) : caseId;
   const { heart, thorax } = buildCaseModels(c, REST_PATIENT);
   const ctrl = canonicalControl(getViewTarget(viewId), heart, thorax);
   const base = baseInput();
@@ -195,6 +196,24 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
         core.dispose();
       }
     }
+  });
+
+  it('takes the PLAX diameters from one irregular RR interval and its own ejection markers', () => {
+    const { core } = runCoreCine(makeAfTestCase(), 'plax', { steps: 80, stepS: 0.035 });
+    try {
+      const reply = core.request({ kind: 'autoPlax' });
+      assert(reply?.kind === 'autoPlax' && reply.result.ok);
+      const { calipers } = reply.result;
+      assert.equal(new Set(calipers.map(c => c.beatIndex)).size, 1);
+      assert.equal(new Set(calipers.map(c => c.rrS)).size, 1);
+      assert.deepEqual(new Set(calipers.map(c => c.phaseBucket)), new Set(['ed', 'mid-systole', 'es']));
+      for (const c of calipers) {
+        const marks = c.acquisition.phaseMarks;
+        const target = c.phaseBucket === 'ed' ? 0 : c.phaseBucket === 'es' ? marks.endSystole
+          : marks.ejectionStart + 0.42 * (marks.ejectionEnd - marks.ejectionStart);
+        assert.ok(Math.abs(c.phase - target) <= 0.1);
+      }
+    } finally { core.dispose(); }
   });
 
   it('rejects autoPlax cleanly on A4C and on non-2D Doppler modalities', () => {

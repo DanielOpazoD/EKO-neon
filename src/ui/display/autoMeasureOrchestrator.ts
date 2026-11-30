@@ -1,3 +1,6 @@
+import { PLAX_DIMENSION_IDS } from '@/simulator/measurements/protocol';
+import type { AutoPlaxSuccess } from '@/simulator/measurements/autoPlax';
+import { specFor } from '@/app/measurementCapture';
 import { LVOT_PW_LABELS, pwShowsSubvalvularRise, type LvotView, type LvotSurvey, type LvotSurveyAim, type LvotPwSample } from '@/simulator/measurements/lvotSurvey';
 import { ANATOMY_LOAD_FAILED, type FrameAcquisition, type SimOutput } from '@/simulator/core/protocol';
 import { Structure } from '@/simulator/anatomy/tissue';
@@ -28,6 +31,12 @@ import {
   runAutoSpectralVti,
   runAutoStripMeasure,
 } from './measurementTools';
+
+function pendingPlaxDimensions({ calipers }: AutoPlaxSuccess): string {
+  const present = new Set(calipers.map(c => c.measurementId));
+  const missing = PLAX_DIMENSION_IDS.filter(id => !present.has(id)).map(id => specFor(id)!.shortLabel);
+  return missing.length ? ' Pendiente de otra adquisición: ' + missing.join(', ') + '.' : '';
+}
 
 function examChamberWarning(reason: AutoChamberFailureReason, message: string): string {
   const state = useSimStore.getState();
@@ -1555,7 +1564,7 @@ export async function runGuidedAutoMeasure(
         const res = await deps.runAutoPlax(current);
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         return res.ok
-          ? { ok: true, message: `PLAX: ${res.calipers.length} dimensiones medidas.` }
+          ? { ok: true, message: `PLAX: ${res.calipers.length} dimensiones medidas.${pendingPlaxDimensions(res)}` }
           : { ok: false, message: res.message };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {
@@ -1662,7 +1671,7 @@ export async function runGuidedAutoMeasure(
         if (byId.has('lvot-diameter')) parts.push(`TSVI ${byId.get('lvot-diameter')!.toFixed(2)} cm`);
         return {
           ok: true,
-          message: `PLAX: ${res.calipers.length} medidas (${parts.join(' · ')}).`,
+          message: `PLAX: ${res.calipers.length} medidas${parts.length ? ' (' + parts.join(' · ') + ')' : ''}.${pendingPlaxDimensions(res)}`,
         };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {

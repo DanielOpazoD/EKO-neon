@@ -46,6 +46,8 @@ export interface MeasurementSpec {
 
 const LV_CAVITY = [Structure.LvCavity];
 
+export const PLAX_DIMENSION_IDS = ['lv-edd', 'lv-esd', 'ivsd', 'lvpwd', 'lvot-diameter', 'aortic-root', 'la-ap'] as const;
+
 export const MEASUREMENT_SPECS: MeasurementSpec[] = [
   {
     id: 'lvot-diameter',

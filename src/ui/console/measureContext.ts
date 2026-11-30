@@ -9,6 +9,7 @@ import { rvVolumeStudy } from '@/education/rvVolumeStudy';
 import { biplaneVolume, lvAxisNote, lvSimpsonStudy, type SimpsonPlane } from '@/education/simpsonStudy';
 import {
   MEASUREMENT_SPECS,
+  PLAX_DIMENSION_IDS,
   type MeasurementSpec,
   type MeasurementTool,
   type PhaseRequirement,
@@ -495,15 +496,6 @@ export interface QuickStudyStep {
   tip: string;
 }
 
-const PLAX_MEASUREMENT_IDS = new Set([
-  'lv-edd',
-  'lv-esd',
-  'ivsd',
-  'lvpwd',
-  'lvot-diameter',
-  'aortic-root',
-  'la-ap',
-]);
 const LVOT_MEASUREMENT_IDS = new Set(['lvot-vti', 'av-vti', 'av-vmax', 'lvot-peak-velocity']);
 const RV_SINGLE_MEASUREMENT_IDS = new Set(['tapse', 'tr-vmax', 'rv-basal', 'rv-s-prime']);
 
@@ -524,7 +516,7 @@ export function computeQuickStudySteps(
     return false;
   };
 
-  const plaxDone = hasAny(PLAX_MEASUREMENT_IDS);
+  const plaxDone = PLAX_DIMENSION_IDS.some(id => ids.has(id));
 
   const lv = lvSimpsonStudy(measurements);
   const completeViews = Number(lv.a4c !== null) + Number(lv.a2c !== null);
