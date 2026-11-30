@@ -65,7 +65,7 @@ jobs:
           if ! DEBUG=pw:browser node scripts/verifyGpuParityCi.mjs http://127.0.0.1:4173 2>&1 | tee /tmp/swiftshader.log; then
             # A lost graphics process supplies no numerical results. Re-run the entire suite
             # on Mesa. A compilation error or a numerical disagreement still fails the job.
-            grep -Fq 'shader compile error: WebGL context lost' /tmp/swiftshader.log || exit 1
+            grep -Eq 'shader compile error: WebGL context lost|GPU process exited unexpectedly: exit_code=139' /tmp/swiftshader.log || exit 1
             echo '::warning::SwiftShader lost the WebGL context. Repeating all comparisons on Mesa llvmpipe.'
             LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe GPU_PARITY_ANGLE=gl xvfb-run -a node scripts/verifyGpuParityCi.mjs http://127.0.0.1:4173
           fi
