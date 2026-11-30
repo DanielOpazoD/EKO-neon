@@ -524,6 +524,8 @@ export function autoMeasureArPht(
   spectral: SpectralSettings,
   phaseMarks: PhaseMarks,
   modality: ImagingModality,
+  _display?: Float32Array | null,
+  origins: CwOrigins = [],
 ): AutoStripMeasureResult {
   if (modality !== 'cw') {
     return {
@@ -598,6 +600,24 @@ export function autoMeasureArPht(
 
     const peakVel = vels[peakIdx]!;
     const sign = peakVel >= 0 ? 1 : -1;
+    const side = (spectral.invert ? -sign : sign) > 0 ? 1 : 0;
+    let crestColumns = 0;
+    let aorticColumns = 0;
+    // Confirm the source over the early diastolic crest before fitting a decline.
+    // Fast mitral inflow can have the same shape and appear on the same side of the baseline.
+    for (let i = 0; i < vels.length && stripPhase[cStart + i]! <= earlyEndPhase; i++) {
+      const speed = sign * vels[i]!;
+      if (speed < 0.65 * peakAbs) continue;
+      crestColumns++;
+      const site = origins[cStart + i];
+      const ar = site?.[CwSite.AorticRegurgitation + side] ?? 0;
+      const mitral = site?.[CwSite.Mitral + side] ?? 0;
+      if (ar >= 0.62 * speed && ar > mitral && speed >= 0.65 * ar) aorticColumns++;
+    }
+    if (aorticColumns < Math.max(2, Math.ceil(0.6 * crestColumns))) {
+      return { ok: false, target: 'ar-pht', reason: 'unconfirmed-aortic-regurgitation',
+        message: 'El pico diastólico no corresponde con claridad al chorro de insuficiencia aórtica. Localízalo con color y repite el CW.' };
+    }
     const peakXPx = traced.x0 + peakIdx * traced.pixelsPerColumn;
     const signedRaw = vels.map((v) => v * sign);
     const signedSm = signedRaw.map((_, i) => median3(signedRaw, i));
