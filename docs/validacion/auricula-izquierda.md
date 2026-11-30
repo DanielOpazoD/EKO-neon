@@ -1,5 +1,7 @@
 # Medición automática de la aurícula izquierda
 
+La revisión posterior de tamaño y contornos incluye los dos modelos en diez casos y cuatro vistas, con integración 3D y cines. [Morfología auricular y resultados](morfologia-auricular.md)
+
 En **Medir → VI y AI · Volúmenes**, los botones **Área y volumen AI · A4C** y **Área y volumen AI · A2C** congelan la telesístole y muestran el área encerrada por la línea y el volumen monoplano calculado sobre esa misma línea. El contorno sigue la pared interna, une las dos inserciones del anillo mitral y excluye la orejuela y las desembocaduras de las venas pulmonares. [ASE/EACVI, sección 9.1 y tabla 11](https://www.asecho.org/wp-content/uploads/2016/02/2015_ChamberQuantificationREV.pdf#page=25)
 
 En práctica, si el sector corta el techo, EKO amplía la profundidad en pasos de 2 cm y adquiere un latido con el nuevo ajuste. También comprueba los bordes laterales y el zoom. Si el alumno ya eligió una profundidad mayor en una imagen congelada, primero adquiere el cine con esa profundidad. En examen, el alumno maneja la sonda y los controles. Un intento con la aurícula cortada devuelve una indicación y deja el recuento de mediciones intacto. Los trazados antiguos marcados como inválidos por profundidad quedan fuera del cálculo del volumen biplano y de su índice.

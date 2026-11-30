@@ -176,6 +176,17 @@ export const MEASUREMENT_SPECS: MeasurementSpec[] = [
     group: 'atria',
   },
   {
+    id: 'ra-area',
+    label: 'Área de la aurícula derecha',
+    shortLabel: 'Área AD',
+    kind: 'area', units: 'cm²', tool: 'simpson',
+    modalities: ['2d', 'color'], views: ['a4c', 'rv-focused'], phase: 'es',
+    placement: { structures: [Structure.RaCavity], label: 'endocardio de la AD de anillo a anillo' },
+    instruction: 'En apical de cuatro cámaras enfocada en la AD, traza el borde interno justo antes de la apertura tricuspídea. Cierra entre las inserciones del anillo y excluye las cavas, el seno coronario y la orejuela.',
+    truth: () => null, // Planimeter the actual slice. Case volume does not determine 2D area.
+    tolerancePct: 15, referenceIds: ['ase-right-heart-2025'], group: 'right',
+  },
+  {
     // decision 180: the AP diameter underestimates an atrium that grows along its long axis; the volume is the measure
     id: 'la-volume',
     label: 'Volumen máximo de la AI (discos)',
@@ -857,6 +868,18 @@ export const MEASUREMENT_SPECS: MeasurementSpec[] = [
     tolerancePct: 20,
     referenceIds: ['ase-scmr-regurgitation-2017'],
     group: 'valves',
+  },
+  {
+    id: 'mitral-vti',
+    label: 'Integral del llenado transmitral (CW)',
+    shortLabel: 'VTI mitral',
+    kind: 'vti', units: 'cm', tool: 'vti',
+    modalities: ['cw'], views: ['a4c', 'a3c'], phase: 'any',
+    placement: {structures: [Structure.MitralAnterior, Structure.MitralPosterior, Structure.MitralAnnulus],
+      label: 'línea CW a través de las puntas abiertas de la mitral'},
+    maxAngleDeg: 20,
+    instruction: 'En A4C o A3C, identifica en color el llenado mitral y traza en CW su borde denso durante toda la diástole.',
+    truth: () => null, tolerancePct: 10, referenceIds: ['ase-rheumatic-2023'], group: 'diastole',
   },
   {
     id: 'mitral-pht',

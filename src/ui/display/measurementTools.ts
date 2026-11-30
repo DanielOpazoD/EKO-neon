@@ -50,6 +50,7 @@ export {
   runAutoDopplerTarget,
   runAutoIvc,
   runAutoLaVolume,
+  runAutoRaArea,
   runAutoLvotGate,
   runAutoPlax,
   runAutoSpectralVti,
@@ -418,6 +419,12 @@ export function finalizePendingMeasurement(
 
   if (st.activeTool === 'simpson' && pend.points.length >= 5) {
     const pts = reprojectGeometry([...pend.points], pend.captureSector, m);
+    if (spec?.id === 'ra-area') {
+      const area = polygonAreaCm2(pts, m.pxPerCm);
+      if (!(area > 0)) return false;
+      commitMulti(true, { kind: 'area', label: spec.label, value: area, units: spec.units, modality, geometry: pts }, { contour: pts });
+      return true;
+    }
     const prof = discProfileFromContour(pts, m.pxPerCm);
     if (!prof) {
       pend.points = [];
@@ -454,7 +461,7 @@ export function finalizePendingMeasurement(
   }
 
   if (st.activeTool === 'vti' && strip.kind === 'spectral' && pend.points.length >= 2) {
-    const { sorted, summary: s } = summarizeManualVti(pend.points, strip);
+    const { sorted, summary: s } = summarizeManualVti(pend.points, strip, spec?.id === 'mitral-vti');
     commitMulti(false, {
       kind: 'vti',
       label: 'VTI',

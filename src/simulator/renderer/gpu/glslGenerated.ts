@@ -266,9 +266,12 @@ float mediastinumDistance(float x, float y, float z) {
 float atrialScale(float booster, float reservoir, float contraction) {
   return booster * (reservoir + (1.0 - reservoir) * contraction);
 }
-// src/simulator/anatomy/classify/atriaVessels.ts: raCollapseScale
-float raCollapseScale(float raCollapse) {
-  return 1.0 - 0.35 * raCollapse;
+// src/simulator/anatomy/classify/atriaVessels.ts: raFreeWallDisplacement
+float raFreeWallDisplacement(float collapse, float lateral, float transverse, float axial) {
+  if (collapse <= 0.0 || lateral <= 0.0) return 0.0;
+  float side = min(1.0, lateral / 0.58);
+  float patchWeight = max(0.0, 1.0 - transverse * transverse - axial * axial);
+  return 1.65 * collapse * side * side * (3.0 - 2.0 * side) * patchWeight * patchWeight;
 }
 // src/simulator/anatomy/classify/atriaVessels.ts: appendageScale
 float appendageScale(float booster, float reservoir, float contraction) {
@@ -446,6 +449,14 @@ float steeringGain(float sinTheta, float kTx, float kRx) {
   float er = abs(ur) < 1e-6 ? 1.0 : sin(ur) / ur;
   return ob * ob * et * er;
 }
+// src/simulator/renderer/acoustic/acoustics.ts: chestWallDiffuseHaze
+float chestWallDiffuseHaze(float rCm, float chestWallCm, float harm) {
+  float wall = max(0.1, chestWallCm);
+  float delay = max(0.0, rCm - wall);
+  float loss = harm > 0.5 ? 0.72 : 0.36;
+  return CLUTTER_HAZE * (1.0 - loss * delay / (wall + delay));
+}
+
 // src/simulator/renderer/acoustic/acoustics.ts: chestWallNearEnvelope
 float chestWallNearEnvelope(float rCm, float chestWallCm, float harm) {
   if (rCm <= 0.0 || rCm >= CLUTTER_MAX_CM) {

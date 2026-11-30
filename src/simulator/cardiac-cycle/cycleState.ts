@@ -1,3 +1,4 @@
+import { smoothstep } from '@/core/vec3';
 import { measureFlowPeaks, type FlowPeaks } from './flowPeaks';
 import { aWaveShape, TRICUSPID_LAG_S, type CycleTimings } from './timing';
 
@@ -149,6 +150,8 @@ export interface CycleState {
   contraction: number;
   /** Mitral valve opening 0..1 (driven by inflow). */
   mvOpen: number;
+  /** Effective area from simultaneous systolic regurgitant flow and velocity (cm²). */
+  mrEffectiveAreaCm2?: number;
   /** Aortic valve opening 0..1 (driven by ejection flow). */
   avOpen: number;
   /**
@@ -159,6 +162,8 @@ export interface CycleState {
   ejectionProgress?: number;
   /** Tricuspid / pulmonic openings mirror the left side with a small delay. */
   tvOpen: number;
+  /** Relaxation interval after semilunar closure, ending with early right ventricular filling. */
+  rvRelaxationWindow?: number;
   pvOpen: number;
   /**
    * Normalized instantaneous valve opening/closing snap speed (0..1, 0 when stationary or coapted),
@@ -308,6 +313,8 @@ export function cycleStateAt(
   const vol = sampleTable(tables.lvVolumeMl, p);
   const qmv = sampleTable(tables.mitralFlowMlps, p);
   const qao = sampleTable(tables.aorticFlowMlps, p);
+  const mrVelocity = sampleTable(tables.mrVelocityMps, p);
+  const mrFlow = sampleTable(tables.mrFlowMlps, p);
   const { mitral: qmvMax, tricuspid: qtvMax, aortic: qaoMax, pulmonary: qpvMax } = peaks;
   const t = p * tables.rrS;
   const tm = tables.timings;
@@ -345,9 +352,18 @@ export function cycleStateAt(
     lvVolumeMl: vol,
     contraction: (tables.edvMl - vol) / Math.max(tables.edvMl - tables.esvMl, 1e-6),
     mvOpen,
+    mrEffectiveAreaCm2: mrVelocity > 0.1 && mrFlow > 1 ? mrFlow / (100 * mrVelocity) : 0,
     avOpen,
     ejectionProgress: (t - tm.ejectionStartS) / Math.max(1e-3, tm.ejectionEndS - tm.ejectionStartS),
     tvOpen,
+    rvRelaxationWindow:
+      smoothstep(tm.ejectionEndS, tm.ejectionEndS + 0.018, t) *
+      (1 -
+        smoothstep(
+          tm.ejectionEndS + 0.45 * (tm.tricuspidOpenS - tm.ejectionEndS),
+          tm.tricuspidOpenS + 0.022,
+          t,
+        )),
     pvOpen,
     mvSnap,
     avSnap,

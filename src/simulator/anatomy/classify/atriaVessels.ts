@@ -1,5 +1,5 @@
 import { LA_POSTERIOR_FLOOR_DROP_CM, LA_POSTERIOR_RATIO } from '../laGeometry';
-import { Structure, Tissue } from '../tissue';
+import { Structure, Tissue, type TissueSample } from '../tissue';
 import { sdCapsule, sdRoundCone, smax } from '../sdf';
 import { latticeNoise3 } from '@/core/noise';
 import { setSample, type ClassifyCtx } from './context';
@@ -349,9 +349,13 @@ export function atrialScale(booster: number, reservoir: number, contraction: num
   return booster * (reservoir + (1 - reservoir) * contraction);
 }
 
-/** Right atrial radial scale under tamponade: late-diastolic collapse of `raCollapse` (0..1). */
-export function raCollapseScale(raCollapse: number): number {
-  return 1 - 0.35 * raCollapse;
+/** Backward displacement of the free wall (cm). Normalized transverse and axial distances
+ * taper the indentation to zero before the caval ostia and annulus. The septal side is fixed. */
+export function raFreeWallDisplacement(collapse: number, lateral: number, transverse: number, axial: number): number {
+  if (collapse <= 0 || lateral <= 0) return 0;
+  const side = Math.min(1, lateral / 0.58);
+  const patch = Math.max(0, 1 - transverse * transverse - axial * axial);
+  return 1.65 * collapse * side * side * (3 - 2 * side) * patch * patch;
 }
 
 /**
@@ -452,48 +456,7 @@ export function classifyAtrialVessels(
       );
       return true;
     }
-    const dHv = sdCapsule(x, y, z, A.hvA.x, A.hvA.y, A.hvA.z, A.hvB.x, A.hvB.y, A.hvB.z, 0.4);
-    if (dIvc < 0) {
-      setSample(out, Tissue.Blood, dIvc, 0, 0, 1, x, y, z, 0, Structure.Ivc);
-      return true;
-    }
-    // nor the caval wall across the mouth of the hepatic vein (it drew 0.14 cm there)
-    if (dIvc < 0.12 && dHv >= 0) {
-      setSample(
-        out,
-        Tissue.VesselWall,
-        -Math.min(dIvc, 0.12 - dIvc),
-        0,
-        0,
-        1,
-        x,
-        y,
-        z,
-        0,
-        Structure.Ivc,
-      );
-      return true;
-    }
-    if (dHv < 0) {
-      setSample(out, Tissue.Blood, dHv, 0, 0, 1, x, y, z, 0, Structure.HepaticVein);
-      return true;
-    }
-    if (dHv < 0.08) {
-      setSample(
-        out,
-        Tissue.VesselWall,
-        -Math.min(dHv, 0.08 - dHv),
-        0,
-        0,
-        1,
-        x,
-        y,
-        z,
-        0,
-        Structure.HepaticVein,
-      );
-      return true;
-    }
+    if (classifyInferiorCava(A, dIvc, x, y, z, out)) return true;
   }
   // coronary sinus: in the posterior atrioventricular groove above the mitral annulus, into the RA (decision 321)
   {
@@ -517,6 +480,60 @@ export function classifyAtrialVessels(
       );
       return true;
     }
+  }
+  return false;
+}
+
+/** Shared intrahepatic lumen, hepatic confluence and thin walls for both anatomies. */
+export function classifyInferiorCava(
+  A: AnchorsCached,
+  dIvc: number,
+  x: number,
+  y: number,
+  z: number,
+  out: TissueSample,
+): boolean {
+  const dHv = sdCapsule(x, y, z, A.hvA.x, A.hvA.y, A.hvA.z, A.hvB.x, A.hvB.y, A.hvB.z, 0.4);
+  if (dIvc < 0) {
+    setSample(out, Tissue.Blood, dIvc, 0, 0, 1, x, y, z, 0, Structure.Ivc);
+    return true;
+  }
+  // nor the caval wall across the mouth of the hepatic vein (it drew 0.14 cm there)
+  if (dIvc < 0.12 && dHv >= 0) {
+    setSample(
+      out,
+      Tissue.VesselWall,
+      -Math.min(dIvc, 0.12 - dIvc),
+      0,
+      0,
+      1,
+      x,
+      y,
+      z,
+      0,
+      Structure.Ivc,
+    );
+    return true;
+  }
+  if (dHv < 0) {
+    setSample(out, Tissue.Blood, dHv, 0, 0, 1, x, y, z, 0, Structure.HepaticVein);
+    return true;
+  }
+  if (dHv < 0.08) {
+    setSample(
+      out,
+      Tissue.VesselWall,
+      -Math.min(dHv, 0.08 - dHv),
+      0,
+      0,
+      1,
+      x,
+      y,
+      z,
+      0,
+      Structure.HepaticVein,
+    );
+    return true;
   }
   return false;
 }

@@ -1,3 +1,4 @@
+import { venaContractaPlacement } from '@/simulator/measurements/mitralVenaContracta';
 import type { SimOutput } from '@/simulator/core/protocol';
 import type { Measurement } from '@/simulator/measurements/types';
 import { getMeasurementSpec, type MeasurementSpec } from '@/simulator/measurements/protocol';
@@ -89,6 +90,7 @@ export function pointInPolygon(x: number, y: number, pts: { x: number; y: number
 
 export interface CaptureExtras {
   verifiedTrEnvelope?: boolean;
+  verifiedMitralEnvelope?: boolean;
   verifiedLvotEnvelope?: boolean;
   lvotView?: 'a5c' | 'a3c';
   segment?: [{ x: number; y: number }, { x: number; y: number }];
@@ -115,6 +117,7 @@ export function evaluateCapture(
     phaseMarks,
     gate: hud.gate,
     verifiedTrEnvelope: extras.verifiedTrEnvelope,
+    verifiedMitralEnvelope: extras.verifiedMitralEnvelope,
     verifiedLvotEnvelope: extras.verifiedLvotEnvelope,
     userAssisted: extras.userAssisted,
   };
@@ -122,6 +125,13 @@ export function evaluateCapture(
     const s = segmentStructures(hud, extras.segment[0], extras.segment[1]);
     ctx.segmentStructures = s.along;
     ctx.segmentEndsOutside = s.ends;
+    if (spec.id === 'mr-vena-contracta')
+      ctx.mitralNeckPlacement = venaContractaPlacement(
+        hud.mitralNeck,
+        extras.segment[0],
+        extras.segment[1],
+        hud.sector.pxPerCm,
+      );
   }
   if (extras.contour) ctx.segmentStructures = contourStructures(hud, extras.contour);
   if (spec.tool === 'simpson' && spec.placement)

@@ -24,7 +24,9 @@ describe('3D navigator heart meshes, AO, physiological groups & coronaries', () 
     for (const id of [
       'lv-myocardium',
       'left-atrium',
+      'la-cavity',
       'right-atrium',
+      'ra-cavity',
       'aortic-root',
       'pulmonary-artery',
       'venae-cavae',
@@ -41,6 +43,8 @@ describe('3D navigator heart meshes, AO, physiological groups & coronaries', () 
       }
     }
 
+    assert.notEqual(byId.get('left-atrium')!.color, byId.get('la-cavity')!.color);
+    assert.ok(groups.indexOf(byId.get('la-cavity')!) > groups.indexOf(byId.get('left-atrium')!));
     // Unified biventricular myocardium: no detached separate rv-myocardium overhang shell
     assert.equal(byId.has('rv-myocardium'), false);
 

@@ -16,6 +16,11 @@ export interface VtiSummary {
   peakGradientMmHg: number;
 }
 
+/** Time average of 4v² between two signed velocities on a linear spectral segment. */
+export function meanGradientOnSegment(a: number, b: number): number {
+  return (4 / 3) * (a * a + a * b + b * b);
+}
+
 export function summarizeEnvelope(velocitiesMps: readonly number[], dtS: number): VtiSummary {
   const vel = velocitiesMps.map(Math.abs);
   const vmaxMps = vel.length ? Math.max(...vel) : 0;

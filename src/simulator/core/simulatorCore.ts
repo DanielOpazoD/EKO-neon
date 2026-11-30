@@ -6,7 +6,7 @@ import {
   type HeartModel,
   type HeartPose,
 } from '@/simulator/anatomy/heartModel';
-import type { AssetFetcher } from '@/simulator/anatomy/roderoAsset';
+import { fetchFromAppBase, type AssetFetcher } from '@/simulator/anatomy/roderoAsset';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import { CardiacClock } from '@/simulator/cardiac-cycle/clock';
 import { cycleStateAt, type BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
@@ -191,6 +191,8 @@ export class SimulatorCore {
     // an experimental asset arriving (the Rodero heart, the Cole kernels) changes what the beam meets: the frames cached by
     // pose and the strip's caches by ray and bin were formed without it
     this.experimental = new ExperimentalLoaders(options.fetchAsset ?? fetchFromAppBase, () => {
+      this.flow = this.buildFlow();
+      this.rememberBeat();
       this.atlas.invalidate();
       this.restartStrips(this.input.frozen);
     });
@@ -256,14 +258,14 @@ export class SimulatorCore {
     );
     this.tablesBeat = c.beatIndex;
     this.tablesVersion++;
-    if (rebuildFlow)
-      this.flow = buildFlowParams(this.caseDef, this.heart, this.tables, this.thorax);
+    if (rebuildFlow) this.flow = this.buildFlow();
   }
 
-  private buildFlow(): FlowFieldParams {
+  private buildFlow(anatomy = this.input.anatomy): FlowFieldParams {
     heartLandmarks(this.heart);
     computeHeartPose(this.heart, cycleStateAt(this.tables, 0));
-    return buildFlowParams(this.caseDef, this.heart, this.tables, this.thorax);
+    const native = this.experimental.roderoHeart(anatomy, this.heart, this.tables);
+    return buildFlowParams(this.caseDef, this.heart, this.tables, this.thorax, native?.vh);
   }
 
   private rememberBeat(): void {
@@ -330,6 +332,8 @@ export class SimulatorCore {
     if (input.rendererBackend !== this.input.rendererBackend || anatomyChanged) {
       this.backend = this.pickBackend(input.rendererBackend, input.anatomy ?? 'analytic');
       if (anatomyChanged) {
+        this.flow = this.buildFlow(input.anatomy ?? 'analytic');
+        this.rememberBeat();
         // another heart: a new acquisition, or the strip's caches keyed by ray (anatomy is not in the key) kept serving
         // CW columns traced through the other one
         this.atlas.invalidate();
@@ -787,6 +791,7 @@ export class SimulatorCore {
         modelVersion: this.modelVersion,
         tablesVersion: this.tablesVersion,
         phaseMarks: this.phaseMarks(),
+        anatomy: scene.heartClassifier ? 'rodero' : 'analytic',
         stripAcquisitionId: isStripModality(inp.modality) ? this.strips.historyId : null,
         colorTimeS:
           inp.modality === 'color' && Number.isFinite(this.colorDriver.lastTimeS)
@@ -889,6 +894,7 @@ export class SimulatorCore {
   request(req: SimRequest): SimResponse | null {
     if (req.kind === 'gpuContext') return this.forceGpuContext(req.action);
     return routeSimRequest(req, {
+      flow: this.flow,
       input: this.input,
       displayedFrame: this.displayedFrame,
       display: this.display,
@@ -1047,10 +1053,3 @@ export interface SimulatorCoreOptions {
   /** Wall clock (ms) the GPU recovery spaces its attempts by; `performance.now` by default. */
   now?: () => number;
 }
-
-/** The app's assets, fetched under its base URL (the worker's and the page's). */
-const fetchFromAppBase: AssetFetcher = async (path) => {
-  const r = await fetch(`${import.meta.env.BASE_URL}${path}`);
-  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-  return r.arrayBuffer();
-};

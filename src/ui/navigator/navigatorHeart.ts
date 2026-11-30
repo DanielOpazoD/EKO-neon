@@ -388,6 +388,8 @@ export function createHeartMeshes(
             stencilZPass: THREE.ReplaceStencilOp,
           });
           const cap = new THREE.Mesh(new THREE.PlaneGeometry(45, 45), capMat);
+          cap.name = g.id;
+          stencil.name = g.id;
           cap.renderOrder = 11 + capOrder * 2;
           scene.add(stencil, cap);
           capByGroup.set(g.id, { stencil, cap });
@@ -411,6 +413,8 @@ export function createHeartMeshes(
       'coronary-veins': layers.heart && !segments.on,
       'lv-cavity': showInnerBlood,
       'rv-cavity': showInnerBlood,
+      'la-cavity': showInnerBlood,
+      'ra-cavity': showInnerBlood,
       'left-atrium': layers.chambers,
       'right-atrium': layers.chambers,
       atria: layers.chambers,
@@ -486,11 +490,15 @@ function createPlaneStencilGroup(
     clippingPlanes: [plane],
   });
   const backMat = baseMat.clone();
+  // Material.clone() copies each Plane. Both stencil passes must follow the live
+  // transducer plane, including after a fan, while the cap is positioned on that plane.
+  backMat.clippingPlanes = baseMat.clippingPlanes;
   backMat.side = THREE.BackSide;
   backMat.stencilFail = backMat.stencilZFail = backMat.stencilZPass = THREE.IncrementWrapStencilOp;
   const backMesh = new THREE.Mesh(geometry, backMat);
   backMesh.renderOrder = renderOrder;
   const frontMat = baseMat.clone();
+  frontMat.clippingPlanes = baseMat.clippingPlanes;
   frontMat.side = THREE.FrontSide;
   frontMat.stencilFail =
     frontMat.stencilZFail =

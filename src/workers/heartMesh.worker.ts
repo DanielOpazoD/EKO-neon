@@ -1,3 +1,8 @@
+import { v3 } from '@/core/vec3';
+import type { AnatomyChoice } from '@/simulator/core/protocol';
+import type { HeartPose } from '@/simulator/anatomy/heartPose';
+import type { VolumeHeart } from '@/simulator/anatomy/volumeHeart';
+import { fetchFromAppBase } from '@/simulator/anatomy/roderoAsset';
 import type { CaseDefinition } from '@/cases/schema';
 import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
@@ -24,6 +29,7 @@ import { computeAnteriorRibClearanceCm } from '@/ui/navigator/thoraxClearance';
  * set. A 3D heart standing still next to a beating image is the first thing that gives the model away.
  */
 export interface MeshRequest {
+  anatomy?: AnatomyChoice;
   caseDef: CaseDefinition;
   patient: PatientState;
   stepCm: number;
@@ -103,11 +109,11 @@ export interface MeshReply {
   ms: number;
 }
 
-self.onmessage = (ev: MessageEvent<MeshRequest>) => {
-  const { caseDef, patient, stepCm, phases } = ev.data;
+self.onmessage = async (ev: MessageEvent<MeshRequest>) => {
+  const { caseDef } = ev.data;
   const caseId = caseDef.id;
   try {
-    buildAllPhases(caseDef, patient, stepCm, phases);
+    await buildAllPhases(ev.data);
   } catch (e) {
     const reply: MeshError = {
       caseId,
@@ -117,17 +123,22 @@ self.onmessage = (ev: MessageEvent<MeshRequest>) => {
   }
 };
 
-function buildAllPhases(
-  caseDef: CaseDefinition,
-  patient: PatientState,
-  stepCm: number,
-  phases: number[],
-): void {
+async function buildAllPhases({ caseDef, patient, stepCm, phases, anatomy }: MeshRequest): Promise<void> {
   const caseId = caseDef.id;
   const { heart, thorax, tables } = buildCaseModels(caseDef, patient);
   const edPose = computeHeartPose(heart, cycleStateAt(tables, 0));
   const sysPose = computeHeartPose(heart, cycleStateAt(tables, 0.28));
-  const ribClearanceCm = computeAnteriorRibClearanceCm(heart, thorax, [edPose, sysPose]);
+  let ct: VolumeHeart | undefined;
+  if (anatomy === 'rodero') {
+    const [{ loadRoderoVolume }, { volumeHeart }] = await Promise.all([
+      import('@/simulator/anatomy/roderoAsset'),
+      import('@/simulator/anatomy/volumeHeart'),
+    ]);
+    ct = volumeHeart(await loadRoderoVolume(fetchFromAppBase), heart, edPose);
+  }
+  const classifierFor = ct && ((pose: HeartPose) =>
+    ct.classifier({ apparatus: pose, motion: { pose, endDiastole: edPose } }));
+  const ribClearanceCm = computeAnteriorRibClearanceCm(heart, thorax, [edPose, sysPose], classifierFor);
   const model: NavigatorModel = {
     kind: 'model',
     caseId,
@@ -144,7 +155,7 @@ function buildAllPhases(
       .map((l) => ({
         id: l.id,
         label: SHORT_LABELS[l.id] ?? l.label,
-        p: heartToTorso(heart.frame, l.p),
+        p: heartToTorso(heart.frame, ct && l.id === 'la' ? v3(...ct.leftAtrialCentre) : ct && l.id === 'ra' ? v3(...ct.rightAtrialCentre) : l.p),
       })),
     ribClearanceCm,
   };
@@ -156,6 +167,7 @@ function buildAllPhases(
     // Thoracic aorta moves minimally across the beat: extract once on phase 0 and reuse across phases
     const groups = buildHeartMeshes(heart, pose, {
       stepCm,
+      heartClassifier: classifierFor?.(pose),
       thorax,
       includeAorta: i === 0,
       includeCoronaries: true,

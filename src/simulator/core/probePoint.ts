@@ -1,14 +1,10 @@
 import type { BeamFrame } from '@/simulator/probe/pose';
-import { classifyHeart, type HeartModel } from '@/simulator/anatomy/heartModel';
+import { type HeartModel } from '@/simulator/anatomy/heartModel';
 import type { HeartPose } from '@/simulator/anatomy/heartPose';
 import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
-import {
-  classifyThorax,
-  descAortaScale,
-  isAnteriorLung,
-  type ThoraxModel,
-} from '@/simulator/anatomy/thoraxModel';
-import { makeSample, Structure, Tissue } from '@/simulator/anatomy/tissue';
+import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
+import { sceneClassifier, type HeartClassifier } from '@/simulator/anatomy/sceneClassifier';
+import { makeSample, Structure } from '@/simulator/anatomy/tissue';
 import { ctx as classifyCtx } from '@/simulator/anatomy/classify/context';
 import type { ProbePointInfo } from './protocol';
 
@@ -28,6 +24,7 @@ export function probePointAt(
   rCm: number,
   thetaRad: number,
   phase: number,
+  heartClassifier?: HeartClassifier,
 ): ProbePointInfo {
   const ct = Math.cos(thetaRad),
     sn = Math.sin(thetaRad);
@@ -42,6 +39,7 @@ export function probePointAt(
       z: beam.origin.z + (beam.forward.z * ct + beam.lateral.z * sn) * rCm,
     },
     phase,
+    heartClassifier,
   );
 }
 
@@ -56,6 +54,7 @@ export function probeTorsoPointAt(
   beam: BeamFrame,
   p: { x: number; y: number; z: number },
   phase: number,
+  heartClassifier?: HeartClassifier,
 ): ProbePointInfo {
   const dx = p.x - beam.origin.x,
     dy = p.y - beam.origin.y,
@@ -65,24 +64,9 @@ export function probeTorsoPointAt(
   const off = dx * beam.normal.x + dy * beam.normal.y + dz * beam.normal.z;
   const h = torsoToHeart(heart.frame, p);
   const q = sample;
-  let inHeart = false;
-  if (isAnteriorLung(thorax, p.x, p.y, p.z)) {
-    q.tissue = Tissue.Lung;
-    q.structure = Structure.Lung;
-    q.sdf = -1;
-  } else if (classifyHeart(heart, pose, h.x, h.y, h.z, q)) inHeart = true;
-  else
-    classifyThorax(
-      thorax,
-      p.x,
-      p.y,
-      p.z,
-      q,
-      q.sdf,
-      descAortaScale(thorax, pose.state.aorticPressure),
-    );
+  const inHeart = sceneClassifier({ heart, thorax, heartPose: pose, heartClassifier })(p.x, p.y, p.z, q) === 2;
   const nearRoot =
-    inHeart &&
+    inHeart && !heartClassifier &&
     (q.structure === Structure.AorticRoot ||
       q.structure === Structure.Lvot ||
       q.structure === Structure.AorticValve) &&

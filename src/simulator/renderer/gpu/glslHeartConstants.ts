@@ -5,6 +5,9 @@ import {
   LA_FLOOR_Y_CM,
   LA_POSTERIOR_FLOOR_DROP_CM,
   LA_POSTERIOR_RATIO,
+  LA_DOME_TRANSVERSE,
+  LA_DOME_AP,
+  LA_POSTERIOR_CURVATURE,
   LA_SEPTAL_FLAT_CM,
   LA_TOUCH_CM,
   LA_LATERAL_HINGE_CM,
@@ -128,6 +131,9 @@ const int LV_PROF_BINS = ${LV_PROF_BINS};
 // the fixed pericardial sac over an effusion, tabulated per case (classify/pericardium.ts ParietalSac)
 const int SAC_AZ_BINS = ${PARIETAL_AZ_BINS};
 const int SAC_POLAR_BINS = ${PARIETAL_POLAR_BINS};
+const float LA_DOME_TRANSVERSE = ${f(LA_DOME_TRANSVERSE)};
+const float LA_DOME_AP = ${f(LA_DOME_AP)};
+const float LA_POSTERIOR_CURVATURE = ${f(LA_POSTERIOR_CURVATURE)};
 const float LA_POSTERIOR_RATIO = ${f(LA_POSTERIOR_RATIO)};
 const float LA_POSTERIOR_FLOOR_DROP_CM = ${f(LA_POSTERIOR_FLOOR_DROP_CM)};
 const float LA_FLOOR_Y_CM = ${f(LA_FLOOR_Y_CM)};

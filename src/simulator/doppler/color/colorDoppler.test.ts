@@ -29,7 +29,7 @@ import {
 import { allocPolarFrame, type PolarFrameSpec } from '@/simulator/renderer/types';
 import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { softTissueTransmission } from '@/simulator/renderer/acoustic/acoustics';
-import { mrWallJetCentre } from '@/simulator/doppler/flow-primitives/regurgitantJets';
+import { mitralRegurgitantOrigin, mrWallJetCentre } from '@/simulator/doppler/flow-primitives/regurgitantJets';
 import { loadCaseById } from '@/cases';
 import { makeAfTestCase } from '@/cases/testFixtures';
 import { normalExcellentCase } from '@/cases/normal-excellent';
@@ -366,12 +366,9 @@ test('flowField reflects aortic stenosis jet acceleration and severe MR systolic
     flow: ReturnType<typeof buildFlowParams>,
     hp: ReturnType<typeof computeHeartPose>,
   ): [number, number, number] => {
-    const dir = flow.mrJetDirRad;
-    return [
-      flow.mvCenter.x + Math.sin(dir) * 1.0,
-      flow.mvCenter.y,
-      hp.zAnn - Math.cos(dir) * 1.0,
-    ];
+    const o = mitralRegurgitantOrigin(flow, hp);
+    const d = mrJetInitialDirection(flow.mrJetDirRad);
+    return [o.x + d.x, o.y + d.y, o.z + d.z];
   };
   const normalLa = sampleMidSystole(normal, mrSamplePoint);
   const mrLa = sampleMidSystole(severeMr, mrSamplePoint);
@@ -386,11 +383,10 @@ test('flowField reflects aortic stenosis jet acceleration and severe MR systolic
   const pisaPt = (
     flow: ReturnType<typeof buildFlowParams>,
     hp: ReturnType<typeof computeHeartPose>,
-  ): [number, number, number] => [
-    flow.mvCenter.x,
-    flow.mvCenter.y,
-    hp.zAnn + 0.85,
-  ];
+  ): [number, number, number] => {
+    const o = mitralRegurgitantOrigin(flow, hp);
+    return [o.x, o.y, o.z + 0.85];
+  };
   const mrPisa = sampleMidSystole(severeMr, pisaPt);
   const mrPisaSpeed = Math.hypot(mrPisa.vx, mrPisa.vy, mrPisa.vz);
   assert.ok(
@@ -653,9 +649,7 @@ test('eccentric MR splits LA regurgitant jet and LV PISA cleanly along the anato
     models.heart,
     cycleStateAt(models.tables, sysPhase, flow.flowPeaks),
   );
-  const ox = flow.mvCenter.x;
-  const oy = flow.mvCenter.y;
-  const oz = hp.zAnn - 0.1;
+  const {x: ox, y: oy, z: oz} = mitralRegurgitantOrigin(flow,hp);
   const fs: FlowSample = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 };
 
   // Symmetric LV-side points at equal distance from mitral orifice (dx = ±0.55, dz = +0.35):
@@ -1229,10 +1223,11 @@ test('sampleFlow anatomical chamber containment blocks cross-septal and cross-wa
   const mrFlow = buildFlowParams(mrCase, mrModels.heart, mrModels.tables, mrModels.thorax);
   const mrHp = computeHeartPose(mrModels.heart, cycleStateAt(mrModels.tables, 0.2, mrFlow.flowPeaks));
   // Point along the 3D anteromedial MR jet trajectory 1.5 cm into the atrial level
+  const mrOrigin = mitralRegurgitantOrigin(mrFlow,mrHp);
   const mrDir = mrJetInitialDirection(mrFlow.mrJetDirRad);
-  const jx = mrFlow.mvCenter.x + mrDir.x * 1.5;
-  const jy = mrFlow.mvCenter.y + mrDir.y * 1.5;
-  const jz = mrHp.zAnn - 0.1 + mrDir.z * 1.5;
+  const jx = mrOrigin.x + mrDir.x * 1.5;
+  const jy = mrOrigin.y + mrDir.y * 1.5;
+  const jz = mrOrigin.z + mrDir.z * 1.5;
   sampleFlow(mrFlow, mrModels.tables, mrHp, 0.2, jx, jy, jz, fs, Structure.LaCavity);
   const laSpeed = Math.hypot(fs.vx, fs.vy, fs.vz);
   assert.ok(laSpeed > 1.5, `Expected strong MR jet in LaCavity, got ${laSpeed.toFixed(2)} m/s`);
@@ -1597,13 +1592,14 @@ test('eccentric MR steers in 3D (anteromedial prolapse, posterolateral SAM) with
   const mvpModels = buildCaseModels(mvpCase, REST_PATIENT);
   const mvpFlow = buildFlowParams(mvpCase, mvpModels.heart, mvpModels.tables, mvpModels.thorax);
   const mvpHp = computeHeartPose(mvpModels.heart, cycleStateAt(mvpModels.tables, 0.2, mvpFlow.flowPeaks));
+  const mvpOrigin = mitralRegurgitantOrigin(mvpFlow,mvpHp);
   const mvpDir = mrJetInitialDirection(mvpFlow.mrJetDirRad);
   assert.ok(mvpDir.x < -0.3 && mvpDir.y > 0.3 && mvpDir.z < -0.75, 'MVP MR should steer anteromedially (+y, -x, -z)');
 
   // Sample in anterior LA (PLAX anteromedial Coanda zone, y > mvCenter.y, z < zAnn)
-  const pX = mvpFlow.mvCenter.x + mvpDir.x * 1.4;
-  const pY = mvpFlow.mvCenter.y + mvpDir.y * 1.4;
-  const pZ = mvpHp.zAnn - 0.1 + mvpDir.z * 1.4;
+  const pX = mvpOrigin.x + mvpDir.x * 1.4;
+  const pY = mvpOrigin.y + mvpDir.y * 1.4;
+  const pZ = mvpOrigin.z + mvpDir.z * 1.4;
   sampleFlow(mvpFlow, mvpModels.tables, mvpHp, 0.2, pX, pY, pZ, fs, Structure.LaCavity);
   assert.ok(
     fs.present === 1 && fs.vy > 0.8 && fs.vx < -0.8 && fs.dispersion > 0.35,
@@ -1628,9 +1624,9 @@ test('eccentric MR steers in 3D (anteromedial prolapse, posterolateral SAM) with
     mvpModels.tables,
     mvpHp,
     0.2,
-    mvpFlow.mvCenter.x + mvpDir.x * (wallPt.hitAlong + 0.8),
-    mvpFlow.mvCenter.y + mvpDir.y * (wallPt.hitAlong + 0.8),
-    mvpHp.zAnn - 0.1 + mvpDir.z * (wallPt.hitAlong + 0.8),
+    mvpOrigin.x + mvpDir.x * (wallPt.hitAlong + 0.8),
+    mvpOrigin.y + mvpDir.y * (wallPt.hitAlong + 0.8),
+    mvpOrigin.z + mvpDir.z * (wallPt.hitAlong + 0.8),
     fs,
     Structure.LaCavity,
   );
@@ -1641,6 +1637,7 @@ test('eccentric MR steers in 3D (anteromedial prolapse, posterolateral SAM) with
   const hocmModels = buildCaseModels(hocmCase, REST_PATIENT);
   const hocmFlow = buildFlowParams(hocmCase, hocmModels.heart, hocmModels.tables, hocmModels.thorax);
   const hocmHp = computeHeartPose(hocmModels.heart, cycleStateAt(hocmModels.tables, 0.34, hocmFlow.flowPeaks));
+  const hocmOrigin = mitralRegurgitantOrigin(hocmFlow,hocmHp);
   const samDir = mrJetInitialDirection(hocmFlow.mrJetDirRad);
   assert.ok(samDir.x > 0.3 && samDir.y < -0.3, 'SAM MR should steer posterolaterally (+x, -y, -z)');
   sampleFlow(
@@ -1648,9 +1645,9 @@ test('eccentric MR steers in 3D (anteromedial prolapse, posterolateral SAM) with
     hocmModels.tables,
     hocmHp,
     0.34,
-    hocmFlow.mvCenter.x + samDir.x * 1.4,
-    hocmFlow.mvCenter.y + samDir.y * 1.4,
-    hocmHp.zAnn - 0.1 + samDir.z * 1.4,
+    hocmOrigin.x + samDir.x * 1.4,
+    hocmOrigin.y + samDir.y * 1.4,
+    hocmOrigin.z + samDir.z * 1.4,
     fs,
     Structure.LaCavity,
   );
@@ -1664,7 +1661,8 @@ test('eccentric MR steers in 3D (anteromedial prolapse, posterolateral SAM) with
   const hfModels = buildCaseModels(hfCase, REST_PATIENT);
   const hfFlow = buildFlowParams(hfCase, hfModels.heart, hfModels.tables, hfModels.thorax);
   const hfHp = computeHeartPose(hfModels.heart, cycleStateAt(hfModels.tables, 0.25, hfFlow.flowPeaks));
-  sampleFlow(hfFlow, hfModels.tables, hfHp, 0.25, hfFlow.mvCenter.x, hfFlow.mvCenter.y, hfHp.zAnn - 1.6, fs, Structure.LaCavity);
+  const hfOrigin = mitralRegurgitantOrigin(hfFlow,hfHp);
+  sampleFlow(hfFlow, hfModels.tables, hfHp, 0.25, hfOrigin.x, hfOrigin.y, hfOrigin.z - 1.5, fs, Structure.LaCavity);
   assert.ok(
     fs.present === 1 && Math.abs(fs.vx) < 0.05 && Math.abs(fs.vy) < 0.05 && fs.vz < -2.0,
     `Expected symmetric central functional MR jet along -z, got (${fs.vx.toFixed(2)}, ${fs.vy.toFixed(2)}, ${fs.vz.toFixed(2)})`,

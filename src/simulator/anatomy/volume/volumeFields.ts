@@ -56,6 +56,8 @@ export const LABELS: Record<number, [Tissue, Structure]> = {
   40: [Tissue.Myocardium, Structure.PapillaryMuscle],
   41: [Tissue.Myocardium, Structure.RvPapillary],
   42: [Tissue.Myocardium, Structure.ModeratorBand],
+  43: [Tissue.Blood, Structure.RaAppendage],
+  44: [Tissue.Myocardium, Structure.RaAppendage],
   37: [Tissue.Fibrous, Structure.MitralAnnulus],
   38: [Tissue.Fibrous, Structure.TricuspidAnnulus],
   39: [Tissue.Fibrous, Structure.AortomitralCurtain],
@@ -118,7 +120,7 @@ export const LEFT_HOSTS = new Set([7, 31, 33]);
 
 export const ATRIAL_TISSUE = [
   new Set([33, 3, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22]),
-  new Set([34, 4, 16, 17, 23, 24]),
+  new Set([34, 4, 16, 17, 23, 24, 43, 44]),
 ];
 
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -202,7 +204,11 @@ export function edt(dims: V3, feature: (v: number) => boolean): Float32Array {
  * The volume's fields over labels the caller owns (the bound heart's copy): the fibrous annuli and the groove fat written
  * into them, the distance beyond the epicardium and to the nearest interface (mm).
  */
-export function volumeFields(h: LabelVolumeHeader, label: Uint8Array): Fields {
+export function volumeFields(
+  h: LabelVolumeHeader,
+  label: Uint8Array,
+  fitChambers?: () => void,
+): Fields {
   const dims = h.dims;
   const [nx, ny] = dims;
   const vox = h.voxelMm;
@@ -379,6 +385,9 @@ export function volumeFields(h: LabelVolumeHeader, label: Uint8Array): Fields {
       apply(changes);
     }
   }
+  // Fit the complete atrial body, including the reconstructed atrioventricular junction,
+  // before deriving the common CPU/GPU distances, tissue normals and groove fat.
+  fitChambers?.();
   // epicardial fat in the grooves
   const r = EPI_CLOSING_MM / vox;
   const dOut = edt(dims, (v) => label[v] !== 0);

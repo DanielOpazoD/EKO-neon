@@ -211,6 +211,7 @@ const SCALARS = [
   'PV_T',
   'LA_RESERVOIR',
   'RA_RESERVOIR',
+  'RA_BODY_SCALE',
   'IAS_X',
   'FOSSA_Y',
   'FOSSA_Z',
@@ -574,6 +575,7 @@ export function packScene(
   set('RV_PAP_AZ', A.rvPapAz);
   set('LA_RESERVOIR', A.laReservoir);
   set('RA_RESERVOIR', A.raReservoir);
+  set('RA_BODY_SCALE', heart.raBodyScale ?? 1);
   set('IAS_X', A.iasX);
   set('FOSSA_Y', A.fossaY);
   set('FOSSA_Z', A.fossaZ);

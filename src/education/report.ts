@@ -1,4 +1,5 @@
 import { describeLvotPw, describeLvotWindows } from '@/simulator/measurements/lvotSurvey';
+import { sameAcquisitionStudy, sameCineProbePosition } from '@/simulator/measurements/acquisitionPose';
 import { trAcquisitionView } from '@/simulator/windows/viewLabels';
 import { modelDiastolicAssessment, modelPulmonaryAssessment } from './modelInterpretation';
 import { rangeFlag, rangeText } from '@/clinical/guidelines/normalRanges';
@@ -156,6 +157,19 @@ export function buildEducationalReport(
   return { studyQuality, rows, derived, impression };
 }
 
+/** Average validated mitral tracings within the most recently used window. */
+export function measuredMitralGradient(ms: Measurement[]) {
+  const verified = ms.filter(m => m.measurementId === 'mitral-vti' && m.modality === 'cw' &&
+    m.mitralCwRhythm && m.rrS && Number.isFinite(m.derived?.meanGradientMmHg) &&
+    !m.technique?.findings.some(f => f.level === 'invalid'));
+  const last = verified.at(-1);
+  if (!last) return null;
+  // Repeated measures of the same beat count once. Keep one acoustic window and rhythm.
+  const group = verified.filter(m => m.sourceViewId === last.sourceViewId && m.mitralCwRhythm === last.mitralCwRhythm)
+    .map(m => ({...m, value: m.derived!.meanGradientMmHg!, units: 'mmHg'}));
+  return aggregateProtocolMeasurement(group, 'mitral-vti');
+}
+
 /** A gradient belongs to the single CW beat whose subaortic crest was verified and marked. */
 export function measuredDynamicLvot(ms: readonly Measurement[]): Measurement | null {
   for (let i = ms.length - 1; i >= 0; i--) {
@@ -175,23 +189,38 @@ export function measuredDynamicLvot(ms: readonly Measurement[]): Measurement | n
 }
 
 /** Latest protocol measurement value by id. */
-function latest(ms: Measurement[], id: string): Measurement | null {
+function latest(ms: readonly Measurement[], id: string): Measurement | null {
   for (let i = ms.length - 1; i >= 0; i--) if (ms[i]!.measurementId === id) return ms[i]!;
   return null;
 }
 
 /** PSVD requires two measured phases of the cava from the same study. */
 export function measuredRightAtrialPressure(
-  ms: Measurement[],
+  ms: readonly Measurement[],
+  reference?: Measurement['acquisition'],
 ): ReturnType<typeof rightAtrialPressure> | null {
   const exp = latest(ms, 'ivc-diameter'),
     insp = latest(ms, 'ivc-diameter-inspiration');
-  if (!exp || !insp || !(exp.value > 0) || !(insp.value > 0)) return null;
+  if (
+    !exp ||
+    !insp ||
+    !Number.isFinite(exp.value) ||
+    !Number.isFinite(insp.value) ||
+    !(exp.value > 0) ||
+    !(insp.value > 0)
+  )
+    return null;
   const a = exp.acquisition,
     b = insp.acquisition;
   if (
-    (a?.caseId && b?.caseId && a.caseId !== b.caseId) ||
-    (a?.sessionEpoch !== undefined && b?.sessionEpoch !== undefined && a.sessionEpoch !== b.sessionEpoch)
+    !sameAcquisitionStudy(a, b) || !sameAcquisitionStudy(a, reference) || !sameAcquisitionStudy(b, reference) ||
+    (a?.patient &&
+      b?.patient &&
+      (a.patient.position !== b.patient.position ||
+        Math.abs(a.patient.headElevationDeg - b.patient.headElevationDeg) > 1)) ||
+    (a?.patient && !['expiration', 'breath-hold'].includes(a.patient.respiration)) ||
+    (b?.patient && b.patient.respiration !== 'inspiration') ||
+    (a?.probe && b?.probe && !sameCineProbePosition(a.probe, b.probe))
   )
     return null;
   return rightAtrialPressure(exp.value, insp.value);
@@ -430,6 +459,16 @@ export function deriveCalculations(
       });
     }
   }
+  const mitral = measuredMitralGradient(ms);
+  if (mitral) {
+    const seconds = mitral.beats.reduce((sum, m) => sum + m.rrS!, 0);
+    const rate = Math.round(60 * mitral.beatCount / seconds);
+    const rhythm = mitral.latest.mitralCwRhythm === 'atrial-fibrillation' ? 'FA' : 'sinusal';
+    rows.push({id: 'mitral-mean-gradient', label: 'Gradiente medio transmitral (CW)',
+      value: mitral.value.toFixed(1) + ' mmHg', formula: 'Integral de 4v² / tiempo de llenado',
+      inputs: [rate + ' lpm', showViewFeedback ? rhythm : '', showViewFeedback ? mitral.latest.sourceViewId?.toUpperCase() : '',
+        mitral.beatCount + (mitral.beatCount === 1 ? ' latido' : ' latidos')].filter(Boolean).join(' · ')});
+  }
   const mitralPhtAgg = agg('mitral-pht');
   const mitralPht = mitralPhtAgg?.value ?? null;
   if (mitralPht !== null && mitralPht > 0)
@@ -484,8 +523,8 @@ export function deriveCalculations(
   }
   const ivcExp = latest(ms,'ivc-diameter')?.value ?? null;
   const ivcInsp = latest(ms,'ivc-diameter-inspiration')?.value ?? null;
-  if (ivcExp !== null && ivcExp > 0) {
-    const rap = rightAtrialPressure(ivcExp, ivcInsp);
+  const rap = measuredRightAtrialPressure(ms);
+  if (rap && ivcExp !== null && ivcExp > 0) {
     const collapsePct = ivcInsp !== null ? Math.max(0, (1 - ivcInsp / ivcExp) * 100) : null;
     rows.push({
       id: 'rap-ivc',
@@ -497,8 +536,7 @@ export function deriveCalculations(
   }
   const trAgg = agg('tr-vmax');
   const tr = trAgg?.value ?? null;
-  const rap = measuredRightAtrialPressure(ms);
-  if (tr !== null && rap) {
+  if (tr !== null && rap && measuredRightAtrialPressure(ms, trAgg?.latest.acquisition)) {
     const window = trAgg?.latest.trComparison?.window;
     rows.push({
       id: 'rvsp',

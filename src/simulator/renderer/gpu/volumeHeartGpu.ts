@@ -139,6 +139,14 @@ export function volumeHeartGpu(vh: VolumeHeart, endDiastole: HeartPose): HeartVo
       gl.uniform3fv(u(gl, prog, 'uVolFX'), d.frame.ex);
       gl.uniform3fv(u(gl, prog, 'uVolFY'), d.frame.ey);
       gl.uniform3fv(u(gl, prog, 'uVolFZ'), d.frame.ez);
+      const ivc = vh.ivcOffset;
+      gl.uniform4f(
+        u(gl, prog, 'uVolIvcOffset'),
+        ivc?.[0] ?? 0,
+        ivc?.[1] ?? 0,
+        ivc?.[2] ?? 0,
+        ivc ? 1 : 0,
+      );
       gl.uniform1f(u(gl, prog, 'uVolK'), d.k);
       gl.uniform1f(u(gl, prog, 'uVolL'), d.lvLength);
       gl.uniform2f(u(gl, prog, 'uVolApicalRamp'), d.apicalRamp[0], d.apicalRamp[1]);
@@ -181,6 +189,8 @@ export function volumeHeartGpu(vh: VolumeHeart, endDiastole: HeartPose): HeartVo
       gl.uniform1f(u(gl, prog, 'uVolTwist'), m.twist);
       gl.uniform1f(u(gl, prog, 'uVolRoof'), m.roof);
       gl.uniform1f(u(gl, prog, 'uVolRvRatio'), m.rvRatio);
+      gl.uniform2f(u(gl, prog, 'uVolRightMotion'), m.rvCollapse, m.septalShiftCm);
+      gl.uniform2f(u(gl, prog, 'uVolRaInversion'), m.raCollapse, vh.gpu().raMidZ);
       gl.uniform2f(u(gl, prog, 'uVolAtrialScale'), m.atrialScales[0] ?? 1, m.atrialScales[1] ?? 1);
       // the analytic cusps over the CT's annulus (decision 373)
       const w = vh.aorticWarp(pose);

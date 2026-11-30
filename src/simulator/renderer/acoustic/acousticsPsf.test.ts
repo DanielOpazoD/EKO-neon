@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  chestWallDiffuseHaze,
   chestWallNearEnvelope,
+  CLUTTER_HAZE,
   ELEVATION_FOCUS_CM,
   elevSideWeight,
   FOCUS_WAIST_ELEVATION_MM,
@@ -13,6 +15,8 @@ import {
   myoCvibGain,
   myoHelixGain,
   papillaryFibreGain,
+  rvSeptalDiffuseGain,
+  RIGHT_WALL_DIFFUSE,
   pleuralCoherence,
   pleuralIncidenceCos,
   refractionEdgeLossNp,
@@ -63,6 +67,17 @@ const SPEC: PolarFrameSpec = {
   focusCm: 8,
   elevationSamples: 1,
 };
+
+test('chest-wall haze falls with delay and harmonic reception while retaining a deep echo', () => {
+  for (const wall of [1.2, 2.6, 4.3]) {
+    assert.equal(chestWallDiffuseHaze(wall, wall, 1), CLUTTER_HAZE);
+    const fundamental = chestWallDiffuseHaze(11, wall, 0);
+    const harmonic = chestWallDiffuseHaze(11, wall, 1);
+    assert.ok(harmonic < fundamental && fundamental < CLUTTER_HAZE);
+    assert.ok(chestWallDiffuseHaze(8, wall, 1) > harmonic);
+    assert.ok(chestWallDiffuseHaze(20, wall, 1) > 0);
+  }
+});
 
 test('myoHelixGain reflects transmural fibre helix orientation (+60° endo, 0° mid, -60° epi)', () => {
   // Mid-wall (u = 0.5) has 0° circumferential fibres:
@@ -567,3 +582,13 @@ test('Phase 3 pericardial effusion produces calibrated posterior acoustic enhanc
 
 
 
+
+test('the RV-facing septum retains diffuse backscatter at grazing angles', () => {
+  const grazing = myoHelixGain(0, 1, 1);
+  assert.equal(rvSeptalDiffuseGain(grazing, -1), grazing);
+  assert.equal(rvSeptalDiffuseGain(grazing, 0.5), grazing);
+  const halfway = rvSeptalDiffuseGain(grazing, 0.75);
+  const surface = rvSeptalDiffuseGain(grazing, 1);
+  assert.ok(grazing < halfway && halfway < surface && surface < RIGHT_WALL_DIFFUSE);
+  assert.ok(rvSeptalDiffuseGain(1, 1) > surface);
+});

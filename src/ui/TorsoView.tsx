@@ -21,6 +21,8 @@ export function TorsoView() {
   const ref = useRef<HTMLDivElement>(null);
   const [dragAction, setDragAction] = useState<'probe' | 'camera'>('probe');
   const dragActionRef = useRef(dragAction);
+  const liveAnatomy = useSimStore((s) => s.anatomy);
+  const heartAnatomy = useHudStore((s) => s.hud?.frozen ? s.hud.acquisition?.anatomy ?? liveAnatomy : liveAnatomy);
   const caseId = useSimStore((s) => s.caseId);
   const split = useSimStore((s) => navigatorLayers(s).split);
   const anatomy = useSimStore((s) => modePolicy(s.mode).navigatorAnatomy);
@@ -37,12 +39,13 @@ export function TorsoView() {
     if (!el || webglError) return;
     return mountNavigatorScene(el, {
       caseId,
+      heartAnatomy,
       patient,
       dragAction: dragActionRef,
       zoom: zoomRef,
       camera: navigatorCamera,
     });
-  }, [caseId, patient, webglError]);
+  }, [caseId, heartAnatomy, patient, webglError]);
 
   const setDrag = (next: 'probe' | 'camera') => {
     dragActionRef.current = next;

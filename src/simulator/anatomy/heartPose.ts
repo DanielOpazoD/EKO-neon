@@ -50,7 +50,7 @@ import {
 } from './valveSkirt';
 import { meanWallThicknessCm, septalCrestFactor, septalShiftAt, wallThicknessAt } from './lvWall';
 import { lvRegionalMotion, regionalCavityOffset } from './lvGeometry';
-import { rvFloorZ, rvInflowSdf, rvRadii } from './rv';
+import { rvFloorZ, rvInflowSdf, rvRadialState, rvRadii } from './rv';
 import { anchorsCached } from './anchors';
 import type { HeartModel } from './heartModel';
 
@@ -126,6 +126,7 @@ export interface ChamberPose {
   tvAngleAnt: number;
   tvAnglePost: number;
   rvScale: number;
+  rvRadialTvZ?: number; // navigator-only damping of RV radial contraction
   tvZ: number; // tricuspid annulus displacement (TAPSE)
   pvZ: number; // outflow tract and pulmonary root displacement along the heart axis (decision 111)
   ivcCollapse: number; // inferior vena cava collapse this frame (fraction of its diameter; follows free breathing, decision 113)
@@ -173,6 +174,7 @@ function rvCollapseWindow(state: CycleState): number {
   // until it relaxes as it fills. A window fixed at 0.5 of the cycle fell inside the ejection whenever the heart rate
   // stretched systole (the tamponade's ends at 0.57): the free wall collapsed while the aortic valve was open.
   // the aortic valve's last quarter of closing stands for the closure of both semilunar valves
+  if (state.rvRelaxationWindow !== undefined) return state.rvRelaxationWindow * state.contraction;
   const a = Math.min(1, state.avOpen / RV_COLLAPSE_CLOSURE);
   return (1 - a * a * (3 - 2 * a)) * state.contraction;
 }
@@ -386,6 +388,7 @@ export function computeChamberPose(m: HeartModel, state: CycleState): ChamberPos
     papillaryTether(tipAL[0], tipAL[1], tipAL[2], antAnnX, antAnnY, antAnnZ, m.anatomy.mitral),
     papillaryTether(tipPM[0], tipPM[1], tipPM[2], antAnnX, antAnnY, antAnnZ, m.anatomy.mitral),
     state.ejectionProgress,
+    state.mrEffectiveAreaCm2,
   );
   {
     // inflow below the annulus: from the outline where it lies farthest outside the cavity profile, straight to just
@@ -721,7 +724,8 @@ export function computeChamberPose(m: HeartModel, state: CycleState): ChamberPos
     mvAnglePost,
     tvAngleAnt,
     tvAnglePost,
-    rvScale: 1 - 0.3 * state.contraction,
+    // The CT free wall follows the same case-dependent shortening and recoil as the analytic RV.
+    rvScale: 1 - 0.3 * A.rvRadialScale * rvRadialState(tvZ, A.rvTapseCm, state.contraction),
     // the displacement the leaflets hang from (RV longitudinal table, decision 106): returning the LV curve here left the
     // classifier's tricuspid plane up to 3.8 mm from the leaflets in mid-systole (decision 110)
     tvZ,

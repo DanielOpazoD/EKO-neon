@@ -17,6 +17,9 @@ import {
   laLateralWallBlend,
   LA_CORNER_FLAT_CM,
   LA_FLOOR_Y_CM,
+  LA_DOME_TRANSVERSE,
+  LA_DOME_AP,
+  LA_POSTERIOR_CURVATURE,
   laFootprintScale,
   laRootHold,
   LA_SEPTAL_FLAT_CM,
@@ -25,6 +28,7 @@ import {
   leftAtrialFreeSdf,
   RA_LA_MIN_CM,
 } from '../laGeometry';
+import { DESC_AORTA_X, DESC_AORTA_MAX_OUTER_R } from '../thoraxModel';
 import { Structure, Tissue } from '../tissue';
 import { sdCapsule, sdEllipsoid, smax, smin } from '../sdf';
 import { ROOT_EXCURSION } from '../heartFrame';
@@ -69,7 +73,7 @@ import {
   RA_VESTIBULE_SEPTAL_RAMP,
   RA_VESTIBULE_UNION_CM,
   RAA_ABOVE_FLOOR_CM,
-  raCollapseScale,
+  raFreeWallDisplacement,
   rightAppendageDistance,
   rightVeinDistance,
   svcDistance,
@@ -125,11 +129,20 @@ export {
   RAA_PASSIVE_SHARE,
   RAA_TIP_FROM_AV,
   RAA_TIP_R_CM,
-  raCollapseScale,
+  raFreeWallDisplacement,
   rightAppendageDistance,
   rightVeinDistance,
   svcDistance,
 } from './atriaVessels';
+
+/** Transport the wall grain with reservoir expansion, local indentation and tricuspid excursion. */
+function raWallMaterial(c: ClassifyCtx, freeX: number, radiusScale: number, top: number, bottom: number) {
+  const { x: cx, y: cy } = c.A.raCenter;
+  const basal = Math.max(0, Math.min(1, (c.z - top) / (bottom - top)));
+  c.out.mx = cx + (freeX - cx) / radiusScale;
+  c.out.my = cy + (c.y - cy) / radiusScale;
+  c.out.mz = c.z - c.hp.tvZ * (RA_ROOF_DESCENT_SHARE + (1 - RA_ROOF_DESCENT_SHARE) * basal);
+}
 
 /**
  * Atria (lengthen in systole as the annulus descends), interatrial septum, left atrial appendage, pulmonary veins,
@@ -149,7 +162,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   // kick and its hold until ejection shrink it further (laBooster)
   const bo = atrialScale(hp.laBooster, A.laReservoir, hp.state.contraction);
   // the right atrium's own (decision 330)
-  const boR = atrialScale(hp.laBooster, A.raReservoir, hp.state.contraction);
+  const boR = atrialScale(hp.laBooster, A.raReservoir, hp.state.contraction) * (m.raBodyScale ?? 1);
   atrialPoseCache(c, la, lr, bo, czL, rzL);
   // interatrial septum: muscular septum ~0.55 cm thinning to the fossa ovalis membrane. Its left face is flat (decision
   // 327): the fossa sinks on the right atrial side only. The fossa follows the base down, and the septum bows toward the
@@ -242,7 +255,17 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const faceOff = laMedialFaceOffset(gap, LA_SEPTAL_FLAT_CM);
   const dFlat = Math.max(xFace + faceOff - x, x - la.x, dCrossLa);
   const pn = A.laPostN;
-  const tPost = x * pn.x + y * pn.y + z * pn.z - A.laPostD;
+  // Limit free-wall remodelling as the pericardial space constrains the posterior reflection.
+  // This taper is a geometric assumption; the sac and clinical volume are fitted separately.
+  const free = 1 / (1 + 2 * m.anatomy.pericardium.effusionCm);
+  const domeFreedom = free * free;
+  const frame = m.frame;
+  const lateral = frame.origin.x + x * frame.ex.x + y * frame.ey.x + z * frame.ez.x - DESC_AORTA_X;
+  const across = Math.max(0, Math.abs(lateral) - 0.7 * DESC_AORTA_MAX_OUTER_R);
+  const curve = LA_POSTERIOR_CURVATURE * across * across / lr.y;
+  const tPost = x * pn.x + y * pn.y + z * pn.z - A.laPostD + domeFreedom * curve / (1 + 2 * curve / lr.y);
+  const ux = (x - la.x) / lr.x, uy = (y - la.y) / lr.y;
+  const dome = zTop + rzL * (0.15 + domeFreedom * (LA_DOME_TRANSVERSE * ux * ux + LA_DOME_AP * uy * uy)) - z;
   const sPost = (x - la.x) * pn.x + (y - la.y) * pn.y + (z - czL) * pn.z;
   const sFront = (x - la.x) * pn.x + (y - la.y) * pn.y;
   let dPost: number;
@@ -291,7 +314,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   );
   const dBodyPost = smin(smin(dFreeLa, dPost, 0.6), dLatWall, laLateralWallBlend(c.zHinge - z));
   const dLaBody = Math.max(
-    Math.min(dBodyPost, dCorner, dFossaLa, dFlat),
+    smax(Math.min(dBodyPost, dCorner, dFossaLa, dFlat), dome, 0.38 * domeFreedom),
     tPost,
     frontClear,
     faceKeep,
@@ -307,7 +330,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
     (rootClearFace < 0 &&
       sdEllipsoid(xIas, y, z, la.x, la.y, czL, lr.x * bo, lr.y * bo, rzL) < 0.45);
   const d = Math.max(
-    Math.min(smax(dBodyPost, xFace - x, 0.3), dCorner, dFossaLa, dFlat),
+    smax(Math.min(smax(dBodyPost, xFace - x, 0.3), dCorner, dFossaLa, dFlat), dome, 0.38 * domeFreedom),
     tPost,
     frontClear,
     faceKeep,
@@ -359,8 +382,9 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const zBotR = A.tvCenter.z + hp.tvZ + tvOff + 0.03;
   const czR = (zTopR + zBotR) / 2,
     rzR = (zBotR - zTopR) / 2;
-  const raC = raCollapseScale(hp.raCollapse);
-  const dEllRa = sdEllipsoid(x, y, z, ra.x, ra.y, czR, rr.x * boR * raC, rr.y * boR * raC, rzR);
+  const freeX = x - raFreeWallDisplacement(hp.raCollapse, (ra.x - x) / rr.x,
+    (y - ra.y) / (1.2 * rr.y), (z - czR) / rzR);
+  const dEllRa = sdEllipsoid(freeX, y, z, ra.x, ra.y, czR, rr.x * boR, rr.y * boR, rzR);
   let dFreeRa = smax(dEllRa, ra.y - 0.8 * rr.y * boR - y, 0.6);
   // the lateral wall rises from the lateral tricuspid hinge as the left atrium's does from the mitral one (decision 367)
   {
@@ -368,7 +392,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
     const hR = zBotR - z;
     const dLatR = Math.max(
       laLateralWallSdf(
-        -x,
+        -freeX,
         y,
         hR,
         (czR - z) / rzR,
@@ -457,11 +481,11 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   dFreeRa = smax(dFreeRa, rightVeinClear, 0.2);
   const xRaFace = xFace - tIas;
   const septumPlane = x - xRaFace - RA_SEPTAL_RELEASE_CM * relL;
-  const uR = (y - ra.y) / (rr.y * boR * raC),
+  const uR = (y - ra.y) / (rr.y * boR),
     wR = (z - czR) / rzR;
-  const gapR = xRaFace - (ra.x + rr.x * boR * raC * Math.sqrt(Math.max(0, 1 - uR * uR - wR * wR)));
+  const gapR = xRaFace - (ra.x + rr.x * boR * Math.sqrt(Math.max(0, 1 - uR * uR - wR * wR)));
   const dCrossRa = smax(
-    sdEllipsoid(ra.x, y, z, ra.x, ra.y, czR, rr.x * boR * raC, rr.y * boR * raC, rzR),
+    sdEllipsoid(ra.x, y, z, ra.x, ra.y, czR, rr.x * boR, rr.y * boR, rzR),
     ra.y - 0.8 * rr.y * boR - y,
     0.6,
   );
@@ -551,6 +575,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
       0,
       Structure.RaWall,
     );
+    raWallMaterial(c, freeX, boR, zTopR, zBotR);
     return true;
   }
   const zTvAnn = A.tvCenter.z + hp.tvZ + tvOff;
@@ -599,6 +624,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
         0,
         Structure.RaWall,
       );
+      raWallMaterial(c, freeX, boR, zTopR, zBotR);
       return true;
     }
   }
@@ -625,7 +651,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   // interatrial septum: slab between the clipped atria wherever either atrium reaches the septal plane
   if (x <= xFace && x >= xFace - tIas && z < zAnn + 0.4) {
     const nearRa =
-      sdEllipsoid(xIas, y, z, ra.x, ra.y, czR, rr.x * boR * raC, rr.y * boR * raC, rzR) < 0.45;
+      sdEllipsoid(xIas, y, z, ra.x, ra.y, czR, rr.x * boR, rr.y * boR, rzR) < 0.45;
     if (
       (nearLaBody || (nearRa && relL < 0.5)) &&
       dCs >= 0 &&

@@ -543,30 +543,40 @@ export function computeAutoChamberVolume(
     };
   }
 
-  const matcher = chamberCineRun(cine, displayed);
   // Pair the onset of contraction with the end of that same systole, in acquisition order.
   // Among complete pairs prefer the best phase resolution, with the newest winning ties.
   type CinePick = { offset: number; frame: CineFrame };
-  let diastole: CinePick | undefined;
-  let pair: { ed: CinePick; es: CinePick } | undefined;
   const systolicPhase = (frame: CineFrame) => {
     const marks = frame.acquisition.phaseMarks ?? phaseMarks;
     return chamber === 'rv' ? marks.ejectionEnd : marks.endSystole;
   };
-  let bestDistance = Infinity;
-  for (let offset = 1 - cine.length; offset <= 0; offset++) {
-    const frame = cine.select(offset)!;
-    if (!matcher(frame)) continue;
-    if (frame.phase <= MAX_PHASE_DIST && (!diastole || diastole.frame.beatIndex !== frame.beatIndex || frame.phase < diastole.frame.phase)) {
-      diastole = { offset, frame };
+  const phasePair = (matches: (f: CineFrame) => boolean) => {
+    let diastole: CinePick | undefined;
+    let pair: { ed: CinePick; es: CinePick } | undefined;
+    let bestDistance = Infinity;
+    for (let offset = 1 - cine.length; offset <= 0; offset++) {
+      const frame = cine.select(offset)!;
+      if (!matches(frame)) continue;
+      if (frame.phase <= MAX_PHASE_DIST && (!diastole || diastole.frame.beatIndex !== frame.beatIndex || frame.phase < diastole.frame.phase)) {
+        diastole = { offset, frame };
+      }
+      const distance = Math.abs(frame.phase - systolicPhase(frame));
+      if (!diastole || diastole.frame.beatIndex !== frame.beatIndex || diastole.offset >= offset || distance > MAX_PHASE_DIST) continue;
+      const score = diastole.frame.phase + distance;
+      if (score <= bestDistance) {
+        bestDistance = score;
+        pair = { ed: diastole, es: { offset, frame } };
+      }
     }
-    const distance = Math.abs(frame.phase - systolicPhase(frame));
-    if (!diastole || diastole.frame.beatIndex !== frame.beatIndex || diastole.offset >= offset || distance > MAX_PHASE_DIST) continue;
-    const score = diastole.frame.phase + distance;
-    if (score <= bestDistance) {
-      bestDistance = score;
-      pair = { ed: diastole, es: { offset, frame } };
-    }
+    return pair;
+  };
+  // A well-sampled beat after the probe has stopped takes precedence over a
+  // better-timed ED acquired during the last degree of the approach.
+  let matcher = chamberCineRun(cine, displayed, chamber === 'rv');
+  let pair = phasePair(matcher);
+  if (!pair && chamber === 'rv') {
+    matcher = chamberCineRun(cine, displayed);
+    pair = phasePair(matcher);
   }
   if (!pair) {
     return {

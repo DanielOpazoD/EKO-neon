@@ -74,11 +74,13 @@ function bundleFor(caseId: string): CaseBundle {
   return b;
 }
 
+import { focusMitralRegurgitation } from '@/simulator/windows/mitralRegurgitationFocus';
+
 function auditSlice(
   caseId: string,
   viewId: string,
   phase: number,
-  savedPose?: 'five-chamber-entry' | ProbeControl,
+  savedPose?: 'five-chamber-entry' | 'mitral-neck' | ProbeControl,
 ): Map<number, StructureFlowSummary> {
   const { caseDef, models, flow } = bundleFor(caseId);
   const { heart, thorax, tables } = models;
@@ -86,6 +88,7 @@ function auditSlice(
   // The fifth chamber appears before the anterior LVOT-aligned plane leaves the left atrium.
   const ctrl = savedPose === 'five-chamber-entry'
     ? nudgedControl(canonicalControl(getViewTarget('a4c'), heart, thorax), 4.25, 0)
+    : savedPose === 'mitral-neck' ? focusMitralRegurgitation(canonicalControl(tgt,heart,thorax),heart,thorax,tables,flow)
     : savedPose ?? canonicalControl(tgt, heart, thorax);
   const beam = beamFrameFromPose(poseFromControl(thorax, ctrl));
   const hp = computeHeartPose(heart, cycleStateAt(tables, phase, flow.flowPeaks));
@@ -260,7 +263,7 @@ test('view-level Color fidelity: systemic veins (IVC, hepatic vein, SVC, coronar
 });
 
 test('view-level Color fidelity: eccentric Coanda MR, PV systolic reversal, and SVC/RA containment in MVP', () => {
-  const plaxMr = auditSlice('mvp-primary-mr', 'plax', 0.28);
+  const plaxMr = auditSlice('mvp-primary-mr', 'plax', 0.28, 'mitral-neck');
   const laPlax = requireStat(plaxMr, Structure.LaCavity, 'MVP PLAX LaCavity');
   const lvPlax = requireStat(plaxMr, Structure.LvCavity, 'MVP PLAX LvCavity');
   assert.ok(
@@ -269,7 +272,7 @@ test('view-level Color fidelity: eccentric Coanda MR, PV systolic reversal, and 
   );
   assert.ok(lvPlax.maxDisp <= 0.15, `LV PISA side in PLAX must remain laminar, got d=${lvPlax.maxDisp.toFixed(2)}`);
 
-  const a3cMr = auditSlice('mvp-primary-mr', 'a3c', 0.28);
+  const a3cMr = auditSlice('mvp-primary-mr', 'a3c', 0.28, 'mitral-neck');
   const laA3c = requireStat(a3cMr, Structure.LaCavity, 'MVP A3C LaCavity');
   assert.ok(
     laA3c.fillPct >= 35 && laA3c.maxSpeed >= 4.0 && laA3c.maxDisp >= 0.5,

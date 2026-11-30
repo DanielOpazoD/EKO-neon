@@ -10,7 +10,7 @@ import {
   beamAttenWindowLines,
   CLUTTER_AMP,
   CLUTTER_BASE,
-  CLUTTER_HAZE,
+  chestWallDiffuseHaze,
   CLUTTER_MAX_CM,
   CLUTTER_MOD_DEPTH_FREQ,
   CLUTTER_MOD_FREQ,
@@ -91,7 +91,7 @@ export function chestWallClutter(ctx: LineContext, li: number, r: number): numbe
             r * CLUTTER_MOD_DEPTH_FREQ,
             ctx.latC,
           ));
-  cm += CLUTTER_HAZE;
+  cm += chestWallDiffuseHaze(r, ctx.scene.thorax.chestWall, ctx.harm ? 1 : 0);
   return cm * ctx.clutter;
 }
 

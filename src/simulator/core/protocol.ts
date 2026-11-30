@@ -15,7 +15,7 @@ import type { CaseDefinition } from '@/cases/schema';
 import type { StructuredEchoTruth } from '@/simulator/hemodynamics/groundTruth';
 import type { AutoChamberVolumeResult, ChamberId } from '@/simulator/measurements/autoVolume';
 import type { AutoIvcResult } from '@/simulator/measurements/autoIvc';
-import type { AutoLaVolumeResult } from '@/simulator/measurements/autoLaVolume';
+import type { AutoLaVolumeResult, AutoRaAreaResult } from '@/simulator/measurements/autoLaVolume';
 import type { AutoPlaxResult } from '@/simulator/measurements/autoPlax';
 import type { AutoLvotGateResult } from '@/simulator/measurements/autoLvotGate';
 import type {
@@ -107,6 +107,8 @@ export interface SimInput {
 
 /** Acquisition controls and model versions that produced one image, independent of pending console changes. */
 export interface FrameAcquisition {
+  /** Heart actually classified on this frame (optional on earlier captures). */
+  anatomy?: AnatomyChoice;
   modality: ImagingModality;
   probe: ProbeControl;
   patient: PatientState;
@@ -187,6 +189,8 @@ export interface GateInfo {
 }
 
 export interface SimOutput {
+  /** Frozen colour image, in pixels of its displayed sector. */
+  mitralNeck?: import('../measurements/mitralVenaContracta').MitralNeck | null;
   /** Present on current acquisitions; optional for saved reports from earlier versions. */
   acquisition?: FrameAcquisition;
   /** Acquisition identity; reviewing cine returns the selected frame, not a new delivery ID. */
@@ -258,6 +262,7 @@ export interface PhaseMarks {
   /** The least left ventricular volume (decision 245): aortic closure, or later with mitral regurgitation. */
   endSystole: number;
   mitralOpen: number;
+  tricuspidOpen?: number; // absent from older saved acquisitions
   eEnd: number;
   aStart: number;
   aEnd: number;
@@ -270,7 +275,7 @@ export type SimRequest =
   | { kind: 'autoStripScale'; target: ScaleTarget }
   | { kind: 'autoTrace'; x0: number; x1: number; outflow?: OutflowTarget }
   /** The probe control that reaches a canonical view from the window, computed on the worker's own models (B7). */
-  | { kind: 'canonicalControl'; viewId: string }
+  | { kind: 'canonicalControl'; viewId: string; focus?: 'ra' | 'mr' }
   | { kind: 'lvotSurvey'; view: LvotView }
   | { kind: 'trWindow'; window: TrWindow }
   /** What the model holds at one point of the displayed frame — polar in the image, or a torso point of the 3D
@@ -291,6 +296,7 @@ export type SimRequest =
   | { kind: 'autoChamberVolume'; chamber: ChamberId }
   /** Automatic 2D end-systolic LA contour & Simpson volume (ASE/EACVI) over the acquired apical cine loop. */
   | { kind: 'autoLaVolume' }
+  | { kind: 'autoRaArea' }
   /** Automatic 2D PLAX linear dimensions across ED, mid-systole (LVOT), and ES over the acquired cine loop. */
   | { kind: 'autoPlax' }
   /** Automatic 2D subcostal IVC lumen diameter (expiration or sniff inspiration) from the displayed frame. */
@@ -329,6 +335,7 @@ export type SimResponse =
   | { kind: 'cinePhaseJump'; offset: number; phase: number }
   | { kind: 'autoChamberVolume'; result: AutoChamberVolumeResult }
   | { kind: 'autoLaVolume'; result: AutoLaVolumeResult }
+  | { kind: 'autoRaArea'; result: AutoRaAreaResult }
   | { kind: 'autoPlax'; result: AutoPlaxResult }
   | { kind: 'autoIvc'; result: AutoIvcResult }
   | { kind: 'autoLvotGate'; result: AutoLvotGateResult }

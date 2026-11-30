@@ -3,12 +3,25 @@ import type { FrameAcquisition } from '@/simulator/core/protocol';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 
+type Study = Pick<FrameAcquisition, 'caseId' | 'sessionEpoch' | 'anatomy'>;
+
+/** Historical acquisitions may omit identifiers. Reject conflicting known studies or anatomical models. */
+export function sameAcquisitionStudy(a?: Study, b?: Study): boolean {
+  return (
+    !(a?.caseId && b?.caseId && a.caseId !== b.caseId) &&
+    !(a?.anatomy && b?.anatomy && a.anatomy !== b.anatomy) &&
+    !(a?.sessionEpoch !== undefined && b?.sessionEpoch !== undefined && a.sessionEpoch !== b.sessionEpoch)
+  );
+}
+
 /** Probe stability tolerance used to select frames within a single 2D cine. */
-export function sameCineProbePosition(a: ProbeControl, b: ProbeControl): boolean {
+export function sameCineProbePosition(a: ProbeControl, b: ProbeControl, stationary = false): boolean {
   const d = probeAngleDifferences(a, b);
   // A legacy rotation dial can cross +180°/−180° while the probe moves only a few degrees.
   const rotation = d.twist % 360;
   const twist = Math.min(rotation, 360 - rotation);
+  if (stationary) return Math.hypot(a.u - b.u, a.v - b.v) <= 0.025 &&
+    Math.hypot(twist, d.fan, d.rock) <= 0.25 && Math.abs(a.pressure - b.pressure) <= 0.02;
   return Math.abs(a.u - b.u) <= 0.15 && Math.abs(a.v - b.v) <= 0.15 &&
     twist <= 3 + 1e-9 && d.fan <= 2 + 1e-9 && d.rock <= 2 + 1e-9;
 }
@@ -25,7 +38,7 @@ export function sameAcquisitionPose(a: AcquisitionPose, b: AcquisitionPose): boo
 
 /** Restrict phase selection to the uninterrupted acquisition containing the displayed frame.
  * Returning to a previous depth or pose must not borrow a better-matching phase from the earlier visit. */
-export function chamberCineRun(cine: CineBuffer, reference: CineFrame): (f: CineFrame) => boolean {
+export function chamberCineRun(cine: CineBuffer, reference: CineFrame, stationary = false): (f: CineFrame) => boolean {
   const anchor = cine.findFrameOffset(reference.frameId);
   if (!anchor) return () => false;
   const matches = (f: CineFrame) =>
@@ -33,7 +46,8 @@ export function chamberCineRun(cine: CineBuffer, reference: CineFrame): (f: Cine
     f.acquisition.sessionEpoch === reference.acquisition.sessionEpoch &&
     f.formation.anatomy === reference.formation.anatomy &&
     f.acquisition.settings.zoom === reference.acquisition.settings.zoom &&
-    sameAcquisitionPose(f.acquisition, reference.acquisition);
+    sameAcquisitionPose(f.acquisition, reference.acquisition) &&
+    (!stationary || sameCineProbePosition(f.acquisition.probe, reference.acquisition.probe, true));
   let first = anchor.offset;
   let last = anchor.offset;
   while (first > 1 - cine.length && matches(cine.select(first - 1)!)) first--;

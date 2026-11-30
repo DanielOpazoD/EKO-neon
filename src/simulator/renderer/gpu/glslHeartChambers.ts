@@ -15,6 +15,14 @@ import { WALL_MOTION_BORDER_DEG, WALL_MOTION_BORDER_LEVEL } from '@/simulator/an
  * Extracted verbatim from `glslHeart.ts`.
  */
 export const GLSL_HEART_CHAMBERS = /* glsl */ `
+vec3 raWallMaterial(vec3 p, vec3 ra, float freeX, float scale, float top, float bottom) {
+  float basal = clamp((p.z - top) / (bottom - top), 0.0, 1.0);
+  return vec3(ra.xy + (vec2(freeX, p.y) - ra.xy) / scale, p.z - TVZ * mix(RA_ROOF_DESCENT_SHARE, 1.0, basal));
+}
+float rvWallMaterialZ(float z) {
+  float apex = RV_APEX_FRAC * LV_LEN;
+  return z - TVZ * clamp((apex - z) / max(0.5, apex - TV_CZ - TVZ), 0.0, 1.0);
+}
 // ---- LV bullet profile (lvShape.ts) ----
 // src/simulator/anatomy/lvShape.ts: lvProfileGExact
 float lvProfileG(float zeta) {
@@ -182,7 +190,7 @@ vec4 rvRadii(float az, float z, float contraction, float tvZ, float rvCollapse) 
   float crestLossR = wFull * (1.0 - septalCrestFactor(az, z - ZANN)) * below * below * (3.0 - 2.0 * below);
   float rEpi = rCav + wFull - crestLossR;
   float rIn = rEpi - septalShiftAt(SEPTAL_SHIFT, az, levelFrac) + 0.05;
-  if (u <= 0.0 || u >= 1.0) return vec4(rIn, u, rIn, 0.0);
+  if (u <= 1e-6 || u >= 1.0 - 1e-6) return vec4(rIn, u, rIn, 0.0);
   float tvPlane = TV_CZ + tvZ;
   float t = RV_T * rvAzProfile(RV_AZA, RV_AZP, u) * rvAxialTaper(tvPlane, RV_APEX_FRAC * L, z) * (1.0 - rvRadialContraction(u) * rvRadialState(tvZ, RV_TAPSE, contraction) * RV_RADIAL_SCALE);
   // decision 243: the free wall hangs from the annulus, which shortens about its septal edge
@@ -193,7 +201,11 @@ vec4 rvRadii(float az, float z, float contraction, float tvZ, float rvCollapse) 
   dAz = abs(dAz - TWO_PI * floor(dAz / TWO_PI + 0.5));
   float wH = rvHingeWeight(dAz, asin(min(1.0, tvR / rc)), z - tvPlane);
   if (wH > 0.0) t += wH * max(0.0, rvHingeRadius(rc, tvR, dAz) - rIn - crestLossR - t);
-  if (rvCollapse > 0.0 && u < 0.55) t *= 1.0 - 0.65 * rvCollapse * (1.0 - u / 0.55);
+  if (rvCollapse > 0.0) {
+    float freeWall = sin(PI * u);
+    float h = (z - tvPlane - 0.22 * L) / (0.38 * L);
+    t *= 1.0 - 0.64 * rvCollapse * freeWall * max(0.0, 1.0 - h * h);
+  }
   return vec4(rIn, u, rIn + t + crestLossR, t + crestLossR);
 }
 // annulus offset above a point, by its azimuth around the tricuspid centre
@@ -220,7 +232,7 @@ float tvInflowSdf(vec3 p) {
 vec3 rvCrescent(vec3 p, float az) {
   vec4 rr = rvRadii(az, p.z, CONTRACTION, TVZ, RV_COLLAPSE);
   float rIn = rr.x, u = rr.y;
-  if (u <= 0.0 || u >= 1.0) return vec3(1e3, rIn, rIn);
+  if (u <= 1e-6 || u >= 1.0 - 1e-6) return vec3(1e3, rIn, rIn);
   float L = LV_LEN;
   float zApex = RV_APEX_FRAC * L;
   float zBase = rvFloorZ(TV_CZ, TVZ, PV_Z, u, tvOffsetAt(p.xy));

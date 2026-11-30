@@ -6,6 +6,7 @@ export type DopplerTargetId =
   | 'lvot'
   | 'av-cw'
   | 'mitral-inflow'
+  | 'mitral-cw'
   | 'tdi-septal'
   | 'tdi-lateral'
   | 'tapse'

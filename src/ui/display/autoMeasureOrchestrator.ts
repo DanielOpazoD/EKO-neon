@@ -21,6 +21,7 @@ import {
   runAutoDopplerTarget,
   runAutoIvc,
   runAutoLaVolume,
+  runAutoRaArea,
   runAutoLvotGate,
   runAutoPlax,
   runAutoSpectralVti,
@@ -47,8 +48,10 @@ export type AutoMeasureActionId =
   | 'lvot-vti'
   | 'av-vti'
   | 'mitral-ea'
+  | 'mitral-mean-gradient'
   | 'tdi-septal'
   | 'tdi-lateral'
+  | 'ra-area'
   | 'rv-2d'
   | 'tapse'
   | 'rv-s-prime'
@@ -138,6 +141,11 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
     posture: 'left-lateral',
     tip: 'Cambia a A5C, alinea Doppler continuo (CW) sobre la válvula aórtica, adquiere 1 latido y mide VTI, Vmáx y ΔPm.',
   },
+  'mitral-mean-gradient': {
+    id: 'mitral-mean-gradient', label: 'Gradiente medio transmitral', shortLabel: 'Gradiente mitral',
+    modalityBadge: 'CW', targetViewId: 'a4c', targetModality: 'cw', posture: 'left-lateral',
+    tip: 'Localiza en color el llenado mitral en A4C o A3C y traza en CW la diástole completa.',
+  },
   'mitral-ea': {
     id: 'mitral-ea',
     label: 'Mitral E / A / TD',
@@ -167,6 +175,11 @@ export const AUTO_MEASURE_SPECS: Record<AutoMeasureActionId, AutoMeasureSpec> = 
     targetModality: 'tdi',
     posture: 'left-lateral',
     tip: 'Cambia a A4C, coloca el gate TDI en el anillo mitral lateral, adquiere 1 latido y mide e′ lateral.',
+  },
+  'ra-area': {
+    id: 'ra-area', label: 'Área AD', shortLabel: 'Área AD',
+    modalityBadge: '2D', targetViewId: 'rv-focused', targetModality: '2d', posture: 'left-lateral',
+    tip: 'Enfoca la aurícula derecha y mide su área justo antes de la apertura tricuspídea.',
   },
   'rv-2d': {
     id: 'rv-2d',
@@ -250,6 +263,7 @@ export interface OrchestratorDeps {
   runAutoPlax: typeof runAutoPlax;
   runAutoChamberVolume: typeof runAutoChamberVolume;
   runAutoLaVolume: typeof runAutoLaVolume;
+  runAutoRaArea: typeof runAutoRaArea;
   runAutoIvc: typeof runAutoIvc;
   runAutoLvotGate: typeof runAutoLvotGate;
   runAutoDopplerTarget: typeof runAutoDopplerTarget;
@@ -261,6 +275,7 @@ const DEFAULT_DEPS: OrchestratorDeps = {
   runAutoPlax,
   runAutoChamberVolume,
   runAutoLaVolume,
+  runAutoRaArea,
   runAutoIvc,
   runAutoLvotGate,
   runAutoDopplerTarget,
@@ -453,7 +468,8 @@ async function ensureViewReady(
     return a && (a.caseId === undefined || a.caseId === st0.caseId) &&
       (a.sessionEpoch === undefined || a.sessionEpoch === st0.sessionEpoch);
   };
-  if (!belongsToCase() && !(await waitUntil(() => Boolean(belongsToCase()), 6000, token))) return false;
+  const caseReadyMs = st0.anatomy === 'rodero' && targetViewId === 'rv-focused' ? 20000 : 6000;
+  if (!belongsToCase() && !(await waitUntil(() => Boolean(belongsToCase()), caseReadyMs, token))) return false;
   const hud0 = useHudStore.getState().hud;
 
   const postureMatches =
@@ -518,7 +534,10 @@ async function ensureViewReady(
 
   if (!alreadyOnView) {
     const startFrameId = hudAfterPosture?.frameId ?? 0;
-    useSimStore.getState().startPresetView(targetViewId, { aorticOutflow: targetViewId === 'a5c' });
+    // A newly loaded CT can still be fitting its anatomy when the learner selects
+    // the tile. Start the animation deadline only after its requested pose arrives.
+    await useSimStore.getState().startPresetView(targetViewId, { aorticOutflow: targetViewId === 'a5c' });
+    if (isCancelled(token)) return false;
 
     const recognized = (h: typeof hud0): h is NonNullable<typeof hud0> => h !== null && !h.frozen &&
       h.view?.bestViewId === targetViewId && h.view.score >= 65 && sufficientOutflowAlignment(h.view);
@@ -668,6 +687,11 @@ const STRIP_PIPELINES: Partial<Record<AutoMeasureActionId, StripPipelineConfig>>
     placingLabel: 'Alineando CW sobre válvula aórtica…',
     capturingLabel: 'Capturando espectro CW (1 latido)…',
   },
+  'mitral-mean-gradient': {
+    dopplerTarget: 'mitral-cw', desired2dPhase: 'early-diastole', expectedModality: 'cw',
+    expectedKind: 'spectral', needsDiastole: true, stripAction: {kind: 'strip', target: 'mitral-mean-gradient'},
+    placingLabel: 'Localizando el llenado mitral en color…', capturingLabel: 'Adquiriendo la diástole en CW…',
+  },
   'mitral-ea': {
     dopplerTarget: 'mitral-inflow',
     desired2dPhase: 'early-diastole',
@@ -802,6 +826,9 @@ async function adaptStripForMeasurement(
       return 'La adquisición cambió durante el ajuste. Repite la medición.';
     const setup = recommendation?.kind === 'autoStripScale' ? recommendation.setup : null;
     if (!setup && target !== 'tapse') return null;
+    // Once a calibrated sweep contains the incoming envelope, an opposite
+    // regurgitant return on the next beat must not restart the adjustment.
+    if (target === 'mitral-mean-gradient' && attempt > 0 && setup?.fits && setup.currentFits) return null;
     const spatialDepth =
       target === 'tapse'
         ? clampSettings({ ...state.settings, depthCm: 2 * Math.ceil((state.gateDepthCm + 2.5) / 2) })
@@ -910,11 +937,14 @@ function formatStripSuccess(
       const phtStr = res.pht ? ` · PHT ${Math.round(res.pht.phtMs)} ms` : '';
       return `IAo CW: Vmáx ${Math.abs(res.vmax.velocityMps).toFixed(2)} m/s${phtStr}.`;
     }
+    case 'mitral-mean-gradient':
+      return 'Gradiente medio transmitral ' + res.meanGradientMmHg.toFixed(1) + ' mmHg · ' + Math.round(60/res.rrS) + ' lpm.';
     case 'mitral-pht': {
       const phtStr = res.pht
         ? ` · PHT ${Math.round(res.pht.phtMs)} ms · AVM ${res.pht.mvaCm2.toFixed(2)} cm²`
         : '';
-      return `Mitral CW: E ${Math.abs(res.e.velocityMps).toFixed(2)} m/s · ΔPm ${res.meanGradientMmHg.toFixed(1)} mmHg${phtStr}.`;
+      const gradient = res.meanGradientMmHg === undefined ? '' : ' · ΔPm ' + res.meanGradientMmHg.toFixed(1) + ' mmHg';
+      return `Llenado mitral · E ${Math.abs(res.e.velocityMps).toFixed(2)} m/s${gradient}${phtStr}.`;
     }
     case 'tapse':
       return `TAPSE: ${res.tapseCm.toFixed(2)} cm.`;
@@ -922,7 +952,8 @@ function formatStripSuccess(
 }
 
 function measuredRap(): number | null {
-  return measuredRightAtrialPressure(useSimStore.getState().measurements)?.rapMmHg ?? null;
+  const hud = useHudStore.getState().hud;
+  return measuredRightAtrialPressure(useSimStore.getState().measurements, hud?.acquisition)?.rapMmHg ?? null;
 }
 
 const trWindowNames: Record<TrWindow, string> = { apical: 'Apical', parasternal: 'Paraesternal' };
@@ -1429,6 +1460,11 @@ export async function runGuidedAutoMeasure(
           ? { ok: true, message: `AI: ${formatAtrialSize(res.areaCm2, res.volumeMl)}.` }
           : { ok: false, message: examChamberWarning(res.reason, res.message) };
       }
+      if (actionId === 'ra-area') {
+        const res = await deps.runAutoRaArea(current);
+        return res.ok ? { ok: true, message: `Área AD ${res.areaCm2.toFixed(1)} cm².` }
+          : { ok: false, message: examChamberWarning(res.reason, res.message) };
+      }
       if (actionId === 'rv-2d') {
         const res = await deps.runAutoChamberVolume('rv', current);
         return res.ok
@@ -1442,7 +1478,7 @@ export async function runGuidedAutoMeasure(
           : { ok: false, message: res.message };
       }
       const pipe = STRIP_PIPELINES[actionId]!;
-      if (actionId === 'lvot-peak-velocity') {
+      if (actionId === 'lvot-peak-velocity' || actionId === 'mitral-mean-gradient') {
         const r = await deps.runAutoStripMeasure(actionId, { current });
         return {ok:r.ok, message:r.ok ? formatStripSuccess(pipe, r) : r.message};
       }
@@ -1481,7 +1517,7 @@ export async function runGuidedAutoMeasure(
       actionId === 'lv-a2c' ||
       actionId === 'la-a4c' ||
       actionId === 'la-a2c' ||
-      actionId === 'rv-2d'
+      actionId === 'ra-area' || actionId === 'rv-2d'
     ) {
       const ready = await ensureViewReady(
         spec.targetViewId,
@@ -1533,6 +1569,15 @@ export async function runGuidedAutoMeasure(
           message: `AI ${actionId === 'la-a4c' ? 'A4C' : 'A2C'}: ${formatAtrialSize(res.areaCm2, res.volumeMl)}.`,
         };
       }
+      if (actionId === 'ra-area') {
+        const aim = await frameBus.request({ kind: 'canonicalControl', viewId: 'rv-focused', focus: 'ra' });
+        if (aim?.kind !== 'canonicalControl' || !current()) return { ok: false, message: 'No se pudo enfocar la AD.' };
+        useSimStore.setState({ probe: clampProbe(aim.control), presetAnim: null });
+        emit('Adquiriendo un latido enfocado en la AD…');
+        if (!(await acquireFramedBeat(token)) || !current()) return { ok: false, message: 'Adquiere otro latido con la sonda estable.' };
+        const res = await measureFramedChamber(() => deps.runAutoRaArea(current), token, emit);
+        return res.ok ? { ok: true, message: `Área AD ${res.areaCm2.toFixed(1)} cm².` } : { ok: false, message: res.message };
+      }
       const res = await measureFramedChamber(() => deps.runAutoChamberVolume('rv', current), token, emit);
       if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
       if (!res.ok) return { ok: false, message: res.message };
@@ -1544,8 +1589,30 @@ export async function runGuidedAutoMeasure(
 
     // 3. Doppler & M-mode 1-click pipelines: 2D target view -> auto gate/cursor + modality -> 1 full beat -> auto measure
     const pipe = STRIP_PIPELINES[actionId]!;
+    let viewId = spec.targetViewId;
+    if (actionId === 'mitral-mean-gradient') {
+      // An A3C preset moves asynchronously. The last HUD can still show the previous
+      // patient or an intermediate plane while the user has already opened Medir.
+      if (st0.frozen) st0.toggleFreeze();
+      let stableFrom: number | undefined;
+      const settled = await waitUntil(() => {
+        const state = useSimStore.getState(), h = useHudStore.getState().hud;
+        const a = h?.acquisition;
+        if (!h || h.frozen || !a || a.caseId !== st0.caseId || a.sessionEpoch !== st0.sessionEpoch ||
+            state.presetAnim || !sameCineProbePosition(a.probe, state.probe) ||
+            (h.view?.probe && !sameCineProbePosition(h.view.probe, state.probe))) {
+          stableFrom = undefined;
+          return false;
+        }
+        stableFrom ??= h.frameId;
+        return h.frameId >= stableFrom + 3;
+      }, 8500, token);
+      if (!settled || !current()) return { ok: false, message: 'Espera a que se estabilice la ventana apical.' };
+      const acquiredView = useHudStore.getState().hud?.view?.bestViewId;
+      if (acquiredView === 'a3c' || (acquiredView !== 'a4c' && st0.targetViewId === 'a3c')) viewId = 'a3c';
+    }
     const ready2d = await ensureViewReady(
-      spec.targetViewId,
+      viewId,
       spec.posture,
       'expiration',
       { needsFullBeat: ['mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'].includes(actionId),
@@ -1557,11 +1624,31 @@ export async function runGuidedAutoMeasure(
     if (!ready2d) {
       return {
         ok: false,
-        message: `No se pudo estabilizar ${viewLabel(spec.targetViewId)} para colocar el cursor.`,
+        message: `No se pudo estabilizar ${viewLabel(viewId)} para colocar el cursor.`,
       };
     }
 
     emit(pipe.placingLabel);
+    if (actionId === 'mitral-mean-gradient') {
+      const st = useSimStore.getState();
+      // Centre the colour box on the anatomical tips. Only the subsequent colour survey selects a CW line.
+      const planned = await frameBus.request({kind: 'autoDopplerTarget', target: 'mitral-inflow'});
+      if (!current()) return {ok: false, cancelled: true, message: 'Medición cancelada.'};
+      if (planned?.kind !== 'autoDopplerTarget' || !planned.result.ok)
+        return {ok: false, message: planned?.kind === 'autoDopplerTarget' && !planned.result.ok ? planned.result.message : 'Sin cuadro mitral.'};
+      const {thetaRad, rCm} = planned.result;
+      st.setModality('color');
+      st.setCursor(thetaRad, rCm);
+      st.setColor({boxRMinCm: Math.max(1,rCm-3), boxRMaxCm: rCm+2,
+        boxThetaMinRad: thetaRad-0.18, boxThetaMaxRad: thetaRad+0.18});
+      if (useSimStore.getState().frozen) useSimStore.getState().toggleFreeze();
+      const colorReady = await waitUntil(() => {
+        const h = useHudStore.getState().hud, a = h?.acquisition;
+        return !!h && h.view?.bestViewId === viewId && a?.modality === 'color' && sameAcquisitionPose(a, useSimStore.getState()) &&
+          h.phase >= a.phaseMarks.mitralOpen && h.phase < a.phaseMarks.eEnd;
+      }, 5000, token);
+      if (!colorReady || !current()) return {ok:false, message:'Falta una toma en color del llenado mitral.'};
+    }
     const place = () =>
       pipe.dopplerTarget === 'lvot'
         ? deps.runAutoLvotGate()
@@ -1605,7 +1692,7 @@ export async function runGuidedAutoMeasure(
     const measure = () =>
       action.kind === 'vti'
         ? deps.runAutoSpectralVti(action.id, current)
-        : deps.runAutoStripMeasure(action.target, action.tdiSite ? { tdiSite: action.tdiSite } : undefined);
+        : deps.runAutoStripMeasure(action.target, { tdiSite: action.tdiSite, current });
     let mRes = await measure();
     // The sweep head can divide the last beat even when the HUD saw both endpoints.
     // Reacquire once so the strip detector gets a contiguous beat on one side of the head.

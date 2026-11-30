@@ -195,6 +195,7 @@ function buildLeaflet(
   tetherAL: number,
   tetherPM: number,
   openProf: Float64Array,
+  centralAreaCm2: number,
 ): MitralLeaflet {
   const axisSign = anterior ? 1 : -1;
   // foci on the far side of the coaptation line
@@ -244,7 +245,12 @@ function buildLeaflet(
       else b = m;
     }
     const sK = (a + b) / 2;
-    reach[k] = Math.max(0.05, h.s - sK);
+    // In functional MR the closed tips leave a central, tapered slit. Its width integrates
+    // to the effective systolic orifice across the central portion of the coaptation line.
+    const gapHalfSpan = 0.48 * R;
+    const taper = Math.max(0, 1 - ((sK * du) / gapHalfSpan) ** 2);
+    const halfWidth = ((3 * centralAreaCm2) / (8 * gapHalfSpan)) * taper;
+    reach[k] = Math.max(0.05, h.s - sK - halfWidth / Math.max(0.45, Math.abs(dv)));
     const hz = hingeHeight(R, D, saddle, lift, h.u, h.v);
     hingeZ[k] = hz;
     // Both leaflets' free edges reach the same height on K: the line between the posterior and anterior hinges on this
@@ -310,6 +316,7 @@ export function buildMitralValve(
   tetherAL = 0,
   tetherPM = 0,
   ejectionProgress = Number.NaN,
+  effectiveAreaCm2 = 0,
 ): MitralValve {
   const l = Math.hypot(toAortaX, toAortaY) || 1;
   // systolic annular contraction (area about a fifth smaller at end systole): the fibrous curtain keeps its place and
@@ -325,6 +332,7 @@ export function buildMitralValve(
   const saddle = 0.3;
   const openScale = (p.maxOpeningDeg * Math.PI) / 180 / 1.22;
   const dome = rheumaticDomingFactor(p.maxOpeningDeg);
+  const centralAreaCm2 = p.prolapse === 0 && p.samSeverity === 0 ? effectiveAreaCm2 : 0;
   const antAngles =
     dome > 0
       ? [
@@ -371,6 +379,7 @@ export function buildMitralValve(
       tetherAL,
       tetherPM,
       openProfile(antAngles, p.anteriorLeafletLengthCm / 3),
+      centralAreaCm2,
     ),
     posterior: buildLeaflet(
       false,
@@ -382,6 +391,7 @@ export function buildMitralValve(
       tetherAL,
       tetherPM,
       openProfile(postAngles, p.posteriorLeafletLengthCm / 3),
+      centralAreaCm2,
     ),
   };
 }
@@ -419,7 +429,7 @@ export function papillaryTether(
 }
 
 /** Result of the last query: distance, fraction hinge→free edge, leaflet (0 anterior, 1 posterior), weight, normal. */
-export const mitralHit = { d: 1e3, frac: 0, leaflet: 0, w: 1, nx: 0, ny: 0, nz: 1 };
+export const mitralHit = { d: 1e3, frac: 0, leaflet: 0, w: 1, nx: 0, ny: 0, nz: 1, insetX: 0, insetY: 0 };
 
 const poly = new Float64Array(6);
 
@@ -511,6 +521,9 @@ function leafletDistance(
       mitralHit.nx = -ez * ix;
       mitralHit.ny = -ez * iy;
       mitralHit.nz = ex;
+      // Undo the inward displacement from this fibre's hinge, at the closest profile point.
+      mitralHit.insetX = ix * (ax + s * ex);
+      mitralHit.insetY = iy * (ax + s * ex);
     }
     ax = bx;
     az = bz;
@@ -639,6 +652,7 @@ export function mitralAnnulusDistance(
   z: number,
   mv: MitralValve,
   tube: number,
+  normal?: { x: number; y: number; z: number },
 ): number {
   const dx = x - mv.cx,
     dy = y - mv.cy;
@@ -660,6 +674,11 @@ export function mitralAnnulusDistance(
   }
   const dPlane = Math.hypot(u - qu, v - qv);
   const dzz = z - (mv.cz + hingeHeight(R, D, mv.saddle, mv.lift, qu, qv));
+  if (normal) {
+    normal.x = (v - qv) * mv.ux - (u - qu) * mv.uy;
+    normal.y = (v - qv) * mv.uy + (u - qu) * mv.ux;
+    normal.z = dzz;
+  }
   // anterolateral & posteromedial fibrous trigones at (±uc, D) thicken the collagenous ring
   const duT = Math.abs(qu) - uc;
   const dvT = qv - D;

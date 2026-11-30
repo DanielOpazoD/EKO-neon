@@ -15,7 +15,7 @@ import {
 import { gradeMitralRegurgitation } from '@/clinical/guidelines/valveGrading';
 import { assessDiastolic } from '@/clinical/guidelines/diastolicAssessment';
 import { buildFlowParams } from '@/simulator/doppler/flow-primitives/flowField';
-import { sampleRegurgitantJets } from '@/simulator/doppler/flow-primitives/regurgitantJets';
+import { mitralRegurgitantOrigin, sampleRegurgitantJets } from '@/simulator/doppler/flow-primitives/regurgitantJets';
 import { classifyHeart, computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { makeSample, Structure } from '@/simulator/anatomy/tissue';
 import { CardiacClock } from '@/simulator/cardiac-cycle/clock';
@@ -274,9 +274,7 @@ test('MR PISA/vena contracta formulas, ground truth, integrative grading and pro
   const hp = computeHeartPose(heart, cycleStateAt(tables, sysPhase, flow.flowPeaks));
   const dirX = Math.sin(flow.mrJetDirRad);
   const dirZ = -Math.cos(flow.mrJetDirRad);
-  const ox = flow.mvCenter.x;
-  const oy = flow.mvCenter.y;
-  const oz = hp.zAnn - 0.1;
+  const {x: ox, y: oy, z: oz} = mitralRegurgitantOrigin(flow,hp);
 
   // Sample 1.0 cm upstream of the mitral orifice along the LV convergence axis (inside PISA hemisphere)
   const pisaSample = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 };

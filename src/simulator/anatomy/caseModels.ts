@@ -13,7 +13,9 @@ import {
 } from '@/simulator/cardiac-cycle/cycleModel';
 import { fitDiaphragmMap } from './diaphragm';
 import { aorticOpeningForEoa, aorticRootProfile } from './aorticValve';
+import { sizedRightAtrialBody } from './raGeometry';
 import { caseOutflow } from '@/simulator/cardiac-cycle/outflow';
+import { sampleTable } from '@/simulator/cardiac-cycle/cycleState';
 
 /**
  * The models of a case for a patient state: thorax → heart (placed by the thorax, with the IVC collapse the
@@ -64,7 +66,6 @@ export function buildCaseModels(caseDef: CaseDefinition, patient: PatientState):
     caseDef.anatomy.aorticValve.cuspThicknessCm,
     caseDef.hemodynamics.avEffectiveAreaCm2,
   );
-  heartLandmarks(heart);
   const tables = buildBeatTables(
     60 / caseDef.rhythm.heartRateBpm,
     caseDef.physiology,
@@ -72,6 +73,12 @@ export function buildCaseModels(caseDef: CaseDefinition, patient: PatientState):
     caseDef.hemodynamics,
     { outflow: caseOutflow(caseDef) },
   );
+  const pulmonaryClosure = tables.timings.pulmonaryCloseS / tables.rrS;
+  heart.rvReferenceEjection = { state: cycleStateAt(tables, pulmonaryClosure),
+    strokeMl: -sampleTable(tables.rvVolumeChangeMl, pulmonaryClosure) };
+  heart.raBodyScale = sizedRightAtrialBody(caseDef, heart,
+    cycleStateAt(tables, (tables.timings.tricuspidOpenS - 0.004) / tables.rrS));
+  heartLandmarks(heart);
   // the diaphragm meets the right heart it carries (decision 229)
   thorax.diaphragmMap = fitDiaphragmMap(heart, cycleStateAt(tables, 0));
   thorax.descAortaTopY = computeHeartPose(

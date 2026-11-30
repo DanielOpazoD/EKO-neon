@@ -1,3 +1,4 @@
+import type { VolumeHeart } from '@/simulator/anatomy/volumeHeart';
 import { sampleAorticNetwork } from './aorticNetwork';
 import {
   pulmonaryRegurgitationVelocityMps,
@@ -50,9 +51,11 @@ import {
   SLOW_SHEAR,
   solveInflowWave,
   type FlowSample,
+  type DiastolicRay,
+  INFLOW_CORE_CM,
 } from './jetProfiles';
 import { samplePulmonaryVeins } from './pulmonaryVeinsFlow';
-import { mrJetInitialDirection, sampleRegurgitantJets } from './regurgitantJets';
+import { mitralRegurgitantOrigin, mrJetInitialDirection, sampleRegurgitantJets } from './regurgitantJets';
 import {
   prepareClutterContext,
   RA_VESTIBULE_CM,
@@ -90,6 +93,7 @@ export {
  * radial profiles, spreading and turbulence; regurgitant jets exist only when the case defines them.
  */
 export interface FlowFieldParams {
+  anatomy?: Pick<VolumeHeart, 'mitralImagingPoint' | 'ivcOffset'>;
   /** Snapshot belonging to the same immutable beat as the other derived flow parameters. */
   flowPeaks: FlowPeaks;
   heart: HeartModel;
@@ -141,6 +145,7 @@ export function buildFlowParams(
   heart: HeartModel,
   tables: BeatTables,
   thorax: ThoraxModel,
+  anatomy?: FlowFieldParams['anatomy'],
 ): FlowFieldParams {
   const A = heartAnchors(heart);
   const turbulence: Record<string, number> = {};
@@ -151,6 +156,7 @@ export function buildFlowParams(
   }
   const tr = c.hemodynamics.trPresent ? tables.regurgitation.trVmaxMps : null;
   return {
+    anatomy,
     flowPeaks: measureFlowPeaks(tables),
     heart,
     thorax,
@@ -269,7 +275,12 @@ export function sampleFlow(
   z: number,
   out: FlowSample,
   structure?: number,
+  ray?: DiastolicRay,
 ): void {
+  if (ray) {
+    ray.mitral = 0;
+    ray.aorticRegurgitation = 0;
+  }
   out.vx = 0;
   out.vy = 0;
   out.vz = 0;
@@ -337,6 +348,12 @@ export function sampleFlow(
       p.turbulence['mitral-inflow'] ?? 0.04,
       out,
     );
+    // Central leaflet-tip return, before adding the cavity vortex or regurgitation.
+    // In this part of the inflow jet the vector is longitudinal in the heart frame.
+    if (ray && zrMv >= 0.35 && zrMv <= INFLOW_CORE_CM && Math.abs(ray.dz) >= Math.cos(Math.PI / 9)) {
+      const radialSq = (x - p.mvCenter.x) ** 2 + (y - p.mvCenter.y - msDomeShiftY) ** 2;
+      if (radialSq <= 0.85 ** 2 * p.mvAreaCm2 / Math.PI) ray.mitral = -out.vz * ray.dz;
+    }
     if (
       zrMv > 0.1 &&
       (structure === undefined || structure === Structure.LvCavity || structure === Structure.Lvot)
@@ -738,7 +755,21 @@ export function sampleFlow(
   if (
     (mask & (FLOW_MASK_MR_JET | FLOW_MASK_MR_PISA | FLOW_MASK_AR_JET | FLOW_MASK_AR_PISA)) !== 0
   ) {
-    sampleRegurgitantJets(p, tables, hp, phase, x, y, z, out, mask);
+    let localMask = mask;
+    // The chamber labels meet near the annulus. A tethered or prolapsing coaptation can lie
+    // to either side of that plane. Only blood in the immediate orifice pocket can carry
+    // both sides of the flow; the sampler splits convergence and jet at the moving tips.
+    if (
+      p.mrEroCm2 > 0 &&
+      (structure === Structure.LvCavity || structure === Structure.LaCavity) &&
+      (hp.state.mrEffectiveAreaCm2 ?? 0) > 0
+    ) {
+      const o = mitralRegurgitantOrigin(p, hp);
+      if (Math.abs(z - o.z) < 1.1 && Math.hypot(x - o.x, y - o.y) < 0.75) {
+        localMask |= FLOW_MASK_MR_JET | FLOW_MASK_MR_PISA;
+      }
+    }
+    sampleRegurgitantJets(p, tables, hp, phase, x, y, z, out, localMask, ray);
   }
   if ((mask & FLOW_MASK_PV) !== 0) {
     samplePulmonaryVeins(p, tables, hp, phase, x, y, z, out);

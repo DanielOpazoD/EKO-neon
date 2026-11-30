@@ -1,3 +1,4 @@
+import type { RhythmConfig } from '@/cases/schema';
 import type { FrameAcquisition, StripInfo } from '../core/protocol';
 import type { LvotSurvey } from './lvotSurvey';
 import type { SectorMapping } from '../renderer/scanConvert';
@@ -52,6 +53,8 @@ export interface Measurement {
   acquisition?: FrameAcquisition;
   beatIndex?: number;
   rrS?: number;
+  /** Rhythm of this recorded CW filling interval. */
+  mitralCwRhythm?: RhythmConfig['type'];
   derived?: Record<string, number>;
   /** Independent peaks in the selected window. The stored caliper and value belong to the displayed beat. */
   trComparison?: TrComparison;

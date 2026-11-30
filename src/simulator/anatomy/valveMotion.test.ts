@@ -3,7 +3,7 @@ import test from 'node:test';
 import { CASE_INPUTS, loadCaseById } from '@/cases';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { buildCaseModels, REST_PATIENT } from './caseModels';
-import { computeChamberPose, dynamicSeptalShiftCm, lvInflowCavitySdf } from './heartPose';
+import { computeChamberPose, computeHeartPose, dynamicSeptalShiftCm, lvInflowCavitySdf } from './heartPose';
 import {
   mitralFreeEdge,
   mitralHingeZ,
@@ -18,6 +18,30 @@ import {
 } from './mitralValve';
 import { fitOpenRotation, openProfile, openWallGap } from './openLeafletFit';
 import { skirtTip } from './valveSkirt';
+import { classifyHeart } from './classify';
+import { makeSample, Structure } from './tissue';
+
+test('a moving mitral fibre samples the same material from closed through open', () => {
+  const { heart, tables } = buildCaseModels(loadCaseById('normal-excellent-window'), REST_PATIENT);
+  for (const leaflet of [0, 1] as const) {
+    const positions: number[][] = [];
+    const material: number[][] = [];
+    for (const phase of [0.05, 0.22, 0.44, 0.6, 0.78, 0.94]) {
+      const hp = computeHeartPose(heart, cycleStateAt(tables, phase));
+      const p: number[] = [];
+      mitralLeafletPoint(hp.valves.mitral, leaflet, 0.25, 0.42, p);
+      const hit = makeSample();
+      assert.ok(classifyHeart(heart, hp, p[0]! + hp.swingX, p[1]!, p[2]!, hit));
+      assert.equal(hit.structure, leaflet === 0 ? Structure.MitralAnterior : Structure.MitralPosterior);
+      positions.push(p);
+      material.push([hit.mx, hit.my, hit.mz]);
+    }
+    const span = (points: number[][]) => Math.max(...points.map(p =>
+      Math.hypot(...p.map((v, i) => v - points[0]![i]!))));
+    assert.ok(span(positions) > 0.5);
+    assert.ok(span(material) < 0.04, 'reference fibre drift in cm: ' + span(material));
+  }
+});
 
 /**
  * The fastest leaflet motion of a normal heart is the early-diastolic opening of the anterior mitral leaflet, 0.40 ±

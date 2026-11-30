@@ -242,7 +242,10 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
   // frame statistics: coverage & shadowing & gain
   const { lines, samples } = frame.spec;
   let cardiac = 0,
-    shadowed = 0;
+    shadowed = 0,
+    outflowSamples = 0,
+    tricuspidSamples = 0;
+  let rightAtrialRadialSum = 0;
   // grey histograms of the post-console display: LV cavity and LV walls, as CAMUS labels them, and all cardiac
   // blood for views without the LV
   const hLvBlood = new Uint32Array(256),
@@ -270,11 +273,14 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
     ) {
       cardiac++;
       const r = ((i % samples) + 0.5) * dr;
+      if (st === Structure.RaCavity) rightAtrialRadialSum += r;
       const shadow =
         (frame.transmission[i] ?? 0) <
         0.2 *
           expectedTransmission(r, settings.frequencyMHz, settings.harmonics, windowAtten, chestWallCm);
       if (shadow) shadowed++;
+      else if (st === Structure.Lvot || st === Structure.AorticValve) outflowSamples++;
+      else if (st === Structure.TricuspidValve) tricuspidSamples++;
       else if (st === Structure.PapillaryMuscle && papillaryHeads.length) {
         const theta = frame.spec.sectorRad * ((Math.floor(i / samples) + 0.5) / lines - 0.5);
         const x = r * Math.sin(theta);
@@ -305,6 +311,10 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
   for (const head of papillaryHeads) {
     if (head.samples >= 3) head.landmark.visible = true;
   }
+  // An apical section can image the closing leaflets away from the annular centre.
+  // Their presence supports a right-heart view and distinguishes it from A2C.
+  const tricuspid = lmTests.get('tv');
+  if (window === 'apical' && tricuspid && tricuspidSamples >= 3) tricuspid.visible = true;
   const heartCoverage = cardiac / (n / 3);
   const shadowFraction = cardiac ? shadowed / cardiac : 1;
   const bloodMedian =
@@ -443,6 +453,13 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
     // gates: a wrong plane cannot be rescued by landmarks that happen to be shared between views,
     // and a pose cannot score high with < 40% of its landmarks
     score *= 0.35 + 0.65 * planeScore;
+    // Both long-axis outflow views run through the LVOT and aortic valve. A heart's
+    // nominal landmarks can lie near a tangential RV cut with neither in the image.
+    // Let a well aligned plane survive a brief valve dropout in a true A3C or A5C.
+    const lacksOutflow = (view.id === 'a5c' || view.id === 'a3c') && outflowSamples < 3;
+    const seesTricuspidInTwoChamber = view.id === 'a2c' && tricuspidSamples >= 3;
+    if (lacksOutflow || seesTricuspidInTwoChamber)
+      score *= planeScore;
     if (landmarkScore < 0.4) score *= 0.5 + landmarkScore;
     perView.push({
       id: view.id,
@@ -459,9 +476,25 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
       },
     });
   }
+  // Both apical acquisitions can contain the same four chambers. When this
+  // beam is closer to the RV plane and centres its target, that framing
+  // distinguishes it even while the tricuspid leaflets close. The right
+  // atrial cross-section is integrated on the polar grid. The acquisition
+  // must also contain a cardiac field with appreciable transmission.
+  const rightAtrialCm2 = rightAtrialRadialSum * 3 * dr * frame.spec.sectorRad / lines;
+  if (window === 'apical' && rightAtrialCm2 >= 0.5 && shadowFraction < 0.85) {
+    const focused = perView.find(v => v.id === 'rv-focused')!.analysis.components;
+    const four = perView.find(v => v.id === 'a4c')!;
+    const framing = focused.centering - four.analysis.components.centering;
+    if (framing > 0 && focused.plane >= four.analysis.components.plane)
+      four.score = Math.round(four.score * (1 - 0.5 * framing));
+  }
   perView.sort((a, b) => b.score - a.score);
   const best = perView[0];
   const view = best ? VIEW_TARGETS.find((v) => v.id === best.id)! : null;
+  // Below the teaching score of 50, a tie has no anatomical winner. In a
+  // shadowed apical cut the declaration order used to present A2C as certain.
+  const uncertainApical = window === 'apical' && best && best.score < 50 && best.score === perView[1]?.score;
   const hints: string[] = [];
   // whatever the view, the segments come from the tissue in the frame; their border visibility from the displayed image
   const shown =
@@ -475,17 +508,19 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
     aha17: segmentCoverage(frame, 'LV_AHA17', shown, hidden),
     lv16: segmentCoverage(frame, 'LV_16', shown, hidden),
   };
-  if (!best || !view) {
+  if (!best || !view || uncertainApical) {
     hints.push(
-      window === 'none'
+      uncertainApical
+        ? 'Dos planos apicales tienen la misma puntuación baja. Abanica la sonda hasta distinguir sus válvulas y cámaras.'
+        : window === 'none'
         ? 'Sonda fuera de una ventana acústica útil: acércate al borde esternal izquierdo o al ápex.'
         : 'Ventana sin vistas definidas en esta versión.',
     );
     return {
       window,
       bestViewId: null,
-      bestViewName: '—',
-      score: 0,
+      bestViewName: uncertainApical ? 'Apical indeterminada' : '—',
+      score: best?.score ?? 0,
       components: {
         plane: 0,
         landmarks: 0,
@@ -503,7 +538,7 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
       inPlaneRotationDeg: 0,
       offsetCm: 0,
       hints,
-      perView: [],
+      perView: perView.map((p) => ({ id: p.id, score: p.score })),
       heartCoverage,
       shadowFraction,
       segments,

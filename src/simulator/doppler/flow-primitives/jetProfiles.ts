@@ -17,6 +17,15 @@ export interface FlowSample {
   present: number;
 }
 
+/** Signed projections of the filling and regurgitant components on one received Doppler ray. */
+export interface DiastolicRay {
+  dx: number;
+  dy: number;
+  dz: number;
+  mitral: number;
+  aorticRegurgitation: number;
+}
+
 /**
  * Colour M-mode flow propagation velocity (cm/s) of a case. The guideline cut-offs for raised filling pressure are a septal
  * E/e′ above 15 and an E/Vp of 2.5 or more (Nagueh et al., J Am Soc Echocardiogr 2009; 22:107–133), so at that pressure

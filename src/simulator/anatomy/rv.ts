@@ -179,6 +179,7 @@ export function rvRadii(
   az: number,
   z: number,
   res: Float64Array,
+  radialTvZ = tvZ,
 ): void {
   const L = m.lv.lengthCm;
   const sh = m.lv.shape;
@@ -201,7 +202,8 @@ export function rvRadii(
   const rIn = rEpi - septalShiftAt(septalShiftCm, az, levelFrac) + 0.05;
   res[0] = rIn;
   res[1] = u;
-  if (u <= 0 || u >= 1) {
+  // At the two insertion lines the crescent closes. Allow one float precision margin.
+  if (u <= 1e-6 || u >= 1 - 1e-6) {
     res[2] = rIn;
     res[3] = 0;
     return;
@@ -211,7 +213,7 @@ export function rvRadii(
     A.rvT *
     rvAzProfile(A.rvAzA, A.rvAzP, u) *
     rvAxialTaper(tvPlane, A.rvApexFrac * L, z) *
-    (1 - rvRadialContraction(u) * rvRadialState(tvZ, A.rvTapseCm, contraction) * A.rvRadialScale);
+    (1 - rvRadialContraction(u) * rvRadialState(radialTvZ, A.rvTapseCm, contraction) * A.rvRadialScale);
   // the free wall hangs from the annulus, which shortens 20 % in systole about its septal edge (decision 243)
   const tvR = A.tvR * (1 - tvShortening(contraction, A.rvRadialScale));
   const tvCx = A.tvCenter.x + (A.tvR - tvR);
@@ -221,7 +223,11 @@ export function rvRadii(
   const wH = rvHingeWeight(dAz, Math.asin(Math.min(1, tvR / rc)), z - tvPlane);
   if (wH > 0) t += wH * Math.max(0, rvHingeRadius(rc, tvR, dAz) - rIn - crestLoss - t);
   // tamponade: early-diastolic inward collapse of the anterior/outflow free wall
-  if (rvCollapse > 0 && u < 0.55) t *= 1 - 0.65 * rvCollapse * (1 - u / 0.55);
+  if (rvCollapse > 0) {
+    const freeWall = Math.sin(Math.PI * u);
+    const axial = Math.max(0, 1 - ((z - tvPlane - 0.22 * L) / (0.38 * L)) ** 2);
+    t *= 1 - 0.64 * rvCollapse * freeWall * axial;
+  }
   res[2] = rIn + t + crestLoss;
   res[3] = t + crestLoss;
 }
@@ -257,10 +263,11 @@ export function rvCrescent(
     az,
     z,
     rvRad,
+    hp.rvRadialTvZ,
   );
   const rIn = rvRad[0]!,
     u = rvRad[1]!;
-  if (u <= 0 || u >= 1) {
+  if (u <= 1e-6 || u >= 1 - 1e-6) {
     res[0] = 1e3;
     res[1] = rIn;
     res[2] = rIn;

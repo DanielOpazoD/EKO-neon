@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { listCases } from '../src/cases/index.ts';
 
-const [origin, output, engine = 'webgl2'] = process.argv.slice(2);
+const [origin, output, engine = 'webgl2', side = 'la'] = process.argv.slice(2);
 assert(['127.0.0.1', 'localhost'].includes(new URL(origin).hostname));
 assert(['webgl2', 'atlas'].includes(engine));
 const { chromium } = createRequire(import.meta.url)(
@@ -68,24 +68,26 @@ try {
     await page.locator('.topbar-case-btn').click();
     await page.getByRole('menuitemradio').filter({ hasText: title }).click();
     await page.getByRole('tab', { name: 'Medir', exact: true }).first().click();
-    for (const view of ['a4c', 'a2c']) {
+    for (const view of (side === 'ra' ? ['rv-focused'] : ['a4c', 'a2c'])) {
       if (await button('Reanudar').first().isVisible()) await button('Reanudar').first().click();
       const previous = await depth();
-      const control = button(previous < 16 ? 'Más profundidad' : 'Menos profundidad', depthStepper);
-      for (let i = 0; i < Math.abs(previous - 16); i++) await control.press('Enter');
-      assert.equal(await depth(), 16);
-      const tile = page.locator('[data-auto-action="la-' + view + '"]');
+      const initial = side === 'ra' ? 12 : 16;
+      const control = button(previous < initial ? 'Más profundidad' : 'Menos profundidad', depthStepper);
+      for (let i = 0; i < Math.abs(previous - initial); i++) await control.press('Enter');
+      assert.equal(await depth(), initial);
+      const action = side === 'ra' ? 'ra-area' : 'la-' + view;
+      const tile = page.locator('[data-auto-action="' + action + '"]');
       await tile.click();
-      await page.waitForFunction((view) => {
-        const tile = document.querySelector('[data-auto-action="la-' + view + '"]');
+      await page.waitForFunction((action) => {
+        const tile = document.querySelector('[data-auto-action="' + action + '"]');
         return (
           !document.querySelector('.auto-run-text') &&
           (tile?.textContent.includes('cm²') || document.querySelector('.auto-notice-row.err'))
         );
-      }, view);
-      assert.equal(await page.locator('.auto-notice-row.err').count(), 0, id + '/' + view);
+      }, action, { timeout: 60000 });
+      assert.equal(await page.locator('.auto-notice-row.err').count(), 0, id + '/' + view + ' ' + await page.locator('.auto-notice-row.err').allTextContents());
       const value = await tile.locator('.auto-tile-val').innerText();
-      assert.match(value, /cm² · .* mL/);
+      assert.match(value, side === 'ra' ? /^\d+[.,]\d+ cm²$/ : /cm² · .* mL/);
       await button('Reanudar').first().waitFor();
       const readout = await page
         .locator('.display-wrap')
@@ -94,8 +96,14 @@ try {
         .innerText();
       const finalDepth = Number(readout.match(/(\d+) cm ·/)?.[1]);
       assert(Number.isFinite(finalDepth));
-      if (id === 'normal-excellent-window') assert.equal(finalDepth, 16);
-      if (id === 'hfref-severe-mr') {
+      if (side === 'ra') {
+        assert(finalDepth >= initial);
+        if (['normal-excellent-window', 'pulmonary-hypertension-rv', 'pericardial-effusion-tamponade'].includes(id)) {
+          await page.mouse.move(8, 8);
+          await page.locator('.display-wrap').screenshot({ path: join(output, 'area-ad-' + id + '.png') });
+        }
+      } else if (id === 'normal-excellent-window') assert.equal(finalDepth, 16);
+      if (side === 'la' && id === 'hfref-severe-mr') {
         assert(finalDepth > 16);
         if (view === 'a4c') {
           await page.mouse.move(8, 8);
@@ -104,12 +112,12 @@ try {
             .screenshot({ path: join(output, engine + '-insuficiencia-a4c.png') });
         }
       }
-      rows.push({ id, view, initialDepthCm: 16, finalDepthCm: finalDepth, value });
+      rows.push({ id, view, initialDepthCm: initial, finalDepthCm: finalDepth, value });
       console.log(id, view, finalDepth, value);
     }
   }
   assert.deepEqual(errors, []);
-  assert.equal(rows.length, listCases().length * 2);
+  assert.equal(rows.length, listCases().length * (side === 'ra' ? 1 : 2));
   await writeFile(
     join(output, engine + '-10-casos.json'),
     JSON.stringify({ engine, rows, errors }, null, 2) + '\n',

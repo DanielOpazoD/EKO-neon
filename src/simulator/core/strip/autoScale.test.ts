@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_COLOR } from '@/simulator/doppler/color/colorDoppler';
 import { spectralDefaultsFor, type SpectralModality } from '@/simulator/doppler/spectral/spectrum';
-import { receivedVelocityRange, scaleForRange } from './autoScale';
+import { receivedVelocityRange, recommendStripScale, scaleForRange } from './autoScale';
 import { effectiveSpectralSettings, type AcquiredStripCalibration } from './stripCalibration';
 
 function capture(modality: SpectralModality, scaleMps: number, gateDepthCm = 11): AcquiredStripCalibration {
@@ -64,4 +64,19 @@ test('a small high-velocity contribution does not set the PW modal range, but re
   ];
   assert.deepEqual(receivedVelocityRange(samples, true), [-0.88, 0]);
   assert.deepEqual(receivedVelocityRange(samples), [-3.5, 0]);
+});
+
+test('mitral CW requires the incoming envelope to fit even when the opposite return exceeds the screen', () => {
+  const phases = new Float32Array(12).fill(0.65);
+  const times = Float64Array.from(phases, (_, i) => 1 + 0.01 * i);
+  const marks = { mitralOpen: 0.44, ejectionStart: 0.08, ejectionEnd: 0.38, endSystole: 0.38, eEnd: 0.72, aStart: 0.8, aPeak: 0.86, aEnd: 0.99, hasAWave: true };
+  const ranges = Float32Array.from({ length: 24 }, (_, i) => i % 2 ? 1.15 : -2.5);
+  for (const invert of [false, true]) {
+    const c = capture('cw', 0.9);
+    c.spectral = { ...c.spectral, invert, baselineShiftMps: invert ? -0.63 : 0.63 };
+    const fit = () => recommendStripScale('mitral-mean-gradient', c, ranges, phases, times, marks);
+    assert.equal(fit()?.currentFits, true);
+    c.spectral = { ...c.spectral, scaleMps: 0.4, baselineShiftMps: 0 };
+    assert.equal(fit()?.currentFits, false);
+  }
 });

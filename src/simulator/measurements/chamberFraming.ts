@@ -4,10 +4,11 @@ import type { SectorMapping } from '@/simulator/renderer/scanConvert';
 import { cutBySectorDepth } from './simpson';
 
 export type FramingReason = 'insufficient-depth' | 'sector-clipped' | 'display-clipped';
-type Chamber = 'la' | 'lv' | 'rv';
-const CAVITY = { la: Structure.LaCavity, lv: Structure.LvCavity, rv: Structure.RvCavity };
+type Chamber = 'la' | 'ra' | 'lv' | 'rv';
+const CAVITY = { la: Structure.LaCavity, ra: Structure.RaCavity, lv: Structure.LvCavity, rv: Structure.RvCavity };
 const NAME = {
   la: 'la aurícula izquierda',
+  ra: 'la aurícula derecha',
   lv: 'el ventrículo izquierdo',
   rv: 'el ventrículo derecho',
 };
@@ -26,14 +27,15 @@ export function checkSectorFraming(frame: CineFrame, chamber: Chamber) {
         Structure.MitralAnnulus,
         Structure.MitralAnterior,
         Structure.MitralPosterior,
-      ]))
+      ])) ||
+    (chamber === 'ra' && !structure.includes(id) && atDepth([Structure.RvCavity, Structure.TricuspidAnnulus, Structure.TricuspidValve]))
   ) {
     return {
       reason: 'insufficient-depth' as const,
       message:
         'Aumenta la profundidad hasta ver ' +
-        (chamber === 'la'
-          ? 'el techo y todo el borde de la aurícula izquierda'
+        (chamber === 'la' || chamber === 'ra'
+          ? 'el techo y todo el borde de ' + NAME[chamber]
           : NAME[chamber] + ' completo') +
         ' y adquiere otro latido.',
     };
@@ -44,7 +46,7 @@ export function checkSectorFraming(frame: CineFrame, chamber: Chamber) {
         reason: 'sector-clipped' as const,
         message:
           'Un borde de ' +
-          (chamber === 'la' ? 'la aurícula' : 'la cavidad ventricular') +
+          (chamber === 'la' || chamber === 'ra' ? 'la aurícula' : 'la cavidad ventricular') +
           ' llega al lateral del sector. Centra la cavidad o amplía el ángulo del sector y adquiere otro latido.',
       };
     }

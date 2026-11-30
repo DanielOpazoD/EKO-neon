@@ -63,6 +63,25 @@ export function gripAt(c: ProbeControl): ProbeGrip {
   };
 }
 
+/** Shift the sector centre inside the acquired slice. The footprint, shaft and manual
+ * tilt/rotation axes stay in place, including when the operator starts their next gesture. */
+export function steerSectorInPlane(probe: ProbeControl, shiftDeg: number): ProbeControl {
+  if (!shiftDeg) return probe;
+  const grip = gripAt(probe);
+  const rotation = degToRad(probe.rotationDeg);
+  return {
+    ...probe,
+    grip: {
+      ...grip,
+      orientation: qMul(grip.orientation, qFromAxisAngle(Y, degToRad(shiftDeg))),
+      steering: {
+        at0: (grip.steering?.at0 ?? 0) + shiftDeg * Math.cos(rotation),
+        at90: (grip.steering?.at90 ?? 0) + shiftDeg * Math.sin(rotation),
+      },
+    },
+  };
+}
+
 /** A new angular gesture acts on the probe as currently held. Repeated ticks on one dial keep the same origin. */
 export function manipulateProbe(from: ProbeControl, to: ProbeControl): ProbeControl {
   const keys = ['rotationDeg', 'tiltDeg', 'rockDeg'] as const;

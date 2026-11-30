@@ -1,4 +1,5 @@
 import { overlayColorField, type ColorField } from '@/simulator/doppler/color/colorDoppler';
+import { visibleMitralNeck } from '../measurements/mitralVenaContracta';
 import { spectralRange } from '@/simulator/doppler/spectral/spectrum';
 import type { BeamFrame } from '@/simulator/probe/pose';
 import type { Webgl2Renderer } from '@/simulator/renderer/gpu/webgl2Renderer';
@@ -246,6 +247,7 @@ export class FrameCompositor {
     const f = ctx.formation;
 
     const output: SimOutput = {
+      ...(frozen && cf && modality==='color' ? {mitralNeck:visibleMitralNeck(cf,sector,colorSettings)} : {}),
       acquisition: cf?.acquisition,
       frameId,
       width: W,

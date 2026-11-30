@@ -1,6 +1,7 @@
 import type { CycleState } from '@/simulator/cardiac-cycle/cycleModel';
 import { classifyHeart } from './classify';
 import { computeHeartPose } from './heartPose';
+import type { HeartClassifier } from './sceneClassifier';
 import { torsoToHeart } from './heartFrame';
 import type { HeartModel } from './heartModel';
 import { makeSample, Structure } from './tissue';
@@ -66,15 +67,15 @@ const REACH_CM = 10;
 const BELOW_CM = 8;
 const ABOVE_CM = 2;
 
-export function fitDiaphragmMap(heart: HeartModel, state: CycleState): DiaphragmMap {
+export function fitDiaphragmMap(heart: HeartModel, state: CycleState, native?: HeartClassifier): DiaphragmMap {
   const pose = computeHeartPose(heart, state);
   const s = makeSample();
   const heartAt = (x: number, y: number, z: number): number => {
     const h = torsoToHeart(heart.frame, { x, y, z });
-    return classifyHeart(heart, pose, h.x + pose.swingX, h.y, h.z, s) &&
-      !DESCENDING.has(s.structure)
-      ? s.structure
-      : -1;
+    const inside = native
+      ? native(h.x, h.y, h.z, s)
+      : classifyHeart(heart, pose, h.x + pose.swingX, h.y, h.z, s);
+    return inside && !DESCENDING.has(s.structure) ? s.structure : -1;
   };
   // columns near the centre of the heart's bounding sphere (torso frame), searched from below it to a little above it:
   // in the twelve cases, the three positions and both respiratory phases the right heart's underside lies within 7.8 cm

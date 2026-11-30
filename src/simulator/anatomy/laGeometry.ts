@@ -376,6 +376,12 @@ export function laFootprintScale(bo: number): number {
  * volume back across and in height.
  */
 export const LA_FLOOR_Y_CM = -2.97;
+
+// Dimensionless shape parameters of the analytic substitute. The roof has a slightly
+// steeper transverse than AP arch. The posterior curve is tangent over the descending aorta.
+export const LA_DOME_TRANSVERSE = 0.44;
+export const LA_DOME_AP = 0.32;
+export const LA_POSTERIOR_CURVATURE = 0.13;
 /**
  * The atrium's AP span is drawn whole in front of the posterior wall (decision 330): the groove's floor at the centre's
  * own x and height keeps at least this (cm) in front of the wall, so the chord from the groove to the anterior pole,

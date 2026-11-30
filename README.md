@@ -42,6 +42,14 @@ En práctica, EKO indica en qué fase y vista conviene revisar el ápex cuando l
 
 En la carpeta del proyecto se guardaron la comprobación en los diez casos y el recorrido con los controles del simulador. [Resultados de la verificación](build/simpson/RESULTADOS.md)
 
+## Trazar la FAC del ventrículo derecho
+
+En **Medir → VD 2D + basal**, revisa el borde en diástole y sístole. En estos cines usamos el contorno automático como referencia docente. Para calibrar una lectura manual, guarda primero el trazo sobre el gris y compara después el septo, el ápex y las inserciones tricuspídeas en el mismo latido. [Cines de los diez casos y comparación de ambos lectores por pared](docs/validacion/fac-vd.md)
+
+Para explorar el septo durante la contracción, abre **Vistas → VD**, inclina la sonda y vuelve al plano inicial. Los vídeos emparejados muestran el sector gris y el contorno del mismo cuadro en las cuatro posiciones. [Apical enfocada del VD y lectura ciega de Fable](docs/validacion/septo-vd.md)
+
+En **Vistas → A4C**, compara la cara derecha del septo con el contorno de fin de sístole. Si el corte pierde el anillo tricuspídeo, **Medir → VD 2D + basal** adquiere la vista enfocada. La revisión incluye las dos anatomías en los diez casos. [Septo en A4C, área del VD y cines antes y después](docs/validacion/septo-apical-cuatro-camaras.md)
+
 ## Leer la motilidad regional del VI
 
 Abre **Medir → Motilidad VI**. Observa el engrosamiento y el movimiento endocárdico en el cine 2D, elige la vista que interpretas y registra los segmentos que puedas valorar. Cada lectura conserva las referencias de TD y TS del mismo latido. Mientras los cuadros estén en el cine, puedes congelarlo y volver a ellos.

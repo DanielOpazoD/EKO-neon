@@ -24,6 +24,13 @@ export const PHASOR_NORM = Math.sqrt(0.5 / (2 * 0.03443));
  * fibres lie out of the image plane.
  */
 export const MYO_ANISO_FLOOR = 0.15;
+// Unresolved fibre orientations at the RV-facing septal surface contribute diffuse
+// backscatter even when the apical beam runs along the dominant LV helix.
+export const RV_SEPTAL_DIFFUSE_SHARE = 0.8;
+export function rvSeptalDiffuseGain(fibreGain: number, transmural: number): number {
+  const t = Math.min(1, Math.max(0, 2 * transmural - 1));
+  return fibreGain + (RIGHT_WALL_DIFFUSE - fibreGain) * RV_SEPTAL_DIFFUSE_SHARE * t * t * (3 - 2 * t);
+}
 /** Below this radius from the long axis the circumferential direction is undefined: no fibre response. */
 export const MYO_ANISO_RADIAL_EPS = 1e-3;
 
@@ -65,6 +72,12 @@ export const HETERO_DB_MUSCLE = 4;
 /** Display-model range and centre for the material contrast of thin fibrous tissues in cardiac B-mode. */
 export const HETERO_DB_CARDIAC_FIBROUS = 12;
 export const FIBROUS_CENTRE_DB = -2;
+// Amplitude factors before the PSF. The thin right walls have a diffuse tissue
+// return even where a grazing beam loses the coherent endocardial reflection.
+export const RIGHT_WALL_DIFFUSE = 1.5;
+export const RIGHT_WALL_OBLIQUE = 0.85;
+// Smooth leaflets lose more of their distributed return at grazing incidence.
+export const LEAFLET_DIFFUSE_FLOOR = 0.48;
 /** Coherent (specular) echo at the interface sample: two-regime Kirchhoff/Beckmann law × partition-of-unity tent. */
 export const SPECULAR_GAIN = 1.0;
 /** Harmonic imaging factor on the specular echo. */
@@ -403,6 +416,15 @@ export function chestWallNearEnvelope(rCm: number, chestWallCm: number, harm: nu
  * end-diastolic cavity contrast of CAMUS Good (49 against 33-47).
  */
 export const CLUTTER_HAZE = 0.07;
+/** Diffuse chest-wall echoes delayed beyond the wall have progressively less coherent
+ * energy within the receive band. Scale the delay by the thickness of this patient's
+ * wall. The remaining diffuse fraction is larger at the fundamental frequency. */
+export function chestWallDiffuseHaze(rCm: number, chestWallCm: number, harm: number): number {
+  const wall = Math.max(0.1, chestWallCm);
+  const delay = Math.max(0, rCm - wall);
+  const loss = harm > 0.5 ? 0.72 : 0.36;
+  return CLUTTER_HAZE * (1 - loss * delay / (wall + delay));
+}
 export const CLUTTER_FREQ = 25;
 export const CLUTTER_LINE_FREQ = 0.9;
 export const CLUTTER_RE_A_X = 3.1;
@@ -693,6 +715,7 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   MEMBRANE_CM,
   CORD_CM,
   MYO_ANISO_FLOOR,
+  RV_SEPTAL_DIFFUSE_SHARE,
   MYO_ANISO_RADIAL_EPS,
   MYO_HELIX_ENDO_DEG,
   MYO_HELIX_EPI_DEG,
@@ -702,6 +725,9 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   HETERO_DB_MUSCLE,
   HETERO_DB_CARDIAC_FIBROUS,
   FIBROUS_CENTRE_DB,
+  RIGHT_WALL_DIFFUSE,
+  RIGHT_WALL_OBLIQUE,
+  LEAFLET_DIFFUSE_FLOOR,
   HETERO_OFFSET,
   SPECULAR_GAIN,
   SPECULAR_HARMONIC,

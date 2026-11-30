@@ -1,3 +1,4 @@
+import { loadCaseById } from '@/cases';
 import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
 import { circularArea } from '@/clinical/formulas';
@@ -18,6 +19,7 @@ import type { AutoIvcResult, AutoIvcSuccess } from '@/simulator/measurements/aut
 import type {
   AutoLaVolumeResult,
   AutoLaVolumeSuccess,
+  AutoRaAreaResult,
 } from '@/simulator/measurements/autoLaVolume';
 import type { AutoLvotGateResult } from '@/simulator/measurements/autoLvotGate';
 import type { AutoPlaxResult, AutoPlaxSuccess } from '@/simulator/measurements/autoPlax';
@@ -199,9 +201,11 @@ export async function runAutoChamberVolume(chamber: ChamberId, current = () => t
  * Commit an automatic end-systolic LA Simpson volume measurement to the store and freeze on the
  * ES frame so the traced atrial contour is immediately visible and drag-editable.
  */
-export function commitAutoLaVolume(res: AutoLaVolumeSuccess): void {
+function commitAtrialTrace(res: AutoLaVolumeSuccess | Extract<AutoRaAreaResult, { ok: true }>): void {
+  const isVolume = 'volumeMl' in res;
+  const id = isVolume ? 'la-volume' : 'ra-area';
   const st = useSimStore.getState();
-  const spec = specFor('la-volume');
+  const spec = specFor(id)!;
   const acquiredMode = res.acquisition.modality;
   const modality = acquiredMode === 'color' ? '2d' : acquiredMode;
   const technique = spec
@@ -220,13 +224,13 @@ export function commitAutoLaVolume(res: AutoLaVolumeSuccess): void {
 
   if (!st.frozen) st.toggleFreeze();
   st.addMeasurement({
-    id: `m${Date.now().toString(36)}la${Math.floor(Math.random() * 1e3)}`,
-    kind: 'volume',
-    measurementId: spec ? spec.id : 'la-volume',
+    id: `m${Date.now().toString(36)}${id}${Math.floor(Math.random() * 1e3)}`,
+    kind: spec.kind,
+    measurementId: id,
     technique,
-    label: spec ? spec.label : 'Volumen de AI',
-    value: res.volumeMl,
-    units: 'mL',
+    label: spec.label,
+    value: isVolume ? res.volumeMl : res.areaCm2,
+    units: spec.units,
     modality,
     sourceViewId: res.viewId,
     viewScore: res.viewScore,
@@ -239,7 +243,7 @@ export function commitAutoLaVolume(res: AutoLaVolumeSuccess): void {
     beatIndex: res.beatIndex,
     rrS: res.rrS,
     derived: {
-      areaCm2: res.areaCm2,
+      ...(isVolume ? { areaCm2: res.areaCm2 } : {}),
       longAxisCm: res.longAxisCm,
     },
     imageQualityScore: res.gainScore,
@@ -248,6 +252,21 @@ export function commitAutoLaVolume(res: AutoLaVolumeSuccess): void {
     createdAt: new Date().toISOString(),
   });
   useSimStore.getState().jumpCinePhase('es', res.frameId, true);
+}
+
+export function commitAutoLaVolume(res: AutoLaVolumeSuccess): void {
+  commitAtrialTrace(res);
+}
+
+export async function runAutoRaArea(current = () => true): Promise<AutoRaAreaResult> {
+  const reply = await frameBus.request({ kind: 'autoRaArea' });
+  if (reply?.kind !== 'autoRaArea') return { ok: false, reason: 'no-frame', message: 'Adquiere un cine de la AD.' };
+  const res = reply.result;
+  if (res.ok) {
+    if (!frameStillCurrent(res.acquisition, current)) return { ok: false, reason: 'incomplete-cycle', message: 'La adquisición cambió. Repite la medición.' };
+    commitAtrialTrace(res);
+  }
+  return res;
 }
 
 /** Request automatic 2D end-systolic LA volume tracing (A4C / A2C) over the current cine loop. */
@@ -657,7 +676,7 @@ export async function runAutoStripMeasure(
       ? acquiredMod === 'm-mode' || acquiredMod === 'cmm'
       : target === 'tdi-e-prime' || target === 'rv-s-prime'
         ? acquiredMod === 'tdi'
-        : target === 'tr-vmax' || target === 'ar-pht' || target === 'lvot-peak-velocity'
+        : target === 'mitral-mean-gradient' || target === 'tr-vmax' || target === 'ar-pht' || target === 'lvot-peak-velocity'
           ? acquiredMod === 'cw'
           : target === 'rvot-at'
             ? acquiredMod === 'pw'
@@ -674,6 +693,7 @@ export async function runAutoStripMeasure(
             ? 'Activa Doppler tisular (TDI) sobre el anillo mitral para medir e′ automáticamente.'
             : target === 'rv-s-prime'
               ? 'Activa Doppler tisular (TDI) sobre el anillo tricuspídeo lateral para medir S′ VD.'
+              : target === 'mitral-mean-gradient' ? 'Adquiere el llenado mitral en CW.'
               : target === 'lvot-peak-velocity' ? 'Activa CW y alinea el haz con el TSVI en A5C o A3C.'
               : target === 'tr-vmax'
                 ? 'Activa Doppler continuo (CW) sobre la válvula tricúspide para medir Vmax IT.'
@@ -703,8 +723,8 @@ export async function runAutoStripMeasure(
     };
   }
   if (!res.result.ok) return res.result;
-  if ((opts?.current && !opts.current()) ||
-      ((target === 'tr-vmax' || target === 'lvot-peak-velocity') && initialHud?.acquisition && useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== initialHud.acquisition.stripAcquisitionId)) {
+  if (useSimStore.getState().sessionEpoch !== st.sessionEpoch || (opts?.current && !opts.current()) ||
+      ((target === 'mitral-mean-gradient' || target === 'mitral-pht' || target === 'tr-vmax' || target === 'lvot-peak-velocity') && initialHud?.acquisition && useHudStore.getState().hud?.acquisition?.stripAcquisitionId !== initialHud.acquisition.stripAcquisitionId)) {
     return {ok:false, target, reason:'incomplete-beat', message:'La adquisición cambió durante la medición.'};
   }
 
@@ -742,7 +762,7 @@ export async function runAutoStripMeasure(
       kind,
       label: spec ? spec.label : specId,
       measurementId: spec ? spec.id : specId,
-      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true, verifiedTrEnvelope: target === 'tr-vmax', verifiedLvotEnvelope: target === 'lvot-peak-velocity', lvotView: opts?.lvotSurvey?.view }),
+      technique: evaluateCapture(spec, hud, modeNow, pm, { userAssisted: true, verifiedTrEnvelope: target === 'tr-vmax', verifiedMitralEnvelope: target === 'mitral-mean-gradient', verifiedLvotEnvelope: target === 'lvot-peak-velocity', lvotView: opts?.lvotSurvey?.view }),
       value,
       units,
       modality: modeNow,
@@ -750,7 +770,8 @@ export async function runAutoStripMeasure(
       captureStrip: { ...strip },
       acquisition: hud.acquisition,
       beatIndex,
-      rrS: hud.rrS,
+      rrS: out.target === 'mitral-mean-gradient' ? out.rrS : hud.rrS,
+      ...(out.target === 'mitral-mean-gradient' ? { mitralCwRhythm: loadCaseById(stateNow.caseId).rhythm.type } : {}),
       ...(derived ? { derived } : {}),
       ...(target === 'lvot-peak-velocity' && opts?.lvotSurvey ? {lvotSurvey:opts.lvotSurvey} : {}),
       ...(target === 'tr-vmax' && opts?.trComparison ? {trComparison:opts.trComparison} : {}),
@@ -885,6 +906,15 @@ export async function runAutoStripMeasure(
     return out;
   }
 
+  if (out.target === 'mitral-mean-gradient') {
+    const points = out.velocitiesMps.map((v, i) => ({
+      x: strip.x + out.x0 + i * out.pixelsPerColumn, y: stripYForValue(v, strip),
+    }));
+    pushRecord('mv', 'mitral-vti', 'vti', out.vtiCm, 'cm', points, out.beatIndex,
+      {meanGradientMmHg: out.meanGradientMmHg, fillingTimeS: out.fillingTimeS});
+    return out;
+  }
+
   if (out.target === 'mitral-pht') {
     if (out.pht) {
       const p0 = { x: strip.x + out.pht.peakXPx, y: stripYForValue(out.pht.peakVelocityMps, strip) };
@@ -903,7 +933,7 @@ export async function runAutoStripMeasure(
           {
             dtMs: dtCalc.dtMs,
             mvaCm2: 220 / Math.max(1, phtMs),
-            meanGradientMmHg: out.meanGradientMmHg,
+            ...(out.meanGradientMmHg !== undefined ? {meanGradientMmHg: out.meanGradientMmHg} : {}),
           },
         );
       }

@@ -4,7 +4,7 @@ import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { formatCaptureCaption } from '@/app/studyCapture';
 import { useHudStore, useSimStore, type SimStore } from '@/app/store';
 import { rvspFromTr, simplifiedBernoulli, strokeVolume } from '@/clinical/formulas';
-import { measuredDynamicLvot, aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow, measuredRightAtrialPressure } from '@/education/report';
+import { measuredMitralGradient, measuredDynamicLvot, aggregateProtocolMeasurement, deriveCalculations, lvotVtiForFlow, measuredRightAtrialPressure } from '@/education/report';
 import {
   MEASUREMENT_SPECS,
   type MeasurementTool,
@@ -69,7 +69,7 @@ const ALL_TOOLS = [...TOOLS_2D, ...TOOLS_STRIP];
 
 function primaryValue(m: SimStore['measurements'][number]): string {
   const decimals =
-    m.kind === 'time' || m.kind === 'volume' ? 0 : m.kind === 'vti' || m.units === 'cm/s' ? 1 : 2;
+    m.kind === 'time' || m.kind === 'volume' ? 0 : m.kind === 'area' || m.kind === 'vti' || m.units === 'cm/s' ? 1 : 2;
   return `${m.value.toFixed(decimals)} ${m.units}`;
 }
 
@@ -533,6 +533,7 @@ function OneClickAutoHub({
       flowVti: lvotVtiForFlow(measurements),
       avVti: aggregateProtocolMeasurement(measurements, 'av-vti'),
       lvotDiam: aggregateProtocolMeasurement(measurements, 'lvot-diameter'),
+      mitralGradient: measuredMitralGradient(measurements),
       mitralE: aggregateProtocolMeasurement(measurements, 'mitral-e'),
       mitralA: aggregateProtocolMeasurement(measurements, 'mitral-a'),
       mitralDt: aggregateProtocolMeasurement(measurements, 'mitral-dt'),
@@ -541,6 +542,7 @@ function OneClickAutoHub({
       rvSPrime: aggregateProtocolMeasurement(measurements, 'rv-s-prime'),
       rvotAt: aggregateProtocolMeasurement(measurements, 'rvot-acceleration-time'),
       trVmax: aggregateProtocolMeasurement(measurements, 'tr-vmax'),
+      raArea: aggregateProtocolMeasurement(measurements, 'ra-area'),
       tapse: aggregateProtocolMeasurement(measurements, 'tapse'),
     }),
     [measurements],
@@ -574,7 +576,7 @@ function OneClickAutoHub({
       ? (agg.mitralE.value * 100) / ePrimeAvgCmps
       : null;
 
-  const measuredPad = measuredRightAtrialPressure(measurements);
+  const measuredPad = measuredRightAtrialPressure(measurements, agg.trVmax?.latest.acquisition);
   const psvdMmHg = agg.trVmax && measuredPad ? rvspFromTr(agg.trVmax.value, measuredPad.rapMmHg) : null;
   const trStudy = agg.trVmax?.latest.trComparison;
 
@@ -884,7 +886,7 @@ function OneClickAutoHub({
       {/* 4. Diástole VI (A4C) */}
       <div className="auto-group">
         <div className="auto-group-head">
-          <span className="auto-group-title">Diástole VI · A4C</span>
+          <span className="auto-group-title">Llenado mitral y diástole del VI</span>
           {eOverEPrime !== null ? (
             <span className="auto-group-kpi">E/e′ {eOverEPrime.toFixed(1)}</span>
           ) : eaRatio !== null ? (
@@ -903,6 +905,9 @@ function OneClickAutoHub({
                   .filter(Boolean)
                   .join(' · ')
               : null,
+          })}
+          {renderTile('mitral-mean-gradient', {
+            value: agg.mitralGradient ? agg.mitralGradient.value.toFixed(1) + ' mmHg' : null,
           })}
           {renderTile('tdi-septal', {
             value: agg.epSept ? `${agg.epSept.value.toFixed(1)}` : null,
@@ -934,6 +939,7 @@ function OneClickAutoHub({
           ) : null}
         </div>
         <div className="auto-tile-grid">
+          {renderTile('ra-area', { value: agg.raArea ? agg.raArea.value.toFixed(1) + ' cm²' : null })}
           {renderTile('rv-2d', {
             value: summary.rv.hasResult
               ? summary.rv.efPct !== null
@@ -1054,6 +1060,7 @@ function ExamAutoRow({
           { id: 'lv-a4c', label: 'Auto FE VI' },
           { id: 'la-a4c', label: 'Auto área y volumen AI' },
           { id: 'rv-2d', label: 'Auto FE VD' },
+          { id: 'ra-area', label: 'Auto área AD' },
           { id: 'ivc-full', label: 'Auto VCI' },
         ]
       : modality === 'pw'
@@ -1065,6 +1072,7 @@ function ExamAutoRow({
         : modality === 'cw'
           ? [
               { id: 'av-vti', label: 'Auto VTI VAo' },
+              { id: 'mitral-mean-gradient', label: 'Auto gradiente mitral' },
               { id: 'lvot-peak-velocity', label: 'Auto gradiente TSVI' },
               { id: 'tr-vmax', label: 'Auto Vmáx IT' },
             ]

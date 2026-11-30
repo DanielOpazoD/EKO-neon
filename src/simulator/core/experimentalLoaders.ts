@@ -7,7 +7,11 @@ import type * as RoderoHeartModule from '@/simulator/core/roderoHeart';
 import type * as ColeImageModule from '@/simulator/core/coleImage';
 import type { AnatomyChoice, ImageFormationChoice } from './protocol';
 
+import { fitDiaphragmMap } from '@/simulator/anatomy/diaphragm';
+import type { DiaphragmMap } from '@/simulator/anatomy/thoraxModel';
+
 export interface BoundRoderoHeart {
+  diaphragm: DiaphragmMap;
   heart: HeartModel;
   vh: VolumeHeart;
   gpu: HeartVolumeGpu;
@@ -57,11 +61,14 @@ export class ExperimentalLoaders {
     }
     if (!this.roderoLib || !this.roderoVolume) return null;
     if (this.roderoBound?.heart !== heart) {
-      const endDiastole = computeHeartPose(heart, cycleStateAt(tables, 0));
+      const state = cycleStateAt(tables, 0);
+      const endDiastole = computeHeartPose(heart, state);
       const vh = this.roderoLib.volumeHeart(this.roderoVolume, heart, endDiastole);
       this.roderoBound = {
         heart,
         vh,
+        // The liver meets this registered heart at its own diaphragmatic surface.
+        diaphragm: fitDiaphragmMap(heart, state, vh.classifier({ apparatus: endDiastole })),
         gpu: this.roderoLib.volumeHeartGpu(vh, endDiastole),
         endDiastole,
       };

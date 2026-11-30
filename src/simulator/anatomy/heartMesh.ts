@@ -1,4 +1,5 @@
 import type { HeartModel, HeartPose } from './heartModel';
+import type { HeartClassifier } from './sceneClassifier';
 import { classifyHeart } from './heartModel';
 import { lvRegionalMotion } from './lvGeometry';
 import { heartToTorso, torsoToHeart } from './heartFrame';
@@ -49,6 +50,8 @@ export interface MeshGroup {
 }
 
 export interface HeartMeshOptions {
+  /** Classifier of the active volume at this phase. Defaults to the analytic heart. */
+  heartClassifier?: HeartClassifier;
   /** Grid spacing in cm (0.26–0.30 is crisp and fast enough for a navigator). */
   stepCm?: number;
   /** Extraction bounds in the heart frame (cm). */
@@ -126,12 +129,28 @@ export const MESH_GROUPS: GroupSpec[] = [
       s === Structure.LaCavity || s === Structure.LaWall || s === Structure.LaAppendage,
   },
   {
+    // The outer shell includes the appendage. In a clipped view the blood cap is drawn after
+    // that shell, leaving the actual wall thickness, annulus and pulmonary ostia visible.
+    id: 'la-cavity',
+    label: 'Cavidad de la aurícula izquierda',
+    color: 0x50151e,
+    opacity: 0.55,
+    has: (s, tissue) => s === Structure.LaCavity || (s === Structure.LaAppendage && tissue === Tissue.Blood),
+  },
+  {
     id: 'right-atrium',
     label: 'Aurícula derecha',
     color: 0x514166,
     opacity: 1,
     has: (s) =>
       s === Structure.RaCavity || s === Structure.RaWall || s === Structure.RaAppendage,
+  },
+  {
+    id: 'ra-cavity',
+    label: 'Cavidad de la aurícula derecha',
+    color: 0x243859,
+    opacity: 0.55,
+    has: (s, tissue) => s === Structure.RaCavity || (s === Structure.RaAppendage && tissue === Tissue.Blood),
   },
   {
     id: 'valves',
@@ -254,7 +273,10 @@ function extractMeshes(
   inferiorTrimTorsoY?: number,
 ): MeshGroup[] {
   const step = opts.stepCm ?? 0.35;
-  const b = opts.bounds ?? DEFAULT_BOUNDS;
+  // A dilated right heart can cross the old x = −8 cm edge. Leave a layer of
+  // exterior cells for the surface net, retaining the original sampling lattice.
+  const b = opts.bounds ?? { ...DEFAULT_BOUNDS,
+    min: [DEFAULT_BOUNDS.min[0] - Math.ceil(2.5 / step) * step, DEFAULT_BOUNDS.min[1], DEFAULT_BOUNDS.min[2]] as [number, number, number] };
   const nx = Math.ceil((b.max[0] - b.min[0]) / step) + 1;
   const ny = Math.ceil((b.max[1] - b.min[1]) / step) + 1;
   const nz = Math.ceil((b.max[2] - b.min[2]) / step) + 1;
@@ -268,13 +290,9 @@ function extractMeshes(
   const wantDescAorta = Boolean(opts.thorax) && specs.some((g) => g.id === 'thoracic-aorta');
   const descScale = opts.thorax ? descAortaScale(opts.thorax, pose.state.aorticPressure) : 1;
 
-  // The 2D analytic RV model uses 90% radial crescent collapse (RV_BODY_RADIAL_CONTRACTION = 0.90)
-  // to match 2D A4C fractional area change; on a 3D exterior mesh that produces a deep focal crater
-  // (~2.2 cm dent at 120°–160°) even in failing RVs. Scaling only `tvZ` for the 3D mesh classifier
-  // caps `rvRadialState(tvZ, tapse, contraction)` cleanly to physiological 3D epicardial amplitude
-  // (~25–30%) while leaving LV, atria, valves, and the 2D ultrasound physics engine untouched.
-  const classifyPose: HeartPose =
-    pose.tvZ > 1e-4 ? { ...pose, tvZ: pose.tvZ * 0.2 } : pose;
+  // Dampen just the RV radial contraction on its exterior mesh. The actual TV
+  // excursion also sets the RA floor, its sleeve, and both annular insertions.
+  const classifyPose: HeartPose = pose.tvZ > 1e-4 ? { ...pose, rvRadialTvZ: pose.tvZ * 0.2 } : pose;
 
   for (let k = 0; k < nz; k++) {
     const z = b.min[2] + k * step;
@@ -289,7 +307,7 @@ function extractMeshes(
         const dx = x - bc.x;
         let hit = false;
         if (dx * dx + dyz2 <= br2) {
-          hit = classifyHeart(heart, classifyPose, x, y, z, s);
+          hit = opts.heartClassifier ? opts.heartClassifier(x, y, z, s) : classifyHeart(heart, classifyPose, x, y, z, s);
         }
         if (hit && s.structure === Structure.Ivc && inferiorTrimTorsoY !== undefined) {
           const p = heartToTorso(heart.frame, { x, y, z });
@@ -325,7 +343,7 @@ function extractMeshes(
       g.smoothing ?? opts.smoothing ?? 2,
       g.id === 'lv-myocardium' ? segs : null,
       heart,
-      pose,
+      opts.heartClassifier ? undefined : pose,
     ),
   );
 }

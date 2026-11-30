@@ -48,7 +48,13 @@ export function useSimulation(
     });
     clientRef.current = client;
     frameBus.recycle = (b) => client.recycle(b);
-    frameBus.request = (req) => client.request(req);
+    frameBus.request = (req) => {
+      // On a case switch the worker may still be fitting the CT and its initial
+      // view before it can search the native focused RV plane.
+      const fitting = req.kind === 'canonicalControl' && req.viewId === 'rv-focused' &&
+        useSimStore.getState().anatomy === 'rodero';
+      return client.request(req, fitting ? 20000 : undefined);
+    };
     const caseDef = loadCaseById(store.caseId);
     loadedCaseRef.current = store.caseId;
     void client.loadCase(caseDef, buildInput(sizeRef.current));
