@@ -58,24 +58,24 @@ for path in sorted((root / "duplex-entrega").glob("*/*/duplex.json")):
         if d["id"] == "aortic-regurgitation-severe" and r["name"] == "cuello":
             assert not trace["ok"] and r["selected"]["ok"] is False, path
         rows.append(
-            dict(
-                caso=d["id"],
-                anatomia=d["anatomy"],
-                condicion=r["name"],
-                estacion=r.get("station"),
-                cursor_rad=r.get("angle"),
-                profundidad_cm=r.get("depth"),
-                nyquist_color_m_s=r.get("nyquist"),
-                ganancia_color_db=r.get("colorGain"),
-                ventana_adquirida=target["ok"],
-                trazo_aceptado=trace["ok"],
-                motivo=trace.get("reason"),
-                vmax_m_s=trace.get("vmax"),
-                vti_cm=trace.get("vti"),
-                dos_puntos=(r.get("selected") or {}).get("ok"),
-                pares=len(deltas),
-                desfase_max_ms=round(max(deltas), 3) if deltas else None,
-            )
+            {
+                "caso": d["id"],
+                "anatomia": d["anatomy"],
+                "condicion": r["name"],
+                "estacion": r.get("station"),
+                "cursor_rad": r.get("angle"),
+                "profundidad_cm": r.get("depth"),
+                "nyquist_color_m_s": r.get("nyquist"),
+                "ganancia_color_db": r.get("colorGain"),
+                "ventana_adquirida": target["ok"],
+                "trazo_aceptado": trace["ok"],
+                "motivo": trace.get("reason"),
+                "vmax_m_s": trace.get("vmax"),
+                "vti_cm": trace.get("vti"),
+                "dos_puntos": (r.get("selected") or {}).get("ok"),
+                "pares": len(deltas),
+                "desfase_max_ms": round(max(deltas), 3) if deltas else None,
+            }
         )
 assert len(rows) == 60 and len({(r["caso"], r["anatomia"]) for r in rows}) == 20
 with (out / "duplex.csv").open("w", newline="") as file:

@@ -6,8 +6,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy import ndimage as nd
-from atrialCapture import Track, largest, roof_width
+from atrialCapture import Track, roof_width
 
 root, out = map(Path, sys.argv[1:3])
 out.mkdir(parents=True, exist_ok=True)
@@ -52,7 +51,7 @@ for entry in sorted((root / "despues").glob("*/*/*/captura.json")):
     new = read(entry)
     assert old["frames"] == new["frames"] and old["ctrl"] == new["ctrl"]
     assert "Metal" in new["device"] and len(new["viewStages"]) == 4
-    common = dict(caso=case, anatomia=model, vista=view)
+    common = {"caso": case, "anatomia": model, "vista": view}
     for a, b in zip(old["viewStages"], new["viewStages"]):
         assert a["degrees"] == b["degrees"]
         for k, v in a["result"].items():
@@ -95,7 +94,7 @@ for entry in sorted((root / "despues").glob("*/*/*/captura.json")):
             ids = range(stage["first"], stage["last"] + 1)
             vals = {s: [] for s in [2, 13, 15, 7]}
             for i in ids:
-                for sid in vals:
+                for sid, samples in vals.items():
                     ma, mb = a.labels[i] == sid, b.labels[i] == sid
                     area = ma | mb
                     if not area.any():
@@ -110,7 +109,7 @@ for entry in sorted((root / "despues").glob("*/*/*/captura.json")):
                             - b.gray[i][both].astype(float)
                         )
                     )
-                    vals[sid].append((both.sum() / area.sum(), changed))
+                    samples.append((both.sum() / area.sum(), changed))
             for sid, rows in vals.items():
                 if rows:
                     image.append(

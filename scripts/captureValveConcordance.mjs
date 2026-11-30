@@ -6,7 +6,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'vite';
 
-const [output, source = '.', subset = ''] = process.argv.slice(2);
+const [output, source = '.', subset = '', cwView = 'a4c', steer = '0'] = process.argv.slice(2);
+const cursorBiasDeg = Number(steer);
+assert(['a4c', 'a3c', 'a2c'].includes(cwView));
+assert(Number.isFinite(cursorBiasDeg) && Math.abs(cursorBiasDeg) <= 14);
 assert(output);
 const root = resolve(source),
   out = resolve(output);
@@ -52,7 +55,7 @@ try {
       const dir = join(out, id, anatomy);
       await mkdir(dir, { recursive: true });
       const result = await page.evaluate(
-        async ({ id, anatomy }) => {
+        async ({ id, anatomy, cwView, cursorBiasDeg }) => {
           const [
             { SimulatorCore },
             { baseInput },
@@ -155,7 +158,7 @@ try {
                 await Promise.all([a.core.roderoReady(), b.core.roderoReady()]);
               let probe = a.core.request({
                 kind: 'canonicalControl',
-                viewId: pw ? 'a5c' : 'a4c',
+                viewId: pw ? 'a5c' : cwView,
                 focus: pw ? undefined : 'mr',
               }).control;
               for (const v of [a, b]) v.core.setInput({ ...base, probe });
@@ -187,7 +190,9 @@ try {
                 data.push({ name, target });
                 continue;
               }
-              const angle = target.thetaRad + (name === 'desviado14' ? (14 * Math.PI) / 180 : 0);
+              const angle =
+                target.thetaRad +
+                ((pw ? 0 : cursorBiasDeg + (name === 'desviado14' ? 14 : 0)) * Math.PI) / 180;
               const depth = target.rCm - (name === 'pw-ventricular' ? 1.8 : 0);
               a.core.setInput({
                 ...base,
@@ -401,9 +406,9 @@ try {
               b.core.dispose();
             }
           }
-          return { id, anatomy, data, pictures };
+          return { id, anatomy, cwView, cursorBiasDeg, data, pictures };
         },
-        { id, anatomy },
+        { id, anatomy, cwView, cursorBiasDeg },
       );
       for (const [i, v] of result.pictures.entries())
         for (const key of ['gray', 'color']) {

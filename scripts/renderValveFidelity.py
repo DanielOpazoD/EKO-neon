@@ -5,12 +5,13 @@ import secrets
 import subprocess
 import sys
 from pathlib import Path
+
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
-from matplotlib import font_manager
-from scipy import ndimage
-from atrialCapture import Track
 from analyzeCavalRvMitral import Cine
+from atrialCapture import Track
+from matplotlib import font_manager
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
 
 root = Path(sys.argv[1])
 dest = root / "fable" / "ciego"
@@ -59,12 +60,8 @@ def crop_point(x, y, side, w, h):
     return (left, top, left + side, top + side)
 
 
-def nearest(frames, phase, subset):
-    return min(subset, key=lambda i: abs((frames[i]["phase"] - phase + 0.5) % 1 - 0.5))
-
-
 def acquire(spec):
-    desc, case, model, view, sid, dup = spec
+    _desc, case, model, view, sid, _dup = spec
     acquired = []
     masks = []
     if sid:
@@ -74,7 +71,22 @@ def acquire(spec):
             for t in srcs
         ]
         frames = srcs[0].d["frames"]
-        ids = [nearest(frames, ph, ranges[0]) for ph in [0.04, 0.15, 0.31, 0.46, 0.65]]
+        # The middle image is annotated. Keep it inside a single acquired beat and
+        # keep the surrounding frames in their recorded order on both consoles.
+        candidates = [
+            i
+            for i in ranges[0]
+            if i - 2 in ranges[0]
+            and i + 2 in ranges[0]
+            and frames[i - 2]["beat"] == frames[i + 2]["beat"]
+        ]
+
+        def distance(i):
+            desired = frames[i]["phaseMarks"]["endSystole"] if sid == 9 else 0.31
+            return abs(frames[i]["phase"] - desired)
+
+        centre = min(candidates, key=distance)
+        ids = list(range(centre - 2, centre + 3))
         assert all(srcs[0].d["frames"][i] == srcs[1].d["frames"][i] for i in ids)
         mat = srcs[1].labels[ids[2]]
         ys, xs = np.nonzero(np.isin(mat, [9, 13, 14] if sid == 9 else [13, 14, 15, 18]))
@@ -114,11 +126,10 @@ def acquire(spec):
         ]
         frames = srcs[0].frames
         half = len(frames) // 2
-        peak = max(range(half), key=lambda i: srcs[0].geometry[i]["flowMlps"])
-        ids = [
-            nearest(frames, (frames[peak]["phase"] + dp) % 1, range(half))
-            for dp in [-0.13, -0.065, 0, 0.08, 0.18]
-        ]
+        peak = max(range(2, half - 2), key=lambda i: srcs[0].geometry[i]["flowMlps"])
+        ids = list(range(peak - 2, peak + 3))
+        clocks = [[t.frames[half + i]["time"] for i in ids] for t in srcs]
+        assert np.allclose(*clocks) and np.all(np.diff(clocks[0]) > 0)
         geo = srcs[1].geometry[ids[2]]["neck"]
         W, H = srcs[1].image(0).size
         win = crop_point(geo["x"], geo["y"], int(7.4 * srcs[1].ppc), W, H)
@@ -140,7 +151,7 @@ key = json.loads(keyfile.read_text()) if keyfile.exists() else []
 if not key:
     for i, spec in enumerate(specs):
         order = [1, 1] if spec[-1] else rng.sample([0, 1], 2)
-        key.append(dict(codigo=secrets.token_hex(3), spec=i, orden=order))
+        key.append({"codigo": secrets.token_hex(3), "spec": i, "orden": order})
     rng.shuffle(key)
 private = []
 for row in key:
@@ -275,12 +286,19 @@ for a, b in pairs:
     clocks.append(times - times[0])
 
 
-def colour_frame(seconds):
+def colour_frame(seconds=None):
     image = Image.new("RGB", (1120, 720), (13, 18, 24))
     for j, ((name, _, _, _), (a, b), times) in enumerate(
         zip(colour_cases, pairs, clocks)
     ):
-        i = int(np.argmin(abs(times - seconds)))
+        i = (
+            max(range(len(times)), key=lambda k: b.geometry[k]["flowMlps"])
+            if seconds is None
+            else int(np.argmin(abs(times - seconds)))
+        )
+        phase = b.frames[i]["phase"]
+        systolic = phase <= b.frames[i]["ann"]["endSystole"]
+        moment = "Sístole" if systolic else "Diástole"
         for k, (take, mode, caption) in enumerate(
             [
                 (a, True, "Color anterior"),
@@ -302,11 +320,15 @@ def colour_frame(seconds):
             image.paste(
                 plane.crop(box).resize((330, 215)), (j * 373 + 18, k * 240 + 25)
             )
-            title(image, (j * 373 + 15, k * 240 + 3), name + " · " + caption)
+            title(
+                image,
+                (j * 373 + 15, k * 240 + 3),
+                name + " · " + caption + " · " + moment,
+            )
     return image
 
 
-colour_frame(1.18).save(public / "flujo-mitral.jpg", quality=92)
+colour_frame().save(public / "flujo-mitral.jpg", quality=92)
 duration = min(times[-1] for times in clocks)
 movie(
     public / "flujo-mitral.mp4",
