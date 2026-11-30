@@ -32,7 +32,8 @@ import {
   fractionalShorteningPct,
   lvMassDevereuxG,
   mvaFromPht,
-  pisaEroaCm2,
+  colorPisaAliasingVelocityMps,
+  pisaFlowRateMlps,
   relativeWallThickness,
   rvspFromTr,
   simplifiedBernoulli,
@@ -437,19 +438,27 @@ export function deriveCalculations(
       inputs: `Vmax IM ${mrVmax.toFixed(2)} m/s${beatNote(mrVmaxAgg)}`,
     });
   const mrPisaAgg = agg('mr-pisa-radius');
-  if (mrPisaAgg && mrPisaAgg.value > 0 && mrVmax !== null && mrVmax > 0) {
-    const va = mrPisaAgg.latest.derived?.aliasingVelocityMps ?? 0.4;
-    const eroa = pisaEroaCm2(mrPisaAgg.value, va, mrVmax);
+  const shells = mrPisaAgg?.beats.map(m => ({
+    radius: m.value,
+    va: m.derived?.aliasingVelocityMps ?? (m.acquisition?.color ? colorPisaAliasingVelocityMps(m.acquisition.color) : 0.4),
+    assumed: m.derived?.aliasingVelocityMps === undefined && !m.acquisition?.color,
+  }));
+  if (shells?.length && shells.every(s => Number.isFinite(s.radius) && s.radius > 0 && Number.isFinite(s.va) && s.va > 0)
+      && mrVmax !== null && Number.isFinite(mrVmax) && mrVmax > 0
+      && mrPisaAgg?.beats.every(m => sameAcquisitionStudy(m.acquisition, mrVmaxAgg?.latest.acquisition))) {
+    const flow = shells.reduce((sum, s) => sum + pisaFlowRateMlps(s.radius, s.va), 0) / shells.length;
+    const eroa = flow / (100 * mrVmax);
+    const inputs = shells.map(s => `r ${s.radius.toFixed(2)} cm, v_a ${s.va.toFixed(2)} m/s${s.assumed ? ' (escala histórica asumida)' : ''}`);
     rows.push({
       id: 'mr-eroa-pisa',
       label: 'ORE de la IM (PISA)',
       value: `${eroa.toFixed(2)} cm²`,
-      formula: '2π·r²·v_a / Vmax IM',
-      inputs: `r ${mrPisaAgg.value.toFixed(2)} cm${beatNote(mrPisaAgg)}, v_a ${va.toFixed(2)} m/s, Vmax ${mrVmax.toFixed(2)} m/s${beatNote(mrVmaxAgg)}`,
+      formula: shells.length === 1 ? '2π·r²·v_a / Vmax IM' : 'Promedio de 2π·r²·v_a por latido / Vmax IM',
+      inputs: inputs.join(' · ') + ` · Vmax ${mrVmax.toFixed(2)} m/s${beatNote(mrVmaxAgg)}`,
     });
     const mrVtiAgg = agg('mr-vti');
     const mrVti = mrVtiAgg?.value ?? null;
-    if (mrVti !== null && mrVti > 0) {
+    if (mrVti !== null && mrVti > 0 && sameAcquisitionStudy(mrVtiAgg?.latest.acquisition, mrVmaxAgg?.latest.acquisition)) {
       rows.push({
         id: 'mr-rvol-pisa',
         label: 'Volumen regurgitante IM (PISA)',

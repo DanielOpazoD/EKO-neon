@@ -249,6 +249,13 @@ export function aliasVelocity(vMps: number, nyquistMps: number, baselineShiftMps
   return lo + x;
 }
 
+/** Effective Color PISA aliasing velocity (m/s) toward the shifted baseline edge: |v_N| − |baselineShift|. */
+export function colorPisaAliasingVelocityMps(
+  color: { scaleMps: number; baselineShiftMps: number },
+): number {
+  return Math.max(0.05, color.scaleMps - Math.abs(color.baselineShiftMps));
+}
+
 /**
  * Hemispheric proximal isovelocity surface area (PISA) instantaneous regurgitant flow rate (mL/s):
  * Q = 2·π·r²·v_a (r in cm, aliasing velocity v_a in m/s → ×100 cm/s). ASE/EACVI 2017.
