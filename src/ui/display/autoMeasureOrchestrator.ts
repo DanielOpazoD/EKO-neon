@@ -1443,7 +1443,8 @@ export async function runGuidedAutoMeasure(
     if (!presetsEnabled) {
       emit('Analizando imagen actual…');
       if (actionId === 'plax-all') {
-        const res = await deps.runAutoPlax();
+        const res = await deps.runAutoPlax(current);
+        if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         return res.ok
           ? { ok: true, message: `PLAX: ${res.calipers.length} dimensiones medidas.` }
           : { ok: false, message: res.message };
@@ -1538,7 +1539,7 @@ export async function runGuidedAutoMeasure(
       emit(`Midiendo ${spec.shortLabel}…`);
       if (actionId === 'plax-all') {
         if (!(await frameLinearMeasurement(token, current, emit))) return {ok:false, message:'No se completó el cine para medir en PLAX.'};
-        const res = await deps.runAutoPlax();
+        const res = await deps.runAutoPlax(current);
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
         const byId = new Map(res.calipers.map((c) => [c.measurementId, c.valueCm]));

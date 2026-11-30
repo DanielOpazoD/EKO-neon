@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
+import { frameBus } from '@/app/frameBus';
+import { runAutoPlax } from './autoMeasurementRunners';
 import { useHudStore, useSimStore } from '@/app/store';
 import type { SimOutput } from '@/simulator/core/protocol';
 import type { ImagingModality } from '@/simulator/renderer/types';
@@ -453,6 +455,33 @@ describe('1-click guided auto-measurement orchestrator', () => {
       assert.deepEqual(calls, [16, 16, 18, 18]);
     } finally {
       useSimStore.setState({ settings });
+    }
+  });
+
+  it('discards a late PLAX caliper before freezing or saving it after cancellation or a patient change', async t => {
+    const original = useSimStore.getState();
+    try {
+      for (const scenario of ['cancel', 'case', 'anatomy'] as const) {
+        useSimStore.setState({ ...original, mode: 'exam', frozen: false, measurements: [] });
+        const acquisition = { ...makeHud().acquisition!, caseId: original.caseId, anatomy: original.anatomy };
+        let finish!: () => void;
+        const spy = t.mock.method(frameBus, 'request', () => new Promise(resolve => {
+          finish = () => resolve({ kind: 'autoPlax', result: {
+            ok: true, edFrameId: 1, calipers: [{ acquisition, measurementId: 'lv-edd', valueCm: 4.6 }],
+          } });
+        }));
+        const pending = runGuidedAutoMeasure('plax-all', undefined, { ...stubDeps([]), runAutoPlax });
+        if (scenario === 'cancel') cancelGuidedAutoMeasure();
+        if (scenario === 'case') useSimStore.setState({ caseId: 'hocm-sam', sessionEpoch: original.sessionEpoch + 1 });
+        if (scenario === 'anatomy') useSimStore.setState({ anatomy: original.anatomy === 'analytic' ? 'rodero' : 'analytic' });
+        finish();
+        assert.equal((await pending).ok, false);
+        assert.equal(useSimStore.getState().frozen, false);
+        assert.equal(useSimStore.getState().measurements.length, 0);
+        spy.mock.restore();
+      }
+    } finally {
+      useSimStore.setState(original);
     }
   });
 
