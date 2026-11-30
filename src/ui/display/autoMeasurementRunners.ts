@@ -350,7 +350,7 @@ export function commitAutoPlax(res: AutoPlaxSuccess): void {
 }
 
 /** Request automatic 2D PLAX linear dimensions across ED, mid-systole, and ES over the cine loop. */
-export async function runAutoPlax(): Promise<AutoPlaxResult> {
+export async function runAutoPlax(current = () => true): Promise<AutoPlaxResult> {
   const res = await frameBus.request({ kind: 'autoPlax' });
   if (!res || res.kind !== 'autoPlax') {
     return {
@@ -359,7 +359,13 @@ export async function runAutoPlax(): Promise<AutoPlaxResult> {
       message: 'El simulador no respondió a las mediciones automáticas en PLAX.',
     };
   }
-  if (res.result.ok) commitAutoPlax(res.result);
+  if (res.result.ok) {
+    if (!current() || res.result.calipers.some(c => !frameStillCurrent(c.acquisition, current) ||
+      (c.acquisition.anatomy !== undefined && c.acquisition.anatomy !== useSimStore.getState().anatomy))) {
+      return { ok: false, reason: 'incomplete-cycle', message: 'La adquisición PLAX cambió. Repite la medición sobre el cine actual.' };
+    }
+    commitAutoPlax(res.result);
+  }
   return res.result;
 }
 
