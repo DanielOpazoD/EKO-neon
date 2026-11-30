@@ -53,6 +53,11 @@ export interface Measurement {
   acquisition?: FrameAcquisition;
   beatIndex?: number;
   rrS?: number;
+  /**
+   * Explicit link between the end-diastolic and end-systolic traces committed by one automatic chamber
+   * capture. Absent on manual traces and on measurements saved by earlier versions.
+   */
+  jointCaptureId?: string;
   /** Rhythm of this recorded CW filling interval. */
   mitralCwRhythm?: RhythmConfig['type'];
   derived?: Record<string, number>;
