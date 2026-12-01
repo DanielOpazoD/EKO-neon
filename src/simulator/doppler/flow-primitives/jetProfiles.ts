@@ -112,6 +112,14 @@ const FUNNEL_FADE_FROM_CM = 2;
 export const FUNNEL_FADE_TO_CM = 3;
 
 export const LVOT_ENTRANCE_T = -0.8;
+/** Longitudinal extent of the dynamic SAM convergence. Upstream the open conduit
+ * carries stroke volume; at the obstruction its effective area sets the CW peak. */
+export function samAreaLossAt(peakLoss: number, stationCm: number): number {
+  const distance = (stationCm - LVOT_OBSTRUCTION_T) / LVOT_OBSTRUCTION_SIGMA_CM;
+  const entrance = smoothstep(LVOT_ENTRANCE_T - LVOT_OBSTRUCTION_SIGMA_CM, LVOT_ENTRANCE_T, stationCm);
+  return peakLoss * Math.exp(-0.5 * distance * distance) * entrance;
+}
+
 export const LVOT_SINK_FADE_FROM_CM = 1.1;
 export const LVOT_SINK_FADE_TO_CM = 2.3;
 

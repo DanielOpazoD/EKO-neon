@@ -2,6 +2,8 @@
 
 El botón **Medir → VTI TSVI** busca el tracto de salida en el cine de eyección de la anatomía activa. Antes, en Rodero, parte de la sangre subaórtica tenía la etiqueta de cavidad del VI. La adquisición automática se detenía en los diez escenarios. Ahora el localizador usa el plano móvil del anillo del volumen TC, la luz visible y la dirección del flujo anterógrado. En la anatomía analítica utiliza la geometría del anillo y el flujo de ese modelo.
 
+La discrepancia de la MCHO con SAM registrada en esta serie motivó una segunda corrección. [VTI proximal y controles del gradiente obstructivo](vti-proximal-sam.md)
+
 ## Comparación en los diez escenarios
 
 | Anatomía | Versión | Muestra PW / 10 | VTI obtenido / 10 | Técnica adecuada | Con aviso | No válida con valor | Ángulo mediano al pico |

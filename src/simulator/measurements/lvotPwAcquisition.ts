@@ -8,6 +8,7 @@ import {
   radToDeg,
   scale,
   sub,
+  type Vec3,
 } from '@/core/vec3';
 import {
   heartToTorso,
@@ -18,7 +19,9 @@ import {
 import { classifyHeart, computeHeartPose } from '@/simulator/anatomy/heartModel';
 
 import { clampToIntercostal } from '@/simulator/anatomy/thoraxModel';
-import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
+import { cycleStateAt, sampleTable } from '@/simulator/cardiac-cycle/cycleModel';
+import { mitralRegurgitantOrigin, mrJetInitialDirection } from '@/simulator/doppler/flow-primitives/regurgitantJets';
+import { beamHalfWidthCm, sliceHalfWidthCm } from '@/simulator/renderer/acoustic/acoustics';
 import { makeSample, Structure } from '@/simulator/anatomy/tissue';
 import { sampleFlow } from '@/simulator/doppler/flow-primitives/flowField';
 import type { AutoLvotGateResult } from './autoLvotGate';
@@ -37,6 +40,8 @@ import { chamberCineRun, sameCineProbePosition } from './acquisitionPose';
 import {
   insideLvot,
   lvotSectionAt,
+  gateInSamAcceleration,
+  mitralJetOverlapCm,
   LVOT_GATE_LENGTH_CM,
   ventricularBlood,
 } from '@/simulator/doppler/lvotSection';
@@ -81,6 +86,37 @@ export function pwViewInEjection(cine: CineBuffer, reference: CineFrame, beat: n
   return majority[Math.floor((majority.length - 1) / 2)];
 }
 
+function samEjectionSweep(frame: CineFrame) {
+  const { tables, flow, scene, acquisition } = frame;
+  if (!flow.lvotObstruction?.dynamic) return [];
+  const { ejectionStart, ejectionEnd } = acquisition.phaseMarks;
+  return Array.from({ length: 25 }, (_, i) => {
+    const phase = ejectionStart + (i / 24) * (ejectionEnd - ejectionStart);
+    const pose = computeHeartPose(scene.heart, cycleStateAt(tables, phase, flow.flowPeaks));
+    const q = sampleTable(tables.mrFlowMlps, phase);
+    const v = sampleTable(tables.mrVelocityMps, phase);
+    let mitralJet;
+    if (flow.enabled['mr-jet'] !== false && q > 1 && v > 0) {
+      const o = mitralRegurgitantOrigin(flow, pose);
+      mitralJet = {
+        centre: { ...o, x: o.x + pose.swingX },
+        radius: Math.sqrt(Math.min(flow.mrEroCm2, q / (100 * v)) / Math.PI),
+      };
+    }
+    return { phase, pose, mitralJet };
+  });
+}
+
+function overlapDuringEjection(
+  sweep: ReturnType<typeof samEjectionSweep>, point: Vec3, direction: Vec3, footprintCm: number,
+) {
+  let overlap = 0;
+  for (const { mitralJet } of sweep) {
+    if (mitralJet) overlap = Math.max(overlap, mitralJetOverlapCm(point, footprintCm, mitralJet, direction));
+  }
+  return overlap;
+}
+
 /** A small intercostal slide for guided PW. Preserve the apical imaging plane and place the
  * outflow within the fan; the gate itself will be selected on the subsequently acquired cine. */
 export function focusLvotPw(
@@ -97,7 +133,9 @@ export function focusLvotPw(
     y: flow.avCenter.y,
     z: flow.avCenter.z + pose.zAnn * ROOT_EXCURSION,
   };
-  let core = add(valve, scale(flow.avAxis, -0.75));
+  const obstructed = flow.lvotObstruction?.dynamic === true;
+  const targetStation = obstructed ? 1.5 : 0.75;
+  let core = add(valve, scale(flow.avAxis, -targetStation));
   let direction = flow.avAxis;
   const native = flow.anatomy?.classifier?.({
     apparatus: pose,
@@ -106,12 +144,15 @@ export function focusLvotPw(
   const tissue = makeSample();
   const velocity = { vx: 0, vy: 0, vz: 0, present: 0, dispersion: 0 };
   const basis = orthonormalBasis(flow.avAxis);
+  const sweep = samEjectionSweep(frame);
+  const mrDirection = mrJetInitialDirection(flow.mrJetDirRad);
+  const radialSteps = obstructed ? 5 : 3;
   let coreScore = -Infinity;
   // Register the plane to a laminar site shared by the displayed lumen and its forward
   // flow. The CT hinge can be offset from the procedural valve by several millimetres.
-  for (const depth of [0.55, 0.75, 0.95, 1.15]) {
-    for (let i = -3; i <= 3; i++)
-      for (let j = -3; j <= 3; j++) {
+  for (const depth of obstructed ? [1.3, 1.5, 1.7, 1.9] : [0.55, 0.75, 0.95, 1.15]) {
+    for (let i = -radialSteps; i <= radialSteps; i++)
+      for (let j = -radialSteps; j <= radialSteps; j++) {
         const p = add(
           add(valve, scale(flow.avAxis, -depth)),
           add(scale(basis.u, i * 0.16), scale(basis.v, j * 0.16)),
@@ -121,7 +162,12 @@ export function focusLvotPw(
           : classifyHeart(heart, pose, p.x, p.y, p.z, tissue);
         if (!hit || !ventricularBlood(tissue.structure)) continue;
         const section = lvotSectionAt(flow, pose, p);
-        if (!section || !insideLvot(section) || section.axialCm > -0.45 || section.axialCm < -1.1)
+        if (
+          !section ||
+          !insideLvot(section, obstructed) ||
+          section.axialCm > (obstructed ? -1.15 : -0.45) ||
+          section.axialCm < (obstructed ? -2 : -1.1)
+        )
           continue;
         sampleFlow(flow, tables, pose, phase, p.x, p.y, p.z, velocity, tissue.structure);
         if (!velocity.present) continue;
@@ -130,8 +176,9 @@ export function focusLvotPw(
         const score =
           Math.log(Math.max(0.01, forward)) -
           0.55 * (section.radialCm / section.radiusCm) ** 2 -
-          Math.abs(section.axialCm + 0.75) -
-          3 * velocity.dispersion;
+          Math.abs(section.axialCm + targetStation) -
+          3 * velocity.dispersion -
+          40 * overlapDuringEjection(sweep, p, mrDirection, LVOT_GATE_LENGTH_CM);
         if (forward > 0 && score > coreScore) {
           coreScore = score;
           core = p;
@@ -204,12 +251,40 @@ export function focusLvotPw(
   return { control, minDepthCm: distance(origin, target) + 2 };
 }
 
+/** Distances through connected ventricular blood to a visible outlet deeper in the apical fan.
+ * A beam traversing the proximal tract may meet the annulus on the next scan line. */
+export function distancesToImagedOutlet(labels: Uint8Array, spec: CineFrame['spec']): Float32Array {
+  const { lines, samples, depthCm, sectorRad } = spec;
+  const dr = depthCm / samples,
+    angle = sectorRad / lines;
+  const distances = new Float32Array(labels.length).fill(Infinity);
+  for (let s = samples - 1; s >= 0; s--) {
+    const diagonal = Math.hypot(dr, (s + 1) * dr * angle);
+    for (let l = 0; l < lines; l++) {
+      const i = l * samples + s,
+        material = labels[i];
+      if (material === Structure.AorticRoot || material === Structure.AorticValve) {
+        distances[i] = 0;
+        continue;
+      }
+      if (s === samples - 1 || !ventricularBlood(material)) continue;
+      const deep = i + 1;
+      let d = distances[deep]! + dr;
+      if (l > 0) d = Math.min(d, distances[deep - samples]! + diagonal);
+      if (l + 1 < lines) d = Math.min(d, distances[deep + samples]! + diagonal);
+      distances[i] = d;
+    }
+  }
+  return distances;
+}
+
 /** Locate a fixed sample with blood at its centre and ends on early, mid and late ejection.
  * Use the visible aortic outlet on that ray and the hinge of the anatomy actually acquired. */
 export function gateFromEjectionCine(
   cine: CineBuffer,
   reference: CineFrame,
   upstream = false,
+  excludeGate?: { thetaRad: number; rCm: number },
 ): AutoLvotGateResult {
   const failure = (message: string): AutoLvotGateResult => ({
     ok: false,
@@ -231,6 +306,15 @@ export function gateFromEjectionCine(
     frames.push(f);
   }
   const mid = frames[1]!;
+  const obstruction = mid.flow.lvotObstruction;
+  const dynamic = obstruction?.dynamic === true;
+  const targetStation = dynamic ? (upstream ? 1.8 : 1.5) : upstream ? 1.42 : 0.74;
+  const minStation = dynamic && upstream ? 1.35 : dynamic || upstream ? 1.05 : 0.5;
+  const maxStation = dynamic ? (upstream ? 2.05 : 1.95) : upstream ? 1.54 : 1.02;
+  // A stationary gate can enter the jet shortly before aortic closure even when
+  // the three displayed B-mode samples were clear. Check the full excursion.
+  const mrDirection = mrJetInitialDirection(mid.flow.mrJetDirRad);
+  const closureSweep = samEjectionSweep(mid);
   const { lines, samples, sectorRad, depthCm } = mid.spec;
   const apicalFrames = frames.filter(
     (f) => f.analysis?.bestViewId === 'a5c' || f.analysis?.bestViewId === 'a3c',
@@ -239,6 +323,7 @@ export function gateFromEjectionCine(
   const dr = depthCm / samples,
     dth = sectorRad / lines;
   const half = Math.ceil(LVOT_GATE_LENGTH_CM / (2 * dr));
+  const outletDistances = dynamic ? distancesToImagedOutlet(mid.structure, mid.spec) : null;
   const blood = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 };
   let tractArea = 0,
     strongest = 0;
@@ -265,16 +350,17 @@ export function gateFromEjectionCine(
         outlet = Infinity;
         continue;
       }
-      const visibleDepth = (outlet - si) * dr;
-      if (visibleDepth > (upstream ? 2.15 : 1.65)) continue;
+      const visibleDepth = outletDistances ? outletDistances[ix]! : (outlet - si) * dr;
+      if (visibleDepth > (dynamic ? 2.65 : upstream ? 2.15 : 1.65)) continue;
       const r = (si + 0.5) * dr;
       const point = torsoToHeart(mid.scene.heart.frame, add(mid.beam.origin, scale(ray, r)));
       const section = lvotSectionAt(mid.flow, mid.scene.heartPose, point);
-      if (!section || !insideLvot(section)) continue;
+      if (!section || !insideLvot(section, dynamic)) continue;
       tractArea += r * dr * dth;
+      // A repeated acquisition on this probe must interrogate a different 3 mm volume.
+      if (excludeGate && Math.hypot(r - excludeGate.rCm, r * (theta - excludeGate.thetaRad)) < LVOT_GATE_LENGTH_CM) continue;
       const station = -section.axialCm;
-      if (station < (upstream ? 1.05 : 0.5) || station > (upstream ? 1.54 : 1.02) || visibleDepth < 0.27)
-        continue;
+      if (station < minStation || station > maxStation || visibleDepth < 0.27) continue;
       const radial = section.radialCm / section.radiusCm;
       if (
         radial > 0.78 ||
@@ -283,7 +369,13 @@ export function gateFromEjectionCine(
             ventricularBlood(f.structure[ix - half]) &&
             ventricularBlood(f.structure[ix]) &&
             ventricularBlood(f.structure[ix + half]) &&
-            insideLvot(lvotSectionAt(f.flow, f.scene.heartPose, point)),
+            insideLvot(lvotSectionAt(f.flow, f.scene.heartPose, point), dynamic),
+        )
+      )
+        continue;
+      if (
+        closureSweep.some(({ phase, pose }) =>
+          gateInSamAcceleration(mid.flow, mid.tables, pose, phase, point, LVOT_GATE_LENGTH_CM),
         )
       )
         continue;
@@ -327,15 +419,24 @@ export function gateFromEjectionCine(
       // Prefer a central, laminar column. A disturbed distal site yields to a cleaner
       // upstream volume; an off-axis wall pixel must not win merely by its peak speed.
       const mean = signal / present;
+      let mitralOverlapCm = 0;
+      if (dynamic) {
+        // A clean centre pixel can coexist with a regurgitant jet inside the PW beam.
+        // Check the moving coaptation and the emerging jet against the sample's footprint.
+        const footprint = Math.hypot(
+          LVOT_GATE_LENGTH_CM, beamHalfWidthCm(r, mid.spec.focusCm), sliceHalfWidthCm(r),
+        ) / 2;
+        mitralOverlapCm = overlapDuringEjection(closureSweep, point, mrDirection, footprint);
+      }
       strongest = Math.max(strongest, mean);
       const score =
         Math.log(Math.max(0.02, mean)) -
         radial * radial -
-        Math.abs(station - (upstream ? 1.42 : 0.74)) * (upstream ? 4 : 1.2) -
-        1.4 * Math.max(0, visibleDepth - (upstream ? 1.65 : 1.05)) -
+        Math.abs(station - targetStation) * (dynamic || upstream ? 4 : 1.2) -
+        1.4 * Math.max(0, visibleDepth - (dynamic ? 2.1 : upstream ? 1.65 : 1.05)) -
         0.15 * Math.max(0, peakAngle - 18) -
         0.025 * angle -
-        9 * dispersion;
+        9 * dispersion - 36 * mitralOverlapCm;
       candidates.push({
         score,
         signal: mean,
@@ -346,13 +447,21 @@ export function gateFromEjectionCine(
           distToAvCm: station,
           angle2dDeg: angle2d,
           lvotAreaCm2: 0,
-          ejection: { angleDeg: peakAngle, viewScore, signalMps: mean },
+          ejection: {
+            angleDeg: peakAngle,
+            viewScore,
+            signalMps: mean,
+            ...(dynamic ? { beforeObstruction: true, mitralOverlapCm } : {}),
+          },
         },
       });
     }
   }
+  const clearCandidates = dynamic ? candidates.filter(c => !c.gate.ejection?.mitralOverlapCm) : [];
+  const eligible = clearCandidates.length ? clearCandidates : candidates;
+  if (dynamic) strongest = eligible.reduce((max, c) => Math.max(max, c.signal), 0);
   let bestScore = -Infinity;
-  for (const candidate of candidates) {
+  for (const candidate of eligible) {
     if (candidate.signal < 0.86 * strongest || candidate.score <= bestScore) continue;
     bestScore = candidate.score;
     best = candidate.gate;

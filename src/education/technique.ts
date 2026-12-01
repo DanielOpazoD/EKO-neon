@@ -50,6 +50,7 @@ export interface GateContext {
 }
 
 export interface MeasurementContext {
+  lvotPwSamSite?: 'proximal' | 'accelerating';
   mitralNeckPlacement?: 'ok' | 'unseen' | 'site' | 'angle';
   verifiedTrEnvelope?: boolean;
   verifiedMitralEnvelope?: boolean;
@@ -232,7 +233,11 @@ export function evaluateTechnique(spec: MeasurementSpec, ctx: MeasurementContext
   }
 
   // placement
-  if (verifiedMitral) add('placement', 'ok', 'La envolvente diastólica procede de las puntas mitrales.');
+  if (spec.id === 'lvot-vti' && ctx.lvotPwSamSite === 'accelerating')
+    add('placement', 'invalid', 'La muestra alcanza el chorro obstructivo. Retírala hacia el VI hasta obtener flujo laminar.');
+  else if (spec.id === 'lvot-vti' && ctx.lvotPwSamSite === 'proximal')
+    add('placement', 'ok', 'Muestra en el TSVI antes de la aceleración subaórtica.');
+  else if (verifiedMitral) add('placement', 'ok', 'La envolvente diastólica procede de las puntas mitrales.');
   else if (verifiedLvot) add('placement', 'ok', 'La cresta de eyección procede del TSVI subaórtico.');
   else if (verifiedTr) add('placement', 'ok', 'La cresta sistólica procede del chorro que entra en la aurícula derecha.');
   else if (spec.placement) {

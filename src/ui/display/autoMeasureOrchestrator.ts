@@ -3,7 +3,7 @@ import type { AutoPlaxSuccess } from '@/simulator/measurements/autoPlax';
 import { specFor } from '@/app/measurementCapture';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import type { AutoLvotGateSuccess } from '@/simulator/measurements/autoLvotGate';
-import { LVOT_PW_LABELS, pwShowsSubvalvularRise, type LvotView, type LvotSurvey, type LvotSurveyAim, type LvotPwSample } from '@/simulator/measurements/lvotSurvey';
+import { LVOT_PW_LABELS, lvotSurveySequence, pwShowsSubvalvularRise, type LvotView, type LvotSurvey, type LvotSurveyAim, type LvotPwSample } from '@/simulator/measurements/lvotSurvey';
 import { ANATOMY_LOAD_FAILED, type FrameAcquisition, type SimOutput } from '@/simulator/core/protocol';
 import { Structure } from '@/simulator/anatomy/tissue';
 import { loadCaseById } from '@/cases';
@@ -548,15 +548,19 @@ async function acquireLvotPwWindow(
   token: number,
   emit: (label: string) => void,
   upstream = false,
+  previous?: { probe: ProbeControl; thetaRad: number; rCm: number },
 ): Promise<AutoLvotGateSuccess | null> {
   const other = targetViewId === 'a3c' ? 'a5c' : 'a3c';
   const windows = [
     [targetViewId, 'lvot-pw-intercostal'],
     [targetViewId, 'lvot-pw'],
     [other, 'lvot-pw-intercostal'],
+    [other, 'lvot-pw'],
   ] as const;
+  const dynamic = loadCaseById(useSimStore.getState().caseId).anatomy.mitral.samSeverity > 0;
   let best: { probe: ProbeControl; viewId: string; gate: AutoLvotGateSuccess; cost: number } | undefined;
-  for (const [viewId, focus] of upstream ? windows.slice(0, 2) : windows) {
+  const requested = upstream ? windows.slice(0, 2) : dynamic ? windows : windows.slice(0, 3);
+  for (const [viewId, focus] of requested) {
     if (isCancelled(token)) return null;
     const aim = await frameBus.request({ kind: 'canonicalControl', viewId, focus });
     if (aim?.kind !== 'canonicalControl' || isCancelled(token)) return null;
@@ -568,18 +572,22 @@ async function acquireLvotPwWindow(
     }
     useSimStore.setState({ probe, presetAnim: null, targetViewId: viewId });
     emit('Comprobando la posición y el ángulo en ' + viewLabel(viewId) + '…');
-    if (!(await acquireFramedBeat(token, 'expiration', 1.4))) continue;
-    const read = await frameBus.request({ kind: 'autoLvotGate', ejectionCine: true, upstream });
+    if (!(await acquireFramedBeat(token, 'expiration', dynamic ? 2.2 : 1.4))) continue;
+    const excludeGate = previous && sameCineProbePosition(previous.probe, probe, true)
+      ? { thetaRad: previous.thetaRad, rCm: previous.rCm }
+      : undefined;
+    const read = await frameBus.request({ kind: 'autoLvotGate', ejectionCine: true, upstream, excludeGate });
     if (read?.kind !== 'autoLvotGate' || !read.result.ok || !read.result.ejection) continue;
     const q = read.result.ejection;
     if (q.viewScore < 35) continue;
     const cost =
       2.5 * Math.max(0, q.angleDeg - 19) +
       0.16 * q.angleDeg +
-      0.45 * Math.max(0, 62 - q.viewScore) -
+      0.45 * Math.max(0, 62 - q.viewScore) +
+      60 * (q.mitralOverlapCm ?? 0) -
       4 * Math.log(Math.max(0.05, q.signalMps));
     if (!best || cost < best.cost) best = { probe, viewId, gate: read.result, cost };
-    if (q.angleDeg <= 18 && q.viewScore >= 65) break;
+    if (q.angleDeg <= 18 && q.viewScore >= 65 && !q.mitralOverlapCm) break;
   }
   if (!best || isCancelled(token)) return null;
   if (!sameCineProbePosition(useSimStore.getState().probe, best.probe, true)) {
@@ -1285,7 +1293,8 @@ async function acquireLvotWindow(
   useSimStore.setState({ probe: clampProbe(aim.pwControl), presetAnim: null, targetViewId: null });
   state.setModality('pw');
   state.setSettings({ frequencyMHz: 1.5 });
-  for (const [i, gate] of gates.entries()) {
+  for (const {index:i,gate} of lvotSurveySequence(aim)) {
+    if (i === 0 && pw[0]?.speedMps != null && !pw[0].aliased) continue;
     const label = name + ' · PW ' + LVOT_PW_LABELS[i] + ' (' + gate.depthCm.toFixed(1) + ' cm)';
     emit(label);
     state.setCursor(gate.thetaRad, gate.depthCm);
@@ -1320,11 +1329,11 @@ async function acquireLvotWindow(
     const folded =
       (scale?.kind === 'autoStripScale' && scale.setup?.currentFits === false) ||
       (!trace.result.ok && trace.result.reason === 'aliased');
-    pw.push({
+    pw[i] = {
       depthCm: gate.depthCm,
       speedMps: !folded && trace.result.ok ? trace.result.vmaxMps : null,
       aliased: folded,
-    });
+    };
   }
   emit(name + ' · buscando el pico tardío en CW…');
   const cw = await acquireLvotCw(aim, token, current, emit);
@@ -1922,16 +1931,18 @@ export async function runGuidedAutoMeasure(
       const distal = useSimStore.getState();
       const distalView = distal.targetViewId === 'a3c' ? 'a3c' : 'a5c';
       const otherView = distalView === 'a5c' ? 'a3c' : 'a5c';
+      const obstructed = loadCaseById(distal.caseId).anatomy.mitral.samSeverity > 0;
+      const previous = { probe: distal.probe, thetaRad: distal.cursorThetaRad, rCm: distal.gateDepthCm };
       let sampledProximal = false;
       for (const view of [distalView, otherView]) {
         useSimStore.getState().setModality('2d');
-        if (view === distalView && !(await acquireFramedBeat(token, 'expiration', 1.4))) break;
+        let nextGate: AutoLvotGateSuccess | undefined;
+        if (obstructed || view === otherView) {
+          nextGate = (await acquireLvotPwWindow(view, token, emit, true, previous)) ?? undefined;
+        } else if (!(await acquireFramedBeat(token, 'expiration', 1.4))) break;
         if (!current()) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
-        const otherGate =
-          view === otherView ? await acquireLvotPwWindow(otherView, token, emit, true) : undefined;
-        if (!current()) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
-        if (view === otherView && !otherGate) break;
-        const proximal = await deps.runAutoLvotGate(true, true, otherGate ?? undefined);
+        if ((obstructed || view === otherView) && !nextGate) continue;
+        const proximal = await deps.runAutoLvotGate(true, true, nextGate);
         if (!current()) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!proximal.ok) continue;
         sampledProximal = true;
@@ -1970,7 +1981,8 @@ export async function runGuidedAutoMeasure(
       ? ' Muestra de 3 mm a ' +
         selectedPwGate.distToAvCm.toLocaleString('es', { maximumFractionDigits: 1 }) +
         ' cm bajo el anillo aórtico' +
-        (selectedPwGate.distToAvCm > 1.02 ? ' tras retirar la muestra por aliasing.' : '.')
+        (selectedPwGate.ejection?.beforeObstruction ? ', antes de la aceleración subaórtica.' :
+          selectedPwGate.distToAvCm > 1.02 ? ' tras retirar la muestra por aliasing.' : '.')
       : '';
     return { ok: true, message: formatStripSuccess(pipe, mRes) + site };
   } catch (e: unknown) {

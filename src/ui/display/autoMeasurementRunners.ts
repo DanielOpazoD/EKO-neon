@@ -597,6 +597,11 @@ export async function runAutoSpectralVti(
       message: 'La adquisición cambió durante el trazado. Repite la medición en la tira actual.',
     };
   }
+  if (measurementId === 'lvot-vti' && hud.gate?.pwEjection?.samSite === 'accelerating') {
+    return { ok: false, reason: 'accelerating-lvot',
+      message: st.mode === 'exam' ? 'Revisa la posición de la muestra del VTI del TSVI.' :
+        'La muestra incluye aceleración subaórtica. Retírala hacia el VI hasta obtener una envolvente de flujo laminar.' };
+  }
   if (!res.result.ok) return { ...res.result, message: outflowWarning(res.result, st.mode === 'exam') };
   const traced = res.result;
   const view = res.pwEjectionView ?? hud.view;

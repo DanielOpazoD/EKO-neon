@@ -112,6 +112,7 @@ export function evaluateCapture(
   const gate = hud.gate;
   const ejection = spec.id === 'lvot-vti' && modality === 'pw' ? gate?.pwEjection : null;
   const ctx: MeasurementContext = {
+    lvotPwSamSite: ejection?.samSite,
     modality,
     viewId: extras.lvotView ?? hud.view?.bestViewId ?? null,
     viewScore: hud.view?.score ?? null,

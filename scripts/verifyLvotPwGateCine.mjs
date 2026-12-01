@@ -1,6 +1,7 @@
 // Exercise the public one-click PW acquisition, then replay the unchanged probe and sample in live cine.
 // Baseline and candidate use the same script. EKO_SOURCE can point at a clean earlier checkout.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +13,10 @@ const root = process.env.EKO_SOURCE || fileURLToPath(new URL('..', import.meta.u
 const [dest, anatomy, ...ids] = process.argv.slice(2);
 if (!dest || !['analytic', 'rodero'].includes(anatomy))
   throw Error('Uso: directorio analytic|rodero [casos]');
+const cacheDir = await mkdtemp(join(tmpdir(), 'eko-pw-vite-'));
 const server = await createServer({
   root,
+  cacheDir,
   logLevel: 'error',
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
 });
@@ -44,6 +47,11 @@ try {
     try {
       await mkdir(dir, { recursive: true });
       await page.goto(origin);
+      await page.waitForFunction(
+        () => window.__echotwin?.useSimStore && document.querySelector('.hud-title'),
+        null,
+        { timeout: 60000 },
+      );
       await page.locator('.splash').waitFor({ state: 'detached' });
       await page.evaluate(
         ({ id, anatomy }) => {
@@ -76,6 +84,25 @@ try {
           startDepth,
         );
       }
+      await page.evaluate(async () => {
+        const { frameBus } = await import('/src/app/frameBus.ts');
+        const request = frameBus.request.bind(frameBus);
+        const acquisitions = [];
+        window.__pwAudit = acquisitions;
+        frameBus.request = async (query) => {
+          const response = await request(query);
+          if (['autoLvotGate', 'canonicalControl', 'autoStripScale', 'autoTraceBeat'].includes(query.kind)) {
+            acquisitions.push({
+              query,
+              response: query.kind === 'autoTraceBeat' && response?.result?.ok
+                ? { kind: query.kind, result: { ok: true, vtiCm: response.result.vtiCm, vmaxMps: response.result.vmaxMps } }
+                : response,
+              view: window.__echotwin.useHudStore.getState().hud?.view?.bestViewId,
+            });
+          }
+          return response;
+        };
+      });
       await page.getByRole('tab', { name: 'Medir', exact: true }).first().click();
       await page.locator('[data-auto-action="lvot-vti"]').click();
       await page.waitForFunction(
@@ -88,6 +115,14 @@ try {
         { timeout: 65000 },
       );
       await page.locator('.auto-run-bar').waitFor({ state: 'detached' });
+      // On refusal the UI may have just returned the probe to the last PW window.
+      await page.waitForFunction(() => {
+        const s = window.__echotwin.useSimStore.getState();
+        const a = window.__echotwin.useHudStore.getState().hud?.acquisition;
+        return s.measurements.some((m) => m.measurementId === 'lvot-vti') ||
+          (a?.modality === s.modality && Math.abs(a.gateDepthCm - s.gateDepthCm) < 0.01 &&
+            Math.abs(a.cursorThetaRad - s.cursorThetaRad) < 0.001 && Math.abs(a.probe.u - s.probe.u) < 0.01);
+      });
       const result = await page.evaluate(async () => {
         const { useSimStore, useHudStore } = window.__echotwin;
         const s = useSimStore.getState(),
@@ -100,20 +135,27 @@ try {
                 findings: m.technique?.findings,
                 sourceView: m.sourceViewId,
                 frame: m.frameId,
+                vmaxMps: m.derived?.vmaxMps,
+                beat: m.beatIndex,
               }
             : null,
           notice: document.querySelector('.auto-notice-row')?.innerText,
           acquisition: m?.acquisition ?? h.acquisition,
           browserGpu: h.stats.gpu,
+          acquisitions: window.__pwAudit,
         };
       });
+      await writeFile(join(dir, 'adquisicion.json'), JSON.stringify(result, null, 2));
       const data = await page.evaluate(async (original) => {
         const { frameBus } = await import('/src/app/frameBus.ts');
         const { Structure } = await import('/src/simulator/anatomy/tissue.ts');
         const { polarToPixel } = await import('/src/simulator/renderer/scanConvert.ts');
         const { useSimStore } = window.__echotwin;
         const s = useSimStore.getState();
-        if (s.frozen) s.toggleFreeze();
+        const saved = s.measurements.findLast((m) => m.measurementId === 'lvot-vti');
+        if (saved) {
+          if (!s.resumePwSample(saved)) throw Error('No se pudo recuperar la muestra guardada.');
+        } else if (s.frozen) s.toggleFreeze();
         const canvas = document.querySelector('canvas[aria-label="Imagen ecográfica simulada"]');
         const copy = document.createElement('canvas');
         copy.width = 840;
@@ -126,7 +168,19 @@ try {
         return await new Promise((resolve, reject) => {
           const timer = setTimeout(() => {
             unsub();
-            reject(Error('Cine insuficiente ' + rows.length));
+            const actual = window.__echotwin.useHudStore.getState().hud?.acquisition;
+            reject(
+              Error(
+                'Cine insuficiente ' +
+                  rows.length +
+                  '; profundidad prevista ' +
+                  original.gateDepthCm +
+                  ', adquirida ' +
+                  actual?.gateDepthCm +
+                  ', modo ' +
+                  actual?.modality,
+              ),
+            );
           }, 35000);
           const unsub = frameBus.subscribe((f) => {
             const a = f.acquisition;
@@ -186,6 +240,8 @@ try {
               view: f.view?.bestViewId,
               score: f.view?.score,
               backend: f.stats.backend,
+              wallTimeMs: performance.now(),
+              renderFrameMs: f.stats.renderFrameMs,
             });
             if (frames.length === 0 || f.timeS - frames.at(-1).time > f.rrS / 18) {
               ctx.fillStyle = '#070a10';
@@ -322,6 +378,55 @@ try {
           .map((f) => f.message)
           .join(' ') || result.notice,
       );
+      if (process.env.EKO_PW_SAM_CONTROL === '1' && id === 'hocm-sam' && result.trace) {
+        // Move the acquired physical gate 8 mm toward the obstruction, keeping beam and scale fixed.
+        const start = await page.evaluate(() => {
+          const s = window.__echotwin.useSimStore.getState(),
+            h = window.__echotwin.useHudStore.getState().hud;
+          if (s.frozen) s.toggleFreeze();
+          s.setCursor(s.cursorThetaRad, s.gateDepthCm + 0.8);
+          return { n: s.measurements.length, time: h.timeS, rr: h.rrS, depth: s.gateDepthCm + 0.8 };
+        });
+        await page.waitForFunction(({ time, rr, depth }) => {
+          const f = window.__echotwin.useHudStore.getState().hud;
+          return (
+            !f?.frozen && f.timeS >= time + 2 * rr && Math.abs(f.acquisition.gateDepthCm - depth) < 0.01
+          );
+        }, start);
+        const fromJet = await page.evaluate(
+          () => window.__echotwin.useHudStore.getState().hud.gate?.pwEjection,
+        );
+        await page.getByRole('button', { name: 'Medir en esta muestra' }).click();
+        await page.waitForFunction(
+          (n) =>
+            document.querySelector('.auto-notice-row.err') ||
+            window.__echotwin.useSimStore.getState().measurements.length > n,
+          start.n,
+        );
+        await page.locator('.auto-run-bar').waitFor({ state: 'detached' });
+        const resultJet = await page.evaluate((n) => {
+          const s = window.__echotwin.useSimStore.getState();
+          return {
+            saved: s.measurements.length - n,
+            depth: s.gateDepthCm,
+            theta: s.cursorThetaRad,
+            notice: document.querySelector('.auto-notice-row')?.innerText,
+          };
+        }, start.n);
+        await writeFile(
+          join(dir, 'control-obstruccion.json'),
+          JSON.stringify({ fromJet, ...resultJet }, null, 2),
+        );
+        if (
+          fromJet?.samSite !== 'accelerating' ||
+          resultJet.saved !== 0 ||
+          Math.abs(resultJet.depth - start.depth) > 0.01 ||
+          Math.abs(resultJet.theta - result.acquisition.cursorThetaRad) > 1e-5
+        )
+          throw Error(
+            'El control a 8 mm del PW proximal debe observar el chorro sin guardar un VTI sistémico.',
+          );
+      }
       if ((negatives.includes('1') || negatives.includes(id)) && result.trace) {
         const n = await page.evaluate(() => {
           const s = window.__echotwin.useSimStore.getState();
@@ -375,4 +480,5 @@ try {
 } finally {
   await browser?.close();
   await server.close();
+  await rm(cacheDir, { recursive: true, force: true });
 }
