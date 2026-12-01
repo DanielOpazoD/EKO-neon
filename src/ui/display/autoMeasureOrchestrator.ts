@@ -543,6 +543,80 @@ async function measureFramedChamber<T extends { ok: true } | { ok: false; reason
   return { ok: false, message: 'Medición cancelada.' };
 }
 
+type OutflowFocus = 'lvot-pw' | 'lvot-pw-intercostal';
+
+async function outflowProbe(viewId: string, focus?: OutflowFocus) {
+  const aim = await frameBus.request({ kind: 'canonicalControl', viewId, focus });
+  if (aim?.kind !== 'canonicalControl') return null;
+  return { probe: clampProbe(aim.control), minDepthCm: aim.minDepthCm };
+}
+
+function positionOutflowProbe(viewId: string, probe: ProbeControl, minDepthCm?: number) {
+  const state = useSimStore.getState();
+  if (minDepthCm && state.settings.depthCm < minDepthCm)
+    state.setSettings({ depthCm: Math.min(30, 2 * Math.ceil(minDepthCm / 2)) });
+  useSimStore.setState({ probe, presetAnim: null, targetViewId: viewId });
+}
+
+async function acquireAorticCwWindow(token: number, emit: (label: string) => void) {
+  type Candidate = { view: string; probe: ProbeControl; thetaRad: number; depthCm: number; signal: number };
+  const candidates: Candidate[] = [];
+  const current = () => !isCancelled(token);
+  for (const view of ['a5c', 'a3c']) {
+    let best: Candidate | undefined;
+    for (const focus of ['lvot-pw-intercostal', 'lvot-pw', undefined] as const) {
+      const aim = await outflowProbe(view, focus);
+      if (!aim || !current()) return false;
+      positionOutflowProbe(view, aim.probe, aim.minDepthCm);
+      emit('Siguiendo la eyección aórtica en ' + view.toUpperCase() + '…');
+      if (!(await acquireFramedBeat(token, 'expiration', 1.4))) continue;
+      const read = await frameBus.request({ kind: 'autoDopplerTarget', target: 'av-cw', ejectionCine: true });
+      if (!current()) return false;
+      const result = read?.kind === 'autoDopplerTarget' ? read.result : undefined;
+      if (!result?.ok || !result.aorticEjection) continue;
+      const { angleDeg, signalMps } = result.aorticEjection;
+      const signal = signalMps * Math.cos(angleDeg * Math.PI / 180);
+      if (!best || signal > best.signal) best = { view, probe: aim.probe, thetaRad: result.thetaRad, depthCm: result.rCm, signal };
+      if (angleDeg <= 20) break;
+    }
+    if (best) candidates.push(best);
+  }
+  if (!candidates.length || !current()) return false;
+  const pipe = STRIP_PIPELINES['av-vti']!;
+  // Continuous wave can collect two jets on the same ray. Compare the received,
+  // source-verified spectra before choosing which window to return to the learner.
+  let best = candidates.reduce((a, b) => a.signal >= b.signal ? a : b);
+  let peak = 0;
+  for (const candidate of candidates) {
+    if (!current()) return false;
+    positionOutflowProbe(candidate.view, candidate.probe);
+    const state = useSimStore.getState();
+    state.setModality('cw');
+    state.setCursor(candidate.thetaRad, candidate.depthCm);
+    emit(candidate.view.toUpperCase() + ' · comprobando el origen de la envolvente CW…');
+    const reachedRay = await waitUntil(() => {
+      const frame = useHudStore.getState().hud;
+      return acquiredForStudy(frame, state) && frame.acquisition.modality === 'cw' &&
+        sameCineProbePosition(frame.acquisition.probe, candidate.probe, true) &&
+        Math.abs(frame.acquisition.cursorThetaRad - candidate.thetaRad) < 1e-4 &&
+        Math.abs(frame.acquisition.gateDepthCm - candidate.depthCm) < 0.02;
+    }, 7000, token);
+    if (!reachedRay) continue;
+    if (!(await waitForCompleteStripBeat('cw', 'spectral', false, token))) continue;
+    if (await adaptStripForMeasurement(pipe, token, current, emit)) continue;
+    const trace = await frameBus.request({ kind: 'autoTraceBeat', outflow: 'aortic' });
+    if (!current()) return false;
+    if (trace?.kind === 'autoTraceBeat' && trace.result.ok && trace.result.vmaxMps > peak) {
+      peak = trace.result.vmaxMps;
+      best = candidate;
+    }
+  }
+  if (!current()) return false;
+  useSimStore.getState().setModality('2d');
+  positionOutflowProbe(best.view, best.probe);
+  return acquireFramedBeat(token, 'expiration', 1.4);
+}
+
 async function acquireLvotPwWindow(
   targetViewId: string,
   token: number,
@@ -562,15 +636,11 @@ async function acquireLvotPwWindow(
   const requested = upstream ? windows.slice(0, 2) : dynamic ? windows : windows.slice(0, 3);
   for (const [viewId, focus] of requested) {
     if (isCancelled(token)) return null;
-    const aim = await frameBus.request({ kind: 'canonicalControl', viewId, focus });
-    if (aim?.kind !== 'canonicalControl' || isCancelled(token)) return null;
-    const probe = clampProbe(aim.control);
+    const aim = await outflowProbe(viewId, focus);
+    if (!aim || isCancelled(token)) return null;
+    const { probe } = aim;
     if (best && sameCineProbePosition(best.probe, probe, true)) continue;
-    const state = useSimStore.getState();
-    if (aim.minDepthCm && state.settings.depthCm < aim.minDepthCm) {
-      state.setSettings({ depthCm: Math.min(30, 2 * Math.ceil(aim.minDepthCm / 2)) });
-    }
-    useSimStore.setState({ probe, presetAnim: null, targetViewId: viewId });
+    positionOutflowProbe(viewId, probe, aim.minDepthCm);
     emit('Comprobando la posición y el ángulo en ' + viewLabel(viewId) + '…');
     if (!(await acquireFramedBeat(token, 'expiration', dynamic ? 2.2 : 1.4))) continue;
     const excludeGate = previous && sameCineProbePosition(previous.probe, probe, true)
@@ -609,6 +679,7 @@ async function ensureViewReady(
   opts: {
     needsFullBeat?: boolean;
     lvotPw?: (gate:AutoLvotGateSuccess) => void;
+    aorticCw?: boolean;
     desiredPhase?: 'ed' | 'mid-systole' | 'early-diastole' | 'any';
   },
   token: number,
@@ -645,7 +716,7 @@ async function ensureViewReady(
   const modalityIs2d = st0.modality === '2d';
 
   // Fast path: already cleanly on target 2D view with matching posture
-  if (!opts.lvotPw && postureMatches && viewMatches && modalityIs2d) {
+  if (!opts.lvotPw && !opts.aorticCw && postureMatches && viewMatches && modalityIs2d) {
     if (opts.needsFullBeat) {
       const rr = Math.max(0.55, hud0.rrS || 0.85);
       const cineSpan = hud0.cineWindow ? hud0.cineWindow.endS - hud0.cineWindow.startS : 0;
@@ -700,6 +771,7 @@ async function ensureViewReady(
     if (!settled || isCancelled(token)) return false;
   }
 
+  if (opts.aorticCw) return acquireAorticCwWindow(token, emit);
   if (opts.lvotPw) {
     const gate = await acquireLvotPwWindow(targetViewId,token,emit);
     if (!gate) return false;
@@ -1839,7 +1911,7 @@ export async function runGuidedAutoMeasure(
       viewId,
       spec.posture,
       'expiration',
-      { lvotPw: actionId === 'lvot-vti' ? gate => { selectedPwGate = gate; } : undefined, needsFullBeat: ['mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'].includes(actionId),
+      { aorticCw: actionId === 'av-vti', lvotPw: actionId === 'lvot-vti' ? gate => { selectedPwGate = gate; } : undefined, needsFullBeat: ['mitral-ea', 'tdi-septal', 'tdi-lateral', 'rv-s-prime', 'tapse'].includes(actionId),
         desiredPhase: pipe.desired2dPhase },
       token,
       emit,
@@ -1848,7 +1920,7 @@ export async function runGuidedAutoMeasure(
     if (!ready2d) {
       return {
         ok: false,
-        message: actionId === 'lvot-vti' ? 'No se identificó una muestra subaórtica estable en el cine de A5C ni de A3C. Revisa la ventana y la profundidad.' : `No se pudo estabilizar ${viewLabel(viewId)} para colocar el cursor.`,
+        message: actionId === 'lvot-vti' ? 'No se identificó una muestra subaórtica estable en el cine de A5C ni de A3C. Revisa la ventana y la profundidad.' : actionId === 'av-vti' ? 'No se identificó una eyección transaórtica alineada en A5C ni A3C.' : `No se pudo estabilizar ${viewLabel(viewId)} para colocar el cursor.`,
       };
     }
 
@@ -1876,7 +1948,7 @@ export async function runGuidedAutoMeasure(
     const place = () =>
       pipe.dopplerTarget === 'lvot'
         ? deps.runAutoLvotGate(true, false, selectedPwGate)
-        : deps.runAutoDopplerTarget(pipe.dopplerTarget);
+        : deps.runAutoDopplerTarget(pipe.dopplerTarget, actionId === 'av-vti');
     let gateRes = await place();
     while (
       !gateRes.ok &&
