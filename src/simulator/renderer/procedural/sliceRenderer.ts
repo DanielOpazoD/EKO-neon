@@ -77,6 +77,7 @@ import {
   RINGDOWN_GAIN,
   focusingGain,
   membraneWeight,
+  coaptationWeight,
   cordAlignment,
   cordWeight,
   COMPOUND_LOOKS,
@@ -737,7 +738,11 @@ export class ProceduralSliceRenderer implements RendererBackend {
         const nn = inHeart
           ? s.nx * nrmH.x + s.ny * nrmH.y + s.nz * nrmH.z
           : s.nx * nX + s.ny * nY + s.nz * nZ;
-        const w = membraneWeight(nn, sliceHalfWidthCm(r));
+        const halfWidth = sliceHalfWidthCm(r);
+        const w = s.membraneCm
+          ? coaptationWeight(s.membraneCm, 2 * halfWidth, nn, s.nx * dhx + s.ny * dhy + s.nz * dhz,
+            spec.depthCm / spec.samples, r * dTheta)
+          : membraneWeight(nn, halfWidth);
         sigma *= w;
         specular *= w;
       } else if (tissue === Tissue.Chordae) {

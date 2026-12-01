@@ -7,9 +7,14 @@ import { extractPlaxAorticRoot } from './autoPlax';
 test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider sector of the same frame', async () => {
   // Physical WebGL2, Rodero severe AR, +4°, ED frame 63. Each gzip contains the acquired
   // polar structure IDs followed by native B-mode intensity; the probe and clock are identical.
-  for (const [degrees, lines] of [[80, 161], [100, 202]] as const) {
+  for (const [file, degrees, lines, expectedCm] of [
+    ['plax-ar-80', 80, 161, null],
+    ['plax-ar-100', 100, 202, 3.60],
+    ['plax-ar-gap-80', 80, 161, null],
+    ['plax-ar-gap-100', 100, 202, 3.68],
+  ] as const) {
     const samples = 320;
-    const bytes = gunzipSync(await readFile(new URL('./fixtures/plax-ar-' + degrees + '.bin.gz', import.meta.url)));
+    const bytes = gunzipSync(await readFile(new URL('./fixtures/' + file + '.bin.gz', import.meta.url)));
     const size = samples * lines;
     assert.equal(bytes.length, 2 * size);
     const spec = { lines, samples, sectorRad: degrees * Math.PI / 180, depthCm: 16 };
@@ -27,8 +32,8 @@ test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider 
         }
       }
       const segment = extractPlaxAorticRoot(structure, spec, display);
-      if (degrees === 80) assert.equal(segment, null);
-      else assert.ok(segment && Math.abs(segment.lengthCm - 3.60) < 0.04);
+      if (expectedCm === null) assert.equal(segment, null, file);
+      else assert.ok(segment && Math.abs(segment.lengthCm - expectedCm) < 0.04, file);
     }
   }
 });

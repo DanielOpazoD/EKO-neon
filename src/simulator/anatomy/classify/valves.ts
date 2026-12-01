@@ -111,9 +111,10 @@ export function classifyValves(c: ClassifyCtx): boolean {
           A.avCenter.x + ux * band.restR + ax.x * band.restT,
           A.avCenter.y + uy * band.restR + ax.y * band.restT,
           A.avCenter.z + uz * band.restR + ax.z * band.restT,
-          m.anatomy.aorticValve.calcification,
+          0, // Focal calcium belongs to the cusp belly classified above.
           Structure.AorticValve,
         );
+        out.membraneCm = 2 * AV_COAPT_HALF;
         return true;
       }
     }

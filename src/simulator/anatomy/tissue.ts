@@ -145,6 +145,8 @@ export interface TissueSample {
   structure: Structure;
   /** Depth across the LV wall, 0 at the endocardium and 1 at the epicardium (fibre helix, decision 144); −1 elsewhere. */
   transmural: number;
+  /** Physical thickness of a resolved membrane in cm, when known from its geometry. */
+  membraneCm?: number;
   /**
    * LV myocardial segment code of `lvSegments.ts` (decision 152): 1–16 AHA segments, 17–20 the apical cap in the quadrant
    * of 13–16, 0 when the point is not LV compact myocardium (cavity, papillary muscles, valves and every other tissue).
@@ -238,6 +240,7 @@ export function makeSample(): TissueSample {
     my: 0,
     mz: 0,
     extraReflect: 0,
+    membraneCm: 0,
     structure: Structure.None,
     transmural: -1,
     segment: 0,

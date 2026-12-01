@@ -7,6 +7,8 @@ import { buildAorticExtension } from './aorticExtension';
 import { anchorsCached } from './anchors';
 import {
   AV_CONTRACTION_COEFFICIENT,
+  aorticContactBand,
+  aorticCoaptationBand,
   aorticCuspDistance,
   aorticCuspTip,
   aorticHit,
@@ -269,6 +271,26 @@ test('a dilated aorta retains a continuous arch in all three positions at expira
         assert(arch.every(({p, radiusCm})=>radiusCm > 0 && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)));
       }
     }
+  }
+});
+
+test('the regurgitant model leaves its central orifice at closure and only apposed cusps share a contact band', () => {
+  for (const id of ['normal-excellent-window', 'aortic-regurgitation-severe', 'aortic-stenosis-severe']) {
+    const patient = loadCaseById(id);
+    const { heart, tables } = buildCaseModels(patient, REST_PATIENT);
+    const pose = computeHeartPose(heart, cycleStateAt(tables, 0));
+    const { aortic, root } = pose.valves;
+    const expected = patient.hemodynamics.regurgitation.ar?.eroaCm2 ?? 0;
+    const area = aorticOrificeAreaCm2(aortic, root);
+    assert.ok(Math.abs(AV_CONTRACTION_COEFFICIENT * area - expected) < 0.01, id);
+    const rn = 0.48;
+    const phi = AV_PHI0 + Math.PI / aortic.count;
+    const [bottom, top] = aorticCoaptationBand(aortic, rn);
+    const t = (bottom + top) / 2;
+    const r = rootRadiusAt(root, t, phi) * rn;
+    const band = aorticContactBand(aortic, root, t, r, phi);
+    if (expected > 0) assert.equal(band, null, id);
+    else assert.ok(band && band.bottom < t && band.top > t, id);
   }
 });
 

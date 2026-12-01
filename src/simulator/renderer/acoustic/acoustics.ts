@@ -564,6 +564,15 @@ export function membraneWeight(normalDotPlane: number, sliceHalfWidthCm: number)
   const along = Math.abs(normalDotPlane);
   return MEMBRANE_CM / (MEMBRANE_CM + 2 * sliceHalfWidthCm * along);
 }
+
+/** A thin apposed leaflet occupies only part of the acquired cell. Project the elevational
+ * beam width and both in-plane sampling pitches onto its physical surface normal. */
+export function coaptationWeight(thickness: number, elevation: number, normalElevation: number,
+  normalBeam: number, axialPitch: number, lateralPitch: number): number {
+  const lateral = Math.sqrt(Math.max(0, 1 - normalElevation * normalElevation - normalBeam * normalBeam));
+  const projected = elevation * Math.abs(normalElevation) + axialPitch * Math.abs(normalBeam) + lateralPitch * lateral;
+  return thickness / (thickness + projected);
+}
 /**
  * Widest half-angle of the beam-attenuation window (rad): near the face the beam is wider than the sector. Until decision
  * 215 the cap was 24 lines, which gave the window a physical width that depended on the line grid — at 1 cm, 0.37 cm in
