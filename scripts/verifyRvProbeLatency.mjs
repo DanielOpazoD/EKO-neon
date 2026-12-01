@@ -309,6 +309,39 @@ try {
   await writeFile(join(auditRoot, 'latencia-sonda.json'), JSON.stringify(rows, null, 2) + '\n');
   await writeFile(join(auditRoot, 'latencia-cine-estable.json'), JSON.stringify(stationary) + '\n');
   await writeFile(join(auditRoot, 'latencia-preset.json'), JSON.stringify(presets, null, 2) + '\n');
+  const p95 = (values) => [...values].sort((a, b) => a - b)[Math.ceil(0.95 * values.length) - 1];
+  const summary = [];
+  for (const version of new Set(rows.map((r) => r.version))) {
+    for (const anatomy of ['analytic', 'rodero']) {
+      const moves = rows.filter((r) => r.version === version && r.anatomy === anatomy);
+      const steadySteps = stationary
+        .filter((r) => r.version === version && r.anatomy === anatomy)
+        .flatMap((r) => r.steps);
+      const stages = [
+        'sendMs',
+        'relayMs',
+        'queueMs',
+        'renderMs',
+        'transferMs',
+        'drawAfterReceiveMs',
+        'drawMs',
+      ];
+      const p95Ms = Object.fromEntries(
+        stages.map((name) => [name, p95(moves.map((r) => r[name]))]),
+      );
+      summary.push({
+        version,
+        anatomy,
+        movements: moves.length,
+        p95Ms,
+        stationaryStepP95Ms: p95(steadySteps),
+      });
+    }
+  }
+  await writeFile(
+    join(auditRoot, 'latencia-resumen.json'),
+    JSON.stringify(summary, null, 2) + '\n',
+  );
 } finally {
   await browser.close();
 }
