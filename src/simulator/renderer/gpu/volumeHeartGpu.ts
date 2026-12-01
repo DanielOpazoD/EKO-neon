@@ -139,6 +139,7 @@ export function volumeHeartGpu(vh: VolumeHeart, endDiastole: HeartPose): HeartVo
       gl.uniform3fv(u(gl, prog, 'uVolFX'), d.frame.ex);
       gl.uniform3fv(u(gl, prog, 'uVolFY'), d.frame.ey);
       gl.uniform3fv(u(gl, prog, 'uVolFZ'), d.frame.ez);
+      gl.uniform4fv(u(gl, prog, 'uVolRvInlet'), d.rvInlet);
       const ivc = vh.ivcOffset;
       gl.uniform4f(
         u(gl, prog, 'uVolIvcOffset'),
