@@ -7,6 +7,7 @@ import {
 } from '@/simulator/doppler/spectral/spectrum';
 import type { PhaseMarks } from '../protocol';
 import type { AutoStripMeasureTarget } from './autoMeasureStrip';
+import { CwSite, type CwOrigins } from './outflowQuality';
 import { effectiveSpectralSettings, type AcquiredStripCalibration } from './stripCalibration';
 
 export type ScaleTarget = 'aortic' | 'lvot' | AutoStripMeasureTarget;
@@ -116,15 +117,33 @@ export function recommendStripScale(
   marks: PhaseMarks,
   start = 0,
   end = times.length - 1,
+  origins?: CwOrigins,
 ): AutoStripScale | null {
   const mode = acq.modality;
   if (mode !== 'pw' && mode !== 'cw' && mode !== 'tdi') return null;
   const lows: number[] = [],
     highs: number[] = [];
   const newest = times.reduce((a, b) => Math.max(a, b), 0);
+  const aorticCw = mode === 'cw' && target === 'aortic';
+  const rootSpeed: [number, number] = [0, 0];
+  const regurgitation: [number, number] = [0, 0];
+  let rootColumns = 0;
+  const margin = 0.2 * (marks.ejectionEnd - marks.ejectionStart);
   for (let i = start; i <= end; i++) {
     if (!times[i] || newest - times[i]! > 2.5) continue;
     const ph = phases[i]!;
+    const source = aorticCw && origins?.[i];
+    if (source) {
+      // Determine ejection direction from mid-systolic root blood, away from valve transitions.
+      const central = ph >= marks.ejectionStart + margin && ph <= marks.ejectionEnd - margin;
+      for (const side of [0, 1] as const) {
+        if (central) rootSpeed[side] += source[CwSite.Aorta + side] ?? 0;
+        if (ph > marks.ejectionEnd)
+          regurgitation[side] = Math.max(regurgitation[side], source[CwSite.AorticRegurgitation + side] ?? 0);
+      }
+      if (central && Math.max(source[CwSite.Aorta]!, source[CwSite.Aorta + 1]!) > acq.spectral.wallFilterMps)
+        rootColumns++;
+    }
     if (mode !== 'tdi') {
       const diastolic = target === 'mitral-inflow' || target === 'mitral-pht' || target === 'mitral-mean-gradient' || target === 'ar-pht';
       const from = diastolic
@@ -143,6 +162,15 @@ export function recommendStripScale(
   if (lows.length < 5) return null;
   // One anomalous column cannot set the acquisition range; keep narrow reproducible jet peaks.
   const peak = (v: number[]) => v.sort((a, b) => b - a)[1]!;
+  const forward = rootSpeed[0] >= rootSpeed[1] ? 0 : 1;
+  const reverse = forward === 0 ? 1 : 0;
+  if (rootColumns >= 3 && rootSpeed[forward] > 2 * rootSpeed[reverse] &&
+      regurgitation[reverse] > acq.spectral.wallFilterMps) {
+    // Keep all systolic velocities on the forward side, including competing LVOT and atrial jets.
+    // An independently sampled reverse AR jet must not size the display or invalidate its fit.
+    const below = (forward === 0) !== acq.spectral.invert;
+    return scaleForRange(mode, below ? peak(lows) : 0, below ? 0 : peak(highs), acq, below ? 'below' : 'above');
+  }
   const mitralCw = mode === 'cw' && (target === 'mitral-mean-gradient' || target === 'mitral-pht');
   const measuredSide = mitralCw ? (acq.spectral.invert ? 'below' : 'above') : 'both';
   return scaleForRange(mode, peak(lows), peak(highs), acq, measuredSide);

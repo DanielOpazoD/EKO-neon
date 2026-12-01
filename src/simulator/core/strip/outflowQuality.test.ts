@@ -56,6 +56,31 @@ test('the source of a CW crest must support its speed, sign and time over severa
   assert.equal(check(opposite), null);
 });
 
+test('a sustained proximal crest can contaminate forward CW even when most of the ejection shoulder is aortic', () => {
+  const speeds = Array.from({ length: 60 }, (_, i) => (i >= 22 && i < 38 ? 1.63 : 1.4));
+  for (const invert of [false, true]) {
+    const settings = { ...DEFAULT_SPECTRAL, scaleMps: 2, invert };
+    const trace = speeds.map((v) => (invert ? v : -v));
+    const signal = new Float32Array(trace.length * SPECTRAL_BINS);
+    const sources = speeds.map((v) => Float32Array.of(v, 0, 1.2, 0, 0, 0));
+    const check = (dt = 0.003125) => checkAorticEnvelope(signal, sources, 0, trace, settings, dt);
+    for (let i = 24; i < 34; i++) sources[i]![CwSite.Proximal] = 1.54;
+    assert.equal(check()?.reason, 'subvalvular-flow');
+    assert.equal(check(0.001), null); // Same samples cover only 10 ms at this acquisition rate.
+    sources[29]![CwSite.Proximal] = 1.2;
+    assert.equal(check(), null); // Two brief runs cannot be added together.
+    sources[29]![CwSite.Proximal] = 1.54;
+    signal.fill(1, 29 * SPECTRAL_BINS, 30 * SPECTRAL_BINS);
+    assert.equal(check(), null); // A broadband valve click breaks the run.
+    signal.fill(0);
+    sources.forEach((source) => {
+      source[CwSite.Proximal] = 1.2;
+      source[CwSite.Proximal + 1] = 1.6;
+    });
+    assert.equal(check(), null);
+  }
+});
+
 test('the CW attributed to MR follows the received systolic atrial edge through spectral inversion', () => {
   const velocities = [-1, -2, -3.8, -4, -4, -3.9, -3, -2];
   const strip = new Float32Array(velocities.length * SPECTRAL_BINS);

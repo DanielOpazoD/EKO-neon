@@ -1,0 +1,153 @@
+[
+  {
+    "tag": "a5c-pw-proximal",
+    "view": "a5c",
+    "steering": 0,
+    "target": -0.9,
+    "frames": 6,
+    "gate": {
+      "depth": 12.3,
+      "coverage": 0.9871794871794872,
+      "stationMedian": -0.85063523184235,
+      "stationMin": -1.198704582814097,
+      "stationMax": -0.5987960200188697,
+      "radialFraction": 0.32709527317106757
+    }
+  },
+  {
+    "tag": "a5c-pw-subanular",
+    "view": "a5c",
+    "steering": 0,
+    "target": -0.5,
+    "frames": 6,
+    "gate": {
+      "depth": 12.425,
+      "coverage": 0.9230769230769231,
+      "stationMedian": -0.7689758152492276,
+      "stationMin": -1.1086556835814014,
+      "stationMax": -0.5163692723338082,
+      "radialFraction": 0.35085967901652887
+    }
+  },
+  {
+    "tag": "a5c-pw-raiz",
+    "view": "a5c",
+    "steering": 0,
+    "target": 0.35,
+    "frames": 6,
+    "gate": null
+  },
+  {
+    "view": "a5c",
+    "stableAorticSteering": null,
+    "tried": [
+      -6,
+      -4,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      4,
+      6
+    ]
+  },
+  {
+    "tag": "a3c-pw-proximal",
+    "view": "a3c",
+    "steering": 0,
+    "target": -0.9,
+    "frames": 6,
+    "gate": {
+      "depth": 11.975,
+      "coverage": 1.0,
+      "stationMedian": -0.8284446713893033,
+      "stationMin": -1.202248305601147,
+      "stationMax": -0.5898634133591076,
+      "radialFraction": 0.3265883592017492
+    }
+  },
+  {
+    "tag": "a3c-pw-subanular",
+    "view": "a3c",
+    "steering": 0,
+    "target": -0.5,
+    "frames": 6,
+    "gate": {
+      "depth": 12.45,
+      "coverage": 0.9230769230769231,
+      "stationMedian": -0.513050415115266,
+      "stationMin": -0.8549402615781152,
+      "stationMax": -0.2722862878350182,
+      "radialFraction": 0.2922116036066911
+    }
+  },
+  {
+    "tag": "a3c-pw-raiz",
+    "view": "a3c",
+    "steering": 0,
+    "target": 0.35,
+    "frames": 6,
+    "gate": null
+  },
+  {
+    "tag": "a3c-pw-local-proximal",
+    "view": "a3c",
+    "steering": 2,
+    "target": -0.9,
+    "frames": 6,
+    "gate": {
+      "depth": 11.575,
+      "coverage": 0.9615384615384616,
+      "stationMedian": -0.7972058583633921,
+      "stationMin": -1.2246220531088126,
+      "stationMax": -0.5649936721095201,
+      "radialFraction": 0.5579905324749761
+    }
+  },
+  {
+    "tag": "a3c-pw-local-subanular",
+    "view": "a3c",
+    "steering": 2,
+    "target": -0.5,
+    "frames": 6,
+    "gate": {
+      "depth": 11.675,
+      "coverage": 0.9358974358974359,
+      "stationMedian": -0.7282426271696857,
+      "stationMin": -1.14917112579978,
+      "stationMax": -0.49561003304630125,
+      "radialFraction": 0.5042655782039197
+    }
+  },
+  {
+    "tag": "a3c-pw-local-raiz",
+    "view": "a3c",
+    "steering": 2,
+    "target": 0.35,
+    "frames": 6,
+    "gate": {
+      "depth": 13.35,
+      "coverage": 0.9358974358974359,
+      "stationMedian": 0.4268914953248748,
+      "stationMin": 0.11463190662648855,
+      "stationMax": 0.6665659212625896,
+      "radialFraction": 0.42960306408873977
+    }
+  },
+  {
+    "view": "a3c",
+    "stableAorticSteering": 2,
+    "tried": [
+      -6,
+      -4,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      4,
+      6
+    ]
+  }
+]
