@@ -29,6 +29,8 @@ Con las sondas, los controles de escala y el tiempo fijados a los de la versión
 
 ![Comparación de un fotograma de mesoeyección en las dos anatomías](vti-proximal-sam/mcho-mesoeyeccion.jpg)
 
+Los dos cines muestran el mismo momento del latido en las versiones anterior y corregida. [Cine de la analítica](vti-proximal-sam/analitica.mp4) · [Cine de Rodero](vti-proximal-sam/rodero.mp4)
+
 ## Repetición con el simulador recién abierto
 
 Se inició una sesión independiente por anatomía en cada serie. Se indica la vista realmente trazada y se registra cada negativa de la automedición.
