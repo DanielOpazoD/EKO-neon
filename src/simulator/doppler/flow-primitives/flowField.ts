@@ -47,6 +47,7 @@ import {
   jetProfile,
   jetReach,
   LVOT_ENTRANCE_T,
+  samAreaLossAt,
   LVOT_OBSTRUCTION_SIGMA_CM,
   LVOT_OBSTRUCTION_T,
   pulmonaryVeinPeaks,
@@ -423,18 +424,25 @@ export function sampleFlow(
       // basal LV without a flat horizontal cutoff in A5C/A3C or a bright blue dome over the MV in A4C.
       const up = LVOT_ENTRANCE_T - tAv;
       if (up < 1.9) {
-        const taper = 1 + 0.3 * up;
+        // Before SAM contact the subaortic conduit carries forward stroke volume through its
+        // own area. Entrance acceleration and post-contact turbulence are local to the neck.
+        const dynamic = p.lvotObstruction?.dynamic;
+        const taper = 1 + 0.3 * (dynamic ? Math.max(0, up - 0.75) : up);
         const rUp = rLvot * taper;
         const rHalfUp = 0.78 * rUp;
         if (rho < jetReach(rHalfUp, up * 0.4, SLOW_SHEAR)) {
-          const vEntrance = qao / (p.lvotAreaCm2 * (1 - narrowAt(LVOT_ENTRANCE_T))) / 100;
+          const localNarrowing = dynamic ? samAreaLossAt(narrowPeak, tAv) : narrowAt(LVOT_ENTRANCE_T);
+          const vEntrance = qao / (p.lvotAreaCm2 * (1 - localNarrowing)) / 100;
           const rNorm = Math.min(1.4, rho / Math.max(0.25, rUp));
           const radialCore = 1 / (1 + 0.72 * rNorm * rNorm);
-          const v =
-            (vEntrance / (taper * taper)) *
-            radialCore *
-            jetProfile(rho, rHalfUp, up * 0.4, SLOW_SHEAR) *
-            fadeOut(up, 0.55, 1.9);
+          const entranceProfile = radialCore * jetProfile(rho, rHalfUp, up * 0.4, SLOW_SHEAR);
+          // Normalised blunt profile, with radial integral equal to Q/A and zero speed at the wall.
+          const blend = dynamic ? smoothstep(0, 0.35, up) : 0;
+          const radius = rUp * Math.sqrt(1 - localNarrowing);
+          const proximalProfile = blend ? (7 / 6) * (1 - Math.min(1, rho / radius) ** 12) : 0;
+          const v = (vEntrance / (taper * taper)) *
+            (entranceProfile + blend * (proximalProfile - entranceProfile)) *
+            fadeOut(up, dynamic ? 0.9 : 0.55, 1.9);
           if (v > 0.01) {
             // Streamline-following gentle inward tilt toward the LVOT axis (never reverses sign in PLAX)
             const inward = rho > 1e-4 ? (0.32 * Math.min(1, rho / rUp)) / taper : 0;
@@ -447,7 +455,7 @@ export function sampleFlow(
             rootVy = (dirY / dirL) * v;
             rootVz = (dirZ / dirL) * v;
             rootSpeed = v;
-            rootDisp = p.turbulence['lvot'] ?? 0.04;
+            rootDisp = dynamic ? 0.05 : (p.turbulence['lvot'] ?? 0.04);
             rootPresent = 1;
           }
         }

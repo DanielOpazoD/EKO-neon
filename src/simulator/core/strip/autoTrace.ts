@@ -312,6 +312,7 @@ export type AutoTraceBeatFailureReason =
   | 'mixed-jet'
   | 'subvalvular-flow'
   | 'unconfirmed-aortic-flow'
+  | 'accelerating-lvot'
   | 'unconfirmed-mitral-regurgitation';
 
 export type SystolicBeatWindow = 'ejection' | 'holosystolic';

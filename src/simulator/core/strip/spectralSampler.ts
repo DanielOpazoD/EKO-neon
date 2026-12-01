@@ -40,7 +40,7 @@ import type { PolarFrameSpec } from '@/simulator/renderer/types';
 import type { GateInfo } from '../protocol';
 import type { StripCtx } from '../stripEngine';
 
-import { insideLvot, lvotSectionAt, ventricularBlood } from '@/simulator/doppler/lvotSection';
+import { gateInSamAcceleration, insideLvot, lvotSectionAt, ventricularBlood } from '@/simulator/doppler/lvotSection';
 import { receivedVelocityRange } from './autoScale';
 import { CwSite } from './outflowQuality';
 
@@ -119,6 +119,9 @@ export function sampleSpectralColumn(
   if (origins) origins[CwSite.MitralOpenPhase] = ctx.tables.timings.mitralOpenS / ctx.tables.rrS;
   const scene = ctx.scene(phase);
   const hp = scene.heartPose;
+  const t = phase * ctx.tables.rrS;
+  const registeredHinge = isCw && t >= ctx.tables.timings.ejectionStartS && t <= ctx.tables.timings.ejectionEndS
+    ? ctx.flow.anatomy?.lvotSection?.(hp) : null;
   const av = ctx.flow.avCenter;
   const axis = ctx.flow.avAxis;
   const valveX = av.x + hp.swingX;
@@ -282,10 +285,13 @@ export function sampleSpectralColumn(
       let site: CwSite | undefined;
       if (st === Structure.AorticRoot || st === Structure.AscendingAorta) site = CwSite.Aorta;
       else if (st === Structure.LaCavity || st === Structure.LaAppendage) site = CwSite.LeftAtrium;
-      else if (st === Structure.Lvot) {
-        // Keep the subvalvular sample upstream of valve convergence and inside the anatomical tract.
-        const upstream = (hx - valveX) * axis.x + (hy - av.y) * axis.y + (hz - valveZ) * axis.z;
-        if (upstream <= -0.35 && upstream >= -1.8) site = CwSite.Proximal;
+      else if (st === Structure.Lvot || (st === Structure.LvCavity && registeredHinge)) {
+        // The registered CT shares ventricular blood between the cavity and the tract.
+        // Attribute a CW source only inside the imaged subvalvular section.
+        const section = registeredHinge?.(hx, hy, hz);
+        const upstream = section?.axialCm ?? ((hx - valveX) * axis.x + (hy - av.y) * axis.y + (hz - valveZ) * axis.z);
+        if (upstream <= -0.35 && upstream >= -1.8 && (!section || section.radialCm <= section.radiusCm))
+          site = CwSite.Proximal;
       }
       if (site !== undefined) {
         const index = site + (axial >= 0 ? 0 : 1);
@@ -685,7 +691,7 @@ export function computeGateInfo(
     // A frozen PW frame can show a cusp at the gate. Evaluate the actual site over the
     // beat even then, so a moved gate cannot inherit the previous sample's systolic result.
     // Cache peak flow vector & structure over the cycle for this heart-frame gate position.
-    const gateKey = `${hx.toFixed(5)},${hy.toFixed(5)},${hz.toFixed(5)}|${dx.toFixed(5)},${dy.toFixed(5)},${dz.toFixed(5)}|${ctx.modelVersion}|${ctx.tablesVersion}`;
+    const gateKey = `${hx.toFixed(5)},${hy.toFixed(5)},${hz.toFixed(5)}|${dx.toFixed(5)},${dy.toFixed(5)},${dz.toFixed(5)}|${inp.spectral.gateLengthCm}|${ctx.modelVersion}|${ctx.tablesVersion}`;
     if (gateFlow.key !== gateKey) {
       let best = 0;
       let bx = 0,
@@ -693,6 +699,8 @@ export function computeGateInfo(
         bz = 0;
       let peakStructure = tissueSample.structure;
       let systolicSpeed = 0;
+      let inSamJet = false;
+      const gatePoint = { x: hx, y: hy, z: hz };
       const ejection: NonNullable<GateInfo['pwEjection']> = {
         structure: Structure.None,
         flowAngleDeg: null,
@@ -712,6 +720,11 @@ export function computeGateInfo(
         const sp = Math.hypot(flowSample.vx, flowSample.vy, flowSample.vz);
         const time = ph * ctx.tables.rrS;
         const projected = flowSample.vx * dhx + flowSample.vy * dhy + flowSample.vz * dhz;
+        if (ctx.flow.lvotObstruction?.dynamic && ventricularBlood(gateSt) &&
+            projected > 0.05 && !inSamJet &&
+            gateInSamAcceleration(ctx.flow, ctx.tables, sc.heartPose, ph, gatePoint, inp.spectral.gateLengthCm)) {
+          inSamJet = true;
+        }
         if (
           flowSample.present &&
           sp > Math.max(0.05, systolicSpeed) &&
@@ -723,7 +736,7 @@ export function computeGateInfo(
           ejection.flowAngleDeg = (Math.acos(Math.min(1, projected / sp)) * 180) / Math.PI;
           ejection.structure =
             ventricularBlood(gateSt) &&
-            insideLvot(lvotSectionAt(ctx.flow, sc.heartPose, { x: hx, y: hy, z: hz }))
+            insideLvot(lvotSectionAt(ctx.flow, sc.heartPose, gatePoint), ctx.flow.lvotObstruction?.dynamic)
               ? Structure.Lvot
               : gateSt;
         }
@@ -735,6 +748,8 @@ export function computeGateInfo(
           peakStructure = gateSt;
         }
       }
+      if (ctx.flow.lvotObstruction?.dynamic && ejection.structure === Structure.Lvot)
+        ejection.samSite = inSamJet ? 'accelerating' : 'proximal';
       gateFlow.ejection = ejection;
       gateFlow.key = gateKey;
       gateFlow.best = best;

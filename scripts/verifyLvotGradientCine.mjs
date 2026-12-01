@@ -9,11 +9,15 @@ import { createServer } from 'vite';
 
 const [, , destination, subset] = process.argv;
 assert(destination, 'Indica la carpeta de salida');
+const anatomy = process.env.EKO_CW_ANATOMY || 'analytic';
+assert(['analytic', 'rodero'].includes(anatomy));
 const out = resolve(destination);
 await mkdir(out, { recursive: true });
 const temp = await mkdtemp(join(tmpdir(), 'eko-tsvi-'));
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const server = await createServer({
+  root: process.env.EKO_SOURCE || process.cwd(),
+  cacheDir: join(temp, 'vite'),
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
   logLevel: 'error',
   plugins: [
@@ -42,7 +46,7 @@ try {
       let matched = null;
       for (const offset of [0, 14]) {
         const data = await page.evaluate(
-          async ({ id, title, window, offset, matched }) => {
+          async ({ id, title, window, offset, matched, anatomy }) => {
             const [coreLib, baseLib, cases, gpuLib, spectrum, painter, truthLib] = await Promise.all([
               import('/src/simulator/core/simulatorCore.ts'),
               import('/src/simulator/core/baseInput.ts'),
@@ -65,7 +69,7 @@ try {
             const input = baseLib.baseInput({
               rendererBackend: 'webgl2',
               quality: 'high',
-              anatomy: 'analytic',
+              anatomy,
               imageFormation: 'lattice',
               display,
               needStructure: true,
@@ -86,6 +90,8 @@ try {
                 const start = performance.now();
                 const frame = core.step(dt);
                 if (!frame) continue;
+                if (frame.acquisition?.anatomy !== anatomy)
+                  throw Error('Anatomía distinta de la solicitada.');
                 if (frame.stats.backend !== 'webgl2-procedural')
                   throw Error('Backend de cine: ' + frame.stats.backend);
                 frameTimes.push(performance.now() - start);
@@ -102,6 +108,7 @@ try {
               frames.push(canvas.toDataURL('image/jpeg', 0.9).split(',')[1]);
             }
             try {
+              if (anatomy === 'rodero') await core.roderoReady();
               skip(3);
               const goal = core.request({ kind: 'lvotSurvey', view: window });
               if (goal?.kind !== 'lvotSurvey') throw Error('Sin posición');
@@ -131,7 +138,10 @@ try {
               const pw = [],
                 pwSettings = [];
               const survey = await import('/src/simulator/measurements/lvotSurvey.ts');
-              for (const [i, gate] of aim.gates.entries()) {
+              const sequence =
+                survey.lvotSurveySequence?.(aim) ?? aim.gates.map((gate, index) => ({ index, gate }));
+              const cavity = [];
+              for (const [attempt, { index: i, gate }] of sequence.entries()) {
                 const sampleInput = {
                   ...base,
                   probe: aim.pwControl,
@@ -151,7 +161,7 @@ try {
                 core.setInput(sampleInput);
                 skip(40);
                 const proposed = core.request({ kind: 'autoStripScale', target: 'lvot' })?.setup;
-                const settings = matched?.pw[i] ?? {
+                const settings = matched?.pw[attempt] ?? {
                   scaleMps: proposed?.scaleMps ?? sampleInput.spectral.scaleMps,
                   baselineShiftMps: proposed?.baselineShiftMps ?? sampleInput.spectral.baselineShiftMps,
                 };
@@ -184,8 +194,16 @@ try {
                     );
                   else f.bitmap?.close();
                 }
-                pw.push(sample);
+                if (i === 0) cavity.push(sample);
+                else pw[i] = sample;
               }
+              const referenceIndex =
+                matched?.referenceIndex ??
+                Math.max(
+                  0,
+                  cavity.findIndex((s) => s.speedMps !== null && !s.aliased),
+                );
+              pw[0] = cavity[referenceIndex];
               const localised = survey.pwShowsSubvalvularRise(pw);
               const preset = {
                 ...spectrum.spectralDefaultsFor('cw'),
@@ -246,6 +264,7 @@ try {
                 frames,
                 row: {
                   id,
+                  anatomy,
                   title,
                   window,
                   offset,
@@ -254,7 +273,8 @@ try {
                   depthCm: aim.cwGate.depthCm,
                   frameP50Ms: frameTimes[Math.floor(frameTimes.length * 0.5)],
                   frameP95Ms: frameTimes[Math.floor(frameTimes.length * 0.95)],
-                  settings: { cw: settings, pw: pwSettings },
+                  settings: { cw: settings, pw: pwSettings, referenceIndex },
+                  cavity,
                   pw,
                   localised,
                   phases,
@@ -278,7 +298,7 @@ try {
               core.dispose();
             }
           },
-          { id, title, window, offset, matched },
+          { id, title, window, offset, matched, anatomy },
         );
         if (!offset) matched = data.row.settings;
         const stub = id + '-' + window + '-' + offset;

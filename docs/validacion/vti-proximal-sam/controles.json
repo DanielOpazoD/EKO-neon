@@ -1,0 +1,376 @@
+{
+  "repeticiones_mcho": {
+    "analytic": [
+      {
+        "serie": "resultados",
+        "vtiCm": 17.634285145851614,
+        "vista": "a5c",
+        "aviso": "VTI TSVI 17.6 cm (Vmáx 97 cm/s). Muestra de 3 mm a 1,7 cm bajo el anillo aórtico, antes de la aceleración subaórtica. Revisar técnica Ángulo haz–flujo 21,8°: la velocidad se subestima un 7 % (cos θ).",
+        "control": {
+          "fromJet": {
+            "structure": 18,
+            "flowAngleDeg": 26.981235017053624,
+            "samSite": "accelerating"
+          },
+          "saved": 0,
+          "depth": 11.925,
+          "theta": -0.10406932185804707,
+          "notice": "La muestra incluye aceleración subaórtica. Retírala hacia el VI hasta obtener una envolvente de flujo laminar.\n×"
+        }
+      },
+      {
+        "serie": "segunda",
+        "vtiCm": 17.33431701974807,
+        "vista": "a5c",
+        "aviso": "VTI TSVI 17.3 cm (Vmáx 97 cm/s). Muestra de 3 mm a 1,7 cm bajo el anillo aórtico, antes de la aceleración subaórtica. Revisar técnica Ángulo haz–flujo 21,8°: la velocidad se subestima un 7 % (cos θ).",
+        "control": {
+          "fromJet": {
+            "structure": 18,
+            "flowAngleDeg": 26.981235017053624,
+            "samSite": "accelerating"
+          },
+          "saved": 0,
+          "depth": 11.925,
+          "theta": -0.10406932185804707,
+          "notice": "La muestra incluye aceleración subaórtica. Retírala hacia el VI hasta obtener una envolvente de flujo laminar.\n×"
+        }
+      },
+      {
+        "serie": "tercera",
+        "vtiCm": 17.168504354652335,
+        "vista": "a3c",
+        "aviso": "VTI TSVI 17.2 cm (Vmáx 104 cm/s). Muestra de 3 mm a 1,7 cm bajo el anillo aórtico, antes de la aceleración subaórtica. Técnica adecuada",
+        "control": {
+          "fromJet": {
+            "structure": 18,
+            "flowAngleDeg": 15.311289260778308,
+            "samSite": "accelerating"
+          },
+          "saved": 0,
+          "depth": 11.725000000000001,
+          "theta": 0.14743153929889985,
+          "notice": "El flujo supera el rango PW sin ambigüedad a esta profundidad. Revisa la muestra y la ventana antes de medir.\n×"
+        }
+      }
+    ],
+    "rodero": [
+      {
+        "serie": "resultados",
+        "vtiCm": 17.63715889010654,
+        "vista": "a3c",
+        "aviso": "VTI TSVI 17.6 cm (Vmáx 100 cm/s). Muestra de 3 mm a 1,8 cm bajo el anillo aórtico, antes de la aceleración subaórtica. Revisar técnica Ángulo haz–flujo 20,8°: la velocidad se subestima un 7 % (cos θ).",
+        "control": {
+          "fromJet": {
+            "structure": 18,
+            "flowAngleDeg": 28.199855808120766,
+            "samSite": "accelerating"
+          },
+          "saved": 0,
+          "depth": 11.725000000000001,
+          "theta": 0.11274176534621749,
+          "notice": "La muestra incluye aceleración subaórtica. Retírala hacia el VI hasta obtener una envolvente de flujo laminar.\n×"
+        }
+      },
+      {
+        "serie": "segunda",
+        "vtiCm": 17.143821733130814,
+        "vista": "a3c",
+        "aviso": "VTI TSVI 17.1 cm (Vmáx 97 cm/s). Muestra de 3 mm a 1,8 cm bajo el anillo aórtico, antes de la aceleración subaórtica. Revisar técnica Ángulo haz–flujo 21,9°: la velocidad se subestima un 7 % (cos θ).",
+        "control": {
+          "fromJet": {
+            "structure": 18,
+            "flowAngleDeg": 29.42978730239909,
+            "samSite": "accelerating"
+          },
+          "saved": 0,
+          "depth": 11.725000000000001,
+          "theta": 0.11274176534621749,
+          "notice": "La muestra incluye aceleración subaórtica. Retírala hacia el VI hasta obtener una envolvente de flujo laminar.\n×"
+        }
+      },
+      {
+        "serie": "tercera",
+        "vtiCm": 17.660304967876158,
+        "vista": "a3c",
+        "aviso": "VTI TSVI 17.7 cm (Vmáx 101 cm/s). Muestra de 3 mm a 1,7 cm bajo el anillo aórtico, antes de la aceleración subaórtica. Técnica adecuada",
+        "control": {
+          "fromJet": {
+            "structure": 18,
+            "flowAngleDeg": 26.047466794334156,
+            "samSite": "accelerating"
+          },
+          "saved": 0,
+          "depth": 11.675,
+          "theta": 0.12141420883438803,
+          "notice": "La muestra incluye aceleración subaórtica. Retírala hacia el VI hasta obtener una envolvente de flujo laminar.\n×"
+        }
+      }
+    ]
+  },
+  "cw_mcho": [
+    {
+      "id": "hocm-sam",
+      "anatomy": "analytic",
+      "window": "a5c",
+      "offset": 0,
+      "localised": true,
+      "rawPeak": 3.7877014580867003,
+      "peakMps": 3.8497015820039024,
+      "gradientMmHg": 59.2808090819334,
+      "referencePressure": 63.99999966875032
+    },
+    {
+      "id": "hocm-sam",
+      "anatomy": "analytic",
+      "window": "a5c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 63.99999966875032
+    },
+    {
+      "id": "hocm-sam",
+      "anatomy": "analytic",
+      "window": "a3c",
+      "offset": 0,
+      "localised": true,
+      "rawPeak": 3.787602004187778,
+      "peakMps": 3.8447630003306177,
+      "gradientMmHg": 59.12881011484517,
+      "referencePressure": 63.99999966875032
+    },
+    {
+      "id": "hocm-sam",
+      "anatomy": "analytic",
+      "window": "a3c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 63.99999966875032
+    },
+    {
+      "id": "hocm-sam",
+      "anatomy": "rodero",
+      "window": "a5c",
+      "offset": 0,
+      "localised": true,
+      "rawPeak": 3.8349906367260527,
+      "peakMps": 3.8349906367260527,
+      "gradientMmHg": 58.82861273510598,
+      "referencePressure": 63.99999966875032
+    },
+    {
+      "id": "hocm-sam",
+      "anatomy": "rodero",
+      "window": "a5c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 63.99999966875032
+    },
+    {
+      "id": "hocm-sam",
+      "anatomy": "rodero",
+      "window": "a3c",
+      "offset": 0,
+      "localised": true,
+      "rawPeak": 3.818973372375555,
+      "peakMps": 3.818973372375555,
+      "gradientMmHg": 58.33823047565408,
+      "referencePressure": 63.99999966875032
+    },
+    {
+      "id": "hocm-sam",
+      "anatomy": "rodero",
+      "window": "a3c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 63.99999966875032
+    }
+  ],
+  "cw_control_rodero": [
+    {
+      "id": "aortic-stenosis-severe",
+      "anatomy": "rodero",
+      "window": "a5c",
+      "offset": 0,
+      "localised": false,
+      "rawPeak": 4.344417569455606,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 4.124215353545966
+    },
+    {
+      "id": "aortic-stenosis-severe",
+      "anatomy": "rodero",
+      "window": "a5c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 4.124215353545966
+    },
+    {
+      "id": "aortic-stenosis-severe",
+      "anatomy": "rodero",
+      "window": "a3c",
+      "offset": 0,
+      "localised": false,
+      "rawPeak": 4.344770604491305,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 4.124215353545966
+    },
+    {
+      "id": "aortic-stenosis-severe",
+      "anatomy": "rodero",
+      "window": "a3c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 4.124215353545966
+    },
+    {
+      "id": "mvp-primary-mr",
+      "anatomy": "rodero",
+      "window": "a5c",
+      "offset": 0,
+      "localised": false,
+      "rawPeak": 0.7276908387416894,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 2.1405806192488073
+    },
+    {
+      "id": "mvp-primary-mr",
+      "anatomy": "rodero",
+      "window": "a5c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 2.1405806192488073
+    },
+    {
+      "id": "mvp-primary-mr",
+      "anatomy": "rodero",
+      "window": "a3c",
+      "offset": 0,
+      "localised": false,
+      "rawPeak": 0.7290304161790511,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 2.1405806192488073
+    },
+    {
+      "id": "mvp-primary-mr",
+      "anatomy": "rodero",
+      "window": "a3c",
+      "offset": 14,
+      "localised": false,
+      "rawPeak": null,
+      "peakMps": null,
+      "gradientMmHg": null,
+      "referencePressure": 2.1405806192488073
+    }
+  ],
+  "control_intracavitario": [
+    {
+      "id": "normal-excellent-window",
+      "anatomy": "analytic",
+      "value": null,
+      "findings": [],
+      "notice": "No se detectó un flujo sistólico claro en la tira; verifica la alineación del cursor o gate.\n×",
+      "actualDepth": 8.875
+    },
+    {
+      "id": "normal-excellent-window",
+      "anatomy": "rodero",
+      "value": null,
+      "findings": [],
+      "notice": "No se detectó un flujo sistólico claro en la tira; verifica la alineación del cursor o gate.\n×",
+      "actualDepth": 9.875
+    },
+    {
+      "id": "aortic-regurgitation-severe",
+      "anatomy": "analytic",
+      "value": 9.514014460418036,
+      "findings": [
+        {
+          "code": "modality",
+          "level": "ok",
+          "message": "Modalidad PW adecuada."
+        },
+        {
+          "code": "view",
+          "level": "ok",
+          "message": "Vista A3C con calidad 87/100."
+        },
+        {
+          "code": "placement",
+          "level": "invalid",
+          "message": "Volumen de muestra fuera de posición (fuera del corazón): debe estar en el TSVI, habitualmente de 0,5 a 1 cm por debajo del anillo aórtico."
+        },
+        {
+          "code": "alignment",
+          "level": "warn",
+          "message": "Sin flujo en el volumen de muestra en el instante de la medida: no se puede juzgar la alineación."
+        },
+        {
+          "code": "assisted",
+          "level": "ok",
+          "message": "Envolvente trazada automáticamente; revisa que siga la señal más densa."
+        }
+      ],
+      "notice": "VTI TSVI 9.5 cm (Vmáx 195 cm/s). Técnica no válida Volumen de muestra fuera de posición (fuera del corazón): debe estar en el TSVI, habitualmente de 0,5 a 1 cm por debajo del anillo aórtico. Sin flujo en el volumen de muestra en el instante de la medida: no se puede juzgar la alineación.\n×",
+      "actualDepth": 8.975000000000001
+    },
+    {
+      "id": "aortic-regurgitation-severe",
+      "anatomy": "rodero",
+      "value": 3.268738019813395,
+      "findings": [
+        {
+          "code": "modality",
+          "level": "ok",
+          "message": "Modalidad PW adecuada."
+        },
+        {
+          "code": "view",
+          "level": "ok",
+          "message": "Vista A5C con calidad 64/100."
+        },
+        {
+          "code": "placement",
+          "level": "invalid",
+          "message": "Volumen de muestra fuera de posición (cavidad del VI): debe estar en el TSVI, habitualmente de 0,5 a 1 cm por debajo del anillo aórtico."
+        },
+        {
+          "code": "alignment",
+          "level": "ok",
+          "message": "Ángulo haz–flujo 12,8° (≤ 20°)."
+        },
+        {
+          "code": "assisted",
+          "level": "ok",
+          "message": "Envolvente trazada automáticamente; revisa que siga la señal más densa."
+        }
+      ],
+      "notice": "VTI TSVI 3.3 cm (Vmáx 41 cm/s). Técnica no válida Volumen de muestra fuera de posición (cavidad del VI): debe estar en el TSVI, habitualmente de 0,5 a 1 cm por debajo del anillo aórtico.\n×",
+      "actualDepth": 10.025
+    }
+  ]
+}

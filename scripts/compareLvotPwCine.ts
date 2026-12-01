@@ -24,6 +24,7 @@ type CineRow = {
   backend: string;
   polarGate: number[] | null;
   outletAlongBeamCm: number | null;
+  renderFrameMs?: number;
 };
 interface RecordPW {
   id: string;
@@ -35,8 +36,14 @@ interface RecordPW {
   rows: CineRow[];
   notice: string;
 }
-const [before, after, out] = process.argv.slice(2);
-if (!before || !after || !out) throw Error('Uso: antes después salida');
+const [before, after, out, ...ids] = process.argv.slice(2);
+if (!before || !after || !out) throw Error('Uso: (antes | --serie) después salida [casos]');
+const series =
+  before === '--serie'
+    ? [['serie', after] as const]
+    : [['antes', before] as const, ['despues', after] as const];
+const cases = listCases().filter((c) => !ids.length || ids.includes(c.id));
+assert.ok(cases.length && ids.every((id) => cases.some((c) => c.id === id)));
 const asset = await loadRoderoVolume(
   async (path) => Uint8Array.from(await readFile(join('public', path))).buffer,
 );
@@ -46,12 +53,9 @@ const median = (a: number[]) => {
   return n ? (s[(n - 1) >> 1]! + s[n >> 1]!) / 2 : null;
 };
 const rows = [];
-for (const { id } of listCases()) {
+for (const { id } of cases) {
   for (const anatomy of ['analytic', 'rodero']) {
-    for (const [version, root] of [
-      ['antes', before],
-      ['despues', after],
-    ] as const) {
+    for (const [version, root] of series) {
       const raw: RecordPW = JSON.parse(await readFile(join(root, anatomy, id, 'medicion.json'), 'utf8'));
       assert.equal(raw.id, id);
       assert.equal(raw.anatomy, anatomy);
@@ -119,12 +123,12 @@ for (const { id } of listCases()) {
                 if (speed > maxSpeed) {
                   maxSpeed = speed;
                   peakAngle = angle;
-                  centreAtPeak = insideLvot(sect);
+                  centreAtPeak = insideLvot(sect, Boolean(flow.lvotObstruction?.dynamic));
                 }
               }
             }
           }
-          return blood && insideLvot(sect);
+          return blood && insideLvot(sect, Boolean(flow.lvotObstruction?.dynamic));
         });
         centreInTract += Number(hits[1]);
         wholeTract += Number(hits.every(Boolean));
@@ -139,6 +143,27 @@ for (const { id } of listCases()) {
             ? 'ok'
             : 'sin VTI';
       const truth = computeGroundTruth(c, tables).lvot.vtiCm;
+      // Integrate the axial velocity physically present at the fixed gate over ejection,
+      // independently of the saved trace and of its numerical reference.
+      let projectedVtiCm: number | null = null;
+      if (pw && flow.lvotObstruction?.dynamic) {
+        const { ejectionStartS, ejectionEndS } = tables.timings;
+        const dt = (ejectionEndS - ejectionStartS) / 96;
+        projectedVtiCm = 0;
+        const p = points[1]!;
+        for (let i = 0; i < 96; i++) {
+          const phase = (ejectionStartS + (i + 0.5) * dt) / tables.rrS;
+          const pose = computeHeartPose(heart, cycleStateAt(tables, phase, flow.flowPeaks));
+          const native = atlas?.classifier({ motion: { pose, endDiastole: ed }, apparatus: pose });
+          const hit = native
+            ? native(p.x, p.y, p.z, sample)
+            : classifyHeart(heart, pose, p.x, p.y, p.z, sample);
+          if (!hit || sample.tissue !== Tissue.Blood || !ventricularBlood(sample.structure)) continue;
+          sampleFlow(flow, tables, pose, phase, p.x, p.y, p.z, v, sample.structure);
+          const axial = dot(ray, heartDirToTorso(heart.frame, { x: v.vx, y: v.vy, z: v.vz }));
+          if (v.present) projectedVtiCm += Math.max(0, axial) * dt * 100;
+        }
+      }
       rows.push({
         version,
         id,
@@ -147,6 +172,10 @@ for (const { id } of listCases()) {
         pw,
         vtiCm: raw.trace?.value ?? null,
         modelVtiCm: truth,
+        projectedVtiCm,
+        medianRenderMs: median(
+          raw.rows.flatMap((r) => (typeof r.renderFrameMs === 'number' ? [r.renderFrameMs] : [])),
+        ),
         frames: ejection.length,
         wholeBlood,
         centreInTract,
@@ -164,7 +193,7 @@ for (const { id } of listCases()) {
     }
   }
 }
-assert.equal(rows.length, 40);
+assert.equal(rows.length, cases.length * 2 * series.length);
 await mkdir(out, { recursive: true });
 await writeFile(join(out, 'comparacion.json'), JSON.stringify(rows, null, 2) + '\n');
 const fields = [
@@ -175,6 +204,8 @@ const fields = [
   'pw',
   'vtiCm',
   'modelVtiCm',
+  'projectedVtiCm',
+  'medianRenderMs',
   'frames',
   'wholeBlood',
   'centreInTract',
@@ -193,7 +224,7 @@ await writeFile(
     ),
   ].join('\n') + '\n',
 );
-for (const v of ['antes', 'despues'])
+for (const [v] of series)
   for (const a of ['analytic', 'rodero']) {
     const rr = rows.filter((r) => r.version === v && r.anatomy === a);
     console.log(

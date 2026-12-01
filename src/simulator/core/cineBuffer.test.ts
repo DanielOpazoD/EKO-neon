@@ -6,7 +6,8 @@ import { DEFAULT_SPECTRAL } from '@/simulator/doppler/spectral/spectrum';
 import { DEFAULT_ACQUISITION, type Scene } from '@/simulator/renderer/types';
 import { CineBuffer, type CineFrame } from './cineBuffer';
 import { wallMotionBeat } from '@/simulator/measurements/wallMotionBeat';
-import { pwViewInEjection } from '@/simulator/measurements/lvotPwAcquisition';
+import { distancesToImagedOutlet, pwViewInEjection } from '@/simulator/measurements/lvotPwAcquisition';
+import { Structure } from '@/simulator/anatomy/tissue';
 import { computeAutoPlaxMeasurements } from '@/simulator/measurements/autoPlax';
 
 test('PLAX does not combine an isolated TD with TS on a different beat or an earlier visit to a plane', () => {
@@ -93,6 +94,20 @@ function makeCineFrame(frameId: number, phase: number, timeS: number, fillByte: 
     analysis: null,
   };
 }
+
+test('el TSVI proximal comunica con la válvula en una línea vecina solo si hay sangre entre ambos', () => {
+  const {spec} = makeCineFrame(1,0.2,0.2,0);
+  Object.assign(spec,{lines:4,samples:8,depthCm:4,sectorRad:0.4});
+  const tissue = new Uint8Array(32);
+  tissue[2*8+5] = Structure.AorticValve;
+  tissue[2*8+4] = Structure.Lvot;
+  tissue[1*8+3] = Structure.LvCavity;
+  tissue[1*8+2] = Structure.LvCavity;
+  const open = distancesToImagedOutlet(tissue,spec)[10]!;
+  assert.ok(open >= 1.5 && open < 1.6);
+  tissue[2*8+4] = Structure.None;
+  assert.equal(distancesToImagedOutlet(tissue,spec)[10],Infinity);
+});
 
 test('la calidad del VTI procede de la eyección trazada en la misma muestra y posición', () => {
   const cine = new CineBuffer(16);

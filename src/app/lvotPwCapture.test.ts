@@ -26,6 +26,10 @@ test('TSVI PW grades forward ejection at the physical gate when the dominant jet
   const angle = grade().find((f) => f.code === 'alignment');
   assert.equal(angle?.level, 'warn');
   assert.match(angle?.message ?? '', /20,3°/);
+  gate.pwEjection = { structure: Structure.Lvot, flowAngleDeg: 17, samSite: 'accelerating' };
+  assert.equal(grade().find((f) => f.code === 'placement')?.level, 'invalid');
+  gate.pwEjection.samSite = 'proximal';
+  assert.match(grade().find((f) => f.code === 'placement')?.message ?? '', /antes de la aceleración/);
   delete gate.pwEjection;
   assert.equal(grade().find((f) => f.code === 'alignment')?.level, 'invalid');
 });

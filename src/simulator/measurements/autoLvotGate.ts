@@ -36,7 +36,7 @@ export interface AutoLvotGateSuccess {
   /** Visible LVOT cross-sectional area on the current 2D slice (cm²). */
   lvotAreaCm2: number;
   /** Findings measured across the acquired ejection frames during a guided search. */
-  ejection?: { angleDeg:number; viewScore:number; signalMps:number };
+  ejection?: { angleDeg:number; viewScore:number; signalMps:number; beforeObstruction?: boolean; mitralOverlapCm?: number };
 }
 
 export interface AutoLvotGateFailure {

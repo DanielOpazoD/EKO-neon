@@ -58,6 +58,8 @@ El informe muestra la puntuación por segmento, las vistas declaradas y la cober
 
 La verificación recorre los diez casos y mide el desplazamiento y el engrosamiento de dos paredes en cada uno. [Resultados, cine del infarto y reproducción](docs/validacion/motilidad-regional.md) · [Segmentos y colores del eje corto papilar](docs/validacion/segmentos-papilares.md)
 
+En la MCHO con SAM, **Medir → VTI TSVI** busca el flujo proximal en A5C y A3C. La opción **Medir en esta muestra** permite comprobar qué ocurre al avanzar hacia la obstrucción. [VTI antes y después, controles PW y gradiente CW](docs/validacion/vti-proximal-sam.md)
+
 ## Doppler espectral del paso 4
 
 Se compararon las tiras de la consola en dos adquisiciones, PW del TSVI del caso normal y CW aórtico del caso de estenosis severa, con espectros clínicos y trazas del operador de EchoXFlow. El informe incluye la forma de las envolventes, VTI, gradientes y fondo visible, junto con la respuesta al tilt en el simulador.
