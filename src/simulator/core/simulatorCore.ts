@@ -57,7 +57,7 @@ import {
 } from '@/simulator/renderer/types';
 import { analyzeView, type ViewAnalysis } from '@/simulator/view-recognition/viewQuality';
 import { constrainAcquisition } from './acquisitionInput';
-import { artifactOverridesKey, patientKey } from './acquisitionKeys';
+import { artifactOverridesKey, patientKey, probeKey } from './acquisitionKeys';
 import { buildChainedBeatTables, computePhaseMarks } from './beatChaining';
 import { BeatHistory } from './beatHistory';
 import { CineBuffer, type CineFrame, type FrameFormation } from './cineBuffer';
@@ -152,6 +152,10 @@ export class SimulatorCore {
   private frameId = 0;
   private timeS = 0;
   private frameAccumulator = 0;
+  private probeFramePending = false;
+
+  /** A physical movement needs a new B-mode acquisition as soon as the display can accept it. */
+  get needsProbeFrame(): boolean { return this.probeFramePending; }
   private frameIntervalS = 1 / 30;
   private lastFrameTimeS = NaN;
   private lastPersistence = 0;
@@ -302,6 +306,11 @@ export class SimulatorCore {
   }
 
   setInput(input: SimInput): void {
+    if (input.frozen || input.paused || input.modality !== '2d' || this.input.modality !== '2d') {
+      this.probeFramePending = false;
+    } else if (input.probe !== this.input.probe && probeKey(input.probe) !== probeKey(this.input.probe)) {
+      this.probeFramePending = true;
+    }
     const key = patientKey(input.patient);
     if (key !== this.patientKey) {
       const models = buildCaseModels(this.caseDef, input.patient);
@@ -479,7 +488,7 @@ export class SimulatorCore {
     this.frameBudgetMs = 600 * frameInterval;
     let produced = false;
     let bmodeRenderMs = 0;
-    if (this.frameAccumulator >= frameInterval * 0.85 || !this.frame) {
+    if (this.frameAccumulator >= frameInterval * 0.85 || !this.frame || (present && this.probeFramePending)) {
       this.frameAccumulator = Math.min(
         frameInterval,
         Math.max(0, this.frameAccumulator - frameInterval),
@@ -498,6 +507,7 @@ export class SimulatorCore {
       };
       const gateInRender = this.strips.lastStepTiming.gateInfoMs - gateBefore;
       bmodeRenderMs = Math.max(0, this.timing.renderFrameMs - this.lastColorStepMs - gateInRender);
+      if (present) this.probeFramePending = false;
       produced = true;
     }
     // Independent Deferred Doppler Re-shading: if Doppler-only console settings changed between

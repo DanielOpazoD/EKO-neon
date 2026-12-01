@@ -59,6 +59,15 @@ function schedule(delayMs: number): void {
   timer = setTimeout(tick, delayMs);
 }
 
+/** Wake once for the latest live probe state. Further input never postpones an already scheduled wake. */
+function scheduleProbeFrame(): void {
+  if (!core?.needsProbeFrame || outstanding >= 2 || tickFailures) return;
+  const due = performance.now() + 1;
+  if (timer !== null && nextDue > 0 && nextDue <= due) return;
+  nextDue = due;
+  schedule(1);
+}
+
 function tick(): void {
   timer = null;
   if (!core || !input) return;
@@ -145,6 +154,7 @@ self.onmessage = async (ev: MessageEvent<MainToWorker>) => {
     if (msg.type === 'recycle') {
       core.recycle(msg.buffer);
       outstanding = Math.max(0, outstanding - 1);
+      scheduleProbeFrame();
       return;
     }
     if (msg.type === 'input') {
@@ -170,6 +180,8 @@ self.onmessage = async (ev: MessageEvent<MainToWorker>) => {
       if (newFrame || wake) {
         nextDue = 0;
         schedule(1);
+      } else {
+        scheduleProbeFrame();
       }
       return;
     }

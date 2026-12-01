@@ -4,7 +4,15 @@ import { createRequire } from 'node:module';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { preview } from 'vite';
-const [auditRoot, baseDist, nextDist] = process.argv.slice(2);
+const [
+  auditRoot,
+  baseDist,
+  nextDist,
+  view = 'rv-focused',
+  subset = 'normal-excellent-window,pulmonary-hypertension-rv',
+] = process.argv.slice(2);
+assert(['plax', 'rv-focused'].includes(view));
+const cases = subset.split(',');
 assert(auditRoot && baseDist && nextDist);
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_MODULE || 'playwright-core',
@@ -14,14 +22,15 @@ const browser = await chromium.launch({
   args: ['--enable-webgl', '--use-gl=angle', '--use-angle=metal', '--disable-software-rasterizer'],
 });
 const rows = [],
-  presets = [];
+  presets = [],
+  stationary = [];
 try {
-  const order = [
-    ['antes', baseDist],
-    ['final', nextDist],
-    ['final', nextDist],
-    ['antes', baseDist],
-  ];
+  const order = (process.env.EKO_PROBE_BLOCKS || 'antes,final,final,antes')
+    .split(',')
+    .map((name) => {
+      assert(['antes', 'final'].includes(name));
+      return [name, name === 'antes' ? baseDist : nextDist];
+    });
   for (const [block, [version, dist]] of order.entries()) {
     const server = await preview({
       build: { outDir: resolve(dist) },
@@ -30,6 +39,25 @@ try {
     });
     try {
       const page = await browser.newPage({ viewport: { width: 1450, height: 950 } });
+      // Instrument the original worker URL so relative atlas fetches still use its production origin.
+      await page.context().route('**/sim.worker-*.js', async (route) => {
+        const response = await route.fetch();
+        const observe = `(() => {
+          let last;
+                self.addEventListener('message', ({data}) => {
+                  if (data.type === 'input' && (!last || last.tilt !== data.input.probe.tiltDeg || last.rotation !== data.input.probe.rotationDeg))
+                    last = {tilt:data.input.probe.tiltDeg, rotation:data.input.probe.rotationDeg, at:performance.timeOrigin+performance.now()};
+                });
+                const post = self.postMessage.bind(self);
+                self.postMessage = (msg, transfer) => {
+                  const p=msg?.output?.acquisition?.probe;
+                  if (msg.type==='frame' && last && p?.tiltDeg===last.tilt && p.rotationDeg===last.rotation)
+                    msg.probeAudit = {received:last.at,posted:performance.timeOrigin+performance.now(),step:msg.output.stats.stepMs};
+                  post(msg,transfer);
+                };
+        })();\n`;
+        await route.fulfill({ response, body: observe + (await response.text()) });
+      });
       await page.addInitScript(() => {
         const audit = { latest: null, pending: null, result: null };
         window.rvAudit = audit;
@@ -46,8 +74,24 @@ try {
                   anatomy: f.acquisition.anatomy,
                   caseId: f.acquisition.caseId,
                   frame: f.frameId,
+                  stepMs: f.stats.stepMs,
+                  stamp: data.probeAudit,
+                  received: performance.timeOrigin + performance.now(),
                 });
             });
+          }
+          postMessage(message, ...rest) {
+            const p = audit.pending;
+            if (
+              p &&
+              !p.sent &&
+              message?.type === 'input' &&
+              Math.abs(message.input.probe.tiltDeg - p.tilt) < 0.01 &&
+              (p.rotation === undefined ||
+                Math.abs(message.input.probe.rotationDeg - p.rotation) < 0.01)
+            )
+              p.sent = performance.timeOrigin + performance.now();
+            return super.postMessage(message, ...rest);
           }
         };
         const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -56,6 +100,13 @@ try {
           const f = frames.get(image);
           if (f) {
             audit.latest = f;
+            if (
+              audit.steady &&
+              f.caseId === audit.steady.id &&
+              f.anatomy === audit.steady.anatomy &&
+              Math.abs(f.probe.tiltDeg - audit.steady.tilt) < 0.01
+            )
+              audit.steady.steps.push(f.stepMs);
             const pending = audit.pending;
             if (
               pending &&
@@ -71,6 +122,16 @@ try {
                 audit.result = {
                   drawMs,
                   nextRafMs: Math.max(drawMs, now - pending.start),
+                  ...(pending.sent &&
+                    f.stamp && {
+                      sendMs: pending.sent - (performance.timeOrigin + pending.start),
+                      relayMs: f.stamp.received - pending.sent,
+                      queueMs: f.stamp.posted - f.stamp.received - f.stamp.step,
+                      renderMs: f.stamp.step,
+                      transferMs: f.received - f.stamp.posted,
+                      drawAfterReceiveMs:
+                        performance.timeOrigin + pending.start + drawMs - f.received,
+                    }),
                   frame: f.frame,
                 };
               });
@@ -98,12 +159,9 @@ try {
           .getByRole('button', { name: anatomy === 'rodero' ? 'Rodero' : 'Analítico', exact: true })
           .first();
         await anatomical.click();
-        for (const id of ['normal-excellent-window', 'pulmonary-hypertension-rv']) {
+        for (const id of cases) {
           const data = JSON.parse(
-            await readFile(
-              join(auditRoot, version, id, anatomy, 'rv-focused/captura.json'),
-              'utf8',
-            ),
+            await readFile(join(auditRoot, version, id, anatomy, view, 'captura.json'), 'utf8'),
           );
           await page.locator('.topbar-case-btn').click();
           await page.getByRole('menuitemradio').filter({ hasText: data.title }).click();
@@ -128,7 +186,11 @@ try {
             { ctrl: data.ctrl, id, anatomy },
           );
           const focusButton = page
-            .locator('button[data-tip="Apical enfocada en ventrículo derecho"]')
+            .locator(
+              view === 'plax'
+                ? 'button[data-tip="Paraesternal eje largo"]'
+                : 'button[data-tip="Apical enfocada en ventrículo derecho"]',
+            )
             .first();
           await focusButton.evaluate(
             (el, { ctrl, id, anatomy }) => {
@@ -189,6 +251,21 @@ try {
               );
               throw error;
             });
+          await page.evaluate(
+            ({ id, anatomy, tilt }) => {
+              window.rvAudit.steady = { id, anatomy, tilt, steps: [] };
+            },
+            { id, anatomy, tilt: data.ctrl.tiltDeg },
+          );
+          await page.waitForFunction(() => window.rvAudit.steady.steps.length >= 32, null, {
+            timeout: 10000,
+          });
+          const steps = await page.evaluate(() => {
+            const s = window.rvAudit.steady.steps;
+            window.rvAudit.steady = null;
+            return s.slice(0, 32);
+          });
+          stationary.push({ version, block: block + 1, id, anatomy, steps });
           const zero = Math.round(data.ctrl.tiltDeg);
           // Leave a full manoeuvre for warm-up in each case and anatomy.
           for (let n = -1; n < 4; n++) {
@@ -212,7 +289,13 @@ try {
                 timeout: 5000,
               });
               const timing = await page.evaluate(() => window.rvAudit.result);
-              if (n >= 0) rows.push({ version, block: block + 1, id, anatomy, delta, ...timing });
+              if (n >= 0) {
+                assert(
+                  Number.isFinite(timing.queueMs),
+                  'Missing timing for the selected probe frame',
+                );
+                rows.push({ version, block: block + 1, id, anatomy, delta, ...timing });
+              }
             }
           }
           console.log(version, id, anatomy, Math.round(rows.at(-1).drawMs) + ' ms');
@@ -224,6 +307,7 @@ try {
     }
   }
   await writeFile(join(auditRoot, 'latencia-sonda.json'), JSON.stringify(rows, null, 2) + '\n');
+  await writeFile(join(auditRoot, 'latencia-cine-estable.json'), JSON.stringify(stationary) + '\n');
   await writeFile(join(auditRoot, 'latencia-preset.json'), JSON.stringify(presets, null, 2) + '\n');
 } finally {
   await browser.close();
