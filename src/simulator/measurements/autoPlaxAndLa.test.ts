@@ -384,6 +384,27 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
     }
   });
 
+  it('measures both atria at the held angle when a slightly earlier tilt has the closest valve phase', () => {
+    const { core, inp } = runCoreCine('normal-excellent-window', 'a4c', { depthCm: 18, sectorDeg: 100, steps: 0 });
+    const acquire = (tilt: number, frames: number) => {
+      core.setInput({ ...inp, probe: nudgedControl(inp.probe, tilt, 0) });
+      for (let i = 0; i < frames; i++) core.step(1 / 15);
+    };
+    try {
+      acquire(0, 43);
+      acquire(4, 39);
+      for (let angle = 4; angle > -4; angle--) acquire(angle, 1);
+      acquire(-4, 39);
+      for (const kind of ['autoLaVolume', 'autoRaArea'] as const) {
+        const reply = core.request({ kind });
+        assert((reply?.kind === 'autoLaVolume' || reply?.kind === 'autoRaArea') && reply.result.ok);
+        assert.deepEqual(reply.result.acquisition.probe, nudgedControl(inp.probe, -4, 0));
+      }
+    } finally {
+      core.dispose();
+    }
+  });
+
   it('traces end-systolic LA volume & biplane LAVI accurately across normal, primary MR, and severe MS', () => {
     const cases = [
       { id: 'normal-excellent-window', depthCm: 16 },

@@ -1,4 +1,22 @@
-import { ATRIAL_TISSUE, edt, meshFrame, type LabelVolumeHeader } from './volumeFields';
+import { ATRIAL_TISSUE, ATRIAL_WALL_MM, edt, meshFrame, type LabelVolumeHeader } from './volumeFields';
+
+/** Distance in voxels to the native common atrial wall, before either reservoir is resized. */
+export function ctAtrialSeptumDistance(h: LabelVolumeHeader, labels: Uint8Array): Float32Array {
+  const [nx, ny] = h.dims;
+  const slice = nx * ny;
+  return edt(h.dims, (v) => {
+    const own = labels[v];
+    if (own !== 3 && own !== 4) return false;
+    const other = own === 3 ? 4 : 3;
+    const x = v % nx;
+    const y = Math.floor(v / nx) % ny;
+    return (
+      (x > 0 && labels[v - 1] === other) || (x + 1 < nx && labels[v + 1] === other) ||
+      (y > 0 && labels[v - nx] === other) || (y + 1 < ny && labels[v + nx] === other) ||
+      labels[v - slice] === other || labels[v + slice] === other
+    );
+  });
+}
 
 /**
  * The mean CT labels the right appendage continuously with the body. Mark its existing
@@ -45,6 +63,7 @@ export function fitCtAtrium(
   cmPerMm: number,
   targetMl: number,
   side: 'la' | 'ra',
+  septum = ctAtrialSeptumDistance(h, labels),
 ): void {
   const left = side === 'la';
   const body = left ? 33 : 34;
@@ -63,6 +82,8 @@ export function fitCtAtrium(
     (m, i) => (m - h.origin[i]!) / h.voxelMm - 0.5,
   );
   const weight = new Float32Array(labels.length);
+  // The transition cannot occupy more than one target reservoir radius (native CT mm).
+  const septalFalloffMm = Math.min(18, Math.cbrt(3 * targetMl / (4 * Math.PI)) / cmPerMm);
   // The displacement reaches the atrial wall and proximal venous cuffs; the great vessels,
   // ventricular and valvular labels are fixed. Distances pertain to the native CT (mm).
   for (let v = 0; v < labels.length; v++) {
@@ -74,7 +95,13 @@ export function fitCtAtrium(
     const hingeWeight = left
       ? ramp((Math.sqrt(toFixed[v]!) * h.voxelMm) / 14)
       : ramp((toFixed[v]! * h.voxelMm) / 8);
-    weight[v] = hingeWeight * (1 - ramp((bodyMm - 8) / 22));
+    // The two walls share this native attachment. Independent shrinkage about the AV
+    // hinges used to pull it apart, admitting the pericardium into the atrial septum.
+    // Anchor its muscular thickness, then transfer the size adjustment to each free wall.
+    // Protect both native wall layers. A gradual falloff avoids folding the free wall
+    // back into the blood when fitting the smallest atria. Lengths are native CT mm.
+    const septalWeight = ramp((septum[v]! * h.voxelMm - 2 * ATRIAL_WALL_MM) / septalFalloffMm);
+    weight[v] = hingeWeight * septalWeight * (1 - ramp((bodyMm - 8) / 22));
   }
   const sample = (i: number, j: number, k: number, displacement: number): number => {
     const x = Math.round(i + (i - hinge[0]!) * displacement);
@@ -98,6 +125,8 @@ export function fitCtAtrium(
   };
   let lo = -0.45,
     hi = 1.8;
+  // Some small reservoirs need a larger free-wall displacement once their septum is fixed.
+  while (hi < 7.2 && volume(hi) > targetMl) hi *= 2;
   for (let it = 0; it < 17; it++) {
     const mid = (lo + hi) / 2;
     if (volume(mid) > targetMl) lo = mid;

@@ -24,7 +24,7 @@ import { parietalSacDistance, parietalSdf, PERICARDIUM_CM, posteriorColumnDistan
 import { classifyGreatVessels } from './greatVessels';
 import { classifyHeart, computeHeartPose, type HeartModel, type HeartPose } from './heartModel';
 import { ivcDistance, classifyInferiorCava, raFreeWallDisplacement } from './classify/atriaVessels';
-import { fitCtAtrium, markCtRightAppendage } from './volume/fitAtrium';
+import { ctAtrialSeptumDistance, fitCtAtrium, markCtRightAppendage } from './volume/fitAtrium';
 import { fitCtRightVentricle } from './volume/fitRightVentricle';
 import type { HeartClassifier } from './sceneClassifier';
 import { Structure, Tissue, type TissueSample } from './tissue';
@@ -308,9 +308,10 @@ export function volumeHeart(
   const { h, dEpi, dIf } = volumeFields(h0, label, () => {
     fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
     const target = analyticAtrialVolumes(heart, endDiastole, true);
-    fitCtAtrium(h0, label, k, target.la, 'la');
+    const septum = ctAtrialSeptumDistance(h0, label);
+    fitCtAtrium(h0, label, k, target.la, 'la', septum);
     markCtRightAppendage(h0, label);
-    fitCtAtrium(h0, label, k, target.ra, 'ra');
+    fitCtAtrium(h0, label, k, target.ra, 'ra', septum);
   });
   const mitralRing = takeMitralRing(h, label, M, F, k, endDiastole);
   const dims = h.dims;

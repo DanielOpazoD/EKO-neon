@@ -80,6 +80,7 @@ import {
   cordAlignment,
   cordWeight,
   COMPOUND_LOOKS,
+  COMPOUND_STEER_RAD,
   LOOK_SHIFT,
   GRAIN_GAIN,
   GRAIN_OFFSET,
@@ -485,7 +486,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
       dhz = fwdH.z * ct + latH.z * sn;
     // Multi-angle spatial compounding (SonoCT-style): ±14°·sc virtual steered beams in the scan plane
     const sc = line ? 0 : ctx.spatialCompound;
-    const scAlpha = sc * 0.24434609527920614;
+    const scAlpha = sc * COMPOUND_STEER_RAD;
     const scCos = Math.cos(scAlpha);
     const scSin = Math.sin(scAlpha);
     const pxT = -beam.forward.x * sn + beam.lateral.x * ct;
@@ -691,7 +692,12 @@ export class ProceduralSliceRenderer implements RendererBackend {
       st[idx] = s.structure;
       tr[idx] = transmission;
       ti[idx] = tissue;
-      if (heartFlag) heartFlag[idx] = inHeart ? 1 : 0;
+      if (heartFlag && inHeart) {
+        // 1 = cardiac tissue, 2 = atrial reservoir/septum with resolved compound paths.
+        const atrial = (s.structure >= Structure.LaCavity && s.structure <= Structure.RaWall) ||
+          s.structure === Structure.InteratrialSeptum;
+        heartFlag[idx] = ctx.scene.heartVolumeGpu && atrial ? 2 : 1;
+      }
       // the LV segment of the tissue the beam crosses here (decision 152), from the same sample as the structure
       if (sg) sg[idx] = s.segment;
       if (tissue === Tissue.Lung) {

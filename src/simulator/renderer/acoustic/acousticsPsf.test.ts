@@ -51,7 +51,7 @@ import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
-import { ProceduralSliceRenderer } from '../procedural/sliceRenderer';
+import { beamMarch, ProceduralSliceRenderer } from '../procedural/sliceRenderer';
 import { scenePhysicsFor } from '../scenePhysics';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { baseInput } from '@/simulator/core/baseInput';
@@ -333,6 +333,32 @@ test('finite-aperture lung-curtain penumbra softens transmission and echoes acro
     sumNearEdgeTr / countEdges < (sumInteriorTr / countEdges) * 0.85,
     `partial-aperture shadowing should reduce transmission beside the lung margin (${(sumNearEdgeTr / countEdges).toFixed(4)} vs ${(sumInteriorTr / countEdges).toFixed(4)})`,
   );
+});
+
+test('compound looks reach the same cardiac target by separate paths and respect a full-width shadow', () => {
+  const lines = 61, samples = 64, length = lines * samples, middle = lines >> 1;
+  const spec = { ...SPEC, lines, samples, focusCm: 8, sectorRad: 1.2, depthCm: 12 };
+  function transmission(contrast: 'uniform' | 'narrow' | 'wide' | 'lung', compound: number) {
+    const tissue = new Uint8Array(length).fill(Tissue.Myocardium);
+    const loss = new Float32Array(length).fill(0.005);
+    const heart = new Uint8Array(length).fill(2);
+    for (let line = 0; line < lines; line++) {
+      for (let s = 8; s < 38; s++) {
+        const i = line * samples + s;
+        if (contrast === 'wide' || (contrast === 'narrow' && Math.abs(line - middle) <= 2)) loss[i] = 0.105;
+      }
+      if (contrast === 'lung') tissue.fill(Tissue.Lung, line * samples + 12, (line + 1) * samples);
+    }
+    const tr = new Float32Array(length);
+    const zero = () => new Float32Array(length);
+    beamMarch(zero(), zero(), tr, tissue, loss, spec, 1, 0, new Float32Array((lines + 1) * samples),
+      1, { re: zero(), im: zero(), heart, fAtten: 2.5 }, compound);
+    return tr[middle * samples + 54]!;
+  }
+  for (const medium of ['uniform', 'wide', 'lung'] as const)
+    assert(Math.abs(transmission(medium, 0.4) - transmission(medium, 0)) < 1e-5, medium);
+  assert(transmission('narrow', 0.4) > 1.5 * transmission('narrow', 0));
+  assert.equal(transmission('lung', 0.4), 0);
 });
 
 test('lateral edge refraction loss activates at curved wave-speed jumps and softens under spatial compounding', () => {

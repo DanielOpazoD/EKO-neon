@@ -447,6 +447,8 @@ export const CLUTTER_IM_B: readonly [number, number, number] = [21.1, 44.4, 9.9]
  * at 152 where the renderer, with a beam of constant sensitivity, saturated the first centimetre.
  */
 export const FOCUS_HALF_APERTURE_MM = 7;
+/** Maximum in-plane steering angle of the two lateral compound looks. */
+export const COMPOUND_STEER_RAD = 14 * Math.PI / 180;
 export const FOCUS_HALF_ELEVATION_MM = 6.5;
 export const FOCUS_WAIST_LATERAL_MM = 2;
 export const FOCUS_WAIST_ELEVATION_MM = 2;
@@ -815,6 +817,7 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   RINGDOWN_CM,
   RINGDOWN_GAIN,
   FOCUS_HALF_APERTURE_MM,
+  COMPOUND_STEER_RAD,
   FOCUS_HALF_ELEVATION_MM,
   FOCUS_WAIST_LATERAL_MM,
   FOCUS_WAIST_ELEVATION_MM,

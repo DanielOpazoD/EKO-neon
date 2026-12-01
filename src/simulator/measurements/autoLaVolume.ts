@@ -389,13 +389,18 @@ function measureAtrialContour(
     };
   }
 
-  const matcher = chamberCineRun(cine, displayed);
   // In an irregular rhythm each acquired beat has its own valve-opening time.
   const opening = (frame: CineFrame) => {
     const marks = frame.acquisition.phaseMarks ?? phaseMarks;
     return right ? marks.tricuspidOpen ?? marks.ejectionEnd : marks.mitralOpen;
   };
-  const esPick = cine.findNearestPhaseOffsetMatching(opening, f => matcher(f) && f.phase <= opening(f));
+  // Prefer a frame at the held probe angle over a closer valve phase during the approach.
+  const pick = (stationary: boolean) => {
+    const matches = chamberCineRun(cine, displayed, stationary);
+    return cine.findNearestPhaseOffsetMatching(opening, f => matches(f) && f.phase <= opening(f));
+  };
+  const held = pick(true);
+  const esPick = held && held.distance <= MAX_PHASE_DIST ? held : pick(false);
   if (!esPick || esPick.distance > MAX_PHASE_DIST) {
     return {
       ok: false,
