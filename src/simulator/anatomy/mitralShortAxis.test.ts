@@ -15,6 +15,28 @@ import { SimulatorCore } from '@/simulator/core/simulatorCore';
 const fetchAsset = async (path: string) =>
   Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer;
 
+test('a mitral preset selected during CT loading reaches its own native plane', async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const input = baseInput({ anatomy: 'rodero', rendererBackend: 'procedural', quality: 'low' });
+  const core = new SimulatorCore(loadCaseById('mitral-stenosis-severe'), input, {
+    fetchAsset: async (path) => { await gate; return fetchAsset(path); },
+  });
+  try {
+    const req = { kind: 'canonicalControl', viewId: 'psax-mv' } as const;
+    const initial = core.request(req);
+    const pending = core.requestForDisplay(req);
+    release();
+    const native = await pending;
+    assert.equal(native?.kind, 'canonicalControl');
+    assert.notDeepEqual(native, initial);
+    assert.deepEqual(native, core.request(req));
+  } finally {
+    release();
+    core.dispose();
+  }
+});
+
 test('the CT mitral saddle retains its rim height and has a single height at the centre', () => {
   const sectors = new Float64Array(MITRAL_SECTORS * 4);
   for (let i = 0; i < MITRAL_SECTORS; i++) {
