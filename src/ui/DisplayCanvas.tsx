@@ -25,6 +25,7 @@ import {
   type PendingMeasurement,
 } from './display/measurementTools';
 import { CaptureBar } from './display/CaptureBar';
+import { ColorBoxNotice, useColorBoxFeedback } from './display/ColorBoxNotice';
 import {
   colorBoxHandleCursor,
   hitTestColorBoxHandle,
@@ -103,6 +104,7 @@ export function DisplayCanvas(props: { onSize: (s: { width: number; height: numb
   const pointerOn = useSimStore((s) => s.teachingPointerOn);
   const segTipRef = useRef<HTMLDivElement>(null);
   const onSize = props.onSize;
+  const { notice: colorNotice, inspect: inspectColorBox } = useColorBoxFeedback();
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -142,6 +144,7 @@ export function DisplayCanvas(props: { onSize: (s: { width: number; height: numb
           0,
         );
       paintedFrames.set(canvas, out);
+      inspectColorBox(canvas, out);
     };
     const redrawOverlay = () => {
       const out = lastOutRef.current;
@@ -729,6 +732,7 @@ export function DisplayCanvas(props: { onSize: (s: { width: number; height: numb
         aria-label="Superposiciones y herramientas de medición"
       />
       <ImageHud />
+      {colorNotice && <ColorBoxNotice notice={colorNotice} />}
       <CaptureBar />
       <SegmentImageToggle />
       <ImageQuickBar />
