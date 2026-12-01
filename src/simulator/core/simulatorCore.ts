@@ -191,6 +191,7 @@ export class SimulatorCore {
     // an experimental asset arriving (the Rodero heart, the Cole kernels) changes what the beam meets: the frames cached by
     // pose and the strip's caches by ray and bin were formed without it
     this.experimental = new ExperimentalLoaders(options.fetchAsset ?? fetchFromAppBase, () => {
+      if (this.disposed) return;
       this.flow = this.buildFlow();
       this.rememberBeat();
       this.atlas.invalidate();
@@ -756,6 +757,7 @@ export class SimulatorCore {
       this.lastAnalysis = {
         ...analyzeView({
           heart: this.heart,
+          mitralGeometry: this.flow.anatomy,
           // The view's reference pose is the patient's at rest, the thorax the presets are solved against; the breath
           // reaches the analysis through the frame, whose transmission carries the lung sliding over the window. Given
           // the frame's thorax, rebuilt every frame in free breathing, each analysis solved the reference poses again
@@ -888,6 +890,16 @@ export class SimulatorCore {
   /** LV length at end-diastole (cm), the reference for Simpson foreshortening checks. */
   lvLengthCm(): number {
     return this.heart.lv.lengthCm;
+  }
+
+  /** A preset selected while the case loads must use the leaflets of the anatomy that will be displayed. */
+  async requestForDisplay(req: SimRequest): Promise<SimResponse | null> {
+    if (req.kind === 'canonicalControl' && req.viewId === 'psax-mv' && this.input.anatomy === 'rodero') {
+      const session = this.sessionEpoch;
+      await this.roderoReady();
+      if (this.disposed || this.sessionEpoch !== session) return null;
+    }
+    return this.request(req);
   }
 
   /** Answer an on-demand request (auto-trace, canonical control, or the model at a point of the image). */

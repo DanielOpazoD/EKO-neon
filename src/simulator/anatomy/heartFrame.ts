@@ -21,7 +21,8 @@ export interface HeartFrame {
 export const AV_AXIS: Vec3 = normalize(v3(-0.15, 0.53, -0.85));
 /**
  * Level of the mitral short axis, in cm from the end-diastolic annulus toward the apex (decision 164): the leaflet tips
- * open across it in diastole, and it cuts the basal segments of the ventricle. The `psax-mv` view aims there and its basal
+ * can cross it in diastole, and it cuts the basal segments of the ventricle. The mitral preset starts here, then
+ * aligns to the moving leaflet surfaces of the imaged heart (mitralShortAxis.ts). Its basal
  * landmarks sit there. It lives here, with the other frame constants the view definitions read, so that importing it
  * does not pull the anatomy into the main bundle. 1.4 cm was the annulus's own systolic descent (1.3-1.5 cm), and the
  * window's 24-28° of obliquity put the plane's inferolateral side 0.1-1.2 cm from it: from mid-systole to early diastole

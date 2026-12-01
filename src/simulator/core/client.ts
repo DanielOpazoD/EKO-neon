@@ -118,7 +118,7 @@ export class SimClient {
         this.worker!.postMessage(m);
       });
     }
-    return Promise.resolve(this.inline ? this.inline.request(req) : null);
+    return this.inline?.requestForDisplay(req) ?? Promise.resolve(null);
   }
 
   /**

@@ -25,6 +25,8 @@ export const MITRAL_FADE_CM: readonly [number, number] = [1, 2.5];
 export interface MitralWarp {
   /** Per sector: CT radius, CT height, analytic radius, analytic height. */
   sectors: Float64Array;
+  /** Mean hinge heights at the axis, native ED and current analytic height (cm). */
+  centreHeights: [number, number];
   /** The CT's centre (the analytic valve's at end diastole) and the analytic valve's now. */
   centre: [number, number, number, number];
 }
@@ -179,7 +181,13 @@ export function mitralWarpPoint(
     zR = S[4 * a + 1]! + fr * (S[4 * b + 1]! - S[4 * a + 1]!),
     rA = S[4 * a + 2]! + fr * (S[4 * b + 2]! - S[4 * a + 2]!),
     zA = S[4 * a + 3]! + fr * (S[4 * b + 3]! - S[4 * a + 3]!);
-  const depth = rz - zR;
+  // Around the hinge the saddle follows each sector. At the centre every
+  // azimuth meets at the same height, including the depth used to fade the warp.
+  const r2 = Math.min(1, (dx * dx + dy * dy) / (rR * rR));
+  const rim = r2 * (2 - r2);
+  const nativeZ = w.centreHeights[0] + rim * (zR - w.centreHeights[0]);
+  const analyticZ = w.centreHeights[1] + rim * (zA - w.centreHeights[1]);
+  const depth = rz - nativeZ;
   const wt =
     depth <= MITRAL_FADE_CM[0]
       ? 1
@@ -189,7 +197,7 @@ export function mitralWarpPoint(
   const sc = rA / rR;
   out[0] = wt * (cxA + dx * sc) + (1 - wt) * hx;
   out[1] = wt * (cyA + dy * sc) + (1 - wt) * hy;
-  out[2] = wt * (rz + zA - zR) + (1 - wt) * hz;
+  out[2] = wt * (rz + analyticZ - nativeZ) + (1 - wt) * hz;
 }
 
 /**

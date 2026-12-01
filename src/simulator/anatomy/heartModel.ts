@@ -1,3 +1,4 @@
+import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
 import type { AnatomyConfig, PhysiologyConfig } from '@/cases/schema';
 import { Structure, Tissue, type TissueSample } from './tissue';
 import { lvCavityRadius, lvRadialOffsetFactor } from './lvShape';
@@ -50,6 +51,8 @@ export interface HeartModel {
   /** Scale of the RA body at the case's maximal reservoir phase. */
   raBodyScale?: number;
   physiology: PhysiologyConfig;
+  /** Resting beat for the anatomical presets, independent of the current RR in atrial fibrillation. */
+  referenceBeat?: BeatTables;
   /** Nominal pulmonary closure and integrated RV ejection (forward plus tricuspid regurgitation). */
   rvReferenceEjection?: { state: HeartPose['state']; strokeMl: number };
   lv: LvGeometry;

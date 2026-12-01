@@ -117,7 +117,7 @@ function tick(): void {
   }
 }
 
-self.onmessage = (ev: MessageEvent<MainToWorker>) => {
+self.onmessage = async (ev: MessageEvent<MainToWorker>) => {
   const msg = ev.data;
   try {
     if (msg.type === 'init' || msg.type === 'loadCase') {
@@ -174,7 +174,7 @@ self.onmessage = (ev: MessageEvent<MainToWorker>) => {
       return;
     }
     if (msg.type === 'request') {
-      post({ type: 'response', id: msg.id, res: core.request(msg.req) });
+      post({ type: 'response', id: msg.id, res: await core.requestForDisplay(msg.req) });
     }
   } catch (e) {
     // the message reaches the screen; the stack only the console (decision 154)

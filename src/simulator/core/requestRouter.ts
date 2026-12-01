@@ -153,7 +153,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         ? ctx.experimental.roderoHeart(ctx.input.anatomy, ctx.heart, ctx.tables)
         : null;
     const c = rodero?.vh.crux();
-    let control = controlThroughCrux(view, ctx.heart, ctx.thorax, c ? v3(...c) : null);
+    let control = controlThroughCrux(view, ctx.heart, ctx.thorax, c ? v3(...c) : null, rodero?.vh);
     if ((req.focus === 'lvot-pw' || req.focus === 'lvot-pw-intercostal') && (view.id === 'a5c' || view.id === 'a3c')) {
       const frame = ctx.displayedFrame ?? ctx.cine.newest;
       if (!frame) return null;
