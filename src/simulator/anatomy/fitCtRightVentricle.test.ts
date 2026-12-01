@@ -37,3 +37,23 @@ test('CT pressure overload enlarges the RV body at diastole and reduces fraction
   assert(pressure.edMl > normal.edMl * 1.2);
   assert(pressure.fractionalEmptying < normal.fractionalEmptying);
 });
+
+test('the CT septum carries a reference layer on the RV side at diastole and systole', async () => {
+  const model = await loadRoderoVolume(async path =>
+    Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer);
+  const { heart, tables } = buildCaseModels(loadCaseById('pulmonary-hypertension-rv'), REST_PATIENT);
+  const ed = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const ct = volumeHeart(model, heart, ed);
+  const hit = makeSample();
+  for (const phase of [0, tables.timings.pulmonaryCloseS/tables.rrS]) {
+    const pose = computeHeartPose(heart, cycleStateAt(tables, phase));
+    const classify = ct.classifier({apparatus: pose, motion: {pose, endDiastole: ed}});
+    let outer = 0, inner = 0;
+    for (let z = 0; z < 10; z += 0.33) for (let y = -5; y < 6; y += 0.33) for (let x = -8; x < 3; x += 0.33) {
+      if (!classify(x, y, z, hit) || hit.structure !== Structure.LvWallSeptal) continue;
+      if (hit.transmural > 0.5 && hit.transmural < 1) outer++;
+      if (hit.transmural === -1) inner++;
+    }
+    assert.ok(outer > 10 && inner > 10, 'both septal layers at phase ' + phase);
+  }
+});

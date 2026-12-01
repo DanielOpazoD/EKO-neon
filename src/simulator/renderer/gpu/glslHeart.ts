@@ -16,6 +16,11 @@ import { GLSL_HEART_CHAMBERS } from './glslHeartChambers';
 export { GLSL_HEART_CONSTANTS, GLSL_HEART_VALVES, GLSL_HEART_CHAMBERS };
 
 export const GLSL_HEART = `${GLSL_HEART_CONSTANTS}${GLSL_HEART_VALVES}${GLSL_HEART_CHAMBERS}
+float tricuspidRingDistance(vec3 p, vec3 center) {
+  vec2 dq = p.xy - center.xy;
+  return sdTorusZ(vec3(center.xy + dq * tvWarpScale(dq), p.z - tvOffsetAt(p.xy)), center, TV_RING_R,
+                  0.09 * (1.0 - 0.25 * clamp(-dq.x / TV_RING_R, 0.0, 1.0)));
+}
 float laEllipsoidZ(float z, float cz, float rz) {
   float w = clamp((cz - z) / rz, 0.0, 1.0);
   return z + rz * LA_ROOF_SHOULDER * w * w * (1.0 - w);
@@ -152,10 +157,20 @@ bool classifyHeart(vec3 p0, out Sample s) {
       return true;
     }
     vec3 q = vec3(TV_RING_X, TV_RING_Y, TV_RING_Z);
-    vec2 dq = p.xy - q.xy;
-    float dT = sdTorusZ(vec3(q.xy + dq * tvWarpScale(dq), z - tvOffsetAt(p.xy)), q, TV_RING_R, 0.09 * (1.0 - 0.25 * clamp(-dq.x / TV_RING_R, 0.0, 1.0)));
+    float dT = tricuspidRingDistance(p, q);
     if (dT < 0.0) {
-      setSample(s, T_FIBROUS, dT, vec3(x - q.x, y - q.y, 0.0), p, 0.0, S_TV_ANN);
+      // Evaluate one copy of the tube per offset. Inlining six copies exhausts LLVM's
+      // local stack on some software WebGL implementations.
+      vec3 n = vec3(0.0);
+      for (int i = 0; i < 6; ++i) {
+        int axis = i / 2;
+        float signOffset = i % 2 == 0 ? 1.0 : -1.0;
+        vec3 offset = vec3(0.0);
+        offset[axis] = signOffset * 0.01;
+        n[axis] += signOffset * tricuspidRingDistance(p + offset, q);
+      }
+      vec3 material = vec3(TV_CX, TV_CY, TV_CZ) + (p-q)*vec3(vec2(TV_R/TVS_R), 1.0);
+      setSample(s, T_FIBROUS, dT, n, material, 0.0, S_TV_ANN);
       return true;
     }
   }

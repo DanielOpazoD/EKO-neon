@@ -1,3 +1,4 @@
+import type { HeartPose } from '../heartPose';
 import { CHORD_STRIDE } from '../chordae';
 import { Structure, Tissue } from '../tissue';
 import { sdCapsule, sdSegmentChain, sdTorusZ, type ChainHit } from '../sdf';
@@ -9,6 +10,23 @@ import { setSample, type ClassifyCtx } from './context';
 
 const chainHit: ChainHit = { d: 0, frac: 0 };
 const ringNormal = { x: 0, y: 0, z: 0 };
+
+// Distance to the same non-circular, saddle-shaped tube used for classification.
+function tricuspidRingDistance(V: HeartPose['valves'], x: number, y: number, z: number): number {
+  const q = V.tvRing;
+  const wr = skirtWarpScale(V.tv, x - q[0], y - q[1]);
+  const freeWall = Math.max(0, -(x - q[0]) / q[3]);
+  return sdTorusZ(
+    q[0] + (x - q[0]) * wr,
+    q[1] + (y - q[1]) * wr,
+    z - skirtOffset(V.tv, fastAtan2(y - q[1], x - q[0])),
+    q[0],
+    q[1],
+    q[2],
+    q[3],
+    0.09 * (1 - 0.25 * Math.min(1, freeWall)),
+  );
+}
 
 /** Valves, annuli and chordae (thin, highest priority). True when the point is one of them. */
 export function classifyValves(c: ClassifyCtx): boolean {
@@ -189,29 +207,21 @@ export function classifyValves(c: ClassifyCtx): boolean {
     }
     const q = V.tvRing;
     // the ring of the extended annulus: drawn where it is a circle again (decision 224)
-    const wr = skirtWarpScale(V.tv, x - q[0], y - q[1]);
-    const freeWall = Math.max(0, -(x - q[0]) / q[3]);
-    const dT = sdTorusZ(
-      q[0] + (x - q[0]) * wr,
-      q[1] + (y - q[1]) * wr,
-      z - skirtOffset(V.tv, fastAtan2(y - q[1], x - q[0])),
-      q[0],
-      q[1],
-      q[2],
-      q[3],
-      0.09 * (1 - 0.25 * Math.min(1, freeWall)),
-    );
+    const dT = tricuspidRingDistance(V, x, y, z);
     if (dT < 0) {
+      // Follow the tube across its atrial and ventricular faces as the hinge descends.
+      const h = 0.01;
+      const scale = A.tvR / V.tv.R;
       setSample(
         out,
         Tissue.Fibrous,
         dT,
-        x - q[0],
-        y - q[1],
-        0,
-        x,
-        y,
-        z,
+        tricuspidRingDistance(V, x + h, y, z) - tricuspidRingDistance(V, x - h, y, z),
+        tricuspidRingDistance(V, x, y + h, z) - tricuspidRingDistance(V, x, y - h, z),
+        tricuspidRingDistance(V, x, y, z + h) - tricuspidRingDistance(V, x, y, z - h),
+        A.tvCenter.x + (x - q[0]) * scale,
+        A.tvCenter.y + (y - q[1]) * scale,
+        A.tvCenter.z + z - q[2],
         0,
         Structure.TricuspidAnnulus,
       );

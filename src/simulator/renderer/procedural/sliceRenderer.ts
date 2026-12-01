@@ -67,6 +67,7 @@ import {
   myoCvibGain,
   myoHelixGain,
   rvSeptalDiffuseGain,
+  RV_CROSS_FIBRE_POWER,
   papillaryFibreGain,
   PHASOR_IM_A,
   PHASOR_IM_B,
@@ -563,6 +564,10 @@ export class ProceduralSliceRenderer implements RendererBackend {
           }
           if (q.structure === Structure.LvWallSeptal && q.transmural > 0.5)
             gMyo = rvSeptalDiffuseGain(gMyo, q.transmural);
+          if (q.structure === Structure.RvWall) {
+            const incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+            gMyo = Math.sqrt(gMyo * gMyo + RV_CROSS_FIBRE_POWER * Math.max(0, 1 - incidence));
+          }
           sigma *= gMyo;
           if (q.structure !== Structure.RvWall) sigma *= myoIb;
         } else if (
