@@ -19,7 +19,7 @@ import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { nudgedControl, steerSectorInPlane } from '@/simulator/probe/pose';
 import { pixelToPolar } from '@/simulator/renderer/scanConvert';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
-import { extractPlaxLvotDiameter } from './autoPlax';
+import { extractPlaxLvEsAtTransect, extractPlaxLvotDiameter, extractPlaxLvTransect } from './autoPlax';
 import { MEASUREMENT_SPECS } from './protocol';
 import type { Measurement } from './types';
 
@@ -347,6 +347,74 @@ describe('Automatic 2D PLAX linear dimensions & LA volume (Paquete 1)', () => {
     } finally {
       core.dispose();
     }
+  });
+
+  it('tracks annular descent, continues past a mitral hinge and withholds an unsupported ventricular chord', () => {
+    const spec = { lines: 181, samples: 400, depthCm: 12, sectorRad: 1.4 };
+    const transect = { ox: 0.85, oy: 6, uLv: { ux: 1, uy: 0 }, pLv: { px: 0, py: 1 } };
+    function image(border: 'muscle' | 'hinge' | 'absent') {
+      const data = new Uint8Array(spec.lines * spec.samples);
+      for (let i = 0; i < spec.lines; i++) for (let j = 0; j < spec.samples; j++) {
+        const theta = ((i + 0.5) / spec.lines - 0.5) * spec.sectorRad;
+        const r = (j + 0.5) * spec.depthCm / spec.samples;
+        const x = r * Math.sin(theta), y = r * Math.cos(theta);
+        if (x < -3 || x > 1.7 || y < 3 || y > 9) continue;
+        let tissue = y < 4 ? Structure.LvWallSeptal : y < 8 ? Structure.LvCavity : Structure.LvWallLateral;
+        if (border === 'muscle' && x > 1.4 && y > 4.4 && y < 7.6) tissue = Structure.MitralAnnulus;
+        if ((border === 'absent' || (border === 'hinge' && x > -0.3)) && y >= 6.5) {
+          // A single check 1.2 mm beyond the short chord encounters lateral-wall tissue.
+          tissue = y < 6.55 ? Structure.MitralAnnulus : y < 6.69 ? Structure.LvWallLateral : Structure.LaCavity;
+        }
+        data[i * spec.samples + j] = tissue;
+      }
+      return data;
+    }
+    const muscle = image('muscle');
+    const fixed = extractPlaxLvEsAtTransect(muscle, spec, transect);
+    const moving = extractPlaxLvEsAtTransect(muscle, spec, { ...transect, edAnnulusCm: 2.5 });
+    assert(fixed && moving && fixed.a.x - moving.a.x > 0.65 && fixed.a.x - moving.a.x < 1.25);
+    const measured = extractPlaxLvEsAtTransect(image('hinge'), spec, transect);
+    assert(measured && measured.a.x < -0.3 && Math.abs(measured.lengthCm - 4) <= 0.08);
+    assert.equal(extractPlaxLvEsAtTransect(image('absent'), spec, transect), null);
+  });
+
+  it('keeps the ventricular transect fixed when only the visible left atrium changes', () => {
+    const { core, inp } = runCoreCine('aortic-regurgitation-severe', 'plax');
+    try {
+      const result = core.request({ kind: 'autoPlax' });
+      assert(result?.kind === 'autoPlax' && result.result.ok);
+      core.setInput({ ...inp, frozen: true, cineOffset: result.result.edOffset, needStructure: true });
+      const frame = core.step(0);
+      assert(frame?.structure);
+      const { polar: spec, structure } = frame;
+      const before = extractPlaxLvTransect(structure, spec, true);
+      assert(before?.transect && before.cavity);
+      const depths: number[] = [];
+      structure.forEach((v, i) => { if (v === Structure.LaCavity) depths.push(i % spec.samples); });
+      depths.sort((a, b) => a - b);
+      const median = depths[Math.floor(depths.length / 2)]!;
+      const smallerAtrium = structure.map((v, i) =>
+        v === Structure.LaCavity && i % spec.samples > median ? Structure.LaWall : v);
+      assert.notDeepEqual(smallerAtrium, structure);
+      assert.deepEqual(extractPlaxLvTransect(smallerAtrium, spec, true), before);
+    } finally { core.dispose(); }
+  });
+
+  it('uses the last systolic frame before mitral opening when the next, closer frame already shows filling', () => {
+    const { core } = runCoreCine('hfref-severe-mr', 'plax', { steps: 0 });
+    try {
+      let measured = 0;
+      for (let i = 1; i <= 50; i++) {
+        core.step(1 / 15);
+        if (i < 20 || i % 3) continue;
+        const reply = core.request({ kind: 'autoPlax' });
+        assert(reply?.kind === 'autoPlax' && reply.result.ok);
+        const c = reply.result.calipers.find(cal => cal.measurementId === 'lv-esd');
+        assert(c && c.phase <= c.acquisition.phaseMarks.mitralOpen);
+        measured++;
+      }
+      assert.equal(measured, 10);
+    } finally { core.dispose(); }
   });
 
   it('takes the PLAX diameters from one irregular RR interval and its own ejection markers', () => {
