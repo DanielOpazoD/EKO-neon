@@ -508,8 +508,9 @@ export async function runAutoLvotGate(
  */
 export async function runAutoDopplerTarget(
   target: DopplerTargetId,
+  ejectionCine = false,
 ): Promise<AutoDopplerTargetResult> {
-  const res = await frameBus.request({ kind: 'autoDopplerTarget', target });
+  const res = await frameBus.request({ kind: 'autoDopplerTarget', target, ejectionCine });
   if (!res || res.kind !== 'autoDopplerTarget') {
     return {
       ok: false,

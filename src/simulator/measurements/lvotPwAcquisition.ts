@@ -278,6 +278,23 @@ export function distancesToImagedOutlet(labels: Uint8Array, spec: CineFrame['spe
   return distances;
 }
 
+/** Early, middle and late ejection acquired in the same 2D plane. */
+export function outflowEjectionFrames(cine: CineBuffer, reference: CineFrame): CineFrame[] | null {
+  const matches = chamberCineRun(cine, reference, true);
+  const frames: CineFrame[] = [];
+  for (const fraction of [0.18, 0.5, 0.82]) {
+    const found = cine.findNearestPhaseOffsetMatching((f) => {
+      const { ejectionStart, ejectionEnd } = f.acquisition.phaseMarks;
+      return ejectionStart + fraction * (ejectionEnd - ejectionStart);
+    }, matches);
+    const f = found && cine.select(found.offset);
+    if (!f || found.distance > 0.08 || frames.includes(f))
+      return null;
+    frames.push(f);
+  }
+  return frames;
+}
+
 /** Locate a fixed sample with blood at its centre and ends on early, mid and late ejection.
  * Use the visible aortic outlet on that ray and the hinge of the anatomy actually acquired. */
 export function gateFromEjectionCine(
@@ -291,20 +308,8 @@ export function gateFromEjectionCine(
     reason: 'lvot-not-visible',
     message,
   });
-  const matches = chamberCineRun(cine, reference, true);
-  const frames: CineFrame[] = [];
-  for (const fraction of [0.18, 0.5, 0.82]) {
-    const found = cine.findNearestPhaseOffsetMatching((f) => {
-      const { ejectionStart, ejectionEnd } = f.acquisition.phaseMarks;
-      return ejectionStart + fraction * (ejectionEnd - ejectionStart);
-    }, matches);
-    const f = found && cine.select(found.offset);
-    if (!f || found.distance > 0.08 || frames.includes(f))
-      return failure(
-        'Adquiere un latido con la sonda estable para localizar la muestra durante la eyección.',
-      );
-    frames.push(f);
-  }
+  const frames = outflowEjectionFrames(cine, reference);
+  if (!frames) return failure('Adquiere un latido con la sonda estable para localizar la muestra durante la eyección.');
   const mid = frames[1]!;
   const obstruction = mid.flow.lvotObstruction;
   const dynamic = obstruction?.dynamic === true;
