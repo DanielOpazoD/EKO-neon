@@ -50,20 +50,74 @@ export function fitCtRightVentricle(h: LabelVolumeHeader, labels: Uint8Array,
   const lengthStretch = axisSpan / (tipZ - tvZ);
   const toFixed = edt(h.dims, v => labels[v] !== 0 && !rvBody(labels[v]!));
   const source = labels.slice();
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+  const tricuspidY = dot(sub(h.landmarks.tricuspid, o), ey);
+  const apicalY = tipY / tips;
+  const at = (i: number, j: number, k: number) =>
+    i >= 0 && i < nx && j >= 0 && j < ny && k >= 0 && k < nz ? source[k * layer + j * nx + i]! : 0;
+
+  // Stop on this side of fixed myocardium. A single inverse-warp step can jump through the
+  // LV apex, sampling extracardiac tissue on the opposite side of an intact insertion.
+  function sampleRight(i: number, j: number, k: number, dx: number, dy: number, dz: number): number {
+    const distance = Math.hypot(dx, dy, dz);
+    let a = i, b = j, c = k, travelled = 0;
+    while (travelled < distance) {
+      const clearance = toFixed[c * layer + b * nx + a]! - 1;
+      if (clearance < 0.1) break;
+      travelled = Math.min(distance, travelled + Math.max(0.15, 0.6 * clearance));
+      const t = travelled / distance;
+      const ai = Math.round(i + dx * t), bj = Math.round(j + dy * t), ck = Math.round(k + dz * t);
+      if (ai < 0 || ai >= nx || bj < 0 || bj >= ny || ck < 0 || ck >= nz) return 0;
+      if (toFixed[ck * layer + bj * nx + ai] === 0) break;
+      a = ai; b = bj; c = ck;
+    }
+    return at(a, b, c);
+  }
+
+  // With null, sample the volume implied by the prescribed width and length, before attaching
+  // the two apices. For the final shape, retain the native common cap and redistribute length
+  // into the anteroposterior body. The inlet, outflow and septal anchors stay fixed.
+  function fitted(i: number, j: number, k: number, apExpansion: number | null): number {
     const v = k * layer + j * nx + i, original = source[v]!;
-    if (original !== 0 && !rvBody(original)) continue;
-    const outward = septum - coord(ex, i, j, k);
+    if (original !== 0 && !rvBody(original)) return original;
     const z = coord(ez, i, j, k), y = coord(ey, i, j, k);
     const weight = ramp((z - tvZ) / (0.16 * far)) * (1 - ramp((y - 0.25 * far) / (0.30 * far))) *
       ramp((toFixed[v]! - 1) * vox / 6);
-    if (weight <= 0) continue;
-    const shift = Math.max(0, outward) * (1 - 1 / (1 + (stretch - 1) * weight)) / vox;
-    const axial = (tvZ - z) * (1 - 1 / (1 + (lengthStretch - 1) * weight)) / vox;
-    const a = Math.round(i + shift * ex[0] + axial * ez[0]);
-    const b = Math.round(j + shift * ex[1] + axial * ez[1]);
-    const c = Math.round(k + shift * ex[2] + axial * ez[2]);
-    const label = a >= 0 && a < nx && b >= 0 && b < ny && c >= 0 && c < nz ? source[c * layer + b * nx + a]! : 0;
-    labels[v] = rvBody(label) ? label : 0;
+    if (weight <= 0) return original;
+    const outward = Math.max(0, septum - coord(ex, i, j, k));
+    const lateral = outward * (1 - 1 / (1 + (stretch - 1) * weight)) / vox;
+    const level = Math.max(0, Math.min(1, (z - tvZ) / (tipZ - tvZ)));
+    const mobile = apExpansion === null ? 1 : 1 - ramp((level - 0.48) / (0.86 - 0.48));
+    const axial = (tvZ - z) * (1 - 1 / (1 + (lengthStretch - 1) * weight * mobile)) / vox;
+    const axisY = tricuspidY + (apicalY - tricuspidY) * level;
+    const ap = (axisY - y) * (1 - 1 / (1 + (apExpansion ?? 0) * weight)) / vox;
+    const dx = lateral * ex[0] + axial * ez[0] + ap * ey[0];
+    const dy = lateral * ex[1] + axial * ez[1] + ap * ey[1];
+    const dz = lateral * ex[2] + axial * ez[2] + ap * ey[2];
+    const label = apExpansion === null
+      ? at(Math.round(i + dx), Math.round(j + dy), Math.round(k + dz))
+      : sampleRight(i, j, k, dx, dy, dz);
+    return rvBody(label) ? label : 0;
   }
+
+  // Match the 3D end-diastolic cavity on a regular 2-voxel grid. Intracavitary muscles are
+  // included, as they are in the model's stroke-volume calibration. No imaging plane is used.
+  function cavitySize(apExpansion: number | null): number {
+    let count = 0;
+    for (let k = 0; k < nz; k += 2) for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2) {
+      const label = fitted(i, j, k, apExpansion);
+      if (label === 32 || label === 41 || label === 42) count++;
+    }
+    return count;
+  }
+  const target = cavitySize(null);
+  let lo = -0.5, hi = 1.0, expansion = 0;
+  for (let n = 0; n < 8; n++) {
+    const measured = cavitySize(expansion);
+    if (Math.abs(measured - target) <= 0.005 * target) break;
+    if (measured < target) lo = expansion;
+    else hi = expansion;
+    expansion = (lo + hi) / 2;
+  }
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    labels[k * layer + j * nx + i] = fitted(i, j, k, expansion);
 }

@@ -1,0 +1,11 @@
+caso,VTD_voxel_antes_ml,VTD_voxel_despues_ml,volumen_sistolico_antes_ml,volumen_sistolico_despues_ml,volumen_sistolico_modelo_ml
+normal-excellent-window,127.54,127.5,74.22,75.17,75
+hfref-severe-mr,169.73,169.47,39.91,39.68,40.5
+inferior-rwma,133.45,133.69,65.96,66.22,67
+aortic-stenosis-severe,132.38,132.2,77.37,77.23,78
+hocm-sam,123.73,123.98,58.79,58.29,58.64
+mvp-primary-mr,118.18,117.59,42.43,42.14,41.91
+pulmonary-hypertension-rv,162.01,161.95,86.93,86.15,83.05
+pericardial-effusion-tamponade,103.82,103.67,50.27,49.74,50
+aortic-regurgitation-severe,143.27,143.13,64.49,63.21,63.74
+mitral-stenosis-severe,120.84,120.89,77.17,77.5,78.05
