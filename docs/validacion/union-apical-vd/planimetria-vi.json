@@ -1,0 +1,182 @@
+[
+  {
+    "caseId": "aortic-regurgitation-severe",
+    "anatomy": "analytic",
+    "paired": 51,
+    "both": 42,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "aortic-regurgitation-severe",
+    "anatomy": "rodero",
+    "paired": 51,
+    "both": 51,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "aortic-stenosis-severe",
+    "anatomy": "analytic",
+    "paired": 51,
+    "both": 42,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "aortic-stenosis-severe",
+    "anatomy": "rodero",
+    "paired": 51,
+    "both": 51,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "hfref-severe-mr",
+    "anatomy": "analytic",
+    "paired": 40,
+    "both": 40,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "hfref-severe-mr",
+    "anatomy": "rodero",
+    "paired": 40,
+    "both": 40,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "hocm-sam",
+    "anatomy": "analytic",
+    "paired": 54,
+    "both": 47,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "hocm-sam",
+    "anatomy": "rodero",
+    "paired": 54,
+    "both": 52,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "inferior-rwma",
+    "anatomy": "analytic",
+    "paired": 50,
+    "both": 43,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "inferior-rwma",
+    "anatomy": "rodero",
+    "paired": 50,
+    "both": 50,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "mitral-stenosis-severe",
+    "anatomy": "analytic",
+    "paired": 51,
+    "both": 43,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "mitral-stenosis-severe",
+    "anatomy": "rodero",
+    "paired": 51,
+    "both": 51,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "mvp-primary-mr",
+    "anatomy": "analytic",
+    "paired": 49,
+    "both": 49,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "mvp-primary-mr",
+    "anatomy": "rodero",
+    "paired": 49,
+    "both": 49,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "normal-excellent-window",
+    "anatomy": "analytic",
+    "paired": 55,
+    "both": 45,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "normal-excellent-window",
+    "anatomy": "rodero",
+    "paired": 55,
+    "both": 55,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "pericardial-effusion-tamponade",
+    "anatomy": "analytic",
+    "paired": 32,
+    "both": 25,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "pericardial-effusion-tamponade",
+    "anatomy": "rodero",
+    "paired": 32,
+    "both": 32,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "pulmonary-hypertension-rv",
+    "anatomy": "analytic",
+    "paired": 43,
+    "both": 36,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  },
+  {
+    "caseId": "pulmonary-hypertension-rv",
+    "anatomy": "rodero",
+    "paired": 43,
+    "both": 42,
+    "changed": 0,
+    "maxVol": 0,
+    "maxArea": 0
+  }
+]

@@ -2,6 +2,8 @@
 
 En la apical enfocada del sano y de la hipertensión pulmonar aumentó el contraste mediano respecto de la sangre de la pared libre, el septo y el anillo en las dos anatomías, tanto en sístole como en diástole. El área y la FAC automáticas de cada posición válida fueron idénticas entre versiones. En el sano analítico, el extremo apical en sístole sigue siendo fino. En A4C convencional hubo cortes en los que la inserción fue difícil de distinguir. [Telesístole con y sin contorno](vd-trazable/pared-y-anillo.jpg) · [Cine completo de hipertensión pulmonar en Rodero](vd-trazable/hipertension-pulmonar.mp4)
 
+Una revisión posterior corrigió la inserción apical en el VD dilatado de Rodero y repitió las medidas de esta serie. [Unión apical y FAC actualizadas](union-apical-vd.md)
+
 ## Qué cambió en la imagen
 
 La pared libre del VD aporta dispersión adicional cuando el haz llega oblicuo a sus fibras. En el septo, la mezcla difusa aumenta hacia la superficie que da al VD. En Rodero, esa profundidad se calcula a partir de los perfiles endocárdico y epicárdico de la TC en las coordenadas de referencia. El anillo tricuspídeo analítico refleja según la orientación local de su superficie curva y su textura acompaña el descenso del tejido. Estas correcciones se aplican a los motores CPU y WebGL2.

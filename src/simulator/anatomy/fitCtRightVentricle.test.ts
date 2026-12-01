@@ -8,6 +8,9 @@ import { computeHeartPose } from './heartModel';
 import { loadRoderoVolume } from './roderoAsset';
 import { makeSample, Structure } from './tissue';
 import { volumeHeart } from './volumeHeart';
+import { atlasMarks } from './atlasFrame';
+import { fitCtRightVentricle } from './volume/fitRightVentricle';
+import { meshFrame, volumeFields } from './volume/volumeFields';
 
 test('CT pressure overload enlarges the RV body at diastole and reduces fractional emptying in 3D', async () => {
   const model = await loadRoderoVolume(async path =>
@@ -56,4 +59,33 @@ test('the CT septum carries a reference layer on the RV side at diastole and sys
     }
     assert.ok(outer > 10 && inner > 10, 'both septal layers at phase ' + phase);
   }
+});
+
+test('dilating the CT RV preserves its distal myocardial attachment in the shared native apical cap', async () => {
+  const model = await loadRoderoVolume(async path =>
+    Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer);
+  const { heart, tables } = buildCaseModels(loadCaseById('pulmonary-hypertension-rv'), REST_PATIENT);
+  const ed = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const h = model.header, mesh = meshFrame(h), k = atlasMarks(heart, ed).lvLength / mesh.far;
+  const labels = model.labels.slice(), [nx, ny] = h.dims;
+  // Measure along the native LV long axis. Width and tilt of the displayed apical sector are immaterial.
+  const distal = () => {
+    let tip = -Infinity;
+    for (let n = 0; n < labels.length; n++) {
+      if (labels[n] !== 32) continue;
+      const i = n % nx, j = Math.floor(n/nx) % ny, z = Math.floor(n/(nx*ny));
+      const along = (i*mesh.ez[0] + j*mesh.ez[1] + z*mesh.ez[2]) * h.voxelMm;
+      tip = Math.max(tip, along);
+    }
+    return tip;
+  };
+  volumeFields(h, labels, () => {
+    const reference = distal();
+    assert.ok(Number.isFinite(reference));
+    const fixed = labels.slice();
+    fitCtRightVentricle(h, labels, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
+    assert.ok(Math.abs(distal() - reference) <= 2 * h.voxelMm, 'apical tip stays within two native voxels');
+    for (let i = 0; i < labels.length; i++)
+      if (fixed[i] === 1 || fixed[i] === 31) assert.equal(labels[i], fixed[i], 'native LV wall and cavity');
+  });
 });

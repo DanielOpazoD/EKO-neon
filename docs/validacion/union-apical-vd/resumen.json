@@ -1,0 +1,12 @@
+{
+  "cuadros_pareados": 8688,
+  "cuadros_latidos_estables": 1904,
+  "cuadros_analiticos_distintos": 0,
+  "celdas_con_cambio_en_vi": 1597,
+  "caso_indice": {
+    "segundos": 6.399999999999997,
+    "inclinacion": 3,
+    "antes_cm": 1.2749506307832184,
+    "despues_cm": 0.0
+  }
+}

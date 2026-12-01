@@ -4,6 +4,7 @@ import hashlib
 import json
 import random
 import shutil
+import subprocess
 import secrets
 from pathlib import Path
 from zipfile import ZipFile, ZIP_STORED
@@ -41,10 +42,18 @@ def prepare(root, dest):
     for case in CASES:
         for anatomy in ('analytic','rodero'):
             for view in ('rv-focused','a4c'):
+                reference = {}
                 for version in ('antes','despues'):
-                    tr=Track(root/version/case/anatomy/view)
+                    folder=root/version/case/anatomy/view
+                    tr=Track(folder)
                     for pos,stage in enumerate(tr.d['facStages']):
-                        code=secrets.token_hex(6);points,loop=selected(tr,stage)
+                        code=secrets.token_hex(6)
+                        if version=='antes':
+                            reference[pos]=selected(tr,stage)
+                            if pos==0: clock=tr.d['frames']
+                        elif clock!=tr.d['frames']:
+                            raise ValueError(f'Los cuadros del par no coinciden en {folder}')
+                        points,loop=reference[pos]
                         images=[Image.fromarray(tr.gray[i]) for i in loop]
                         images[0].save(assets/(code+'-cine.webp'),save_all=True,append_images=images[1:],loop=0,
                                        duration=round(1000/15),lossless=True,method=2)
@@ -54,8 +63,15 @@ def prepare(root, dest):
                         for key,i in points.items():
                             Image.fromarray(tr.gray[i]).save(assets/(code+'-'+key+'.png'))
                             snap=stage['result'].get(key,{})
-                            item['fases'][key]={'frameId':tr.d['frames'][i]['id'],'fase':tr.d['frames'][i]['phase'],
+                            frame_id=tr.d['frames'][i]['id']
+                            if stage['result']['ok'] and snap['frameId']!=frame_id:
+                                helper=Path(__file__).resolve().with_name('piloto')/'rvFrameReference.mjs'
+                                args=['node','--import','tsx',str(helper),str(folder.resolve()),str(frame_id)]
+                                snap=json.loads(subprocess.check_output(args,cwd=helper.parents[2]))
+                            item['fases'][key]={'frameId':frame_id,'fase':tr.d['frames'][i]['phase'],
                                                 'autoCm2':snap.get('areaCm2'),'contorno':snap.get('contourPx')}
+                        ed=item['fases']['ed']['autoCm2'];es=item['fases']['es']['autoCm2']
+                        item['fac']=100*(1-es/ed) if ed is not None and ed>0 and es is not None else None
                         master[code]=item
     edition=secrets.token_hex(6)
     template=Path(__file__).with_name('piloto').joinpath('lector-vd.html').read_text()
