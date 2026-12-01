@@ -338,6 +338,17 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
       : phi > 0.0 ? S_LV_ANT : S_LV_INF;
   }
   setSample(s, ts.x, -fld.g * uVolK, volToHeart(volOcta(fld.ba), normalTwist), ref, 0.0, structure);
+  if (structure == S_LV_SEPT) {
+    float z = a.z * uVolK;
+    vec2 d = a.xy * uVolK - vec2(volSlice(z, 0), volSlice(z, 1));
+    float angle = atan(d.y, d.x);
+    float inner = volSector(z, angle, 5);
+    float thickness = volSector(z, angle, 5 + uVolSectors) - inner;
+    if (thickness > 0.0) {
+      float depth = (length(d) - inner) / thickness;
+      if (depth > 0.5) s.transmural = min(1.0, depth);
+    }
+  }
   return true;
 }
 `;

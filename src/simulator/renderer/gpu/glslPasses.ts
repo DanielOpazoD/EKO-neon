@@ -51,7 +51,11 @@ void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, f
         gMyo = 0.5 * gMyo + 0.25 * myoHelixGain(dphiP, dirHP.z, trm) + 0.25 * myoHelixGain(dphiM, dirHM.z, trm);
       }
       if (structure == S_LV_SEPT && transmural > 0.5)
-        gMyo += (RIGHT_WALL_DIFFUSE - gMyo) * RV_SEPTAL_DIFFUSE_SHARE * smoothstep(0.5, 1.0, transmural);
+        gMyo += (RIGHT_WALL_DIFFUSE - gMyo) * RV_SEPTAL_DIFFUSE_SHARE * smoothstep(0.5, RV_SEPTAL_DIFFUSE_DEPTH, transmural);
+      if (structure == S_RV_WALL) {
+        float incidence = sc > 0.0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+        gMyo = sqrt(gMyo * gMyo + RV_CROSS_FIBRE_POWER * max(0.0, 1.0 - incidence));
+      }
       sigma *= gMyo;
       if (structure != S_RV_WALL) sigma *= MYO_IB;
     } else if (structure == S_PAP || structure == S_RV_PAP) {

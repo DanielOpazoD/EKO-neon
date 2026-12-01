@@ -26,9 +26,13 @@ export const PHASOR_NORM = Math.sqrt(0.5 / (2 * 0.03443));
 export const MYO_ANISO_FLOOR = 0.15;
 // Unresolved fibre orientations at the RV-facing septal surface contribute diffuse
 // backscatter even when the apical beam runs along the dominant LV helix.
-export const RV_SEPTAL_DIFFUSE_SHARE = 0.8;
+export const RV_SEPTAL_DIFFUSE_SHARE = 0.96;
+export const RV_SEPTAL_DIFFUSE_DEPTH = 0.9;
+// Unresolved crossings of trabecular and compact fibres in the RV free wall.
+// Their diffuse power adds to that of the dominant fibre at oblique incidence.
+export const RV_CROSS_FIBRE_POWER = 1.0;
 export function rvSeptalDiffuseGain(fibreGain: number, transmural: number): number {
-  const t = Math.min(1, Math.max(0, 2 * transmural - 1));
+  const t = Math.min(1, Math.max(0, (transmural - 0.5) / (RV_SEPTAL_DIFFUSE_DEPTH - 0.5)));
   return fibreGain + (RIGHT_WALL_DIFFUSE - fibreGain) * RV_SEPTAL_DIFFUSE_SHARE * t * t * (3 - 2 * t);
 }
 /** Below this radius from the long axis the circumferential direction is undefined: no fibre response. */
@@ -716,6 +720,8 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   CORD_CM,
   MYO_ANISO_FLOOR,
   RV_SEPTAL_DIFFUSE_SHARE,
+  RV_SEPTAL_DIFFUSE_DEPTH,
+  RV_CROSS_FIBRE_POWER,
   MYO_ANISO_RADIAL_EPS,
   MYO_HELIX_ENDO_DEG,
   MYO_HELIX_EPI_DEG,

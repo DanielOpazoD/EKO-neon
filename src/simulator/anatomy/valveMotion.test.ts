@@ -19,7 +19,7 @@ import {
   samDrag,
 } from './mitralValve';
 import { fitOpenRotation, openProfile, openWallGap } from './openLeafletFit';
-import { skirtTip } from './valveSkirt';
+import { skirtOffset, skirtTip, skirtWarpScale } from './valveSkirt';
 import { classifyHeart } from './classify';
 import { makeSample, Structure } from './tissue';
 
@@ -359,4 +359,29 @@ test('the acoustic anterior leaflet normal follows both tangents of the moving s
       }
     }
   }
+});
+
+test('the two faces of the tricuspid hinge reflect in opposite through-plane directions', () => {
+  const { heart, tables } = buildCaseModels(loadCaseById('pulmonary-hypertension-rv'), REST_PATIENT);
+  const hit = makeSample();
+  const exposedFaces = new Set<number>();
+  for (const phase of [0, 0.34, 0.7]) {
+    const pose = computeHeartPose(heart, cycleStateAt(tables, phase));
+    const [cx, cy, cz, radius] = pose.valves.tvRing;
+    let exposed = 0;
+    for (let a = -Math.PI; a < Math.PI; a += 0.05) {
+      const r = radius / skirtWarpScale(pose.valves.tv, Math.cos(a), Math.sin(a));
+      const x = pose.swingX + cx + r * Math.cos(a);
+      const y = cy + r * Math.sin(a);
+      const mid = cz + skirtOffset(pose.valves.tv, a);
+      for (const dz of [-0.055, 0.055]) {
+        if (!classifyHeart(heart, pose, x, y, mid + dz, hit) || hit.structure !== Structure.TricuspidAnnulus) continue;
+        assert.ok(hit.nz * Math.sign(dz) > 0.5);
+        exposedFaces.add(Math.sign(dz));
+        exposed++;
+      }
+    }
+    assert.ok(exposed > 0, 'hinge exposed at phase ' + phase);
+  }
+  assert.equal(exposedFaces.size, 2);
 });

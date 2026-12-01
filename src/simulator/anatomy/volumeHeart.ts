@@ -1204,6 +1204,19 @@ export function volumeHeart(
                   ? Structure.LvWallAnterior
                   : Structure.LvWallInferior;
       }
+      if (q.structure === Structure.LvWallSeptal) {
+        // The CT motion tables describe both septal surfaces in the reference anatomy (cm).
+        const z = az * k;
+        const dx = ax * k - slice(z, lvSlices.cx);
+        const dy = ay * k - slice(z, lvSlices.cy);
+        const angle = Math.atan2(dy, dx);
+        const inner = sector(z, angle, lvSlices.rEndo);
+        const thickness = sector(z, angle, lvSlices.rEpi) - inner;
+        if (thickness > 0) {
+          const depth = (Math.hypot(dx, dy) - inner) / thickness;
+          if (depth > 0.5) q.transmural = Math.min(1, depth);
+        }
+      }
       q.sdf = -dIf[v]! * k;
       classNormal(i, j, kk, q);
       return true;

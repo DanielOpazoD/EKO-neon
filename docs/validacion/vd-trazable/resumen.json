@@ -1,0 +1,62 @@
+{
+  "posiciones": 160,
+  "aceptadas": 142,
+  "cuadros_por_version": 8688,
+  "cuadros_contraste_por_version": 1904,
+  "tejidos": {
+    "libre_sistole": {
+      "n": 160,
+      "antes": 32.03,
+      "despues": 34.52,
+      "cambio_pareado": 2.7
+    },
+    "libre_diastole": {
+      "n": 160,
+      "antes": 27.9,
+      "despues": 30.32,
+      "cambio_pareado": 2.09
+    },
+    "septo_sistole": {
+      "n": 160,
+      "antes": 35.54,
+      "despues": 39.41,
+      "cambio_pareado": 3.13
+    },
+    "septo_diastole": {
+      "n": 160,
+      "antes": 33.39,
+      "despues": 38.05,
+      "cambio_pareado": 3.69
+    },
+    "anillo_sistole": {
+      "n": 155,
+      "antes": 34.73,
+      "despues": 35.84,
+      "cambio_pareado": 1.73
+    },
+    "anillo_diastole": {
+      "n": 155,
+      "antes": 27.91,
+      "despues": 31.31,
+      "cambio_pareado": 1.39
+    }
+  },
+  "inserciones": {
+    "lateral_ed": {
+      "n": 141,
+      "cambio_pareado": 2.95
+    },
+    "lateral_es": {
+      "n": 133,
+      "cambio_pareado": 2.53
+    },
+    "septal_ed": {
+      "n": 134,
+      "cambio_pareado": 3.69
+    },
+    "septal_es": {
+      "n": 135,
+      "cambio_pareado": 4.31
+    }
+  }
+}
