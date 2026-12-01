@@ -774,6 +774,30 @@ export function extractPlaxAorticRoot(
   return readPlaxAorticRoot(structure, spec, display).segment;
 }
 
+/** Both endpoints can lie inside the sector while the scan still cuts off the sinus
+ * along its long axis. Look for the middle half of the same chord on the terminal
+ * scan line before treating a diameter parallel to that edge as the sinus maximum. */
+function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
+  const { a, b, lengthCm } = segment;
+  const side = a.x + b.x >= 0 ? 1 : -1;
+  const sin = Math.sin(g.sectorRad / 2), cos = Math.cos(g.sectorRad / 2);
+  const clearance = (p: CmPoint) => p.y * sin - side * p.x * cos;
+  // Allow a quarter of the observed radius to see the shoulder of the sinus, and
+  // at least two native scan lines where lateral resolution is coarser.
+  const shoulder = Math.max(lengthCm / 8, 2 * g.dth * Math.max(Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)));
+  if (Math.max(clearance(a), clearance(b)) > shoulder) return false;
+
+  const line = side > 0 ? g.lines - 1 : 0;
+  const distanceAlongEdge = (p: CmPoint) => side * p.x * sin + p.y * cos;
+  const from = distanceAlongEdge(a), to = distanceAlongEdge(b);
+  return [0.25, 0.5, 0.75].every(fraction => {
+    const sample = Math.floor((from + fraction * (to - from)) / g.dr);
+    if (sample < 0 || sample >= g.samples) return false;
+    const tissue = g.structure[line * g.samples + sample];
+    return tissue === Structure.AorticRoot || tissue === Structure.AorticValve;
+  });
+}
+
 function readPlaxAorticRoot(
   structure: Uint8Array,
   spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
@@ -860,6 +884,7 @@ function readPlaxAorticRoot(
       best = segFromRay(ox, oy, pAo.px, pAo.py, trimmed.s0, trimmed.s1);
     }
   }
+  if (best && rootContinuesAtSectorEdge(g, best)) clipped = true;
   return { segment: clipped ? null : best, clipped };
 }
 
