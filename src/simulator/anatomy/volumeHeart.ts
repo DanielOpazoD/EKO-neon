@@ -16,7 +16,7 @@
  */
 import { atlasMarks } from './atlasFrame';
 import { anchorsCached } from './anchors';
-import { rootRadiusAt } from './aorticValve';
+import { rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
 import { ROOT_EXCURSION } from './heartFrame';
 import { hingeHeight } from './mitralValve';
 import { makeSample } from './tissue';
@@ -153,6 +153,8 @@ export const APEX_SHARE = 0.85;
 /** Septal → lateral coordinate (cm) over which the base's descent goes from MAPSE (LV side) to TAPSE (RV free wall). */
 export const RV_DESCENT_FROM_CM = -1.5;
 export const RV_DESCENT_TO_CM = -3.5;
+/** Full longitudinal coupling across the native sinuses, then taper into adjacent tissue (annular radii). */
+export const CT_ROOT_RADII = [1.5, 2.25] as const;
 /** Voxels of each atrium's cavity over which the radial scale that gives its volume is solved. */
 const ATRIAL_SAMPLES = 4000;
 
@@ -193,6 +195,9 @@ export interface VolumeGpuData {
   raMidZ: number;
   /** Native tricuspid centre (x, y, z) and RV cavity tip (z), in anatomical cm at ED. */
   rvInlet: [number, number, number, number];
+  /** CT aortic hinge and radius, in local ED coordinates. Zero radius disables the root field. */
+  aorticHinge: [number, number, number, number];
+  aorticAxis: V3;
   /** Where the longitudinal stretch's ramp starts (the cavity's tip) and ends (the epicardial apex), cm (decision 362). */
   apicalRamp: [number, number];
 }
@@ -301,6 +306,15 @@ export function volumeHeart(
     AORTIC_VALVE_LABEL,
     ROOT_BLOOD,
   );
+  const hinge = aorticPlane?.centre;
+  const offset: V3 = hinge ? sub(hinge, F.origin) : [0, 0, 0];
+  const aorticHinge: [number, number, number, number] = [
+    dot(offset, F.ex), dot(offset, F.ey), dot(offset, F.ez), aorticPlane?.radius ?? 0,
+  ];
+  const rootReach = ROOT_ASC_T + CT_ROOT_RADII[1] * aorticHinge[3];
+  const aorticAxis: V3 = aorticPlane
+    ? [dot(aorticPlane.axis, F.ex), dot(aorticPlane.axis, F.ey), dot(aorticPlane.axis, F.ez)]
+    : [0, 0, 1];
   const pulmonaryPlane = takeValvePlane(
     vol.header,
     label,
@@ -826,12 +840,26 @@ export function volumeHeart(
       const s0 = sL + (sR - sL) * smooth(RV_DESCENT_FROM_CM, RV_DESCENT_TO_CM, x);
       // the cavity's stretch where the base descends by s0 (the septum and the RV side descend toward the tricuspid's)
       const lc = cavityLambda(s0, capLambda);
-      const zr =
+      let zr =
         z >= L || z <= roof
           ? z
           : z >= s0
             ? apicalStretchInverse(z - s0, lc, capLambda, zTip, L)
             : (z - s0) / (1 + s0 / -roof);
+      // The native root crosses the LV–RV descent gradient. Carry its sinuses with the
+      // aortic hinge, blending into the LVOT, adjacent myocardium and ascending aorta.
+      const rootZ = z - ROOT_EXCURSION * sL;
+      const dx = x - aorticHinge[0], dy = y - aorticHinge[1], dz = rootZ - aorticHinge[2];
+      const radius = aorticHinge[3];
+      if (radius > 0 && Math.abs(dz) < rootReach && Math.abs(dx) < rootReach) {
+        const axial = dx * aorticAxis[0] + dy * aorticAxis[1] + dz * aorticAxis[2];
+        if (axial > -radius && axial < ROOT_ASC_T + radius) {
+          const radial2 = Math.max(0, dx * dx + dy * dy + dz * dz - axial * axial) / (radius * radius);
+          const weight = (1 - smooth(CT_ROOT_RADII[0] ** 2, CT_ROOT_RADII[1] ** 2, radial2))
+            * smooth(-radius, 0, axial) * (1 - smooth(ROOT_STJ_T, ROOT_ASC_T + radius, axial));
+          zr += weight * (rootZ - zr);
+        }
+      }
       // the radial step keeps the cross-section's area times its height with the LV's stretch (the base's descent at the
       // mitral annulus). With the descent of each point the map shears where the descent turns toward the tricuspid's,
       // and the wall grew 2.6 % instead of 1.5 % by end systole (decision 363)
@@ -1322,6 +1350,8 @@ export function volumeHeart(
       hand,
       raMidZ: atria[1]!.z / Math.max(1, atria[1]!.n),
       rvInlet,
+      aorticHinge,
+      aorticAxis,
       atria: atria.flatMap((a2) => [a2.cx, a2.cy, a2.r, a2.n ? 1 : 0]),
       apicalRamp: [zTip, L],
     };
