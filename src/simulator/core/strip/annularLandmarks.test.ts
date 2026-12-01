@@ -125,6 +125,26 @@ test('TAPSE marks the same leading edge at its two extrema on one systole', () =
   assert(Math.abs(r.tapseCm - excursion) < 0.09);
 });
 
+test('a full lateral hinge cine guides a dim moving M-line but cannot produce TAPSE from stationary echoes', () => {
+  const samples = 480, depth = 16, ed = 11.8;
+  const hinge = (time: number) => ed - 1.7 * (1 - Math.cos(Math.PI *
+    Math.max(0, Math.min(1, (time - 1 - marks.ejectionStart) / (0.35 - marks.ejectionStart))))) / 2;
+  const measure = (amplitude: number) => {
+    const grey = new Uint8ClampedArray(samples * cols);
+    for (let c = 0; c < cols; c++) {
+      for (let s = 0; s < samples; s++) {
+        const z = (s + 0.5) * depth / samples;
+        grey[s * cols + c] = 18 + amplitude * bump(z, hinge(times[c]!) + 0.09, 0.09)
+          + 75 * bump(z, ed + 0.5, 0.13);
+      }
+    }
+    return autoMeasureTapse(grey, samples, cols, cols, cols, depth, ed, phases, times, marks, 'm-mode', hinge);
+  };
+  const moving = measure(32);
+  assert(moving.ok && moving.target === 'tapse' && Math.abs(moving.tapseCm - 1.7) < 0.12);
+  assert.equal(measure(0).ok, false);
+});
+
 test('one rising transmitral wave across atrial onset cannot yield an E/A ratio', () => {
   const settings = spectralDefaultsFor('pw');
   const { vMax, vMin } = spectralRange(settings);

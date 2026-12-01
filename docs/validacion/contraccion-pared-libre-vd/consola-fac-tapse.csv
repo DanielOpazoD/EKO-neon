@@ -1,0 +1,41 @@
+caso,anatomia,medicion,aceptada,lectura,mensaje
+normal-excellent-window,analytic,rv-2d,1,55%,VD: FEVD 69 % · CAF 55 % · Basal 3.8 cm.
+normal-excellent-window,analytic,tapse,1,2.14 cm,TAPSE: 2.14 cm.
+hfref-severe-mr,analytic,rv-2d,1,43%,VD: FEVD 57 % · CAF 43 % · Basal 4.2 cm.
+hfref-severe-mr,analytic,tapse,1,1.44 cm,TAPSE: 1.44 cm.
+inferior-rwma,analytic,rv-2d,1,52%,VD: FEVD 67 % · CAF 52 % · Basal 3.7 cm.
+inferior-rwma,analytic,tapse,1,2.12 cm,TAPSE: 2.12 cm.
+aortic-stenosis-severe,analytic,rv-2d,1,49%,VD: FEVD 64 % · CAF 49 % · Basal 3.7 cm.
+aortic-stenosis-severe,analytic,tapse,1,2.22 cm,TAPSE: 2.22 cm.
+hocm-sam,analytic,rv-2d,1,50%,VD: FEVD 65 % · CAF 50 % · Basal 3.6 cm.
+hocm-sam,analytic,tapse,1,2.08 cm,TAPSE: 2.08 cm.
+mvp-primary-mr,analytic,rv-2d,1,48%,VD: FEVD 62 % · CAF 48 % · Basal 3.3 cm.
+mvp-primary-mr,analytic,tapse,1,2.04 cm,TAPSE: 2.04 cm.
+pulmonary-hypertension-rv,analytic,rv-2d,1,31%,VD: FEVD 42 % · CAF 31 % · Basal 5.1 cm.
+pulmonary-hypertension-rv,analytic,tapse,1,1.50 cm,TAPSE: 1.50 cm.
+pericardial-effusion-tamponade,analytic,rv-2d,1,55%,VD: FEVD 70 % · CAF 55 % · Basal 3.5 cm.
+pericardial-effusion-tamponade,analytic,tapse,1,2.04 cm,TAPSE: 2.04 cm.
+aortic-regurgitation-severe,analytic,rv-2d,1,60%,VD: FEVD 75 % · CAF 60 % · Basal 3.6 cm.
+aortic-regurgitation-severe,analytic,tapse,1,2.40 cm,TAPSE: 2.40 cm.
+mitral-stenosis-severe,analytic,rv-2d,1,49%,VD: FEVD 63 % · CAF 49 % · Basal 3.9 cm.
+mitral-stenosis-severe,analytic,tapse,1,2.16 cm,TAPSE: 2.16 cm.
+normal-excellent-window,rodero,rv-2d,1,40%,VD: FEVD 53 % · CAF 40 % · Basal 3.9 cm.
+normal-excellent-window,rodero,tapse,1,1.80 cm,TAPSE: 1.80 cm.
+hfref-severe-mr,rodero,rv-2d,1,19%,VD: FEVD 27 % · CAF 19 % · Basal 4.3 cm.
+hfref-severe-mr,rodero,tapse,1,1.22 cm,TAPSE: 1.22 cm.
+inferior-rwma,rodero,rv-2d,1,34%,VD: FEVD 47 % · CAF 34 % · Basal 3.9 cm.
+inferior-rwma,rodero,tapse,1,1.76 cm,TAPSE: 1.76 cm.
+aortic-stenosis-severe,rodero,rv-2d,1,41%,VD: FEVD 55 % · CAF 41 % · Basal 3.7 cm.
+aortic-stenosis-severe,rodero,tapse,1,1.72 cm,TAPSE: 1.72 cm.
+hocm-sam,rodero,rv-2d,1,31%,VD: FEVD 43 % · CAF 31 % · Basal 3.9 cm.
+hocm-sam,rodero,tapse,1,1.72 cm,TAPSE: 1.72 cm.
+mvp-primary-mr,rodero,rv-2d,1,26%,VD: FEVD 37 % · CAF 26 % · Basal 3.2 cm.
+mvp-primary-mr,rodero,tapse,1,1.68 cm,TAPSE: 1.68 cm.
+pulmonary-hypertension-rv,rodero,rv-2d,1,31%,VD: FEVD 43 % · CAF 31 % · Basal 5.7 cm.
+pulmonary-hypertension-rv,rodero,tapse,1,1.00 cm,TAPSE: 1.00 cm.
+pericardial-effusion-tamponade,rodero,rv-2d,1,28%,VD: FEVD 39 % · CAF 28 % · Basal 3.4 cm.
+pericardial-effusion-tamponade,rodero,tapse,1,1.52 cm,TAPSE: 1.52 cm.
+aortic-regurgitation-severe,rodero,rv-2d,1,33%,VD: FEVD 45 % · CAF 33 % · Basal 3.8 cm.
+aortic-regurgitation-severe,rodero,tapse,1,1.78 cm,TAPSE: 1.78 cm.
+mitral-stenosis-severe,rodero,rv-2d,1,45%,VD: FEVD 60 % · CAF 45 % · Basal 4.2 cm.
+mitral-stenosis-severe,rodero,tapse,1,1.48 cm,TAPSE: 1.48 cm.

@@ -147,7 +147,24 @@ try {
       await page.mouse.move(6, 6);
       const chamber = action.startsWith('lv-') ? 'VI' : action === 'rv-2d' ? 'VD' : null;
       if (chamber && ok) {
+        const traces = chamber === 'VD'
+          ? page.locator('[aria-label="Trazados de la FAC del VD"]')
+          : page.locator('[aria-label="Trazados de Simpson"] > div').filter({ hasText: action.slice(3).toUpperCase() });
         for (const phase of ['TD', 'TS']) {
+          if (await traces.isVisible()) {
+            const trace = button(phase === 'TD' ? 'Telediástole' : 'Telesístole', traces);
+            const record = await trace.getAttribute('data-review-id');
+            await trace.click();
+            const dialog = page.getByRole('dialog');
+            await dialog.waitFor();
+            assert.ok(record && (await dialog.getAttribute('data-measurement-id')) === record);
+            assert.ok(Number(await dialog.getAttribute('data-frame-id')) > 0);
+            assert.ok(await dialog.locator('svg polygon[data-trace]').isVisible());
+            await dialog.screenshot({ path: join(output, id + '-' + action + '-' + phase + '.png') });
+            await button('Cerrar', dialog).click();
+            continue;
+          }
+          // Older baselines use direct cine frame buttons.
           const control = button(chamber + ' ' + phase);
           if (process.env.EKO_CAPTURE_BASELINE && !(await control.isVisible())) {
             console.log(id, action, phase, 'sin botón de revisión');

@@ -55,6 +55,7 @@ import {
   SEPTUM_GAP_MM,
   SEPTUM_MM,
   SEPTUM_REACH_MM,
+  sub,
   TRICUSPID_ANNULUS_MM,
   TRUNK_BLOOD,
   unit,
@@ -142,6 +143,9 @@ export const LV_BAND_CM: readonly [number, number] = [-1, 0];
 export const ATRIAL_BAND_CM: readonly [number, number] = [0.5, -0.5];
 /** Distances (over the RV's slice radius) over which the RV free wall's inward motion fades out. */
 export const RV_REACH: readonly [number, number] = [1.6, 2.4];
+// The regional inlet follows the tricuspid ring while the body and outflow empty.
+// Leave enough shortening in these latter regions to reach the case's pulmonary stroke volume.
+const MIN_RV_RADIAL_SCALE = 0.30;
 export const CAVITY_TIP_CM = 0.1;
 export const CAP_WALL_CM = 1;
 /** Share of the LV length beyond which the LV wall is the apex. */
@@ -187,6 +191,8 @@ export interface VolumeGpuData {
   /** Per atrium (left, right): axis centre x, y (cm), reach (cm), 1 when the volume has it. */
   atria: number[];
   raMidZ: number;
+  /** Native tricuspid centre (x, y, z) and RV cavity tip (z), in anatomical cm at ED. */
+  rvInlet: [number, number, number, number];
   /** Where the longitudinal stretch's ramp starts (the cavity's tip) and ends (the epicardial apex), cm (decision 362). */
   apicalRamp: [number, number];
 }
@@ -573,6 +579,12 @@ export function volumeHeart(
   };
   const lvC = centre(cnt.lv, sum.lvx, sum.lvy);
   const rvC = centre(cnt.rv, sum.rvx, sum.rvy);
+  const tvFromOrigin = sub(h.landmarks.tricuspid, M.o);
+  const tricuspidZ = k * dot(tvFromOrigin, M.ez);
+  const rvInlet: [number, number, number, number] = [
+    k * dot(tvFromOrigin, M.ex), k * dot(tvFromOrigin, M.ey), tricuspidZ,
+    rvMax[2] > tricuspidZ ? rvMax[2] : tricuspidZ + L,
+  ];
   for (const a2 of atria) {
     a2.cx = a2.x / Math.max(1, a2.n);
     a2.cy = a2.y / Math.max(1, a2.n);
@@ -784,7 +796,7 @@ export function volumeHeart(
         return atrialScaleFor(i, ratios[i]! / stretch);
       });
     if (!keptScales) atrialScaleBins.set(bin, atrialScales);
-    const rvRatio = Math.max(0.4, 1 - rvGain * (1 - pose.rvScale / ed.rvScale));
+    const rvRatio = Math.max(MIN_RV_RADIAL_SCALE, 1 - rvGain * (1 - pose.rvScale / ed.rvScale));
     return {
       sL,
       sR,
@@ -874,7 +886,8 @@ export function volumeHeart(
           py = cy + f * Math.sin(th);
         }
       }
-      // the RV free wall's inward motion (the model's RV scale) toward the RV's slice centre, outside the LV's reach
+      // The RV inflow follows the tricuspid ring. The anterior body and outflow shorten
+      // about the local slice centre, which lies well anterior to the lateral tricuspid hinge.
       if (wz > 0 && (rvRatio !== 1 || mp.rvCollapse > 0) && lvReach < 1) {
         const rcx = slice(zr, rvC.cx),
           rcy = slice(zr, rvC.cy),
@@ -883,13 +896,26 @@ export function volumeHeart(
           const d = Math.hypot(px - rcx, py - rcy) / rr;
           const w = wz * (1 - lvReach) * (1 - smooth(RV_REACH[0], RV_REACH[1], d));
           if (w > 0) {
-            const lat = (rcx - px) / rr,
-              ant = (py - rcy) / rr;
-            const side = smooth(-0.7, 0.35, lat + 0.32 * ant);
-            const base = smooth(-0.08, 0.1, zr / L) * (1 - smooth(0.43, 0.78, zr / L));
-            const sc = (1 + (rvRatio - 1) * w) * (1 - 0.45 * mp.rvCollapse * w * side * base);
-            px = rcx + (px - rcx) / sc;
-            py = rcy + (py - rcy) / sc;
+            const fromRingY = py - rvInlet[1];
+            const inflow = 1 - smooth(0, rr, fromRingY);
+            const body = smooth(tricuspidZ, tricuspidZ + 0.45 * (rvInlet[3] - tricuspidZ), zr);
+            const mobile = 1 - inflow * (1 - body);
+            const scale = 1 + (rvRatio - 1) * w * mobile;
+            // Preserve anteroposterior motion of the hinge relative to the descending valve plane.
+            const anchored = inflow * (1 - smooth(tricuspidZ, rvInlet[3], zr));
+            const pivotX = rcx + (rvInlet[0] - rcx) * anchored;
+            const inletY = rvInlet[1] + fromRingY * (1 - smooth(0, 0.5 * rr, fromRingY));
+            const pivotY = rcy + (inletY - rcy) * anchored;
+            if (mp.rvCollapse > 0) {
+              const lat = (rcx - px) / rr, ant = (py - rcy) / rr;
+              const side = smooth(-0.7, 0.35, lat + 0.32 * ant);
+              const base = smooth(-0.08, 0.1, zr / L) * (1 - smooth(0.43, 0.78, zr / L));
+              const collapse = 1 - 0.45 * mp.rvCollapse * w * side * base * mobile;
+              px = rcx + (px - rcx) / collapse;
+              py = rcy + (py - rcy) / collapse;
+            }
+            px = pivotX + (px - pivotX) / scale;
+            py = pivotY + (py - pivotY) / scale;
           }
         }
       }
@@ -966,7 +992,7 @@ export function volumeHeart(
         return n * step ** 3;
       };
       const target = volume() - ejection.strokeMl;
-      let lo = 0.4, hi = 1;
+      let lo = MIN_RV_RADIAL_SCALE, hi = 1;
       for (let i = 0; i < 8; i++) {
         const mid = (lo + hi) / 2;
         if (volume({ ...peak, rvRatio: mid }) < target) lo = mid;
@@ -1295,6 +1321,7 @@ export function volumeHeart(
       lvLength: L,
       hand,
       raMidZ: atria[1]!.z / Math.max(1, atria[1]!.n),
+      rvInlet,
       atria: atria.flatMap((a2) => [a2.cx, a2.cy, a2.r, a2.n ? 1 : 0]),
       apicalRamp: [zTip, L],
     };

@@ -86,86 +86,18 @@ export function autoMeasureTapse(
     }
     if (edCols.length < 2 || esCols.length < 2) continue;
 
-    const nS = sBot - sTop + 1;
-    const profEd = new Float64Array(nS);
-    const profEs = new Float64Array(nS);
-    for (let k = 0; k < nS; k++) {
-      const s = sTop + k;
-      let sumEd = 0;
-      for (const c of edCols) sumEd += grey[s * cols + c] ?? 0;
-      profEd[k] = sumEd / edCols.length;
-      let sumEs = 0;
-      for (const c of esCols) sumEs += grey[s * cols + c] ?? 0;
-      profEs[k] = sumEs / esCols.length;
-    }
-
-    const rad = Math.max(2, Math.round(0.12 / sampleCm));
-    const smEd = new Float64Array(nS);
-    const smEs = new Float64Array(nS);
-    for (let k = 0; k < nS; k++) {
-      const a = Math.max(0, k - rad);
-      const b = Math.min(nS - 1, k + rad);
-      let s1 = 0;
-      let s2 = 0;
-      for (let j = a; j <= b; j++) {
-        s1 += profEd[j]!;
-        s2 += profEs[j]!;
-      }
-      const inv = 1 / (b - a + 1);
-      smEd[k] = s1 * inv;
-      smEs[k] = s2 * inv;
-    }
-
-    const bgLo = 0;
-    const bgHi = Math.min(nS - 1, Math.max(2, Math.floor(0.55 / sampleCm)));
-    let bgSum = 0;
-    for (let k = bgLo; k <= bgHi; k++) bgSum += Math.min(smEd[k]!, smEs[k]!);
-    const bloodFloor = bgSum / (bgHi - bgLo + 1);
-    const edgeThr = Math.max(58, bloodFloor + 16);
-
-    const edLo = Math.max(0, Math.floor((validHint - 0.65 - rTopCm) / sampleCm));
-    const edHi = Math.min(nS - 1, Math.ceil((validHint + 0.35 - rTopCm) / sampleCm));
-    let bestEdPeakK = -1;
-    let bestEdScore = -Infinity;
-    for (let k = edLo; k <= edHi; k++) {
-      const r = (sTop + k + 0.5) * sampleCm;
-      const drop = Math.max(0, smEd[k]! - smEs[k]!);
-      const score = smEd[k]! * 0.65 + drop * 1.4 - Math.abs(r - validHint) * 18;
-      if (score > bestEdScore) {
-        bestEdScore = score;
-        bestEdPeakK = k;
-      }
-    }
-    if (bestEdPeakK < 0 || smEd[bestEdPeakK]! < edgeThr - 4) continue;
-    let edLeadK = bestEdPeakK;
-    const edLeadMin = Math.max(edLo, bestEdPeakK - Math.round(0.45 / sampleCm));
-    for (let j = bestEdPeakK - 1; j >= edLeadMin; j--) {
-      if (smEd[j]! >= edgeThr) edLeadK = j;
-      else break;
-    }
-    const bestEdK = Math.round(0.5 * (edLeadK + bestEdPeakK));
-    const edCm = (sTop + bestEdK + 0.5) * sampleCm;
-
-    const esLo = Math.max(0, Math.floor((edCm - 3.65 - rTopCm) / sampleCm));
-    const esHi = Math.min(nS - 1, Math.ceil((edCm - 0.2 - rTopCm) / sampleCm));
-    let bestEsK = -1;
-    for (let k = esLo; k <= esHi; k++) {
-      const rise = smEs[k]! - smEd[k]!;
-      if (smEs[k]! >= edgeThr && rise >= 6) {
-        let peakK = k;
-        const crestHi = Math.min(esHi, k + Math.round(0.3 / sampleCm));
-        for (let j = k + 1; j <= crestHi; j++) {
-          if (smEs[j]! > smEs[peakK]!) peakK = j;
-        }
-        bestEsK = Math.round(0.5 * (k + peakK));
-        break;
-      }
-    }
-    if (bestEsK < 0) continue;
-    const esCm = (sTop + bestEsK + 0.5) * sampleCm;
     const first = edCols[0]!;
     let last = first;
     while (last + 1 <= cand.c1 && stripPhase[last + 1]! <= Math.min(0.72, esPhase + 0.055)) last++;
+    const observed = annulus && Array.from({ length: last - first + 1 }, (_, x) =>
+      annulus(stripSampleTime[first + x]!));
+    const hinge = observed?.every((r): r is number => r !== undefined && Number.isFinite(r))
+      ? observed : undefined;
+    const seeds = annularBandSeeds(grey, cols, sTop, sBot, sampleCm, validHint, rTopCm, edCols, esCols);
+    // A continuous hinge on the co-acquired B-mode cine can guide a dim M-line.
+    // Both calipers still have to land on a moving echo in the actual M-mode strip.
+    const start = seeds ?? (hinge && [hinge[0]!, hinge[hinge.length - 1]!] as const);
+    if (!start) continue;
     const tracked = trackAnnularEdge(
       grey,
       samples,
@@ -175,13 +107,14 @@ export function autoMeasureTapse(
       sTop,
       sBot,
       sampleCm,
-      edCm,
-      esCm,
+      start[0],
+      start[1],
       stripPhase,
       stripSampleTime,
       phaseMarks.ejectionStart,
       esPhase,
-      annulus,
+      hinge,
+      !seeds,
     );
     if (tracked) {
       const { ed, es } = tracked;
@@ -205,8 +138,92 @@ export function autoMeasureTapse(
   };
 }
 
-/** Trace a single continuous blood-to-tissue interface. Phase-averaged profiles only seed
- * the search: both returned calipers lie on observed columns of the same moving ridge. */
+/** Peak estimates from the ED and ES profiles when the annular band is bright enough. */
+function annularBandSeeds(
+  grey: Uint8ClampedArray, cols: number, sTop: number, sBot: number, sampleCm: number,
+  validHint: number, rTopCm: number, edCols: number[], esCols: number[],
+): [number, number] | null {
+  const nS = sBot - sTop + 1;
+  const profEd = new Float64Array(nS);
+  const profEs = new Float64Array(nS);
+  for (let k = 0; k < nS; k++) {
+    const s = sTop + k;
+    let sumEd = 0;
+    for (const c of edCols) sumEd += grey[s * cols + c] ?? 0;
+    profEd[k] = sumEd / edCols.length;
+    let sumEs = 0;
+    for (const c of esCols) sumEs += grey[s * cols + c] ?? 0;
+    profEs[k] = sumEs / esCols.length;
+  }
+
+  const rad = Math.max(2, Math.round(0.12 / sampleCm));
+  const smEd = new Float64Array(nS);
+  const smEs = new Float64Array(nS);
+  for (let k = 0; k < nS; k++) {
+    const a = Math.max(0, k - rad);
+    const b = Math.min(nS - 1, k + rad);
+    let s1 = 0;
+    let s2 = 0;
+    for (let j = a; j <= b; j++) {
+      s1 += profEd[j]!;
+      s2 += profEs[j]!;
+    }
+    const inv = 1 / (b - a + 1);
+    smEd[k] = s1 * inv;
+    smEs[k] = s2 * inv;
+  }
+
+  const bgLo = 0;
+  const bgHi = Math.min(nS - 1, Math.max(2, Math.floor(0.55 / sampleCm)));
+  let bgSum = 0;
+  for (let k = bgLo; k <= bgHi; k++) bgSum += Math.min(smEd[k]!, smEs[k]!);
+  const bloodFloor = bgSum / (bgHi - bgLo + 1);
+  const edgeThr = Math.max(58, bloodFloor + 16);
+
+  const edLo = Math.max(0, Math.floor((validHint - 0.65 - rTopCm) / sampleCm));
+  const edHi = Math.min(nS - 1, Math.ceil((validHint + 0.35 - rTopCm) / sampleCm));
+  let bestEdPeakK = -1;
+  let bestEdScore = -Infinity;
+  for (let k = edLo; k <= edHi; k++) {
+    const r = (sTop + k + 0.5) * sampleCm;
+    const drop = Math.max(0, smEd[k]! - smEs[k]!);
+    const score = smEd[k]! * 0.65 + drop * 1.4 - Math.abs(r - validHint) * 18;
+    if (score > bestEdScore) {
+      bestEdScore = score;
+      bestEdPeakK = k;
+    }
+  }
+  if (bestEdPeakK < 0 || smEd[bestEdPeakK]! < edgeThr - 4) return null;
+  let edLeadK = bestEdPeakK;
+  const edLeadMin = Math.max(edLo, bestEdPeakK - Math.round(0.45 / sampleCm));
+  for (let j = bestEdPeakK - 1; j >= edLeadMin; j--) {
+    if (smEd[j]! >= edgeThr) edLeadK = j;
+    else break;
+  }
+  const bestEdK = Math.round(0.5 * (edLeadK + bestEdPeakK));
+  const edCm = (sTop + bestEdK + 0.5) * sampleCm;
+
+  const esLo = Math.max(0, Math.floor((edCm - 3.65 - rTopCm) / sampleCm));
+  const esHi = Math.min(nS - 1, Math.ceil((edCm - 0.2 - rTopCm) / sampleCm));
+  let bestEsK = -1;
+  for (let k = esLo; k <= esHi; k++) {
+    const rise = smEs[k]! - smEd[k]!;
+    if (smEs[k]! >= edgeThr && rise >= 6) {
+      let peakK = k;
+      const crestHi = Math.min(esHi, k + Math.round(0.3 / sampleCm));
+      for (let j = k + 1; j <= crestHi; j++) {
+        if (smEs[j]! > smEs[peakK]!) peakK = j;
+      }
+      bestEsK = Math.round(0.5 * (k + peakK));
+      break;
+    }
+  }
+  if (bestEsK < 0) return null;
+  const esCm = (sTop + bestEsK + 0.5) * sampleCm;
+  return [edCm, esCm];
+}
+
+/** Trace a single continuous blood-to-tissue interface across the observed M-mode columns. */
 function trackAnnularEdge(
   grey: Uint8ClampedArray,
   samples: number,
@@ -222,7 +239,8 @@ function trackAnnularEdge(
   time: Float64Array,
   ejectionStart: number,
   ejectionEnd: number,
-  annulus?: AnnularDepthAt,
+  reference: number[] | undefined,
+  requireMovingEdge: boolean,
 ) {
   const width = last - first + 1,
     height = bottom - top + 1;
@@ -258,14 +276,11 @@ function trackAnnularEdge(
     stationary[k] = 0.7 * Math.max(0, samplesAtDepth[Math.floor(samplesAtDepth.length / 5)]!);
   }
   let cineDepth: number[] | undefined;
-  if (annulus) {
-    const reference = Array.from({ length: width }, (_, x) => annulus(time[first + x]!));
-    if (reference.every((r): r is number => r !== undefined)) {
-      const offset = leadingEdgeOffset(edge, stationary, height, spacing, top, reference);
-      cineDepth = reference.map((r) => r + offset);
-      edSeed = cineDepth[0]!;
-      esSeed = cineDepth[width - 1]!;
-    }
+  if (reference) {
+    const offset = leadingEdgeOffset(edge, stationary, height, spacing, top, reference);
+    cineDepth = reference.map((r) => r + offset);
+    edSeed = cineDepth[0]!;
+    esSeed = cineDepth[width - 1]!;
   }
   const parents = new Int16Array(width * height);
   let previous = new Float64Array(height),
@@ -320,19 +335,22 @@ function trackAnnularEdge(
     path[x] = k;
     k = parents[x * height + k]!;
   }
+  let supported = 0;
   let ed = -1,
     es = -1;
   for (let x = 0; x < width; x++) {
     const k = path[x]!,
       ph = phase[first + x]!;
-    if (edge[x * height + k]! < 5) continue;
+    const contrast = edge[x * height + k]!;
+    if (contrast < 5 || (requireMovingEdge && contrast - stationary[k]! < 5)) continue;
+    supported++;
     if (ph <= ejectionStart && depth(k) - edSeed > 0.24) continue;
     if (Math.abs(k - path[Math.max(0, x - 1)]!) > 2 || Math.abs(k - path[Math.min(width - 1, x + 1)]!) > 2)
       continue;
     if (ph <= ejectionStart && (ed < 0 || k > path[ed]!)) ed = x;
     if (ph >= ejectionStart && (es < 0 || k < path[es]!)) es = x;
   }
-  if (ed < 0 || es <= ed) return null;
+  if (ed < 0 || es <= ed || (requireMovingEdge && supported < width * 0.4)) return null;
   const excursion = (path[ed]! - path[es]!) * spacing;
   if (excursion < 0.15 || excursion > 3.8) return null;
   return {

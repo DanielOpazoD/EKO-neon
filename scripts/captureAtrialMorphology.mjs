@@ -143,7 +143,7 @@ try {
               const rr = 60 / model.rhythm.heartRateBpm;
               const fac = side === 'fac';
               const outflow = side === 'tsvi' && view === 'plax';
-              const visual = side === 'visual';
+              const visual = side === 'visual' || side === 'rv-wall';
               // This independent 3D control is recorded only in the offline audit, after the 2D measurement.
               const geometry = outflow && anatomy === 'analytic' ? await Promise.all([
                 import('/src/simulator/anatomy/anchors.ts'), import('/src/simulator/anatomy/heartFrame.ts'),
@@ -245,7 +245,8 @@ try {
                     (view === 'plax' ? [['plax', {kind:'autoPlax'}]]
                       : view === 'a4c' || view === 'a2c' ? [
                         ['vi', {kind:'autoChamberVolume',chamber:'lv'}], ['ai',{kind:'autoLaVolume'}],
-                        ...(view === 'a4c' ? [['ad',{kind:'autoRaArea'}]] : [])]
+                        ...(view === 'a4c' ? [['ad',{kind:'autoRaArea'}]] : []),
+                        ...(side === 'rv-wall' && view === 'a4c' ? [['vd',{kind:'autoChamberVolume',chamber:'rv'}]] : [])]
                       : view === 'rv-focused' ? [['vd',{kind:'autoChamberVolume',chamber:'rv'}]] : [])
                       .map(([name, request]) => [name, core.request(request).result]))
                     : core.request(outflow ? {kind:'autoPlax'} : {kind:'autoChamberVolume',chamber:'rv'}).result;

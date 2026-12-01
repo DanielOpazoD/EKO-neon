@@ -31,6 +31,7 @@ uniform vec4 uVolAtria[2];          // cx, cy, reach, present
 uniform float uVolPeri;             // pericardium (cm)
 uniform vec4 uVolTwistProfile;      // base and apex (deg), LV fade (cm), apical share of the length
 uniform vec4 uVolRvShape;           // descent from, to (cm); RV reach fade from, to (over its radius)
+uniform vec4 uVolRvInlet;           // ED tricuspid centre (x, y, z), RV tip (z), cm
 uniform vec4 uVolBand;              // LV taper above the annulus (−1, 0), atrial band (0.5, −0.5) (cm)
 // the frame's motion
 uniform int uVolMotion;
@@ -177,11 +178,23 @@ vec4 volBackward(float x, float y, float z, bool leafletInterior) {
       float d = length(vec2(px - rcx, py - rcy)) / rr;
       float w = wz * (1.0 - lvReach) * (1.0 - volSmooth(uVolRvShape.z, uVolRvShape.w, d));
       if (w > 0.0) {
-        float side=volSmooth(-0.70,0.35,((rcx-px)+0.32*(py-rcy))/rr);
-        float base=volSmooth(-0.08,0.10,zr/L)*(1.0-volSmooth(0.43,0.78,zr/L));
-        float sc = (1.0 + (uVolRvRatio - 1.0) * w)*(1.0-0.45*uVolRightMotion.x*w*side*base);
-        px = rcx + (px - rcx) / sc;
-        py = rcy + (py - rcy) / sc;
+        float fromRingY = py - uVolRvInlet.y;
+        float inflow = 1.0 - volSmooth(0.0, rr, fromRingY);
+        float body = volSmooth(uVolRvInlet.z, mix(uVolRvInlet.z, uVolRvInlet.w, 0.45), zr);
+        float mobile = 1.0 - inflow * (1.0 - body);
+        float scale = 1.0 + (uVolRvRatio - 1.0) * w * mobile;
+        float anchored = inflow * (1.0 - volSmooth(uVolRvInlet.z, uVolRvInlet.w, zr));
+        float inletY = uVolRvInlet.y + fromRingY * (1.0 - volSmooth(0.0, 0.5 * rr, fromRingY));
+        vec2 pivot = mix(vec2(rcx, rcy), vec2(uVolRvInlet.x, inletY), anchored);
+        if (uVolRightMotion.x > 0.0) {
+          float side = volSmooth(-0.70, 0.35, ((rcx-px) + 0.32*(py-rcy)) / rr);
+          float base = volSmooth(-0.08, 0.10, zr/L) * (1.0 - volSmooth(0.43, 0.78, zr/L));
+          float collapse = 1.0 - 0.45 * uVolRightMotion.x * w * side * base * mobile;
+          px = rcx + (px-rcx) / collapse;
+          py = rcy + (py-rcy) / collapse;
+        }
+        px = pivot.x + (px - pivot.x) / scale;
+        py = pivot.y + (py - pivot.y) / scale;
       }
     }
   }
