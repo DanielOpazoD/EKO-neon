@@ -102,7 +102,12 @@ try {
           await page.mouse.move(8, 8);
           await page.locator('.display-wrap').screenshot({ path: join(output, 'area-ad-' + id + '.png') });
         }
-      } else if (id === 'normal-excellent-window') assert.equal(finalDepth, 16);
+      } else if (id === 'normal-excellent-window') {
+        // The four-chamber acquisition can deepen to include the atrial roof.
+        // The two-chamber control already fits at the starting depth.
+        if (view === 'a2c') assert.equal(finalDepth, initial);
+        else assert(finalDepth >= initial);
+      }
       if (side === 'la' && id === 'hfref-severe-mr') {
         assert(finalDepth > 16);
         if (view === 'a4c') {
