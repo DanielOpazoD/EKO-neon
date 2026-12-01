@@ -47,6 +47,12 @@ Se midieron por separado la distancia del cuerpo principal al anillo y la mayor 
 
 En los diez Rodero, la mayor diferencia entre la expulsión 3D y el objetivo del caso fue de 2,5 mL. En las mismas posiciones, el Simpson monoplano del VI y el área de la AI reprodujeron los valores de partida en todos los pares aceptados. Al recuperar la unión tricuspídea se pudo medir el área de la AD en nueve posiciones adicionales. En las 24 posiciones Rodero aceptadas antes y después, la diferencia absoluta mediana fue 0,01 cm² y la máxima 3,03 cm².
 
+## Comprobación desde la consola
+
+Al colocar el cursor M sobre el anillo del sano, el estimador inicial de TAPSE rechazaba la tira porque el eco medio de la sístole quedaba por debajo de su umbral de brillo. El cine simultáneo permitía seguir la inserción lateral en las 172 columnas de ese latido. Ahora su profundidad observada puede guiar la búsqueda cuando el eco es tenue. En ese caso se exige un borde móvil visible en la tira, con contraste en ambos extremos y a lo largo de al menos el 40 % de las columnas de la trayectoria evaluada. Un control con ecos estacionarios rechaza la medición incluso si se le proporciona una trayectoria del anillo.
+
+Desde la consola de producción se abrió el trazado correspondiente a telediástole y telesístole y se verificó el identificador del cuadro y su contorno. El TAPSE automático en Rodero fue de 1,80 cm en el sano y 1,00 cm en hipertensión pulmonar en esta corrida. [Lecturas de FAC y TAPSE desde la interfaz](contraccion-pared-libre-vd/consola-fac-tapse.csv)
+
 ## Reproducción
 
 El punto de partida es `04018e7`. El capturador se ejecuta desde la revisión corregida y recibe como segundo argumento la carpeta de la revisión que se quiere renderizar. La referencia se adquiere primero. Para reproducir exactamente el plano de un cine archivado, se pasa su carpeta de capturas mediante `EKO_REPLAY_CINE` al adquirir la referencia. El exportador requiere NumPy, SciPy, Pillow, Matplotlib y FFmpeg.
