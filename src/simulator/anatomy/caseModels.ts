@@ -73,6 +73,7 @@ export function buildCaseModels(caseDef: CaseDefinition, patient: PatientState):
     caseDef.hemodynamics,
     { outflow: caseOutflow(caseDef) },
   );
+  heart.referenceBeat = tables;
   const pulmonaryClosure = tables.timings.pulmonaryCloseS / tables.rrS;
   heart.rvReferenceEjection = { state: cycleStateAt(tables, pulmonaryClosure),
     strokeMl: -sampleTable(tables.rvVolumeChangeMl, pulmonaryClosure) };

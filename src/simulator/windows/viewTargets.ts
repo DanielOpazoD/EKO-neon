@@ -1,4 +1,5 @@
 import { extremeState, restAorticArch } from '@/simulator/anatomy/anchors';
+import { mitralShortAxisControl, type MitralImagingGeometry } from './mitralShortAxis';
 import { framePlaxAtrium } from './plaxAtrialFraming';
 import type { HeartClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { classifyHeart, computeHeartPose } from '@/simulator/anatomy/heartModel';
@@ -159,17 +160,17 @@ const APICAL_LUNG_TOLERANCE = 0.1;
  * thorax of each frame in free breathing, every view analysis solved its window again (A4C 29 ms on average against
  * 0.35 ms in expiration, suprasternal 30 against 0.25) and 12 s at the A4C preset left 433 solutions in them.
  */
-const canonicalSolutions = new WeakMap<HeartModel, WeakMap<ThoraxModel, Map<string, unknown>>>();
+const canonicalSolutions = new WeakMap<object, WeakMap<ThoraxModel, Map<string, unknown>>>();
 let canonicalSolves = 0;
 
 function canonicalSolution<T>(
-  heart: HeartModel,
+  anatomy: object,
   thorax: ThoraxModel,
   key: string,
   solve: () => T,
 ): T {
-  let byThorax = canonicalSolutions.get(heart);
-  if (!byThorax) canonicalSolutions.set(heart, (byThorax = new WeakMap()));
+  let byThorax = canonicalSolutions.get(anatomy);
+  if (!byThorax) canonicalSolutions.set(anatomy, (byThorax = new WeakMap()));
   let solutions = byThorax.get(thorax);
   if (!solutions) byThorax.set(thorax, (solutions = new Map()));
   if (solutions.has(key)) return solutions.get(key) as T;
@@ -683,7 +684,15 @@ export function canonicalControl(
   view: ViewTarget,
   heart: HeartModel,
   thorax: ThoraxModel,
+  volume?: MitralImagingGeometry,
 ): ProbeControl {
+  const beat = heart.referenceBeat;
+  if (view.id === 'psax-mv' && beat) {
+    return canonicalSolution(volume ?? heart, thorax, 'mitral-leaflets', () => {
+      const initial = aimedControl(view, heart, thorax);
+      return mitralShortAxisControl({ ...initial, grip: gripAt(initial) }, heart, thorax, beat, volume);
+    });
+  }
   if (view.id === 'a2c' || view.id === 'a5c') {
     const apical = canonicalControl(getViewTarget('a4c'), heart, thorax);
     return turnFromApicalFour(view.id, apical);
@@ -786,9 +795,12 @@ function aimedControl(view: ViewTarget, heart: HeartModel, thorax: ThoraxModel):
 }
 
 /** Canonical beam frame per (heart, thorax, view), cached: the pose a sonographer would reach for this anatomy. */
-export function canonicalBeam(view: ViewTarget, heart: HeartModel, thorax: ThoraxModel): BeamFrame {
-  return canonicalSolution(heart, thorax, `beam|${view.id}`, () =>
-    beamFrameFromPose(poseFromControl(thorax, canonicalControl(view, heart, thorax))),
+export function canonicalBeam(
+  view: ViewTarget, heart: HeartModel, thorax: ThoraxModel, volume?: MitralImagingGeometry,
+): BeamFrame {
+  const key = view.id === 'psax-mv' ? volume ?? heart : heart;
+  return canonicalSolution(key, thorax, `beam|${view.id}`, () =>
+    beamFrameFromPose(poseFromControl(thorax, canonicalControl(view, heart, thorax, volume))),
   );
 }
 
@@ -899,11 +911,12 @@ export function controlThroughCrux(
   heart: HeartModel,
   thorax: ThoraxModel,
   crux: Vec3 | null,
+  volume?: MitralImagingGeometry,
 ): ProbeControl {
   if (crux && (view.id === 'a2c' || view.id === 'a5c')) {
     return turnFromApicalFour(view.id, controlThroughCrux(getViewTarget('a4c'), heart, thorax, crux));
   }
-  const declared = canonicalControl(view, heart, thorax);
+  const declared = canonicalControl(view, heart, thorax, volume);
   if (!crux || view.id !== 'a4c') return declared;
   // the LV's long axis in the heart frame, as `apicalAxis` draws it, and two directions across it
   const apex = v3(0, 0, heart.lv.lengthCm);

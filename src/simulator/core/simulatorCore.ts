@@ -756,6 +756,7 @@ export class SimulatorCore {
       this.lastAnalysis = {
         ...analyzeView({
           heart: this.heart,
+          mitralGeometry: this.flow.anatomy,
           // The view's reference pose is the patient's at rest, the thorax the presets are solved against; the breath
           // reaches the analysis through the frame, whose transmission carries the lung sliding over the window. Given
           // the frame's thorax, rebuilt every frame in free breathing, each analysis solved the reference poses again

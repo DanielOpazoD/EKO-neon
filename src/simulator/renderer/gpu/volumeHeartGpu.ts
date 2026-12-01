@@ -217,6 +217,7 @@ export function volumeHeartGpu(vh: VolumeHeart, endDiastole: HeartPose): HeartVo
       if (mw) {
         gl.uniform4fv(u(gl, prog, 'uVolMv'), Float32Array.from(mw.sectors));
         gl.uniform4f(u(gl, prog, 'uVolMvC'), ...mw.centre);
+        gl.uniform2f(u(gl, prog, 'uVolMvCentreZ'), ...mw.centreHeights);
       }
     },
   };

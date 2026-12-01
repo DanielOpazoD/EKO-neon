@@ -24,6 +24,8 @@ const [
 assert(destination, 'Indica una carpeta de salida.');
 const quality = process.env.EKO_CINE_QUALITY || 'high';
 assert(['low', 'medium', 'high'].includes(quality), 'Calidad de adquisición desconocida.');
+const depthOverride = process.env.EKO_CINE_DEPTH_CM === undefined ? undefined : Number(process.env.EKO_CINE_DEPTH_CM);
+assert(depthOverride === undefined || (Number.isFinite(depthOverride) && depthOverride >= 6 && depthOverride <= 30), 'Profundidad fuera del intervalo del equipo.');
 const gainOverride = process.env.EKO_CINE_GAIN_DB;
 const gainDb = gainOverride === undefined ? undefined : Number(gainOverride);
 assert(gainDb === undefined || (Number.isFinite(gainDb) && Math.abs(gainDb) <= 30), 'Ganancia fuera del intervalo del equipo.');
@@ -73,7 +75,7 @@ try {
       ).split(',')) {
         const folder = join(out, id, anatomy, view);
         const data = await page.evaluate(
-          async ({ id, anatomy, view, replayControl, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles }) => {
+          async ({ id, anatomy, view, replayControl, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, depthOverride, lvotAngles }) => {
             const [catalog, sim, base, models, gpuFactory, pose, shapes, map] = await Promise.all([
               import('/src/cases/index.ts'),
               import('/src/simulator/core/simulatorCore.ts'),
@@ -96,7 +98,7 @@ try {
               imageFormation: 'lattice',
               rendererBackend: 'webgl2',
             });
-            const depth = view === 'a4c' ? Number(apicalDepthCm) : view === 'plax' ? 16 : 20;
+            const depth = depthOverride ?? (view === 'a4c' ? Number(apicalDepthCm) : view === 'plax' ? 16 : 20);
             input.settings = {
               ...input.settings,
               depthCm: depth,
@@ -346,7 +348,7 @@ try {
               gl.getExtension('WEBGL_lose_context')?.loseContext();
             }
           },
-          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, lvotAngles,
+          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, depthOverride, lvotAngles,
             replayControl: process.env.EKO_REPLAY_CINE
               ? JSON.parse(await readFile(join(process.env.EKO_REPLAY_CINE, id, anatomy, view, 'captura.json'), 'utf8')).ctrl : undefined },
         );

@@ -48,6 +48,7 @@ uniform int uVolMvOn;                // the mitral leaflets carried onto the CT'
 uniform uvec2 uVolLeftHosts;         // the left hosts, where they are carried
 uniform vec4 uVolMv[${MITRAL_SECTORS}];             // per sector: CT hinge radius and height, analytic radius and height (cm)
 uniform vec4 uVolMvC;                // the CT's centre (x, y) and the analytic valve's now
+uniform vec2 uVolMvCentreZ;           // mean native and analytic hinge heights at the axis
 uniform vec2 uVolMvFade;             // depth below the hinge over which the map fades (cm)
 uniform float uVolSL, uVolSR, uVolCapLambda, uVolAlpha, uVolTwist, uVolRoof, uVolRvRatio;
 uniform vec2 uVolAtrialScale;
@@ -130,7 +131,7 @@ float volLongBack(float z, float s0, float lc) {
   return zR - 2.0 * c / (lc + sqrt(lc * lc - 4.0 * a * c));
 }
 /** Where the tissue now at anatomical point (x, y, z) (cm) lay at end diastole; the twist that carried it in .w. */
-vec4 volBackward(float x, float y, float z) {
+vec4 volBackward(float x, float y, float z, bool leafletInterior) {
   float sL = uVolSL, sR = uVolSR, L = uVolL, roof = uVolRoof;
   float s0 = sL + (sR - sL) * volSmooth(uVolRvShape.x, uVolRvShape.y, x);
   float lc = volCavityLambda(s0);
@@ -158,7 +159,10 @@ vec4 volBackward(float x, float y, float z) {
     lvReach = 1.0 - volSmooth(rEpiNow, rEpiNow + uVolTwistProfile.z, rNow);
     float w = wz * lvReach;
     if (w > 0.0) {
-      float r = rNow + (sqrt(lz * rNow * rNow + A) - rNow) * w;
+      float remaining = max(1e-6, 1.0 - uVolAlpha);
+      float referenceRadius = leafletInterior && lz * rNow * rNow < remaining * re * re
+        ? rNow * sqrt(lz / remaining) : sqrt(lz * rNow * rNow + A);
+      float r = rNow + (referenceRadius - rNow) * w;
       float zeta = clamp(zr / L, 0.0, 1.0);
       rot = -uVolTwist * (uVolTwistProfile.x + (uVolTwistProfile.y - uVolTwistProfile.x) * zeta) * w;
       float th = atan(dy, dx) + rot;
@@ -232,9 +236,11 @@ vec3 volMitralWarp(vec3 r, vec3 h) {
   int a = int(mod(i0, float(${MITRAL_SECTORS})));
   int b = (a + 1) % ${MITRAL_SECTORS};
   vec4 sct = mix(uVolMv[a], uVolMv[b], fr);
-  float depth = r.z - sct.y;
+  float r2 = min(1.0, dot(d, d) / (sct.x * sct.x));
+  vec2 hingeZ = mix(uVolMvCentreZ, sct.yw, r2 * (2.0 - r2));
+  float depth = r.z - hingeZ.x;
   float wt = depth <= uVolMvFade.x ? 1.0 : depth >= uVolMvFade.y ? 0.0 : (uVolMvFade.y - depth) / (uVolMvFade.y - uVolMvFade.x);
-  vec3 q = vec3(uVolMvC.zw + d * (sct.z / sct.x), r.z + sct.w - sct.y);
+  vec3 q = vec3(uVolMvC.zw + d * (sct.z / sct.x), r.z + hingeZ.y - hingeZ.x);
   return wt * q + (1.0 - wt) * h;
 }
 /** The analytic heart's great vessels alone (greatVessels.ts classifyGreatVessels, decision 372). */
@@ -252,17 +258,18 @@ bool classifyGreatVessels(vec3 p, inout Sample s) {
   return false;
 }
 
+vec4 volReference(vec3 pH, bool leafletInterior) {
+  if (uVolMotion != 1) return vec4(pH, 0.0);
+  vec3 d = pH - uVolFO;
+  vec4 b = volBackward(dot(d, uVolFX), dot(d, uVolFY), dot(d, uVolFZ), leafletInterior);
+  return vec4(uVolFO + b.x * uVolFX + b.y * uVolFY + b.z * uVolFZ, -b.w);
+}
 bool classifyVolumeHeart(vec3 pH, inout Sample s) {
   s.segment = 0;
   s.transmural = -1.0;
-  vec3 ref = pH;
-  float normalTwist = 0.0;
-  if (uVolMotion == 1) {
-    vec3 d = pH - uVolFO;
-    vec4 b = volBackward(dot(d, uVolFX), dot(d, uVolFY), dot(d, uVolFZ));
-    ref = uVolFO + b.x * uVolFX + b.y * uVolFY + b.z * uVolFZ;
-    normalTwist = -b.w;
-  }
+  vec4 native = volReference(pH, false);
+  vec3 ref = native.xyz;
+  float normalTwist = native.w;
   vec3 dr = ref - uVolFO;
   vec3 a = vec3(dot(dr, uVolFX), dot(dr, uVolFY), dot(dr, uVolFZ)) / uVolK;
   vec3 f = volGrid(a);
@@ -317,7 +324,7 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
     // the mitral leaflets and their chords carried onto the CT's annulus (decision 374)
     vec3 qp = aortic ? uVolAoM * ref + uVolAoO
       : pulmonary ? uVolPvM * ref + uVolPvO
-      : uVolMvOn == 1 && volHas(uVolLeftHosts, l) ? volMitralWarp(ref, pH) : pH;
+      : uVolMvOn == 1 && volHas(uVolLeftHosts, l) ? volMitralWarp(volReference(pH, true).xyz, pH) : pH;
     if (classifyHeart(qp, s2) &&
         (aortic ? s2.structure == S_AV
                 : pulmonary ? s2.structure == S_PV

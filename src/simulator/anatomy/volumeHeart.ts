@@ -801,6 +801,7 @@ export function volumeHeart(
   };
   const backward = (
     mp: MotionParams,
+    leafletInterior = false,
   ): ((x: number, y: number, z: number, out: ReferencePoint) => void) => {
     const { sL, sR, lambda, capLambda, alpha, twist, roof, atrialScales, rvRatio } = mp;
     /** The longitudinal stretch at reference height zr (decision 362): the cavity's lc, then the cap's ramp to the apex. */
@@ -856,7 +857,14 @@ export function volumeHeart(
         lvReach = 1 - smooth(rEpiNow, rEpiNow + LV_FADE_CM, rNow);
         const w = wz * lvReach;
         if (w > 0) {
-          const r = rNow + (Math.sqrt(lz * rNow * rNow + A) - rNow) * w;
+          // The incompressible *wall* maps the current endocardium to re. Inside it
+          // scale the cavity radius to the same boundary. Extending the wall law to
+          // the axis skipped an entire disc of the ED valve and subvalvular apparatus.
+          const remaining = Math.max(1e-6, 1 - alpha);
+          const referenceRadius = leafletInterior && lz * rNow * rNow < remaining * re * re
+            ? rNow * Math.sqrt(lz / remaining)
+            : Math.sqrt(lz * rNow * rNow + A);
+          const r = rNow + (referenceRadius - rNow) * w;
           const zeta = Math.min(1, Math.max(0, zr / L));
           rot = -twist * (TWIST_BASE_DEG + (TWIST_APEX_DEG - TWIST_BASE_DEG) * zeta) * w;
           const th = Math.atan2(dy, dx) + rot;
@@ -1044,9 +1052,9 @@ export function volumeHeart(
   };
 
   const classifier = (options: VolumeHeartOptions = {}): HeartClassifier => {
-    const back = options.motion
-      ? toReference(options.motion.pose, options.motion.endDiastole)
-      : null;
+    const motion = options.motion && motionParams(options.motion.pose, options.motion.endDiastole);
+    const back = motion && backward(motion);
+    const leafletBack = motion && options.apparatus && backward(motion, true);
     const cur: V3 = [0, 0, 0],
       refH: V3 = [0, 0, 0];
     const ref: ReferencePoint = { x: 0, y: 0, z: 0, twist: 0 };
@@ -1160,9 +1168,17 @@ export function volumeHeart(
           const w = aortic ? warp!.m : pulmonary ? pWarp!.m : [];
           const wo = aortic ? warp!.o : pulmonary ? pWarp!.o : [0, 0, 0];
           // the mitral leaflets and their chords carried onto the CT's annulus (decision 374)
-          if (!aortic && !pulmonary && mWarp && LEFT_HOSTS.has(l))
-            mitralWarpPoint(mWarp, rx, ry, rz, hx, hy, hz, mq);
-          else {
+          if (!aortic && !pulmonary && mWarp && LEFT_HOSTS.has(l)) {
+            if (leafletBack) {
+              leafletBack(...cur, ref);
+              toHeartPoint(ref, refH);
+            } else {
+              refH[0] = hx;
+              refH[1] = hy;
+              refH[2] = hz;
+            }
+            mitralWarpPoint(mWarp, ...refH, hx, hy, hz, mq);
+          } else {
             mq[0] = hx;
             mq[1] = hy;
             mq[2] = hz;
@@ -1385,6 +1401,8 @@ export function volumeHeart(
     if (!mitralRing) return null;
     const mv = pose.valves.mitral;
     const sectors = new Float64Array(4 * MITRAL_SECTORS);
+    let nativeZ = 0;
+    let analyticZ = 0;
     for (let t = 0; t < MITRAL_SECTORS; t++) {
       const a = -Math.PI + ((t + 0.5) * 2 * Math.PI) / MITRAL_SECTORS;
       const dx = Math.cos(a),
@@ -1398,32 +1416,50 @@ export function volumeHeart(
       sectors[4 * t + 1] = mitralRing.height[t]!;
       sectors[4 * t + 2] = r;
       sectors[4 * t + 3] = mv.cz + hingeHeight(mv.R, mv.D, mv.saddle, mv.lift, u, v);
+      nativeZ += sectors[4 * t + 1]!;
+      analyticZ += sectors[4 * t + 3]!;
     }
-    return { sectors, centre: [mitralRing.cx, mitralRing.cy, mv.cx, mv.cy] };
+    return {
+      sectors,
+      centre: [mitralRing.cx, mitralRing.cy, mv.cx, mv.cy],
+      centreHeights: [nativeZ / MITRAL_SECTORS, analyticZ / MITRAL_SECTORS],
+    };
   };
 
   const mitralImagingPoint = (pose: HeartPose, point: V3): V3 => {
     const warp = mitralWarp(pose);
     if (!warp) return point;
-    const back = toReference(pose, endDiastole),
+    const back = backward(motionParams(pose, endDiastole), true),
       cur: V3 = [...point],
       local: V3 = [0, 0, 0],
       refH: V3 = [0, 0, 0],
       mapped: V3 = [0, 0, 0];
     const ref: ReferencePoint = { x: 0, y: 0, z: 0, twist: 0 };
-    // Invert the same two maps used to draw the free edges, once per phase.
-    for (let i = 0; i < 32; i++) {
-      toAnat(cur[0], cur[1], cur[2], local);
-      back(local[0], local[1], local[2], ref);
+    // The CT-to-leaflet radial scale varies around the native ring. Backtrack
+    // when the trial step crosses the solution on the narrow posterior side.
+    const residual = (p: V3): V3 => {
+      toAnat(...p, local);
+      back(...local, ref);
       toHeartPoint(ref, refH);
-      mitralWarpPoint(warp, ...refH, ...cur, mapped);
-      const dx = point[0] - mapped[0],
-        dy = point[1] - mapped[1],
-        dz = point[2] - mapped[2];
-      if (Math.hypot(dx, dy, dz) < 0.002) break;
-      cur[0] += 0.6 * dx;
-      cur[1] += 0.6 * dy;
-      cur[2] += 0.6 * dz;
+      mitralWarpPoint(warp, ...refH, ...p, mapped);
+      return [point[0] - mapped[0], point[1] - mapped[1], point[2] - mapped[2]];
+    };
+    let delta = residual(cur);
+    let error = Math.hypot(...delta);
+    let step = 0.6;
+    for (let i = 0; i < 64 && error > 0.002; i++) {
+      const trial: V3 = [cur[0] + step * delta[0], cur[1] + step * delta[1], cur[2] + step * delta[2]];
+      const next = residual(trial);
+      const nextError = Math.hypot(...next);
+      if (nextError < error) {
+        [cur[0], cur[1], cur[2]] = trial;
+        delta = next;
+        error = nextError;
+        step = Math.min(0.6, 1.25 * step);
+      } else {
+        step *= 0.5;
+        if (step < 0.001) break;
+      }
     }
     return cur;
   };

@@ -10,6 +10,7 @@ import {
   heartRootAxis,
   heartToTorso,
 } from '@/simulator/anatomy/heartModel';
+import type { MitralImagingGeometry } from '@/simulator/windows/mitralShortAxis';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import type { BeamFrame, ProbeControl } from '@/simulator/probe/pose';
 import { beamFrameFromPose, manipulateProbe, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
@@ -198,6 +199,7 @@ function testLandmark(
 
 export interface AnalyzeInput {
   heart: HeartModel;
+  mitralGeometry?: MitralImagingGeometry;
   /**
    * The patient's thorax at rest, as `buildCaseModels` made it with the heart: the reference poses (the canonical plane
    * and beam, the manipulation hints) are resolved against it. Whatever the breath does to the image reaches the
@@ -350,7 +352,7 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
     const plane = canonicalPlane(view, heart, input.thorax);
     // similarity is measured against the pose an expert can actually reach from this window in this
     // synthetic thorax (canonical beam); obliquity vs the ideal anatomical plane is reported separately
-    const canon = canonicalBeam(view, heart, input.thorax);
+    const canon = canonicalBeam(view, heart, input.thorax, input.mitralGeometry);
     const planeAngle = radToDeg(Math.acos(Math.min(1, Math.abs(dot(canon.normal, beam.normal)))));
     // in-plane rotation: compare the lateral axis with the canonical pose's lateral axis projected on the current plane
     const rightProj = normalize(
@@ -554,6 +556,7 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
       a.planeAngleDeg ?? 0,
       a.inPlaneRotationDeg ?? 0,
       a.offsetCm ?? 0,
+      canonicalBeam(view, heart, input.thorax, input.mitralGeometry),
     ),
   );
   if (shadowFraction > 0.35)
@@ -625,9 +628,9 @@ function poseError(
   heart: HeartModel,
   thorax: ThoraxModel,
   c: ProbeControl,
+  canon: BeamFrame,
 ): number {
   const plane = canonicalPlane(view, heart, thorax);
-  const canon = canonicalBeam(view, heart, thorax);
   const beam = beamFrameFromPose(poseFromControl(thorax, c));
   const e1 = Math.acos(Math.min(1, Math.abs(dot(canon.normal, beam.normal))));
   const rightProj = normalize(
@@ -648,10 +651,11 @@ export function poseHints(
   planeAngleDeg: number,
   inPlaneDeg: number,
   offsetCm: number,
+  canon = canonicalBeam(view, heart, thorax),
 ): string[] {
   const hints: string[] = [];
   if (planeAngleDeg < 8 && inPlaneDeg < 10 && offsetCm < 1.2) return hints;
-  const base = poseError(view, heart, thorax, c);
+  const base = poseError(view, heart, thorax, c, canon);
   const moves: {
     label: (d: number) => string;
     apply: (d: number) => ProbeControl;
@@ -691,7 +695,7 @@ export function poseHints(
   for (const m of moves) {
     for (const sgn of [1, -1]) {
       const d = sgn * m.step;
-      const e = poseError(view, heart, thorax, m.apply(d));
+      const e = poseError(view, heart, thorax, m.apply(d), canon);
       if (e < base - 0.01) results.push({ gain: base - e, text: m.label(d) });
     }
   }
