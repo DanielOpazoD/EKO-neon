@@ -1096,9 +1096,9 @@ async function adaptStripForMeasurement(
       return 'La adquisición cambió durante el ajuste. Repite la medición.';
     const setup = recommendation?.kind === 'autoStripScale' ? recommendation.setup : null;
     if (!setup && target !== 'tapse') return null;
-    // Once a calibrated sweep contains the incoming envelope, an opposite
+    // Once a calibrated sweep contains the target envelope, an opposite
     // regurgitant return on the next beat must not restart the adjustment.
-    if (target === 'mitral-mean-gradient' && attempt > 0 && setup?.fits && setup.currentFits) return null;
+    if ((target === 'mitral-mean-gradient' || target === 'aortic') && attempt > 0 && setup?.fits && setup.currentFits) return null;
     const spatialDepth =
       target === 'tapse'
         ? clampSettings({ ...state.settings, depthCm: 2 * Math.ceil((state.gateDepthCm + 2.5) / 2) })

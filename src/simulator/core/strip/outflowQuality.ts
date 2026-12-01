@@ -38,8 +38,12 @@ export function checkAorticEnvelope(
   const bin = (vMax - vMin) / SPECTRAL_BINS;
   const vmax = velocities.reduce((peak, v) => Math.max(peak, Math.abs(v)), 0);
   const minRun = Math.max(2, Math.ceil(0.01 / secondsPerColumn));
+  const minCrestColumns = Math.max(3, Math.ceil(0.02 / secondsPerColumn));
   const edgeFloor = cwEnvelopeThreshold(0, settings);
   let borderRun = 0;
+  let lastProximalCrest = -2;
+  let crestRun = 0;
+  let sustainedProximalCrest = false;
   let apexCount = 0,
     proximalCount = 0,
     atrialCount = 0,
@@ -72,7 +76,17 @@ export function checkAorticEnvelope(
     const speed = Math.abs(v);
     apexCount++;
     // A material competing jet must support the measured high-velocity edge over several samples.
-    if (proximal >= 1.5 && proximal >= 0.75 * speed && proximal >= 0.8 * aorta) proximalCount++;
+    if (proximal >= 1.5 && proximal >= 0.75 * speed && proximal >= 0.8 * aorta) {
+      proximalCount++;
+      // A broad aortic shoulder can surround a short crest shared with the LVOT. Clicks, gaps
+      // and samples on the other side of the baseline cannot establish continuous support.
+      if (speed >= 0.9 * vmax) {
+        const consecutive = i === lastProximalCrest + 1 && v * velocities[i - 1]! > 0;
+        crestRun = consecutive ? crestRun + 1 : 1;
+        lastProximalCrest = i;
+        if (crestRun >= minCrestColumns) sustainedProximalCrest = true;
+      }
+    }
     if (atrium >= 1.5 && atrium >= 0.75 * speed && atrium >= 0.8 * aorta) atrialCount++;
     if (aorta < 0.55 * speed) unsupportedCount++;
   }
@@ -84,7 +98,7 @@ export function checkAorticEnvelope(
       message:
         'La línea CW recoge un chorro sistólico en la aurícula izquierda. Comprueba el origen con color y reorienta el cursor por la válvula aórtica.',
     };
-  if (proximalCount >= needed)
+  if (proximalCount >= needed || sustainedProximalCrest)
     return {
       ok: false,
       reason: 'subvalvular-flow',

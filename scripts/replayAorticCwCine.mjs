@@ -75,11 +75,26 @@ try {
               frames = [],
               times = [],
               beats = new Map();
+            const audit = rec.auditSites ? await import('/scripts/aorticCwSiteProfile.mjs') : null;
+            const profiles = [];
+            const modality = rec.auditSites?.modality ?? 'cw';
             try {
               if (rec.anatomy === 'rodero') await core.roderoReady();
+              // Start the spectral strip in late diastole of the preceding cycle. Exactly one complete
+              // ejection is then eligible when the blinded comparison asks both tracers about beat 1.
+              if (audit) {
+                if (rec.anatomy !== 'rodero') throw Error('El perfil de tejidos requiere el volumen Rodero');
+                let ready = false;
+                for (let step = 0; step < 150 && !ready; step++) {
+                  const f = core.step(1 / 24);
+                  ready = f?.beatIndex === 0 && f.phase >= 0.72;
+                  f?.bitmap?.close();
+                }
+                if (!ready) throw Error('Falta la diástole previa a la adquisición');
+              }
               core.setInput({
                 ...input,
-                modality: 'cw',
+                modality,
                 spectral: rec.spectral,
                 gateDepthCm: rec.depth,
                 cursorThetaRad: rec.cursor + (offset * Math.PI) / 180,
@@ -93,6 +108,21 @@ try {
                 const b = f.beatIndex,
                   start = f.timeS - f.phase * f.rrS;
                 beats.set(b, { start, rr: f.rrS, marks: f.acquisition.phaseMarks });
+                const marks = f.acquisition.phaseMarks;
+                if (audit && b === 1 && f.phase >= marks.ejectionStart && f.phase <= marks.ejectionEnd) {
+                  const frame = core.cine.newest;
+                  const theta = f.acquisition.cursorThetaRad;
+                  if (profiles.at(-1)?.frameId !== frame.frameId) {
+                    const sample = audit.sampleNativeOutflow(frame, theta);
+                    if (offset === 0 && rec.auditSites.pwGateSteeringDeg) {
+                      sample.neighborRays = rec.auditSites.pwGateSteeringDeg.map((deg) => ({
+                        deg,
+                        profile: audit.sampleNativeOutflow(frame, theta + (deg * Math.PI) / 180).profile,
+                      }));
+                    }
+                    profiles.push(sample);
+                  }
+                }
                 const chosen =
                   b === 1 && f.phase >= Math.max(0.66, f.acquisition.phaseMarks.ejectionEnd + 0.15);
                 if (chosen && !still) {
@@ -103,7 +133,15 @@ try {
                       0,
                       0,
                     );
-                  const result = core.request({ kind: 'autoTraceBeat', outflow: 'aortic' }).result;
+                  const result = core.request({
+                    kind: 'autoTraceBeat',
+                    outflow: modality === 'cw' ? 'aortic' : undefined,
+                  }).result;
+                  const unrestricted = audit
+                    ? (modality === 'cw' ? core.request({ kind: 'autoTraceBeat' }).result : result)
+                    : undefined;
+                  if (audit && [result, unrestricted].some((v) => v.ok && v.beatIndex !== b))
+                    throw Error('Trazado fuera del latido elegido');
                   const strip = f.strip,
                     beat = result.ok ? result.beatIndex : b,
                     clock = beats.get(beat);
@@ -151,6 +189,13 @@ try {
                     phase: f.phase,
                     rrS: clock.rr,
                     result,
+                    ...(audit && {
+                      modality, unrestricted, profiles,
+                      bloodSites: audit.bloodSites,
+                      sources: modality === 'cw' ? audit.cwSourceColumns(core, b, marks) : undefined,
+                      gateDepthCm: f.acquisition.gateDepthCm,
+                      marks,
+                    }),
                     image: beatImage.toDataURL('image/png').split(',')[1],
                     full: raw.toDataURL('image/png').split(',')[1],
                   };
@@ -161,7 +206,7 @@ try {
                     name: rec.view.toUpperCase(),
                     offset,
                     title: rec.caseId,
-                    caption: 'CW aórtico',
+                    caption: rec.auditSites?.caption ?? 'CW aórtico',
                   });
                   frames.push(movie.toDataURL('image/jpeg', 0.84).split(',')[1]);
                   times.push([f.frameId, f.timeS, f.phase]);

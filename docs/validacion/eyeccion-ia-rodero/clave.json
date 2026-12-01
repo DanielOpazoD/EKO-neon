@@ -1,0 +1,19 @@
+{
+  "C1": "a3c-periferia/aortic-regurgitation-severe/rodero/0-latido.png",
+  "C2": "a5c-centro/aortic-regurgitation-severe/rodero/14-latido.png",
+  "C3": "a5c-periferia/aortic-regurgitation-severe/rodero/0-latido.png",
+  "C4": "a3c-cercano/aortic-regurgitation-severe/rodero/0-latido.png",
+  "C5": "a3c-centro/aortic-regurgitation-severe/rodero/14-latido.png",
+  "C6": "a3c-centro/aortic-regurgitation-severe/rodero/0-latido.png",
+  "C7": "a5c-centro/aortic-regurgitation-severe/rodero/0-latido.png",
+  "C8": "a5c-cercano/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S1": "a3c-pw-local-proximal/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S2": "a3c-localizado/aortic-regurgitation-severe/rodero/14-latido.png",
+  "S3": "a3c-pw-proximal/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S4": "a3c-pw-local-subanular/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S5": "a5c-pw-proximal/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S6": "a3c-pw-subanular/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S7": "a3c-localizado/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S8": "a3c-pw-local-raiz/aortic-regurgitation-severe/rodero/0-latido.png",
+  "S9": "a5c-pw-subanular/aortic-regurgitation-severe/rodero/0-latido.png"
+}

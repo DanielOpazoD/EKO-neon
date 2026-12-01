@@ -87,6 +87,7 @@ function scaleOnStrip(
         marks,
         start,
         end,
+        state.cwOrigins,
       )
     : null;
 }

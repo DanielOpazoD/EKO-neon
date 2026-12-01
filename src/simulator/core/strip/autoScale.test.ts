@@ -3,6 +3,7 @@ import test from 'node:test';
 import { DEFAULT_COLOR } from '@/simulator/doppler/color/colorDoppler';
 import { spectralDefaultsFor, type SpectralModality } from '@/simulator/doppler/spectral/spectrum';
 import { receivedVelocityRange, recommendStripScale, scaleForRange } from './autoScale';
+import { CwSite } from './outflowQuality';
 import { effectiveSpectralSettings, type AcquiredStripCalibration } from './stripCalibration';
 
 function capture(modality: SpectralModality, scaleMps: number, gateDepthCm = 11): AcquiredStripCalibration {
@@ -78,5 +79,35 @@ test('mitral CW requires the incoming envelope to fit even when the opposite ret
     assert.equal(fit()?.currentFits, true);
     c.spectral = { ...c.spectral, scaleMps: 0.4, baselineShiftMps: 0 };
     assert.equal(fit()?.currentFits, false);
+  }
+});
+
+test('aortic CW scales the recorded ejection when a strong regurgitant return travels in the opposite direction', () => {
+  const phases = Float32Array.from([0.09, 0.12, 0.16, 0.18, 0.2, 0.22, 0.24, 0.28, 0.33, 0.37, 0.6, 0.7]);
+  const times = Float64Array.from(phases, (_, i) => 1 + 0.01 * i);
+  const marks = { ejectionStart: 0.08, ejectionEnd: 0.38, endSystole: 0.38, mitralOpen: 0.44, eEnd: 0.72, aStart: 0.8, aPeak: 0.86, aEnd: 0.99, hasAWave: true };
+  for (const ejectionSide of [0, 1]) {
+    const other = 1 - ejectionSide;
+    const ranges = Float32Array.from({length: 2 * phases.length}, (_, i) =>
+      (i % 2 ? 1 : -1) * (i % 2 === ejectionSide ? 1.72 : 4.8));
+    const sites = Array.from(phases, phase => {
+      const s = new Float32Array(17);
+      if (phase < marks.ejectionEnd) s[CwSite.Aorta + ejectionSide] = 1.68;
+      else s[CwSite.AorticRegurgitation + other] = 4.8;
+      return s;
+    });
+    for (const invert of [false,true]) {
+      const c = capture('cw',1.25);
+      c.spectral = { ...c.spectral, invert, baselineShiftMps: (ejectionSide === 1) !== invert ? 0.975 : -0.975 };
+      const fit = () => recommendStripScale('aortic', c, ranges, phases, times, marks, 0, times.length-1, sites);
+      assert.equal(fit()?.currentFits, true);
+      assert.ok(fit()!.scaleMps < 2);
+      c.spectral = { ...c.spectral, scaleMps: 0.5, baselineShiftMps: 0 };
+      assert.equal(fit()?.currentFits, false);
+      assert.equal(fit()?.fits, true);
+    }
+    const c = capture('cw', 1.25);
+    sites.forEach(s => { s[CwSite.Aorta + other] = s[CwSite.Aorta + ejectionSide]!; });
+    assert.equal(recommendStripScale('aortic',c,ranges,phases,times,marks,0,times.length-1,sites)?.currentFits, false);
   }
 });
