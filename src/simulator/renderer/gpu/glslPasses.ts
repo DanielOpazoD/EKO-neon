@@ -117,7 +117,7 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
   vec3 dirH = vec3(dot(dirT, ex), dot(dirT, ey), dot(dirT, ez));
   vec3 perpH = vec3(dot(perpT, ex), dot(perpT, ey), dot(perpT, ez));
   float sc = SPATIAL_COMP;
-  float scAlpha = sc * 0.24434609527920614;
+  float scAlpha = sc * COMPOUND_STEER_RAD;
   float scCos = cos(scAlpha), scSin = sin(scAlpha);
   vec3 dirTP = dirT * scCos + perpT * scSin;
   vec3 dirTM = dirT * scCos - perpT * scSin;
@@ -242,7 +242,12 @@ ${GLSL_PASS_A_ECHO}
   // two-way amplitude loss integrated over the sample's length for every tissue, bone and habitus chest-wall excess included
   float wallExtraDb = (!inHeart && (s.tissue == T_FAT || s.tissue == T_MUSCLE)) ? CHEST_WALL_ATTEN_DB * WINDOW_ATTEN : 0.0;
   float attenNp = ATTEN_NP_PER_DB * (props.z + wallExtraDb + calciumAttenDb(s.extra)) * F_ATTEN * dr;
-  outA = vec4(sigma, attenNp, lungFlag, inHeart ? 2.0 : 1.0);
+  // w: 1 body, 2 cardiac, 3 atrial reservoir/septum (beamMarch heartFlag + 1).
+  float region = inHeart ? 2.0 : 1.0;
+#ifdef VOLUME_HEART
+  if (inHeart && ((s.structure >= S_LA_CAV && s.structure <= S_RA_WALL) || s.structure == S_IAS)) region = 3.0;
+#endif
+  outA = vec4(sigma, attenNp, lungFlag, region);
   outB = vec4(float(s.structure) / 255.0, float(s.tissue) / 255.0, s.extra, float(s.segment) / 255.0);
   outC = vec4(specular, zr, zi, gcoef);
   outD = vec4(zr1, zi1, 0.0, 0.0);
@@ -705,6 +710,24 @@ uniform sampler2D uDead;   // pass L: samples behind a pleural entry on their ow
 layout(location = 0) out vec4 outA;   // σ, beam-averaged transmission (or lungShare on dead), lung flag (±lungShare encoded), in-body flag
 ${GLSL_BEAM_WINDOW_FN}
 
+// Two half-depth integrals of the steered path, read from the pencil prefix transmissions.
+float obliqueTransmission(int si, int qNear, int qFar, float central) {
+  if (qNear < 0 || qNear >= int(LINES) || qFar < 0 || qFar >= int(LINES)) return central;
+  int split = si / 2;
+  vec4 nearMid = texelFetch(uDead, ivec2(split, qNear), 0);
+  vec4 farMid = texelFetch(uDead, ivec2(split, qFar), 0);
+  vec4 farEnd = texelFetch(uDead, ivec2(si, qFar), 0);
+  vec4 aNear = texelFetch(uPassA, ivec2(split, qNear), 0);
+  vec4 aMid = texelFetch(uPassA, ivec2(split, qFar), 0);
+  vec4 aEnd = texelFetch(uPassA, ivec2(si, qFar), 0);
+  if (aNear.w < 0.5 || aMid.w < 0.5 || aEnd.w < 0.5) return central;
+  if (nearMid.x > 0.5 || aNear.z > 0.5) return 0.0;
+  // A blocked prefix carries no information about transmission beyond that occluder.
+  if (farMid.x > 0.5 || aMid.z > 0.5 || farMid.y <= TRANSMISSION_FLOOR * 1.01) return central;
+  if (farEnd.x > 0.5 || aEnd.z > 0.5) return 0.0;
+  return nearMid.y * min(1.0, farEnd.y / farMid.y);
+}
+
 void main() {
   int si = int(gl_FragCoord.x);
   int li = int(gl_FragCoord.y);
@@ -743,7 +766,18 @@ void main() {
   } else if (myPleura) {
     outA = vec4(a.x, a.y, 1.0 + lungShare, a.w);
   } else {
-    outA = vec4(a.x, nBody > 0.0 ? sum / nBody : dSelf.y, -lungShare, a.w);
+    float tr = nBody > 0.0 ? sum / nBody : dSelf.y;
+    if (SPATIAL_COMP > 0.0 && a.w > 2.5 && si > 1 && nBody > nLung) {
+      float slope = min(tan(COMPOUND_STEER_RAD * SPATIAL_COMP), 0.1 * FOCUS_HALF_APERTURE_MM / r);
+      int nearLines = int(floor(atan(3.0 * slope) / dTheta + 0.5));
+      int farLines = int(floor(atan(slope / 3.0) / dTheta + 0.5));
+      if (nearLines > 0) {
+        float left = obliqueTransmission(si, li - nearLines, li - farLines, dSelf.y);
+        float right = obliqueTransmission(si, li + nearLines, li + farLines, dSelf.y);
+        tr = 0.5 * tr + 0.25 * (1.0 - lungShare) * (left + right);
+      }
+    }
+    outA = vec4(a.x, tr, -lungShare, a.w);
   }
 }
 `;

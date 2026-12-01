@@ -5,7 +5,7 @@ import { diaphragmY } from './thoraxModel';
 import { ExperimentalLoaders } from '../core/experimentalLoaders';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitCtAtrium } from './volume/fitAtrium';
+import { ctAtrialSeptumDistance, fitCtAtrium } from './volume/fitAtrium';
 import type { LabelVolumeHeader } from './volume/volumeFields';
 
 test('CT atrial fitting resizes only the atrial family and preserves the mitral insertion', () => {
@@ -82,6 +82,34 @@ test('the CT right atrial fit preserves tricuspid, ventricular and contralateral
     for (let k = 0; k < raw.length; k++)
       if ([33, 38, 32].includes(raw[k]!)) assert.equal(labels[k], raw[k]);
   }
+});
+
+test('shrinking both CT reservoirs retains their native shared septum and both volume targets', () => {
+  const n = 62;
+  const h: LabelVolumeHeader = {
+    dims: [n, n, n], origin: [0, 0, 0], voxelMm: 1,
+    landmarks: { mitral: [45, 30, 16], tricuspid: [15, 30, 16], apex: [40, 27, 0],
+      aortic: [34, 18, 18], pulmonary: [19, 14, 20] },
+  };
+  const raw = new Uint8Array(n ** 3);
+  for (let z = 7; z < 54; z++) for (let y = 8; y < 51; y++) for (let x = 4; x < 58; x++) {
+    const left = x >= 31;
+    const r = ((x - (left ? 39 : 22)) / 15) ** 2 + ((y - 30) / 13) ** 2 + ((z - 31) / 15) ** 2;
+    if (r < 1.2) raw[(z * n + y) * n + x] = r < 1 && Math.abs(x - 30.5) > 1 ? (left ? 33 : 34) : (left ? 3 : 4);
+  }
+  const fitted = raw.slice();
+  const septum = ctAtrialSeptumDistance(h, raw);
+  const ml = (labels: Uint8Array, body: number) => labels.reduce((count, l) => count + Number(l === body), 0) / 1000;
+  const targets = [ml(raw, 33) * 0.56, ml(raw, 34) * 0.66];
+  fitCtAtrium(h, fitted, 0.1, targets[0]!, 'la', septum);
+  fitCtAtrium(h, fitted, 0.1, targets[1]!, 'ra', septum);
+  assert(septum.filter(d => d === 0).length > 300);
+  for (let i = 0; i < raw.length; i++) if (septum[i] === 0) assert.equal(fitted[i], raw[i]);
+  targets.forEach((target, side) => {
+    const measured = ml(fitted, 33 + side);
+    // The solver counts eight 1-mm³ voxels per calibration sample.
+    assert(Math.abs(measured - target) <= 0.05 * target + 0.008, `reservoir ${side}: ${measured} vs ${target} mL`);
+  });
 });
 
 test('the subcostal path to the dilated CT right atrium crosses liver at the native diaphragm', async () => {

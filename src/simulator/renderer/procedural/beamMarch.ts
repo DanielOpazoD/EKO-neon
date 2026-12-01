@@ -8,6 +8,8 @@ import {
   ATTEN_NP_PER_DB,
   BEAM_ATTEN_MAX_LINES,
   beamAttenWindowLines,
+  COMPOUND_STEER_RAD,
+  FOCUS_HALF_APERTURE_MM,
   CLUTTER_AMP,
   CLUTTER_BASE,
   chestWallDiffuseHaze,
@@ -117,6 +119,23 @@ export function beamWindowHalfLines(
     : baseK;
 }
 
+/** Two half-depth integrals on an oblique in-plane path to the same cardiac scatterer. */
+function obliqueTransmission(
+  tr: Float32Array, tissue: Uint8Array, samples: number, lines: number,
+  si: number, nearLine: number, farLine: number, central: number,
+): number {
+  if (nearLine < 0 || nearLine >= lines || farLine < 0 || farLine >= lines) return central;
+  const mid = si >> 1;
+  const nearMid = nearLine * samples + mid;
+  const farMid = farLine * samples + mid;
+  const farEnd = farLine * samples + si;
+  if (tissue[nearMid] === Tissue.None || tissue[farMid] === Tissue.None || tissue[farEnd] === Tissue.None) return central;
+  if (tissue[nearMid] === Tissue.Lung) return 0;
+  if (tissue[farMid] === Tissue.Lung || tr[farMid]! <= TRANSMISSION_FLOOR * 1.01) return central;
+  if (tissue[farEnd] === Tissue.Lung) return 0;
+  return tr[nearMid]! * Math.min(1, tr[farEnd]! / tr[farMid]!);
+}
+
 /**
  * The march of the beam (decisions 144 and 299). Each line marches its own pencil, and the transmission a line's echo pays
  * at a depth is the arithmetic mean of those pencil transmissions over the aperture window (O(1) via prefix sums).
@@ -173,8 +192,16 @@ export function beamMarch(
   const countBody = new Int32Array(lines + 1);
   const countLung = new Int32Array(lines + 1);
   if (lungShare) lungShare.fill(0);
-  for (let si = 0; si < samples; si++) {
+  const sideSum = new Float32Array(lines);
+  const steerSlope = Math.tan(COMPOUND_STEER_RAD * spatialCompound);
+  // Work from deep to shallow so every shorter prefix still holds its pencil transmission.
+  for (let si = samples - 1; si >= 0; si--) {
     const r = (si + 0.5) * dr;
+    // Opposite subapertures converge on the same scatterer. At 1/4 and 3/4 of its
+    // depth the lateral offsets subtend slopes 3a/r and a/(3r), for aperture offset a.
+    const slope = Math.min(steerSlope, FOCUS_HALF_APERTURE_MM / (10 * r));
+    const nearLines = Math.round(Math.atan(3 * slope) / dTheta);
+    const farLines = Math.round(Math.atan(slope / 3) / dTheta);
     const K = beamWindowHalfLines(r, spec.focusCm, dTheta, spatialCompound);
     let acc = 0;
     let bodyCnt = 0;
@@ -190,6 +217,10 @@ export function beamMarch(
         if (t === Tissue.Lung) lungCnt++;
         else acc += tr[i]!;
       }
+      if (nearLines > 0 && si > 1 && clutter?.heart[i] === 2) {
+        sideSum[li] = obliqueTransmission(tr, ti, samples, lines, si, li - nearLines, li - farLines, tr[i]!) +
+          obliqueTransmission(tr, ti, samples, lines, si, li + nearLines, li + farLines, tr[i]!);
+      }
       prefix[(li + 1) * samples + si] = acc;
       countBody[li + 1] = bodyCnt;
       countLung[li + 1] = lungCnt;
@@ -203,7 +234,12 @@ export function beamMarch(
       const nBody = countBody[b]! - countBody[a]!;
       const nLung = countLung[b]! - countLung[a]!;
       if (lungShare) lungShare[i] = nBody > 0 ? nLung / nBody : t === Tissue.Lung ? 1 : 0;
-      if (t !== Tissue.Lung && nBody > 0) tr[i] = (prefix[b * samples + si]! - prefix[a * samples + si]!) / nBody;
+      if (t !== Tissue.Lung && nBody > 0) {
+        const axial = (prefix[b * samples + si]! - prefix[a * samples + si]!) / nBody;
+        tr[i] = nearLines > 0 && si > 1 && clutter?.heart[i] === 2
+          ? 0.5 * axial + 0.25 * (1 - nLung / nBody) * sideSum[li]!
+          : axial;
+      }
     }
   }
   // 3. the line's own contact, and the echoes scaled

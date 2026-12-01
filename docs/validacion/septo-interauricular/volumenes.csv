@@ -1,0 +1,11 @@
+caso,contactoNativo,exteriorAntes,exteriorDespues,AI_objetivo_mL,AI_despues_mL,AD_objetivo_mL,AD_despues_mL
+normal-excellent-window,1995,1163,0,33,32.986,34.5,34.497
+hfref-severe-mr,1995,1,0,70.625,70.453,53.375,53.393
+inferior-rwma,1995,1164,0,37.625,37.389,37.5,37.408
+aortic-stenosis-severe,1995,474,0,49.5,49.582,39.25,39.392
+hocm-sam,1995,0,0,48.875,48.816,41,40.96
+mvp-primary-mr,1995,41,0,55.375,55.315,37.375,37.384
+pulmonary-hypertension-rv,1995,475,0,31.625,31.631,64.5,64.413
+pericardial-effusion-tamponade,1995,972,0,31.125,31.12,31.875,32.02
+aortic-regurgitation-severe,1995,1330,0,38.375,38.403,39,38.992
+mitral-stenosis-severe,1995,0,0,63,63.017,40.5,40.626
