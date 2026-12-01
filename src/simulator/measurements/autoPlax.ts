@@ -411,13 +411,60 @@ export interface PlaxLvTransectResult {
   ivsd?: CmSegment;
   cavity?: CmSegment;
   lvpwd?: CmSegment;
-  /** Anatomical ED transect origin & axes so ES LVESD measures on the exact same line (ASE 2015). */
+  /** ED reference for the perpendicular and basal measurement level in systole. */
   transect?: {
     ox: number;
     oy: number;
+    /** Position of the visible ED mitral ring projected along the ventricular long axis (cm). */
+    edAnnulusCm?: number;
     uLv: { ux: number; uy: number };
     pLv: { px: number; py: number };
   };
+}
+
+type LvTransect = NonNullable<PlaxLvTransectResult['transect']>;
+const LV_STEP_CM = 0.025;
+
+function longestLvChord(g: PolarGrid, ox: number, oy: number, p: LvTransect['pLv']) {
+  const runs = rayRuns(g, ox, oy, p.px, p.py, -5.5, 5.5, LV_STEP_CM, s => LV_CAVITY_RUN_SET.has(s));
+  let longest = runs[0];
+  for (const r of runs) if (!longest || r.s1 - r.s0 > longest.s1 - longest.s0) longest = r;
+  return longest;
+}
+
+function mitralRingProjection(g: PolarGrid, uLv: LvTransect['uLv']): number | undefined {
+  const ring = collectPoints(g, s => s === Structure.MitralAnnulus);
+  if (ring.pts.length < 4) return undefined;
+  const coordinates = ring.pts.map(p => p.x * uLv.ux + p.y * uLv.uy).sort((a, b) => a - b);
+  return coordinates[Math.floor(coordinates.length / 2)];
+}
+
+/** A crossing of the endocardium has blood on the inside and a continuous band of
+ * ventricular myocardium on the outside. A single polar cell at the mitral hinge can
+ * imitate one wall on the central line and disappear on its immediate neighbours. */
+function supportedEsBorder(
+  g: PolarGrid, line: LvTransect, s: number, outward: number, wall: ReadonlySet<number>,
+): boolean {
+  const { ox, oy, pLv, uLv } = line;
+  const x = ox + pLv.px * s, y = oy + pLv.py * s;
+  const dx = pLv.px * outward, dy = pLv.py * outward;
+  const cell = Math.max(g.dr, Math.hypot(x, y) * g.dth);
+  const depth = Math.min(0.17, Math.max(0.06, cell));
+  for (const cells of [0.75, 1.6, 2.6]) {
+    if (!wall.has(sampleAtCm(g, x + dx * cells * depth, y + dy * cells * depth))) return false;
+  }
+  const neighbour = Math.max(0.12, 1.5 * cell);
+  for (const offset of [-neighbour, neighbour]) {
+    const nx = x + uLv.ux * offset, ny = y + uLv.uy * offset;
+    if (!LV_CAVITY_RUN_SET.has(sampleAtCm(g, nx - dx * 0.22, ny - dy * 0.22)) ||
+        !wall.has(sampleAtCm(g, nx + dx * 0.24, ny + dy * 0.24))) return false;
+  }
+  return true;
+}
+
+function supportedEsChord(g: PolarGrid, line: LvTransect, span: { s0: number; s1: number }): boolean {
+  return supportedEsBorder(g, line, span.s0, -1, SEPTAL_WALL_SET) &&
+    supportedEsBorder(g, line, span.s1, 1, POSTERIOR_WALL_SET);
 }
 
 /**
@@ -432,20 +479,26 @@ export function extractPlaxLvTransect(
 ): PlaxLvTransectResult | null {
   const axes = detectPlaxFrameAxes(structure, spec, display);
   if (!axes) return null;
-  const { grid: g, lv, mv, uLv, pLv } = axes;
+  const { grid: g, lv, mv } = axes;
+  // Keep the ventricular calipers tied to the acquired inflow and outflow. A change
+  // of atrial size or framing must not rotate the ventricular measuring line.
+  const inflow = mv.pts.length >= 4 ? mv : collectPoints(g, s => s === Structure.MitralAnnulus);
+  const outflow = axes.lvot.areaCm2 > 0.2 ? axes.lvot : axes.ao;
+  if (inflow.pts.length < 4 || outflow.pts.length < 4) return null;
+  const dx = (inflow.cx + outflow.cx) / 2 - lv.cx;
+  const dy = (inflow.cy + outflow.cy) / 2 - lv.cy;
+  const length = Math.hypot(dx, dy);
+  if (length < 1) return null;
+  const uLv = { ux: dx / length, uy: dy / length };
+  const pLv = perpDown(uLv.ux, uLv.uy);
 
-  // Target ASE level along LV long axis uLv:
-  // - ED (`includeWalls = true`): mitral leaflets are open into LV, so tips sit near the basal-mid widest cavity.
-  // - ES (`includeWalls = false`): mitral leaflets are closed at the annulus, so measure ~0.65 cm apical to them.
-  let tTarget = 0;
-  if (mv.pts.length >= 4) {
-    let minMvT = Infinity;
-    for (const p of mv.pts) {
-      const t = (p.x - lv.cx) * uLv.ux + (p.y - lv.cy) * uLv.uy;
-      if (t < minMvT) minMvT = t;
-    }
-    tTarget = includeWalls ? minMvT + 0.15 : minMvT - 0.65;
+  // Locate the tip on the apical side of the sampled leaflets. When only the
+  // annulus is visible, look immediately on its ventricular side.
+  let tip = Infinity;
+  for (const p of inflow.pts) {
+    tip = Math.min(tip, (p.x - lv.cx) * uLv.ux + (p.y - lv.cy) * uLv.uy);
   }
+  const tTarget = tip + (includeWalls && inflow === mv ? 0.15 : -0.65);
 
   let lvTMin = Infinity,
     lvTMax = -Infinity;
@@ -461,27 +514,16 @@ export function extractPlaxLvTransect(
   let bestScore = -Infinity;
   let bestResult: PlaxLvTransectResult | null = null;
 
-  const stepCm = 0.025;
+  const stepCm = LV_STEP_CM;
+  const edAnnulusCm = includeWalls ? mitralRingProjection(g, uLv) : undefined;
   for (let t = tLo; t <= tHi; t += 0.1) {
     const ox = lv.cx + uLv.ux * t;
     const oy = lv.cy + uLv.uy * t;
 
-    const cavRuns = rayRuns(
-      g,
-      ox,
-      oy,
-      pLv.px,
-      pLv.py,
-      -5.5,
-      5.5,
-      stepCm,
-      (s) => LV_CAVITY_RUN_SET.has(s),
-    );
-    if (!cavRuns.length) continue;
-    let cav = cavRuns[0]!;
-    for (const r of cavRuns) {
-      if (r.s1 - r.s0 > cav.s1 - cav.s0) cav = r;
-    }
+    const cav = longestLvChord(g, ox, oy, pLv);
+    if (!cav) continue;
+    const transect = { ox, oy, uLv, pLv, edAnnulusCm };
+    if (!includeWalls && !supportedEsChord(g, transect, cav)) continue;
     const cavLen = cav.s1 - cav.s0;
     if (cavLen < 1.5) continue;
 
@@ -528,7 +570,7 @@ export function extractPlaxLvTransect(
         ...(includeWalls && pwLen >= 0.4
           ? { lvpwd: segFromRay(ox, oy, pLv.px, pLv.py, pwInner, pwS1) }
           : {}),
-        transect: { ox, oy, uLv, pLv },
+        transect,
       };
     }
   }
@@ -536,51 +578,38 @@ export function extractPlaxLvTransect(
   return bestResult;
 }
 
-/**
- * Measure LVESD on the end-systolic frame at the EXACT same PLAX transect line and perpendicularity
- * established for LVEDD/IVSd/LVPWd at end-diastole (ASE/EACVI 2015), falling back by ≤ 0.35 cm
- * only if basal longitudinal descent shifts the mitral leaflet onto the exact ED line.
- */
-function extractPlaxLvEsAtTransect(
+/** Follow the observed longitudinal descent of the mitral ring, preserving the ED
+ * perpendicular. If the ring is unresolved, start at the ED line. Search only the
+ * basal half of the systolic cavity for a supported inner-to-inner chord. */
+export function extractPlaxLvEsAtTransect(
   structure: Uint8Array,
   spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
-  transect: NonNullable<PlaxLvTransectResult['transect']>,
-  display?: Uint8ClampedArray,
+  transect: LvTransect,
 ): CmSegment | null {
-  const g = makeGrid(structure, spec, display);
+  const g = makeGrid(structure, spec);
+  const lv = collectPoints(g, s => s === Structure.LvCavity);
+  if (!lv.pts.length) return null;
   const { ox, oy, uLv, pLv } = transect;
-  const stepCm = 0.025;
-  // Prefer dt = 0 (exact ED line), then step gently apically along -uLv to clear systolic
-  // basal annular descent (MAPSE) while staying strictly 0° parallel to the ED transect.
-  const shifts = [
-    0, -0.1, -0.25, -0.4, -0.55, -0.7, -0.85, -1.0, -1.15, -1.3, -1.45, -1.6, -1.75, -1.9, -2.05,
-    0.15,
-  ];
-  for (const dt of shifts) {
-    const cx = ox + uLv.ux * dt;
-    const cy = oy + uLv.uy * dt;
-    const cavRuns = rayRuns(
-      g,
-      cx,
-      cy,
-      pLv.px,
-      pLv.py,
-      -5.5,
-      5.5,
-      stepCm,
-      (s) => LV_CAVITY_RUN_SET.has(s),
-    );
-    if (!cavRuns.length) continue;
-    let cav = cavRuns[0]!;
-    for (const r of cavRuns) if (r.s1 - r.s0 > cav.s1 - cav.s0) cav = r;
-    const cavLen = cav.s1 - cav.s0;
-    if (cavLen < 1.2) continue;
-    const antEdge = sampleAtCm(g, cx + pLv.px * (cav.s0 - 0.12), cy + pLv.py * (cav.s0 - 0.12));
-    const postEdge = sampleAtCm(g, cx + pLv.px * (cav.s1 + 0.12), cy + pLv.py * (cav.s1 + 0.12));
-    if (!SEPTAL_WALL_SET.has(antEdge) || !POSTERIOR_WALL_SET.has(postEdge)) continue;
-    return segFromRay(cx, cy, pLv.px, pLv.py, cav.s0, cav.s1);
+  const toCentre = Math.max(0, (ox - lv.cx) * uLv.ux + (oy - lv.cy) * uLv.uy);
+  const step = Math.max(0.05, g.dr);
+  const edStation = transect.edAnnulusCm;
+  const esStation = edStation !== undefined ? mitralRingProjection(g, uLv) : undefined;
+  const descent = edStation !== undefined && esStation !== undefined ? Math.max(0, edStation - esStation) : 0;
+  const matchedStation = Math.min(descent, toCentre);
+  const supported: CmSegment[] = [];
+  let limit = toCentre;
+  for (let shift = matchedStation; shift <= limit; shift += step) {
+    const cx = ox - shift * uLv.ux, cy = oy - shift * uLv.uy;
+    const cav = longestLvChord(g, cx, cy, pLv);
+    if (!cav || cav.s1 - cav.s0 < 1.2) continue;
+    if (!supportedEsChord(g, { ox: cx, oy: cy, uLv, pLv }, cav)) continue;
+    // Compare lines within two acquired cells of the first supported level. Return an
+    // actual measured chord so both handles remain on the same frame and on myocardium.
+    if (supported.length === 0) limit = Math.min(toCentre, shift + 2 * Math.max(step, Math.hypot(cx, cy) * g.dth));
+    supported.push(segFromRay(cx, cy, pLv.px, pLv.py, cav.s0, cav.s1));
   }
-  return null;
+  supported.sort((a, b) => a.lengthCm - b.lengthCm);
+  return supported[Math.floor((supported.length - 1) / 2)] ?? null;
 }
 
 type LvotLimit = 'tract' | 'annulus' | 'walls' | 'signal' | 'eccentric' | 'moving';
@@ -937,6 +966,8 @@ function plaxFrames(cine: CineBuffer, displayed: CineFrame, fallback: PhaseMarks
     const mid = marks.ejectionStart + 0.42 * (marks.ejectionEnd - marks.ejectionStart);
     const picks = beats.get(frame.beatIndex) ?? {};
     for (const [key, phase] of [['ed', 0], ['mid', mid], ['es', marks.endSystole]] as const) {
+      // Once the mitral valve opens, the LV can already be filling despite proximity to ES.
+      if (key === 'es' && frame.phase > marks.mitralOpen) continue;
       const distance = Math.abs(frame.phase - phase);
       if (distance <= MAX_PHASE_DIST && distance < (picks[key]?.distance ?? Infinity)) {
         picks[key] = { frame, offset, distance };
@@ -1066,11 +1097,10 @@ export function computeAutoPlaxMeasurements(
     }
   }
 
-  // 3. End-systole: LVESD on the exact same ED transect line & perpendicularity + LA AP diameter
-  const esCavity =
-    (edLv?.transect
-      ? extractPlaxLvEsAtTransect(esFrame.structure, esFrame.spec, edLv.transect, esFrame.display)
-      : null) ?? extractPlaxLvTransect(esFrame.structure, esFrame.spec, false, esFrame.display)?.cavity;
+  // 3. End-systole: keep the acquired ED orientation if one is available.
+  const esCavity = edLv?.transect
+    ? extractPlaxLvEsAtTransect(esFrame.structure, esFrame.spec, edLv.transect)
+    : extractPlaxLvTransect(esFrame.structure, esFrame.spec, false, esFrame.display)?.cavity;
   if (esCavity) {
     calipers.push(makeCaliper('lv-esd', 'es', esFrame, esPick.offset, esCavity));
   }
