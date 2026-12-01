@@ -10,6 +10,26 @@ import type { StripEngine } from './stripEngine';
 
 const caseDef = loadCaseById('normal-excellent-window');
 
+test('a live 2D probe movement forms the latest requested plane at the next drawable tick', () => {
+  const live = baseInput();
+  const core = new SimulatorCore(caseDef, live);
+  try {
+    const initial = core.step(0)!;
+    core.recycle(initial.rgba);
+    core.setInput({ ...live, probe: { ...live.probe } });
+    assert.equal(core.step(0.0002), null, 'unchanged control follows the normal clock');
+    core.setInput({ ...live, probe: { ...live.probe, tiltDeg: live.probe.tiltDeg + 4 } });
+    core.setInput({ ...live, probe: { ...live.probe, tiltDeg: live.probe.tiltDeg - 4 } });
+    assert.equal(core.step(0.0002, false), null, 'two in-flight frames still apply backpressure');
+    const changed = core.step(0.0002);
+    assert.ok(changed, 'the next drawable tick presents the new plane');
+    assert.equal(changed.acquisition?.probe.tiltDeg, live.probe.tiltDeg - 4);
+    assert.ok(changed.timeS - initial.timeS < 0.001, 'moving the probe does not advance the cardiac clock');
+    core.recycle(changed.rgba);
+    assert.equal(core.step(0.0002), null, 'one movement produces one immediate frame');
+  } finally { core.dispose(); }
+});
+
 function internals(core: SimulatorCore): { cine: CineBuffer; strips: StripEngine } {
   return core as unknown as { cine: CineBuffer; strips: StripEngine };
 }

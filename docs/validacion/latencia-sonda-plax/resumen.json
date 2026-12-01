@@ -1,0 +1,87 @@
+{
+  "por_anatomia": {
+    "analytic": {
+      "antes": {
+        "sendMs": 0.2,
+        "relayMs": 0.3,
+        "queueMs": 28.6,
+        "renderMs": 12.9,
+        "transferMs": 1,
+        "drawAfterReceiveMs": 0.1,
+        "drawMs": 39,
+        "nextRafMs": 46.3,
+        "drawMedian": 22.75,
+        "steady": 11.5,
+        "n": 240
+      },
+      "final": {
+        "sendMs": 0.2,
+        "relayMs": 0.2,
+        "queueMs": 1.6,
+        "renderMs": 8.2,
+        "transferMs": 0.3,
+        "drawAfterReceiveMs": 0.1,
+        "drawMs": 10,
+        "nextRafMs": 14.2,
+        "drawMedian": 7.8,
+        "steady": 9.5,
+        "n": 240
+      }
+    },
+    "rodero": {
+      "antes": {
+        "sendMs": 0.3,
+        "relayMs": 15.8,
+        "queueMs": 45.6,
+        "renderMs": 28.3,
+        "transferMs": 1.9,
+        "drawAfterReceiveMs": 0.1,
+        "drawMs": 66,
+        "nextRafMs": 77.1,
+        "drawMedian": 27.5,
+        "steady": 34.3,
+        "n": 240
+      },
+      "final": {
+        "sendMs": 0.2,
+        "relayMs": 0.3,
+        "queueMs": 1.7,
+        "renderMs": 13.5,
+        "transferMs": 3,
+        "drawAfterReceiveMs": 0.1,
+        "drawMs": 17.5,
+        "nextRafMs": 28.2,
+        "drawMedian": 9.7,
+        "steady": 24.1,
+        "n": 240
+      }
+    }
+  },
+  "peor_p95_rodero": {
+    "caso": "mitral-stenosis-severe",
+    "anatomia": "rodero",
+    "n_por_version": 24,
+    "p95_antes": 62.9,
+    "p95_final": 36.7,
+    "cola_antes": 43.3,
+    "cola_final": 1.7,
+    "formacion_antes": 32.5,
+    "formacion_final": 34.7,
+    "reposo_antes": 30.9,
+    "reposo_final": 34.8,
+    "inclinacion_peor_p95": 0
+  },
+  "n_maniobras": 960,
+  "builds": {
+    "antes": {
+      "index": "c1099fbad4a39c435ee3b4b979193fa01c17d9a1ed2ddd8559bdff0a179ed14c",
+      "worker": "sim.worker-BXNs7prb.js",
+      "sha256": "bc1a23474b00737a7395671ad5afb6d5f1f50ba9d0f3b72875dae448e55d45ba"
+    },
+    "final": {
+      "index": "1e798ec3d497e676ae27d9a76df0088923ca4d07d50d8bbcd4ae59a765c5d085",
+      "worker": "sim.worker-BgFVfKPD.js",
+      "sha256": "fc25e1fe9af74da8f11c4fd1e1bf3676b9e52ff8c64bff098f4c89bd476c6913"
+    }
+  }
+}
