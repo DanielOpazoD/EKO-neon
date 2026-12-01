@@ -480,6 +480,13 @@ float membraneWeight(float normalDotPlane, float sliceHalfWidthCm) {
   float along = abs(normalDotPlane);
   return MEMBRANE_CM / (MEMBRANE_CM + 2.0 * sliceHalfWidthCm * along);
 }
+
+// src/simulator/renderer/acoustic/acoustics.ts: coaptationWeight
+float coaptationWeight(float thickness, float elevation, float normalElevation, float normalBeam, float axialPitch, float lateralPitch) {
+  float lateral = sqrt(max(0.0, 1.0 - normalElevation * normalElevation - normalBeam * normalBeam));
+  float projected = elevation * abs(normalElevation) + axialPitch * abs(normalBeam) + lateralPitch * lateral;
+  return thickness / (thickness + projected);
+}
 // src/simulator/renderer/acoustic/acoustics.ts: cordWeight
 float cordWeight(float axisDotPlane, float sliceHalfWidthCm) {
   float inPlane = sqrt(max(0.0, 1.0 - axisDotPlane * axisDotPlane));

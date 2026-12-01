@@ -191,7 +191,13 @@ export function aorticContactBand(
   const wallR = rootRadiusAt(root, restT, phi);
   if (restR >= wallR * 0.97) return null;
   const [bottom, top] = aorticCoaptationBand(av, restR / wallR);
-  return { bottom: closed * bottom + av.open * hingeT, top: closed * top + av.open * hingeT, restR, restT };
+  // Adjacent cusp edges recoil toward different sinuses as they open. The common
+  // lunule loses overlap once their transverse separation exceeds one cusp thickness.
+  const separation = 2 * av.open * Math.max(0, hingeR - restR) * Math.sin(Math.PI / av.count);
+  const overlap = Math.max(0, 1 - separation / Math.max(1e-6, av.thickness));
+  if (overlap <= 0) return null;
+  const contactTop = bottom + (top - bottom) * overlap * overlap * (3 - 2 * overlap);
+  return { bottom: closed * bottom + av.open * hingeT, top: closed * contactTop + av.open * hingeT, restR, restT };
 }
 
 const RN = [1, AV_LATERAL_PROFILE_RADIUS, 0.29, 0];

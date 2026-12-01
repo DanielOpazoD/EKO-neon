@@ -79,6 +79,8 @@ export interface HeartModel {
    * case's effective orifice area (`aorticOpeningForEoa`). Assigned by the case model builder; fully open until then.
    */
   aorticOpening: number;
+  /** Residual central opening at closure for the case's regurgitant orifice. */
+  aorticClosureOpening: number;
 }
 
 export function createHeartModel(
@@ -112,6 +114,7 @@ export function createHeartModel(
     columnShiftCm,
     descAortaAreaStrain: 0,
     aorticOpening: 1,
+    aorticClosureOpening: 0,
   };
 }
 

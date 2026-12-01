@@ -622,9 +622,10 @@ export function computeChamberPose(m: HeartModel, state: CycleState): ChamberPos
   }
   // aortic cusps: pockets on the sinus wall (decision 79) opening by the cycle's opening times the case's peak, the one
   // whose orifice gives the Doppler's effective area
+  const closureOpening = m.aorticClosureOpening ?? 0;
   const aortic = buildAorticValve(
     cusps,
-    Math.max(0, Math.min(1, state.avOpen)) * m.aorticOpening,
+    closureOpening + Math.max(0, Math.min(1, state.avOpen)) * (m.aorticOpening - closureOpening),
     m.anatomy.aorticValve.cuspThicknessCm,
   );
   // pulmonary valve: three cusps hinged at the outflow–trunk junction on the trunk axis, opening with RV ejection

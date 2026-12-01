@@ -785,17 +785,28 @@ function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
   // Allow a quarter of the observed radius to see the shoulder of the sinus, and
   // at least two native scan lines where lateral resolution is coarser.
   const shoulder = Math.max(lengthCm / 8, 2 * g.dth * Math.max(Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)));
-  if (Math.max(clearance(a), clearance(b)) > shoulder) return false;
-
   const line = side > 0 ? g.lines - 1 : 0;
   const distanceAlongEdge = (p: CmPoint) => side * p.x * sin + p.y * cos;
   const from = distanceAlongEdge(a), to = distanceAlongEdge(b);
-  return [0.25, 0.5, 0.75].every(fraction => {
-    const sample = Math.floor((from + fraction * (to - from)) / g.dr);
+  const isRoot = (sample: number) => {
     if (sample < 0 || sample >= g.samples) return false;
     const tissue = g.structure[line * g.samples + sample];
     return tissue === Structure.AorticRoot || tissue === Structure.AorticValve;
-  });
+  };
+  const farthest = Math.max(clearance(a), clearance(b));
+  if (farthest <= shoulder) {
+    return [0.25, 0.5, 0.75].every(f => isRoot(Math.floor((from + f * (to - from)) / g.dr)));
+  }
+
+  // An interior chord can also underestimate the sinus. If a nearby terminal beam
+  // still contains its entire projected width, the acquisition has not resolved the
+  // distal shoulder. Compare only nearly parallel chords within one sinus diameter.
+  const resolution = Math.max(g.dr, g.dth * Math.hypot((a.x + b.x) / 2, (a.y + b.y) / 2));
+  if (farthest > lengthCm || Math.abs(to - from) < lengthCm - resolution) return false;
+  const first = Math.floor((Math.min(from, to) + resolution) / g.dr);
+  const last = Math.floor((Math.max(from, to) - resolution) / g.dr);
+  for (let sample = first; sample <= last; sample++) if (!isRoot(sample)) return false;
+  return first <= last;
 }
 
 function readPlaxAorticRoot(

@@ -130,7 +130,7 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
   vec3 hfO = vec3(HF_OX, HF_OY, HF_OZ);
   vec3 pH = vec3(dot(pT - hfO, ex), dot(pT - hfO, ey), dot(pT - hfO, ez));
   Sample s;
-  s.segment = 0;
+  s.segment = 0; s.membraneCm = 0.0;
   s.transmural = -1.0;
   bool inHeart = false;
   bool inBody = true;
@@ -166,7 +166,10 @@ const GLSL_PASS_A_ECHO = /* glsl */ `
   vec3 nrm = inHeart ? vec3(dot(bN, ex), dot(bN, ey), dot(bN, ez)) : bN;
   // a leaflet is a membrane thinner than the slice: it reads by the fraction of the slice it fills (decision 147)
   if (s.tissue == T_VALVE) {
-    float wm = membraneWeight(dot(s.n, nrm), e);
+    float nn = dot(s.n, nrm);
+    float wm = s.membraneCm > 0.0
+      ? coaptationWeight(s.membraneCm, 2.0 * e, nn, dot(s.n, dirH), dr, r * SECTOR / LINES)
+      : membraneWeight(nn, e);
     sigma *= wm;
     specular *= wm;
   }

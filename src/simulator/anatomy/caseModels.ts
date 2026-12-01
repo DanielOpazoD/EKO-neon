@@ -61,11 +61,13 @@ export function buildCaseModels(caseDef: CaseDefinition, patient: PatientState):
   thorax.descAortaAreaStrain = descendingAortaAreaStrain(caseDef.demographics.ageYears);
   heart.descAortaAreaStrain = thorax.descAortaAreaStrain;
   // the aortic cusps open as far as the Doppler's effective orifice needs, so the 2D and the Doppler show one valve
-  heart.aorticOpening = aorticOpeningForEoa(
-    aorticRootProfile(caseDef.anatomy),
-    caseDef.anatomy.aorticValve.cuspThicknessCm,
-    caseDef.hemodynamics.avEffectiveAreaCm2,
-  );
+  const root = aorticRootProfile(caseDef.anatomy);
+  const thickness = caseDef.anatomy.aorticValve.cuspThicknessCm;
+  heart.aorticOpening = aorticOpeningForEoa(root, thickness, caseDef.hemodynamics.avEffectiveAreaCm2);
+  const ar = caseDef.hemodynamics.regurgitation.ar;
+  if (ar && ar.eroaCm2 > 0) {
+    heart.aorticClosureOpening = Math.min(heart.aorticOpening, aorticOpeningForEoa(root, thickness, ar.eroaCm2));
+  }
   const tables = buildBeatTables(
     60 / caseDef.rhythm.heartRateBpm,
     caseDef.physiology,

@@ -34,7 +34,7 @@ bool classifyInferiorCava(vec3 p, float dIvc, inout Sample s) {
   return false;
 }
 bool classifyHeart(vec3 p0, out Sample s) {
-  s.segment = 0;
+  s.segment = 0; s.membraneCm = 0.0;
   s.sdf = FAR_FROM_HEART_CM;
 #ifndef VOLUME_HEART
   // over a volume heart this classifier is asked for the valve apparatus only, which the arch never holds, and the great
@@ -117,7 +117,8 @@ bool classifyHeart(vec3 p0, out Sample s) {
       float dist = length(vec2(rootRr * sin(dphi), axialDistance));
       if (dist < AV_COAPT_HALF) {
         vec3 u = rootQ / max(rootRr, 1e-6);
-        setSample(s, T_VALVE, dist - AV_COAPT_HALF, cross(ax, u), avC + u * rest.x + ax * rest.y, AV_CALC, S_AV);
+        setSample(s, T_VALVE, dist - AV_COAPT_HALF, cross(ax, u), avC + u * rest.x + ax * rest.y, 0.0, S_AV);
+        s.membraneCm = 2.0 * AV_COAPT_HALF;
         return true;
       }
     }

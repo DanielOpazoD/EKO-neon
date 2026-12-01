@@ -1138,6 +1138,7 @@ export function volumeHeart(
         j = Math.floor(fj),
         kk = Math.floor(fk);
       q.segment = 0;
+      q.membraneCm = 0;
       q.transmural = -1;
       const outside = i < 0 || j < 0 || kk < 0 || i >= nx || j >= ny || kk >= nz;
       const v = outside ? -1 : at(i, j, kk);
@@ -1249,8 +1250,19 @@ export function volumeHeart(
               : pulmonary
                 ? q.structure === Structure.PulmonaryValve
                 : LEAFLETS.has(q.structure))
-          )
+          ) {
+            if (aortic) {
+              // The inverse registration maps CT positions to analytic valve positions.
+              // Transform the surface normal back into the frame of the insonating beam.
+              const nx = w[0]! * q.nx + w[3]! * q.ny + w[6]! * q.nz;
+              const ny = w[1]! * q.nx + w[4]! * q.ny + w[7]! * q.nz;
+              const nz = w[2]! * q.nx + w[5]! * q.ny + w[8]! * q.nz;
+              const scale = Math.hypot(nx, ny, nz) || 1;
+              q.nx = nx / scale; q.ny = ny / scale; q.nz = nz / scale;
+              if (q.membraneCm) q.membraneCm /= scale;
+            }
             return true;
+          }
         }
       }
       setMaterial(q, rx, ry, rz);

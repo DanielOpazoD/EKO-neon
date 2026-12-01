@@ -169,6 +169,7 @@ export function setSample(
   out.my = my;
   out.mz = mz;
   out.extraReflect = extra;
+  out.membraneCm = 0;
   out.transmural = -1;
   out.segment = 0;
   out.structure = structure;
