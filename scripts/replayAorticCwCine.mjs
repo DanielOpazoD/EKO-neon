@@ -155,7 +155,8 @@ try {
                     full: raw.toDataURL('image/png').split(',')[1],
                   };
                 }
-                if (b === 1) {
+                if (b === 1 || (b === 0 && f.phase > 0.72)) {
+                  if (b === 0) { frames.length = 0; times.length = 0; }
                   painter.paintDopplerFrame(ctx, display, f, null, {
                     name: rec.view.toUpperCase(),
                     offset,
@@ -172,6 +173,8 @@ try {
                     thetaRad: f.acquisition.cursorThetaRad,
                     settings: f.acquisition.spectral,
                     offset,
+                    cineStartS: beats.get(1).start,
+                    cineDurationS: beats.get(1).rr,
                     frames,
                     times,
                     ...still,
@@ -190,17 +193,20 @@ try {
         await writeFile(join(folder, offset + '-sector.png'), Buffer.from(full, 'base64'));
         const temp = await mkdtemp(join(tmpdir(), 'eko-cw-replay-'));
         try {
-          for (const [i, frame] of frames.entries())
-            await writeFile(
-              join(temp, String(i).padStart(3, '0') + '.jpg'),
-              Buffer.from(frame, 'base64'),
-            );
+          // The acquisition cadence varies. Hold each physical frame until its recorded successor.
+          const count = Math.round(row.cineDurationS * 24);
+          let sample = 0;
+          for (let i = 0; i < count; i++) {
+            const when = row.cineStartS + i * row.cineDurationS / count;
+            while (sample + 1 < frames.length && row.times[sample + 1][1] <= when) sample++;
+            await writeFile(join(temp, String(i).padStart(3, '0') + '.jpg'), Buffer.from(frames[sample], 'base64'));
+          }
           execFileSync('ffmpeg', [
             '-loglevel',
             'error',
             '-y',
             '-framerate',
-            '24',
+            (count / row.cineDurationS).toFixed(6),
             '-i',
             join(temp, '%03d.jpg'),
             '-pix_fmt',
