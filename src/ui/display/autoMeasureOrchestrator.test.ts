@@ -313,41 +313,49 @@ describe('1-click guided auto-measurement orchestrator', () => {
     }
   });
 
-  it('waits for a long A5C animation and fresh aligned frames before placing the CW cursor', async (t) => {
-    t.mock.timers.enable({ apis: ['setTimeout'] });
-    const st = useSimStore.getState();
+  it('waits for each acquired apical plane and chooses the source-confirmed CW over a stronger mixed spectrum', async (t) => {
+    const initialProbe = useSimStore.getState().probe;
+    const views: string[] = [];
     const deps = stubDeps([]);
-    let gateCalls = 0;
+    let finalView: string | null = null;
     deps.runAutoDopplerTarget = async () => {
-      gateCalls++;
-      return { ok: false, message: 'cursor requested' } as never;
+      finalView = useSimStore.getState().targetViewId;
+      return { ok: false, target: 'av-cw', reason: 'no-frame', message: 'cursor requested' };
     };
-    useSimStore.setState({ startPresetView: () => {
-      setTimeout(() => useSimStore.setState({ presetAnim: {
-        from: st.probe, to: st.probe, viewId: 'a5c', startMs: 300, durationMs: 3500,
-      } }), 300);
-    } });
-    const run = runGuidedAutoMeasure('av-vti', undefined, deps);
-    const sendFrame = (id: number, planeAngleDeg: number) => {
-      const h = makeHud({ frameId: id, timeS: id / 25, phase: 0.25 });
-      useHudStore.getState().setHud({ ...h, view: {
-        ...h.view!, bestViewId: 'a5c', score: 85, planeAngleDeg,
-      } });
-    };
-    t.mock.timers.tick(300);
-    await Promise.resolve();
-    t.mock.timers.tick(3500);
-    sendFrame(90, 8);
-    useSimStore.setState({ presetAnim: null });
-    sendFrame(93, 6);
-    await Promise.resolve();
-    assert.equal(gateCalls, 0);
-    sendFrame(96, 1);
-    await Promise.resolve();
-    sendFrame(101, 1);
-    const result = await run;
-    assert.equal(result.message, 'cursor requested');
-    assert.equal(gateCalls, 1);
+    const cursorRequests: string[] = [];
+    t.mock.method(frameBus, 'request', async (request: Parameters<typeof frameBus.request>[0]) => {
+      const state = useSimStore.getState();
+      if (request.kind === 'canonicalControl') {
+        views.push(request.viewId);
+        return { kind: request.kind, control: { ...initialProbe, tiltDeg: request.viewId === 'a5c' ? 12 : 16 } };
+      }
+      if (request.kind === 'autoDopplerTarget') {
+        assert.equal(useHudStore.getState().hud?.acquisition?.probe.tiltDeg, state.probe.tiltDeg);
+        return { kind: request.kind, result: { ok: true, thetaRad: 0, rCm: 9, aorticEjection: {
+          angleDeg: 12, signalMps: state.targetViewId === 'a5c' ? 5 : 4 } } };
+      }
+      if (request.kind === 'autoStripScale') return { kind: request.kind, setup: null };
+      if (request.kind === 'autoTraceBeat') {
+        cursorRequests.push(state.targetViewId!);
+        return { kind: request.kind, result: state.targetViewId === 'a5c' ?
+          { ok: false, reason: 'mixed-jet' } : { ok: true, vmaxMps: 4.2 } };
+      }
+      return null;
+    });
+    let n = 0;
+    const pump = setInterval(() => {
+      const state = useSimStore.getState();
+      const timeS = (++n) * 0.08, base = makeHud();
+      useHudStore.getState().setHud(makeHud({frameId: n, timeS, phase: (n % 10) / 10, beatIndex: Math.floor(n/10),
+        strip: { ...base.strip, kind: state.modality === 'cw' ? 'spectral' : null } }));
+    }, 7);
+    try {
+      const result = await runGuidedAutoMeasure('av-vti', undefined, deps);
+      assert.equal(result.message, 'cursor requested');
+      assert.deepEqual(views, ['a5c', 'a3c']);
+      assert.deepEqual(cursorRequests, ['a5c', 'a3c']);
+      assert.equal(finalView, 'a3c');
+    } finally { clearInterval(pump); }
   });
 
   it('orchestrates full IVC expiration + inspiratory sniff in subcostal-supine posture in 1 click', async () => {

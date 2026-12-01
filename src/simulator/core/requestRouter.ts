@@ -1,4 +1,5 @@
 import { focusLvotPw, gateFromEjectionCine, pwViewInEjection } from '@/simulator/measurements/lvotPwAcquisition';
+import { aorticCwCursorFromCine } from '@/simulator/measurements/aorticCwAcquisition';
 import { aimLvotSurvey } from '@/simulator/measurements/lvotSurvey';
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 import type { ProbeControl } from '@/simulator/probe/pose';
@@ -315,6 +316,8 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         },
       };
     }
+    if (req.target === 'av-cw' && (req.ejectionCine || refFrame.acquisition.anatomy === 'rodero'))
+      return { kind: 'autoDopplerTarget', result: aorticCwCursorFromCine(ctx.cine, refFrame) };
     if (req.target === 'mitral-cw') return {kind: 'autoDopplerTarget', result: mitralCwCursor(refFrame)};
     if (req.target === 'tr-cw') {
       // The colour locator evaluates systolic flow in the currently displayed plane.
