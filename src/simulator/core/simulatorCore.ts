@@ -448,14 +448,18 @@ export class SimulatorCore {
     this.tier = tier;
     const spec = polarSpecFor(inp.settings, tier);
     const isStrip = isStripModality(inp.modality);
-    const colorLines =
-      inp.modality === 'color'
+    // A resident Doppler pass estimates the receive grid in parallel. The transmit packets
+    // have already been charged by acquisitionFps; the serial fallback also budgets its CPU work.
+    const parallelColor =
+      inp.modality === 'color' && this.dopplerOnGpu && this.backend !== this.procedural;
+    const serialColorLines =
+      inp.modality === 'color' && !parallelColor
         ? Math.round(
             ((inp.color.boxThetaMaxRad - inp.color.boxThetaMinRad) / spec.sectorRad) * spec.lines,
           )
         : 0;
     const acquisitionFps = this.acquisitionFps();
-    const fps = cadenceHz(spec, acquisitionFps, colorLines);
+    const fps = cadenceHz(spec, acquisitionFps, serialColorLines);
     this.lastAcquisitionFps = acquisitionFps;
     this.colorFps = inp.modality === 'color' ? acquisitionFps : 0;
     const beam = beamFrameFromPose(
@@ -488,7 +492,10 @@ export class SimulatorCore {
     this.frameBudgetMs = 600 * frameInterval;
     let produced = false;
     let bmodeRenderMs = 0;
-    if (this.frameAccumulator >= frameInterval * 0.85 || !this.frame || (present && this.probeFramePending)) {
+    const due = parallelColor
+      ? this.frameAccumulator + 1e-9 >= frameInterval
+      : this.frameAccumulator >= frameInterval * 0.85;
+    if (due || !this.frame || (present && this.probeFramePending)) {
       this.frameAccumulator = Math.min(
         frameInterval,
         Math.max(0, this.frameAccumulator - frameInterval),
