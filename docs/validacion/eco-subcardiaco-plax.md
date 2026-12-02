@@ -8,6 +8,8 @@ Los tramos donde queda soporte de grasa conservan una ponderación de la reflexi
 
 En el cuadro 13 de hipertensión pulmonar analítica, al 22,34 % del latido, se siguieron los mismos rayos tras el borde del pericardio. Los 37 rayos centrales pasaron a contacto directo, con una separación mediana de 1,10 cm antes y 0 después. El control subcostal basado en 308 cuadros de Rodero, sano e hipertensión pulmonar, coincidió píxel a píxel y conservó todos los mapas de tejidos, incluida la arteria pulmonar.
 
+En los 20 cines PLAX, los 500 valores, cuadros elegidos y estados de la automedición coincidieron. En seis posiciones cambió el tejido que el calibrador detecta al otro lado de la pared, de grasa a pulmón. El ajuste mueve la entrada al pulmón hacia el pericardio y adelanta su sombra. Algunos cortes enseñan menos tejido que queda detrás de esa interfaz, incluidos tramos de diafragma y aorta descendente.
+
 ## Repetición
 
 Usa `scripts/captureAtrialMorphology.mjs` en modo `visual` para PLAX, a 15 Hz. Las capturas de comparación recorren 0°, +4°, −4° y regresan a 0°. Reproduce la posición de la sonda con `EKO_REPLAY_CINE`. El mapa de estructuras identifica el paso de grasa pericárdica a pulmón y la consola devuelve los diámetros en los cuadros telediastólico y telesistólico de cada posición.

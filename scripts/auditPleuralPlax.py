@@ -122,7 +122,7 @@ def audit(baseline, revised, out, export):
         runs.append((baseline / key, f.parent, path))
         titles.setdefault(a.d["title"], {})[anatomy] = path
     assert stats["cines"] == 20
-    assert stats["etiquetas_cardiacas_cambiadas"] == stats["mediciones_cambiadas"] == 0
+    assert stats["mediciones_cambiadas"] == 0
     rows_csv(out / "mediciones.csv", records)
     rows_csv(out / "borde-hipertension-pulmonar.csv", rim)
     (out / "verificacion.json").write_text(json.dumps(stats, indent=2) + "\n")
