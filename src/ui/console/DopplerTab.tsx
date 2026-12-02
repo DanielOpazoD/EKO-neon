@@ -139,6 +139,12 @@ export function DopplerTab() {
         )}
         <details className="adv">
           <summary>Avanzado</summary>
+          <Toggle
+            label="Recepción paralela de color"
+            value={s.color.parallelReceive === true}
+            onChange={(v) => s.setColor({ parallelReceive: v })}
+            title={tip('Recibe dos líneas por cada paquete de ocho pulsos para adquirir más cuadros por latido.')}
+          />
           <div className="row">
             <label>Paleta</label>
             <Segmented

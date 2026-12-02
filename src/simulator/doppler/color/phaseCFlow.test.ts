@@ -7,7 +7,7 @@ import { Structure } from '@/simulator/anatomy/tissue';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { baseInput } from '@/simulator/core/baseInput';
 import type { CineBuffer } from '@/simulator/core/cineBuffer';
-import { ColorFieldDriver, type ColorUpdateContext } from '@/simulator/core/colorFieldDriver';
+import { ColorFieldDriver, HeartFrameBeam, type ColorUpdateContext } from '@/simulator/core/colorFieldDriver';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import {
   buildFlowParams,
@@ -20,7 +20,7 @@ import {
   sampleLvDiastolicVortex,
 } from '@/simulator/doppler/flow-primitives/jetProfiles';
 import { computeDopplerBoxBounds } from '@/simulator/renderer/gpu/deferredDoppler';
-import { acquisitionFrameRate, colorFrameTimeS } from '@/simulator/renderer/frameRate';
+import { acquisitionFrameRate, colorFrameTimeS, colorReceiveLines, colorTransmitLines } from '@/simulator/renderer/frameRate';
 import { DEFAULT_ACQUISITION } from '@/simulator/renderer/types';
 import { controlThroughCrux, getViewTarget } from '@/simulator/windows/viewTargets';
 import { DEFAULT_COLOR } from './colorDoppler';
@@ -30,9 +30,10 @@ const empty = (): FlowSample => ({ vx: 0, vy: 0, vz: 0, dispersion: 0, present: 
 
 test('colour sweep: the colour frame lasts its packets across the box, centred on the frame phase', () => {
   const s = { ...DEFAULT_ACQUISITION };
-  const sweep = colorFrameTimeS(s, DEFAULT_COLOR);
+  const focused = { ...DEFAULT_COLOR, parallelReceive: false };
+  const sweep = colorFrameTimeS(s, focused);
   // the colour share of the frame time, exactly what the acquisition frame rate adds for colour
-  assert.ok(Math.abs(1 / acquisitionFrameRate(s, DEFAULT_COLOR) - 1 / acquisitionFrameRate(s) - sweep) < 1e-12);
+  assert.ok(Math.abs(1 / acquisitionFrameRate(s, focused) - 1 / acquisitionFrameRate(s) - sweep) < 1e-12);
   assert.ok(sweep > 0.04 && sweep < 0.12, `default colour sweep ${sweep} s`);
 
   // no sweep, no offset; the lines fire from liMin to liMax, the middle one at the frame's phase
@@ -46,6 +47,53 @@ test('colour sweep: the colour frame lasts its packets across the box, centred o
     assert.ok(colorLinePhaseOffset(li, 0, 20, sweep, 0.9) > colorLinePhaseOffset(li - 1, 0, 20, sweep, 0.9));
   assert.equal(wrapPhase(-0.25), 0.75);
   assert.equal(wrapPhase(1.25), 0.25);
+});
+
+test('two receive lines share a transmit time, including the last unpaired bearing', () => {
+  const box = { ...DEFAULT_COLOR, boxThetaMinRad: 0, boxThetaMaxRad: Math.PI / 36 };
+  assert.equal(colorReceiveLines(box), 5);
+  assert.equal(colorTransmitLines(box), 3);
+  const focused = { ...box, parallelReceive: undefined };
+  assert.equal(colorTransmitLines(focused), 5);
+  const t = colorFrameTimeS(DEFAULT_ACQUISITION, box);
+  assert.ok(Math.abs(t / colorFrameTimeS(DEFAULT_ACQUISITION, focused) - 3 / 5) < 1e-12);
+  const dt = [0, 1, 2, 3, 4].map(i => colorLinePhaseOffset(i, 0, 4, t, 1, colorReceiveLines(box)));
+  assert.equal(dt[0], dt[1]); assert.equal(dt[2], dt[3]);
+  assert.ok(dt[1]! < dt[2]! && dt[3]! < dt[4]!);
+  assert.ok(Math.abs(dt[0]! + dt[4]!) < 1e-12);
+});
+
+test('paired colour uses distinct receive directions and their shared transmit for the axial velocity', () => {
+  const live = baseInput({ modality: 'color' });
+  const core = new SimulatorCore(loadCaseById('normal-excellent-window'), live);
+  try {
+    const cine = (core as unknown as { cine: CineBuffer }).cine;
+    for (let k = 0; k < 10 && !cine.newest; k++) core.step(1 / 30);
+    const cf = cine.newest!;
+    const color = { ...cf.acquisition.color, parallelReceive: true };
+    const box = computeDopplerBoxBounds(cf.spec, color);
+    const single = new HeartFrameBeam(cf.scene.heart, cf.beam, cf.spec);
+    const pair = new HeartFrameBeam(cf.scene.heart, cf.beam, cf.spec, color);
+    const directions = (line: number) => {
+      single.line(line);
+      pair.line(line);
+      const receive = [single.dx, single.dy, single.dz];
+      assert.deepEqual([pair.dx, pair.dy, pair.dz], receive);
+      assert.deepEqual([single.ax, single.ay, single.az], receive);
+      const transmit = [2 * pair.ax - pair.dx, 2 * pair.ay - pair.dy, 2 * pair.az - pair.dz];
+      assert.ok(Math.abs(Math.hypot(...transmit) - 1) < 1e-6);
+      return { receive, transmit };
+    };
+    const begin = directions(box.liMin);
+    const next = directions(box.liMin + 1);
+    const end = directions(box.liMax);
+    const distance = (a: number[], b: number[]) => Math.hypot(...a.map((x, i) => x - b[i]!));
+    assert.ok(distance(begin.receive, next.receive) > 0.001);
+    assert.ok(distance(begin.transmit, next.transmit) < 1e-10);
+    assert.ok(distance(begin.transmit, end.transmit) > 0.1);
+  } finally {
+    core.dispose();
+  }
 });
 
 test('colour sweep: at mitral opening the later colour lines already hold the inflow the earlier ones do not', () => {

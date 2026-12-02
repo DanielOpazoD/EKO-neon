@@ -25,8 +25,8 @@ import {
   type ColorSettings,
 } from '@/simulator/doppler/color/colorDoppler';
 import type { CineFrame } from './cineBuffer';
-import { colorLinePhaseOffset, wrapPhase } from '@/simulator/doppler/color/colorSweep';
-import { colorFrameTimeS } from '@/simulator/renderer/frameRate';
+import { colorLinePhaseOffset, pairedTransmitIndex, wrapPhase } from '@/simulator/doppler/color/colorSweep';
+import { colorFrameTimeS, colorReceiveLines } from '@/simulator/renderer/frameRate';
 import {
   colorAcquisitionKey,
   colorCpuAcquisitionKey,
@@ -65,9 +65,11 @@ function linePhases(
   sweepS: number | undefined,
   rrS: number,
   out: Float64Array,
+  color: ColorSettings,
 ): void {
+  const receivers = color.parallelReceive ? colorReceiveLines(color) : 0;
   for (let li = liMin; li <= liMax; li++)
-    out[li - liMin] = wrapPhase(phase + colorLinePhaseOffset(li, liMin, liMax, sweepS ?? 0, rrS));
+    out[li - liMin] = wrapPhase(phase + colorLinePhaseOffset(li, liMin, liMax, sweepS ?? 0, rrS, receivers));
 }
 
 /**
@@ -82,13 +84,29 @@ export class HeartFrameBeam {
   dx = 0;
   dy = 0;
   dz = 0;
+  // Bistatic Doppler shift is proportional to v·(uTx + uRx)/2. Sample positions still follow uRx.
+  ax = 0;
+  ay = 0;
+  az = 0;
+  private readonly receivers: number;
+  private readonly first: number;
+  private readonly last: number;
+  private transmit = -1;
+  private tx = 0;
+  private ty = 0;
+  private tz = 0;
   private li = -1;
 
   constructor(
     private readonly heart: HeartModel,
     private readonly beam: BeamFrame,
     private readonly spec: PolarFrameSpec,
+    color?: ColorSettings,
   ) {
+    this.receivers = color?.parallelReceive ? colorReceiveLines(color) : 0;
+    const box = this.receivers && color ? computeDopplerBoxBounds(spec, color) : null;
+    this.first = box?.liMin ?? 0;
+    this.last = box?.liMax ?? 0;
     const hf = heart.frame;
     const ox = beam.origin.x - hf.origin.x,
       oy = beam.origin.y - hf.origin.y,
@@ -114,11 +132,35 @@ export class HeartFrameBeam {
     this.dx = dx * hf.ex.x + dy * hf.ex.y + dz * hf.ex.z;
     this.dy = dx * hf.ey.x + dy * hf.ey.y + dz * hf.ey.z;
     this.dz = dx * hf.ez.x + dy * hf.ez.y + dz * hf.ez.z;
+    if (!this.receivers) {
+      this.ax = this.dx;
+      this.ay = this.dy;
+      this.az = this.dz;
+      return;
+    }
+    const group = pairedTransmitIndex(li, this.first, this.last, this.receivers);
+    if (group !== this.transmit) {
+      this.transmit = group;
+      const firstRx = 2 * group, count = Math.min(2, this.receivers - firstRx);
+      const mid = (firstRx + count / 2) / this.receivers;
+      const angle = ((this.first + mid * (this.last - this.first + 1)) / lines - 0.5) * sectorRad;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const x = b.forward.x * c + b.lateral.x * s;
+      const y = b.forward.y * c + b.lateral.y * s;
+      const z = b.forward.z * c + b.lateral.z * s;
+      this.tx = x * hf.ex.x + y * hf.ex.y + z * hf.ex.z;
+      this.ty = x * hf.ey.x + y * hf.ey.y + z * hf.ey.z;
+      this.tz = x * hf.ez.x + y * hf.ez.y + z * hf.ez.z;
+    }
+    this.ax = (this.dx + this.tx) / 2;
+    this.ay = (this.dy + this.ty) / 2;
+    this.az = (this.dz + this.tz) / 2;
   }
 }
 
 /** What sampling the colour input of a polar frame reads: the frame's tissue map, its beat and its beam. */
 export interface ColorSamplingInput {
+  color?: ColorSettings;
   frame: PolarFrame;
   scene: Scene;
   heart: HeartModel;
@@ -146,7 +188,7 @@ function colorSampler(
   const { frame, scene, heart, flow, tables, beam, spec, phase } = input;
   const hp = scene.heartPose;
   const dr = spec.depthCm / spec.samples;
-  const hb = new HeartFrameBeam(heart, beam, spec);
+  const hb = new HeartFrameBeam(heart, beam, spec, input.color);
   const clutterCtx = prepareClutterContext(heart, tables, hp, phase, flow.flowPeaks);
   return (idx, li, si, o) => {
     hb.line(li);
@@ -164,9 +206,9 @@ function colorSampler(
         hz,
         tId,
         frame.structure[idx] ?? -1,
-        hb.dx,
-        hb.dy,
-        hb.dz,
+        hb.ax,
+        hb.ay,
+        hb.az,
       );
       if (bloomSamples === 0) {
         o.present = 0;
@@ -175,7 +217,7 @@ function colorSampler(
     }
     const bloodStructure = tId === Tissue.Blood ? frame.structure[idx] : undefined;
     sampleFlow(flow, tables, hp, phaseAt(li), hx, hy, hz, fs, bloodStructure);
-    const vAxial = -(fs.vx * hb.dx + fs.vy * hb.dy + fs.vz * hb.dz); // + = toward the transducer
+    const vAxial = -(fs.vx * hb.ax + fs.vy * hb.ay + fs.vz * hb.az); // + = toward the transducer
     const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
     o.v = vAxial;
     o.disp = fs.dispersion;
@@ -205,7 +247,7 @@ export function sampleColorFlowBox(
   const dr = depthCm / samples;
   const hp = scene.heartPose;
   const boxW = siMax - siMin + 1;
-  const hb = new HeartFrameBeam(heart, beam, spec);
+  const hb = new HeartFrameBeam(heart, beam, spec, input.color);
   const tissue = frame.tissue;
   const structure = frame.structure;
   const hasTissueMap = tissue.length === lines * samples;
@@ -238,7 +280,7 @@ export function sampleColorFlowBox(
         const bloodStructure = tId === Tissue.Blood ? structure[pIdx] : undefined;
         sampleFlow(flow, tables, hp, phaseLi, hx, hy, hz, fs, bloodStructure);
         if (fs.present) {
-          const vAxial = -(fs.vx * hb.dx + fs.vy * hb.dy + fs.vz * hb.dz);
+          const vAxial = -(fs.vx * hb.ax + fs.vy * hb.ay + fs.vz * hb.az);
           const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
           const vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
           out[o] = vAxial;
@@ -259,9 +301,9 @@ export function sampleColorFlowBox(
             hz,
             tId,
             structure[pIdx] ?? -1,
-            hb.dx,
-            hb.dy,
-            hb.dz,
+            hb.ax,
+            hb.ay,
+            hb.az,
           )
         : 0;
     }
@@ -295,10 +337,10 @@ export class ColorFieldDriver {
   private linePhase = new Float64Array(0);
 
   /** The per-line phases of the box for this update (the frame's phase on every line without a sweep). */
-  private phasesFor(phase: number, liMin: number, liMax: number, sweepS: number | undefined, rrS: number): Float64Array {
+  private phasesFor(phase: number, liMin: number, liMax: number, sweepS: number | undefined, rrS: number, color: ColorSettings): Float64Array {
     const n = Math.max(0, liMax - liMin + 1);
     if (this.linePhase.length < n) this.linePhase = new Float64Array(n);
-    linePhases(phase, liMin, liMax, sweepS, rrS, this.linePhase);
+    linePhases(phase, liMin, liMax, sweepS, rrS, this.linePhase, color);
     return this.linePhase;
   }
 
@@ -446,7 +488,7 @@ export class ColorFieldDriver {
     bloomSamples: number,
     out: Float32Array,
   ): void {
-    const phases = this.phasesFor(ctx.phase, liMin, liMax, ctx.sweepS, ctx.tables.rrS);
+    const phases = this.phasesFor(ctx.phase, liMin, liMax, ctx.sweepS, ctx.tables.rrS, ctx.color);
     sampleColorFlowBox(ctx, { liMin, liMax, siMin, siMax }, bloomSamples, phases, out, this.flowSample);
   }
 
@@ -512,6 +554,7 @@ export class ColorFieldDriver {
       cineBox.liMax,
       colorFrameTimeS(cf.acquisition.settings, cf.acquisition.color),
       tables.rrS,
+      cf.acquisition.color,
     );
     const phaseAt = (li: number): number =>
       li >= cineBox.liMin && li <= cineBox.liMax ? cinePhases[li - cineBox.liMin]! : phase;
@@ -520,7 +563,7 @@ export class ColorFieldDriver {
       { ...cf.acquisition.color, persistence: 0 },
       null,
       colorSampler(
-        { frame: syntheticFrame, scene, heart, flow, tables, beam, spec, phase },
+        { frame: syntheticFrame, scene, heart, flow, tables, beam, spec, phase, color: cf.acquisition.color },
         phaseAt,
         bloomSamples,
         this.flowSample,
@@ -574,7 +617,7 @@ export class ColorFieldDriver {
     this._lastTimeS = ctx.timeS;
     const bloomSamples = Math.max(0, Math.round((ctx.color.gainDb - 2) * 0.6));
     const box = computeDopplerBoxBounds(spec, ctx.color);
-    const phases = this.phasesFor(phase, box.liMin, box.liMax, ctx.sweepS, tables.rrS);
+    const phases = this.phasesFor(phase, box.liMin, box.liMax, ctx.sweepS, tables.rrS, ctx.color);
     const phaseAt = (li: number): number =>
       li >= box.liMin && li <= box.liMax ? phases[li - box.liMin]! : phase;
     computeColorField(

@@ -48,7 +48,7 @@ export function acquisitionSettingsKey(s: AcquisitionSettings): string {
  * performs zero Kasai re-shading and preserves temporal history.
  */
 export function colorAcquisitionKey(c: ColorSettings): string {
-  return `${c.boxThetaMinRad}|${c.boxThetaMaxRad}|${c.boxRMinCm}|${c.boxRMaxCm}|${c.scaleMps}|${c.baselineShiftMps}|${c.wallFilterMps}|${c.gainDb}|${c.persistence}|${c.smoothing}|${c.invert ? 1 : 0}`;
+  return `${c.boxThetaMinRad}|${c.boxThetaMaxRad}|${c.boxRMinCm}|${c.boxRMaxCm}|${c.scaleMps}|${c.baselineShiftMps}|${c.wallFilterMps}|${c.gainDb}|${c.persistence}|${c.smoothing}|${c.invert ? 1 : 0}|${c.parallelReceive ? 2 : 1}`;
 }
 
 /** Per-geometry key for GPU raw-flow ROI reuse (probe, ROI box, acoustic frequency/harmonics, polar grid). */
@@ -60,7 +60,7 @@ export function colorGeometryKey(
   modelVersion: number,
   spec: PolarFrameSpec,
 ): string {
-  return `${probeKey(probe)}|${color.boxThetaMinRad}|${color.boxThetaMaxRad}|${color.boxRMinCm}|${color.boxRMaxCm}|${frequencyMHz}|${harmonics ? 1 : 0}|${modelVersion}|${spec.lines}|${spec.samples}|${spec.depthCm}|${spec.sectorRad}`;
+  return `${probeKey(probe)}|${color.boxThetaMinRad}|${color.boxThetaMaxRad}|${color.boxRMinCm}|${color.boxRMaxCm}|${frequencyMHz}|${harmonics ? 1 : 0}|${modelVersion}|${spec.lines}|${spec.samples}|${spec.depthCm}|${spec.sectorRad}|${color.parallelReceive ? 2 : 1}`;
 }
 
 /** Combined geometry + acquisition key for the CPU fallback Color Doppler driver. */

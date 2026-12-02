@@ -16,7 +16,7 @@ test('resident colour acquires distinct frames at the transmit rate; falling bac
   const live = {
     ...base,
     settings: { ...base.settings, depthCm: 18, sectorDeg: 84 },
-    color: { ...base.color, boxThetaMinRad: -0.29, boxThetaMaxRad: 0.29, boxRMaxCm: 15.8 },
+    color: { ...base.color, parallelReceive: false, boxThetaMinRad: -0.29, boxThetaMaxRad: 0.29, boxRMaxCm: 15.8 },
   };
   const core = new SimulatorCore(caseDef, live, { createGpu: simulatedGpuFactory().create });
   try {
