@@ -103,8 +103,9 @@ export function acquisitionFrameRate(
 
 /**
  * The cadence (Hz) at which the simulator forms frames: at most the acquisition rate, and at most what the tier's polar
- * frame affords — the same line-by-line budget with the tier's lines, the colour lines of the box among them, capped at
- * 90 Hz. It paces the worker, sizes the frame budget and the M-mode trace, and is the interval persistence decays over.
+ * frame affords. The CPU budget includes the receive-grid colour lines processed in series. A resident GPU
+ * colour pass supplies zero serial colour lines; the acquisition rate still charges every transmitted packet.
+ * It paces the worker, sizes the frame budget and the M-mode trace, and sets the persistence interval.
  */
 export function cadenceHz(
   spec: PolarFrameSpec,

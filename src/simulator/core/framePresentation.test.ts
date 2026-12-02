@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadCaseById } from '@/cases';
+import { simulatedGpuFactory } from '@/simulator/renderer/gpu/simulatedGl';
 import { buildScanLut, computeSectorMapping, scanConvertLut } from '@/simulator/renderer/scanConvert';
 import { baseInput } from './baseInput';
 import type { CineBuffer } from './cineBuffer';
@@ -9,6 +10,44 @@ import { SimulatorCore } from './simulatorCore';
 import type { StripEngine } from './stripEngine';
 
 const caseDef = loadCaseById('normal-excellent-window');
+
+test('resident colour acquires distinct frames at the transmit rate; falling back restores the serial budget', () => {
+  const base = baseInput({ modality: 'color', rendererBackend: 'webgl2', quality: 'high' });
+  const live = {
+    ...base,
+    settings: { ...base.settings, depthCm: 18, sectorDeg: 84 },
+    color: { ...base.color, boxThetaMinRad: -0.29, boxThetaMaxRad: 0.29, boxRMaxCm: 15.8 },
+  };
+  const core = new SimulatorCore(caseDef, live, { createGpu: simulatedGpuFactory().create });
+  try {
+    const times: number[] = [];
+    let rate = 0;
+    for (let tick = 0; tick < 160; tick++) {
+      const out = core.step(1 / 60);
+      if (!out) continue;
+      const stamp = out.acquisition?.colorTimeS;
+      if (tick >= 30 && stamp != null && stamp !== times.at(-1)) {
+        assert.equal(out.stats.dopplerPipe, 'gpu-deferred');
+        assert.equal(out.cadenceHz, out.simulatedFps);
+        times.push(stamp);
+        rate = out.simulatedFps;
+      }
+      core.recycle(out.rgba);
+    }
+    assert.ok(times.length > 20);
+    const duration = times.at(-1)! - times[0]!;
+    assert.ok(Math.abs(times.length - 1 - duration * rate) < 0.5);
+    core.setInput({ ...live, rendererBackend: 'procedural' });
+    let cpu = core.step(0.1);
+    if (!cpu) cpu = core.step(0.1);
+    assert.ok(cpu);
+    assert.equal(cpu.stats.dopplerPipe, 'cpu');
+    assert.ok(cpu.cadenceHz < 0.75 * rate);
+    core.recycle(cpu.rgba);
+  } finally {
+    core.dispose();
+  }
+});
 
 test('a live 2D probe movement forms the latest requested plane at the next drawable tick', () => {
   const live = baseInput();
