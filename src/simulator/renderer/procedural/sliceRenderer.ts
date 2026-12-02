@@ -2,6 +2,9 @@ import type { BeamFrame } from '@/simulator/probe/pose';
 import type { ImageFormation, PolarFrame, PolarFrameSpec, RendererBackend, Scene } from '../types';
 import type { Phasor } from '../acoustic/scatterers';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
+import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
+import { leftPosteriorPleuralRecess } from '@/simulator/anatomy/thoraxModel';
+import { lungBoundaryEchoWeight } from '../acoustic/pleuralBoundary';
 import {
   makeSample,
   TISSUE_PROPS,
@@ -192,6 +195,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
   private lungCoh = new Float32Array(0);
   /** Sample of each frame line where it enters lung, −1 where it does not (decision 221). */
   private lungEntry = new Int32Array(0);
+  private lungEntryEcho = new Float32Array(0);
   private mmode = new MmodeLineBuffers();
   private psf: PsfKernels | null = null;
   private linePsf: LineKernels | null = null;
@@ -246,6 +250,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
     const ctx = this.prepare(scene, beam, spec);
     if (this.lungEntry.length !== spec.lines) {
       this.lungEntry = new Int32Array(spec.lines);
+      this.lungEntryEcho = new Float32Array(spec.lines);
       this.lungCoh = new Float32Array(spec.lines);
     }
     this.lungEntry.fill(-1);
@@ -272,6 +277,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
       ctx,
       spec,
       this.lungEntry,
+      this.lungEntryEcho,
       this.active.looks,
       this.re,
       this.im,
@@ -301,6 +307,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
       ctx,
       spec,
       this.lungEntry,
+      this.lungEntryEcho,
       this.lungCoh,
       this.lungShare,
       out.tissue,
@@ -708,7 +715,14 @@ export class ProceduralSliceRenderer implements RendererBackend {
       // the LV segment of the tissue the beam crosses here (decision 152), from the same sample as the structure
       if (sg) sg[idx] = s.segment;
       if (tissue === Tissue.Lung) {
-        // pleural line: a strong coherent reflector; everything behind it is reverberation
+        // The fat support can soften the pleural line while preserving lung reverberation.
+        let entryEcho = 1;
+        if (s.structure === Structure.Lung) {
+          const { heart, thorax } = ctx.scene;
+          const h = torsoToHeart(heart.frame, { x: px, y: py, z: pz });
+          const recess = leftPosteriorPleuralRecess(h.x, h.y, h.z, heart.lv.lengthCm);
+          entryEcho = lungBoundaryEchoWeight(thorax, px, py, pz, recess);
+        }
         lungEntryR = r;
         // a frame's lung echoes are scaled by the beam's transmission at the entry in the beam march; a line's by its own
         lungEntryT = line ? transmission : 1;
@@ -716,6 +730,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
           // a frame line: its pleura and reverberations are drawn once every line's entry is known, since how square the
           // pleura stands to the beam comes from the neighbouring lines' entries (decision 221)
           this.lungEntry[li] = si;
+          this.lungEntryEcho[li] = entryEcho;
           for (let sj = si; sj < samples; sj++) {
             const j = base + sj;
             for (let k = 0; k < looks; k++) {
@@ -730,7 +745,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
           }
           break;
         }
-        pleuraEcho(ctx, li, idx, r, lungEntryT, 1, looks, re, im, steer);
+        pleuraEcho(ctx, li, idx, r, lungEntryT, 1, looks, re, im, steer * entryEcho);
         dead = true;
         continue;
       }

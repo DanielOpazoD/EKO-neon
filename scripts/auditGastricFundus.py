@@ -139,7 +139,7 @@ def diagnostic(before, after, index, target):
         panel.paste(Image.fromarray(rgb).crop(CROP).resize((width, height), Image.Resampling.NEAREST),
                     (c * width, 38 + height))
     draw.text((10, 2 * height + 49),
-              "Hígado en verde · Pulmón en azul · Gas gástrico en naranja · Pericardio en rosa · Diafragma en amarillo",
+              "Hígado en verde · Pulmón o sombra en azul · Gas gástrico en naranja · Pericardio en rosa · Diafragma en amarillo",
               font=small, fill="white")
     panel.save(target, quality=94)
 

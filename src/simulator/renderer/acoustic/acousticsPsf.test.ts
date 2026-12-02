@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { classifyThorax, leftLungBorderX, leftPosteriorPleuralRecess } from '@/simulator/anatomy/thoraxModel';
+import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
+import { lungBoundaryEchoWeight } from './pleuralBoundary';
 import {
   chestWallDiffuseHaze,
   chestWallNearEnvelope,
@@ -55,7 +58,7 @@ import { beamMarch, ProceduralSliceRenderer } from '../procedural/sliceRenderer'
 import { scenePhysicsFor } from '../scenePhysics';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { baseInput } from '@/simulator/core/baseInput';
-import { Structure, Tissue } from '@/simulator/anatomy/tissue';
+import { makeSample, Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
 import { applyConsole, createConsoleState, NO_ARTIFACTS } from '../postprocess/consolePipeline';
 
@@ -111,6 +114,40 @@ test('pleural incidence & specular coherence follow |n·d|^4 law', () => {
   assert.ok(Math.abs(pleuralCoherence(c45) - 0.25) < 1e-9);
   // Grazing incidence reduces coherence steeply
   assert.ok(pleuralCoherence(pleuralIncidenceCos(2.0, 0.5)) < 0.01);
+});
+
+test('lung reaches the posterolateral sac and the precordial fat keeps its subcostal support', () => {
+  const { heart, thorax } = buildCaseModels(loadCaseById('pulmonary-hypertension-rv'), REST_PATIENT);
+  const sample = makeSample();
+  function recessAt(x: number, y: number, z: number): number {
+    const h = torsoToHeart(heart.frame, { x, y, z });
+    return leftPosteriorPleuralRecess(h.x, h.y, h.z, heart.lv.lengthCm);
+  }
+
+  // Both sides of the former PLAX rim now lie in lung, up to the edge of the sac.
+  const inside = recessAt(5.011, -3.604, -11.048);
+  assert.equal(inside, 1);
+  classifyThorax(thorax, 5.011, -3.604, -11.048, sample, 0.95, 1, inside);
+  assert.equal(sample.structure, Structure.Lung);
+  classifyThorax(thorax, 5.011, -3.604, -11.048, sample, 0.03, 1, inside);
+  assert.equal(sample.structure, Structure.Lung);
+  const [x, y, z] = [5.054, -3.727, -11.297];
+  const outside = recessAt(x, y, z);
+  classifyThorax(thorax, x, y, z, sample, 1.18, 1, outside);
+  assert.equal(sample.structure, Structure.Lung);
+  assert.equal(lungBoundaryEchoWeight(thorax, x, y, z, outside), 1);
+  assert.equal(lungBoundaryEchoWeight(thorax, x, y + 0.25, z), 1);
+  assert.equal(lungBoundaryEchoWeight(thorax, leftLungBorderX(thorax, y) + 0.1, y, z), 1);
+  assert.ok(lungBoundaryEchoWeight(thorax, 2.4, -2.93, -9.7) < 0.35);
+
+  // The anterior acoustic corridor can share the same lateral coordinates as PLAX.
+  assert.equal(leftPosteriorPleuralRecess(1.3, 2.5, 0.1, heart.lv.lengthCm), 0);
+  const { thorax: subcostal } = buildCaseModels(loadCaseById('pulmonary-hypertension-rv'),
+    { ...REST_PATIENT, position: 'subcostal-supine' });
+  classifyThorax(subcostal, 5.95, -4.68, -4.33, sample, 0.1);
+  assert.equal(sample.structure, Structure.Liver);
+  classifyThorax(subcostal, 5.95, -3.5, -4.33, sample, 0.1);
+  assert.equal(sample.structure, Structure.PericardialFat);
 });
 
 test('softTissueTransmission decreases monotonically with depth, frequency, and harmonic mode', () => {

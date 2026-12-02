@@ -1,3 +1,5 @@
+import { FAT_SUPPORT_ECHO_BLEND_CM, FAT_SUPPORT_ECHO_MIN } from '../acoustic/pleuralBoundary';
+
 /**
  * WebGL2 image formation, mirroring ProceduralSliceRenderer and acoustic/psf.ts (decision 52):
  *  - pass A (per line × sample, parallel): classify the sample, incoherent backscatter σ, coherent specular
@@ -142,6 +144,7 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
   s.ctSeptalWeight = 0.0;
   bool inHeart = false;
   bool inBody = true;
+  float recess = 0.0;
   if (isAnteriorLung(pT)) {
     s.tissue = T_LUNG; s.structure = S_LUNG; s.sdf = -1.0; s.n = vec3(0.0, 0.0, 1.0); s.m = pT; s.extra = 0.0;
   } else {
@@ -151,7 +154,11 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
 #else
     inHeart = classifyHeart(pH, s);
 #endif
-    if (!inHeart) { float heartDist = s.sdf; inBody = classifyThorax(pT, s, heartDist); }
+    if (!inHeart) {
+      float heartDist = s.sdf;
+      recess = leftPosteriorPleuralRecess(pH);
+      inBody = classifyThorax(pT, s, heartDist, recess);
+    }
   }
 `;
 
@@ -190,10 +197,21 @@ const GLSL_PASS_A_ECHO = /* glsl */ `
 `;
 
 export const GLSL_PASS_A_MAIN = /* glsl */ `${GLSL_PASS_A_SHARED}
-layout(location = 0) out vec4 outA; // backscatter σ, attenNp, lungFlag, inBody (1 thorax, 2 heart: decision 312)
+layout(location = 0) out vec4 outA; // backscatter σ (or lung-entry echo weight), attenNp, lungFlag, inBody
 layout(location = 1) out vec4 outB; // structure/255, tissue/255, extra, LV segment code/255 (decision 152)
 layout(location = 2) out vec4 outC; // specular echo, scatterer phasor re, im, grain coefficient (0–1)
 layout(location = 3) out vec4 outD; // scatterer phasor of the second compounding look re, im, 0, 0
+
+// Matches lungBoundaryEchoWeight on the CPU. Only the coherent echo uses it.
+float lungBoundaryEchoWeight(vec3 p, float recess) {
+  float notchClearance = min(leftLungBorderX(p.y) - p.x, p.x - rightLungBorderX());
+  if (notchClearance <= 0.0) return 1.0;
+  float residualFat = 1.0 - recess;
+  float marginClearance = p.y - cardiacDiaphragmY(p.x, p.z, liverDomeY(p.x, p.z)) - UNDERSIDE_FAT_CM * residualFat;
+  float blend = ${FAT_SUPPORT_ECHO_BLEND_CM};
+  float support = residualFat * smoothstep(0.0, blend, notchClearance) * (1.0 - smoothstep(0.0, blend, marginClearance));
+  return 1.0 - (1.0 - ${FAT_SUPPORT_ECHO_MIN}) * support;
+}
 
 void main() {
 ${GLSL_PASS_A_CLASSIFY}
@@ -258,7 +276,8 @@ ${GLSL_PASS_A_ECHO}
 #ifdef VOLUME_HEART
   if (inHeart && ((s.structure >= S_LA_CAV && s.structure <= S_RA_WALL) || s.structure == S_IAS)) region = 3.0;
 #endif
-  outA = vec4(sigma, attenNp, lungFlag, region);
+  float echo = lungFlag > 0.5 ? (s.structure == S_LUNG ? lungBoundaryEchoWeight(pT, recess) : 1.0) : sigma;
+  outA = vec4(echo, attenNp, lungFlag, region);
   outB = vec4(float(s.structure) / 255.0, float(s.tissue) / 255.0, s.extra, float(s.segment) / 255.0);
   outC = vec4(specular, zr, zi, gcoef);
   outD = vec4(zr1, zi1, 0.0, 0.0);
@@ -462,7 +481,7 @@ void main() {
   if (a.z > 0.5) {
     // the pleural line itself: a strong coherent reflector, the same in every look (a.z - 1.0 holds lungShare from pass P)
     float coh = pleuralCoherenceAt(li, si, dr);
-    float pl = (a.z - 1.0) * pleuraReflect(li, r, transmission, coh, steerG);
+    float pl = (a.z - 1.0) * a.x * pleuraReflect(li, r, transmission, coh, steerG);
     outSig = vec4(pl, transmission, 0.0, 1.0);
     outSig2 = vec4(pl, 0.0, 0.0, 1.0);
     outIds = b;
@@ -623,7 +642,8 @@ void main() {
       float qEntryT = lungEntryTransmission(qLung, qEntryK, P(LINE_DROP_BASE + qLung));
       float qCoh = pleuralCoherenceAt(qLung, qEntryK, dr);
       if (si == qEntryK) {
-        float pl = lungShare * pleuraReflect(li, r, qEntryT, qCoh, steerG);
+        float qEcho = texelFetch(uPassA, ivec2(qEntryK, qLung), 0).x;
+        float pl = lungShare * qEcho * pleuraReflect(li, r, qEntryT, qCoh, steerG);
         sigRe1 += pl;
         sigRe2 += pl;
       } else {
