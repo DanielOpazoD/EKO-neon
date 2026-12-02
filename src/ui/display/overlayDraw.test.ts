@@ -15,8 +15,6 @@ describe('orientation marker on the sector', () => {
       assert.equal(notchSide, invertLR ? -1 : 1, 'the inversion mirrors the image');
       const mark = orientationMarker(m);
       assert.equal(Math.sign(mark.x - m.apexX), notchSide, 'the dot is on the notch side');
-      assert.equal(Math.sign(mark.labelX - mark.x), notchSide, 'its label is outside the dot');
-      assert.equal(mark.labelAlign, notchSide > 0 ? 'left' : 'right');
     });
   }
 
@@ -25,7 +23,6 @@ describe('orientation marker on the sector', () => {
     const m = computeSectorMapping(spec, 791, 600, true);
     const mirrored = orientationMarker(m);
     assert.equal(mirrored.x, 2 * m.apexX - plain.x);
-    assert.equal(mirrored.labelX, 2 * m.apexX - plain.labelX);
     assert.equal(mirrored.y, plain.y);
   });
 

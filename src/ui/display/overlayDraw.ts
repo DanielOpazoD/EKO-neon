@@ -45,20 +45,16 @@ export function markerScreenPosition(
  * The orientation marker beside the apex shows the side of the image the probe's index mark points to: the +lateral side
  * (θ > 0), screen right, and screen left once «Invertir izq/der» mirrors the image, as `polarToPixel` maps it. It was
  * drawn on the right whatever the setting, so with the image inverted it pointed at the side opposite the notch, which is
- * the one thing it is there to tell. The label sits outside the dot, on the same side.
+ * the one thing it is there to tell. Its location follows the probe index across windows.
  */
 export function orientationMarker(m: SectorMapping): {
   x: number;
   y: number;
-  labelX: number;
-  labelAlign: 'left' | 'right';
 } {
   const side = m.invertLR ? -1 : 1;
   return {
     x: m.apexX + 16 * side,
     y: Math.max(14, m.apexY + 4),
-    labelX: m.apexX + 24 * side,
-    labelAlign: side > 0 ? 'left' : 'right',
   };
 }
 
@@ -229,25 +225,24 @@ export function drawOverlay(
   ctx.beginPath();
   ctx.arc(mark.x, mark.y, 4, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#9aa4b5';
-  ctx.textAlign = mark.labelAlign;
-  ctx.fillText('R', mark.labelX, mark.y);
-  ctx.textAlign = 'left';
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, W, sectorH);
   ctx.clip();
-  ctx.strokeStyle = 'rgba(92,200,255,0.5)';
-  ctx.beginPath();
-  for (let i = 0; i <= 20; i++) {
-    const d = (i / 20) * m.depthCm;
-    const y = m.apexY + d * m.pxPerCm;
-    const db = tgcAtDepth(settings, d);
-    const x = 14 + (db / 15) * 10;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  // A zero TGC curve carries no information about gain compensation.
+  if (settings.tgcDb.some((db) => db !== 0)) {
+    ctx.strokeStyle = 'rgba(92,200,255,0.5)';
+    ctx.beginPath();
+    for (let i = 0; i <= 20; i++) {
+      const d = (i / 20) * m.depthCm;
+      const y = m.apexY + d * m.pxPerCm;
+      const db = tgcAtDepth(settings, d);
+      const x = 14 + (db / 15) * 10;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
   if (modality === 'color') {
     drawArcBox(
       ctx,
