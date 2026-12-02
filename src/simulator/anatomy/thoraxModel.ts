@@ -447,13 +447,12 @@ export function descAortaScale(
 }
 export const ANTERIOR_CORRIDOR_CM = 2.5;
 /**
- * Under the left hemidiaphragm (decision 271): the left lobe of the liver lies anteriorly, its lateral segment a few
- * centimetres thick under the abdominal wall, and the gastric fundus behind it, its air bubble against the dome. Left of
- * `FUNDUS_MEDIAL_X_CM` and deeper than `LIVER_LEFT_LOBE_DEPTH_CM` from the skin the model put liver there, so the long axis
- * showed liver behind the posterior wall of the ventricle and the papillary short axis below the inferior wall.
+ * Gastric gas pocket posterior to the left liver lobe. A bounded ovoid in torso
+ * coordinates gives a curved air interface independent of chest-wall depth.
+ * Its height follows the respiratory and positional shift of the liver dome.
  */
-export const FUNDUS_MEDIAL_X_CM = 2;
-export const LIVER_LEFT_LOBE_DEPTH_CM = 7;
+export const GASTRIC_FUNDUS_CENTER_CM = v3(5.3, -8.7, -10.1);
+export const GASTRIC_FUNDUS_RADII_CM = v3(3.2, 3.5, 2.7);
 
 /**
  * Signed distance-like measure of the mediastinum around the heart (decision 150): negative inside. Beside the heart
@@ -620,9 +619,10 @@ export function classifyThorax(
     if (y < yDome && z > -14) {
       const dSurf = yDome - y;
       const fibrous = dSurf < 0.25;
-      // left of the midline and behind the left lobe of the liver lies the gastric fundus, its air bubble under the dome
-      // (decision 271): a gas interface, as the lung is
-      const fundus = !fibrous && x > FUNDUS_MEDIAL_X_CM && depth > LIVER_LEFT_LOBE_DEPTH_CM;
+      const gx = (x - GASTRIC_FUNDUS_CENTER_CM.x) / GASTRIC_FUNDUS_RADII_CM.x;
+      const gy = (y - t.diaphragmRiseCm - GASTRIC_FUNDUS_CENTER_CM.y) / GASTRIC_FUNDUS_RADII_CM.y;
+      const gz = (z - GASTRIC_FUNDUS_CENTER_CM.z) / GASTRIC_FUNDUS_RADII_CM.z;
+      const fundus = !fibrous && gx * gx + gy * gy + gz * gz < 1;
       out.tissue = fibrous ? Tissue.Fibrous : fundus ? Tissue.Lung : Tissue.Liver;
       out.structure = fibrous ? Structure.Diaphragm : fundus ? Structure.Stomach : Structure.Liver;
       out.sdf = fibrous ? -Math.min(dSurf, 0.25 - dSurf) : -1;
