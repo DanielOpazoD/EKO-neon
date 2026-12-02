@@ -24,11 +24,8 @@ import {
   type AutoMeasureActionId,
   type OrchestratorProgress,
 } from '../display/autoMeasureOrchestrator';
-import { captureStepPrompt, minPointsToFinish } from '../display/measurementPreview';
-import { pendingSession, usePendingPointCount } from '../display/pendingSession';
 import { MeasurementPanel } from '../MeasurementPanel';
 import {
-  captureModalityCheck,
   isFreeToolCompatible,
   isTimeInCineWindow,
   latestByMeasurementId,
@@ -48,17 +45,6 @@ function TraceLink({ row, label }: { row: Measurement; label: string }) {
   return <button type="button" className="ghost" data-review-id={row.id} disabled={!row.evidence}
     onClick={() => open(row.id)}>{label}</button>;
 }
-
-const FREE_TOOL_HINT: Partial<Record<MeasurementTool, string>> = {
-  caliper: 'Marca los dos extremos de la distancia sobre la imagen 2D.',
-  velocity: 'Haz clic en el pico del espectro Doppler.',
-  vti: 'Traza la envolvente punto a punto; doble clic o Enter cierra el trazado.',
-  'auto-vti': 'Marca el inicio y el fin del flujo sobre el espectro.',
-  time: 'Marca los dos instantes del intervalo sobre la tira.',
-  slope: 'Marca el pico y luego un punto más abajo sobre la pendiente de caída.',
-  simpson: 'Traza el endocardio con al menos 5 puntos; doble clic o Enter cierra.',
-  tapse: 'Marca la excursión del anillo tricuspídeo en el modo M.',
-};
 
 const TOOLS_2D: { id: MeasurementTool; label: string; title: string }[] = [
   { id: 'caliper', label: 'Caliper', title: 'Distancia lineal sobre imagen 2D' },
@@ -126,7 +112,7 @@ function techniqueBadge(
  * - «Medir»: compact context bar + unified 1-click «Automedición» hub (auto-switches window,
  *   posture, and modality while deactivating conflicting modes) + collapsible manual protocol/tools.
  * - «Capturas (N)»: live derived calculations + measurement worksheet with frame jump, copy & Informe.
- * - «Midiendo»: step-by-step guided capture card when using manual caliper/trace tools.
+ * - «Midiendo»: protocol reference while the viewer guides the capture.
  */
 export function MeasureTab() {
   const [id, setId] = useState<string | null>(null);
@@ -157,7 +143,6 @@ function MeasureWorkspace() {
       removeMeasurement: st.removeMeasurement,
       setActiveMeasurement: st.setActiveMeasurement,
       setActiveTool: st.setActiveTool,
-      setModality: st.setModality,
       setUi: st.setUi,
       toggleFreeze: st.toggleFreeze,
       closed: examClosed(st),
@@ -197,7 +182,6 @@ function MeasureWorkspace() {
     const h = useHudStore.getState().hud;
     return h && h.cineLength > 0 ? h.cineWindow : null;
   }, [cineBucket]);
-  const pendingCount = usePendingPointCount();
 
   const runAction = async (actionId: AutoMeasureActionId, source: 'preset' | 'current-pw' = 'preset') => {
     if (s.closed) return;
@@ -240,38 +224,12 @@ function MeasureWorkspace() {
       ? MEASUREMENT_SPECS.find((m) => m.id === s.activeMeasurementId)
       : undefined;
     const tool = ALL_TOOLS.find((t) => t.id === s.activeTool);
-    const modCheck = captureModalityCheck(spec, s.activeTool, s.modality);
-    const targetModLabel = modCheck.suggestedModality
-      ? modalityLabel(modCheck.suggestedModality)
-      : null;
-    const stepText = captureStepPrompt(
-      s.activeTool,
-      pendingCount,
-      s.frozen,
-      modCheck.ok,
-      targetModLabel,
-    );
-    const minFinish = minPointsToFinish(s.activeTool);
-    const canFinish = Number.isFinite(minFinish) && pendingCount >= minFinish;
-    const showPhaseJump =
-      s.frozen &&
-      (s.modality === '2d' || s.modality === 'color') &&
-      (spec?.phase === 'ed' ||
-        spec?.phase === 'es' ||
-        s.activeTool === 'caliper' ||
-        s.activeTool === 'simpson');
-    const cancel = () =>
-      s.activeMeasurementId ? s.setActiveMeasurement(null) : s.setActiveTool('none');
-
     return (
       <>
         <Section title="Midiendo">
-          <div className="capture-card" role="status">
-            <div className="capture-head">
-              <span className="capture-dot" aria-hidden="true" />
-              <b>{spec ? spec.label : (tool?.title ?? tool?.label ?? s.activeTool)}</b>
-            </div>
-            {spec && (
+          <b>{spec ? spec.label : (tool?.label ?? s.activeTool)}</b>
+          {spec && (
+            <>
               <div className="capture-tags">
                 {spec.modalities.map((mod) => (
                   <span key={mod} className={`mod-chip${mod === s.modality ? ' match' : ''}`}>
@@ -281,84 +239,9 @@ function MeasureWorkspace() {
                 {phaseTag(spec.phase) && <span className="mod-chip">{phaseTag(spec.phase)}</span>}
                 <span className="capture-views">{spec.views.map(viewLabel).join(' · ')}</span>
               </div>
-            )}
-
-            <div className="capture-step-box">
-              <p className="capture-step-text">{stepText}</p>
-              <div className="capture-quick-actions">
-                {!modCheck.ok && modCheck.suggestedModality && (
-                  <button
-                    type="button"
-                    className="btn-primary-soft"
-                    disabled={s.closed}
-                    onClick={() => s.setModality(modCheck.suggestedModality!)}
-                  >
-                    Cambiar a {targetModLabel}
-                  </button>
-                )}
-                {modCheck.ok && !s.frozen && (
-                  <button
-                    type="button"
-                    className="btn-primary-soft"
-                    disabled={s.closed}
-                    onClick={() => s.toggleFreeze()}
-                  >
-                    Congelar cuadro
-                  </button>
-                )}
-                {modCheck.ok && showPhaseJump && (
-                  <>
-                    <button
-                      type="button"
-                      className={spec?.phase === 'ed' ? 'btn-primary-soft' : 'ghost'}
-                      disabled={s.closed}
-                      onClick={() => s.jumpCinePhase('ed')}
-                      data-tip="Saltar a telediástole (onda R)"
-                    >
-                      Ir a TD
-                    </button>
-                    <button
-                      type="button"
-                      className={spec?.phase === 'es' ? 'btn-primary-soft' : 'ghost'}
-                      disabled={s.closed}
-                      onClick={() => s.jumpCinePhase('es')}
-                      data-tip="Saltar a telesístole (volumen mínimo)"
-                    >
-                      Ir a TS
-                    </button>
-                  </>
-                )}
-                {pendingCount > 0 && (
-                  <button
-                    type="button"
-                    className="ghost"
-                    onClick={() => pendingSession.undo()}
-                  >
-                    Deshacer punto
-                  </button>
-                )}
-                {canFinish && (
-                  <button
-                    type="button"
-                    className="btn-primary-soft"
-                    onClick={() => pendingSession.finish()}
-                  >
-                    Finalizar trazado
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <p className="capture-hint">
-              {spec ? spec.instruction : FREE_TOOL_HINT[s.activeTool as MeasurementTool]}
-            </p>
-          </div>
-          <button className="capture-cancel ghost" onClick={cancel}>
-            Cancelar
-            <kbd className="kbd" aria-hidden="true">
-              Esc
-            </kbd>
-          </button>
+              <p className="capture-hint">{spec.instruction}</p>
+            </>
+          )}
         </Section>
         {s.measurements.length > 0 && (
           <Section title={`Mediciones (${s.measurements.length})`}>

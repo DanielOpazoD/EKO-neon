@@ -911,21 +911,17 @@
 
 /* on-canvas floating capture bar (upper-left black margin outside the ultrasound cone) */
 .capture-bar {
-  position: absolute;
-  top: calc(var(--hud-tl-h, 0px) + 46px);
-  left: 10px;
-  z-index: 4;
-  max-width: min(360px, calc(100% - 20px));
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 7px 10px;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: rgba(15, 23, 42, 0.86);
-  border: 1px solid rgba(92, 200, 255, 0.36);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
-  color: #f8fafc;
+  background: var(--card);
+  color: var(--text);
 }
 .capture-bar-main {
   display: flex;
@@ -936,11 +932,10 @@
   line-height: 1.35;
 }
 .capture-bar-title {
-  color: #ffffff;
   font-weight: 650;
 }
 .capture-bar-step {
-  color: #cbd5e1;
+  color: var(--text-muted);
 }
 .capture-bar-actions {
   display: flex;
@@ -948,42 +943,13 @@
   gap: 5px;
 }
 .capture-bar-actions button {
+  min-height: 30px;
   padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: var(--r-xs);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  color: #e2e8f0;
-  box-shadow: none;
+  font-size: var(--fs-sm);
 }
-.capture-bar-actions button:hover {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-.capture-bar-actions button.capture-bar-primary {
-  background: rgba(56, 189, 248, 0.22);
-  border-color: rgba(56, 189, 248, 0.65);
-  color: #e0f2fe;
-}
-.capture-bar-actions button.capture-bar-primary:hover {
-  background: rgba(56, 189, 248, 0.38);
-  color: #ffffff;
-}
-@media (max-width: 760px) {
-  .display-wrap:has(.capture-bar) .img-seg {
-    display: none;
-  }
-  .capture-bar {
-    top: calc(var(--hud-tl-h, 0px) + 64px);
-  }
-}
-
-/* active capture card inside Medir tab */
-.capture-card {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+.capture-bar-primary {
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 .capture-tags {
   display: flex;
@@ -995,32 +961,6 @@
   font-size: 11px;
   color: var(--muted);
 }
-.capture-step-box {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 7px 8px;
-  border-radius: var(--r-sm);
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-}
-.capture-step-text {
-  margin: 0;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.35;
-}
-.capture-quick-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.capture-quick-actions button {
-  font-size: 11px;
-  padding: 3px 8px;
-}
-
 /* artifact laboratory */
 .artifact-row {
   border-bottom: 1px solid var(--border);
@@ -1218,13 +1158,6 @@ details.adv > summary:hover::before {
   font-size: var(--fs-sm);
 }
 
-/* focused capture card shown while a measurement tool is armed */
-.capture-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-lg);
-}
 .capture-dot {
   width: 8px;
   height: 8px;

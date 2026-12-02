@@ -24,7 +24,6 @@ import {
   handleMeasurementToolClick,
   type PendingMeasurement,
 } from './display/measurementTools';
-import { CaptureBar } from './display/CaptureBar';
 import { ColorBoxNotice, useColorBoxFeedback } from './display/ColorBoxNotice';
 import {
   colorBoxHandleCursor,
@@ -733,7 +732,6 @@ export function DisplayCanvas(props: { onSize: (s: { width: number; height: numb
       />
       <ImageHud />
       {colorNotice && <ColorBoxNotice notice={colorNotice} />}
-      <CaptureBar />
       <SegmentImageToggle />
       <ImageQuickBar />
       <div className="seg-tip" ref={segTipRef} role="status" aria-live="polite">

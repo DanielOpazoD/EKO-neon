@@ -564,14 +564,6 @@
   margin: 6px 0 8px;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
 }
-.capture-cancel {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
 /* ---- the image at rest (decision 192): only what describes the image stays; the controls come with the pointer ---- */
 .img-seg:not(.on) {
   opacity: 0;
