@@ -12,7 +12,7 @@ import { CT_ROOT_RADII, MITRAL_SECTORS } from '@/simulator/anatomy/volumeHeart';
 
 export const GLSL_VOLUME_HEART = /* glsl */ `
 uniform highp usampler3D uVolLabel; // labels (R8UI)
-uniform highp sampler3D uVolField;  // distance beyond the epicardium (mm), to the nearest interface (mm), octahedral normal
+uniform highp sampler3D uVolField;  // epicardial distance (mm) or negative septal weight, interface distance (mm), octahedral normal
 uniform highp sampler2D uVolSlices; // per slice: LV cx, cy, RV cx, cy, radius, endocardial and epicardial sector radii
 uniform ivec2 uVolMap[64];          // tissue, structure of labels 0–63 (tissue −1: not heart)
 uniform ivec2 uVolFat;              // tissue, structure of the groove fat
@@ -254,7 +254,7 @@ vec3 volOcta(vec2 e) {
   if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
   return n;
 }
-float volEpi(ivec3 c) { return texelFetch(uVolField, clamp(c, ivec3(0), uVolDims - 1), 0).r; }
+float volEpi(ivec3 c) { return max(0.0, texelFetch(uVolField, clamp(c, ivec3(0), uVolDims - 1), 0).r); }
 /** A left-heart point taken onto the analytic mitral apparatus (volumeHeart.ts mitralWarpPoint, decision 374). */
 vec3 volMitralWarp(vec3 r, vec3 h) {
   vec2 d = r.xy - uVolMvC.xy;
@@ -379,6 +379,7 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
       : phi > 0.0 ? S_LV_ANT : S_LV_INF;
   }
   setSample(s, ts.x, -fld.g * uVolK, volToHeart(volOcta(fld.ba), normalTwist), ref, 0.0, structure);
+  if (l == 3) s.ctSeptalWeight = max(0.0, -fld.r);
   if (structure == S_LV_SEPT) {
     float z = a.z * uVolK;
     vec2 d = a.xy * uVolK - vec2(volSlice(z, 0), volSlice(z, 1));

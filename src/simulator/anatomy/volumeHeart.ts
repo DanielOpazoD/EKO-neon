@@ -172,7 +172,8 @@ export interface VolumeHeartOptions {
 
 /**
  * The bound volume as the GPU samples it (decision 353): its labels (baked apparatus, annuli and groove fat included),
- * per voxel the distance beyond the epicardium and to the nearest interface (mm) and the unit normal in mesh axes
+ * per voxel the distance beyond the epicardium (mm), or negative septal weight inside the LA wall,
+ * the distance to the nearest interface (mm) and the unit normal in mesh axes
  * (octahedral), the LV and RV slice tables (GPU_SLICE_COLUMNS per slice: LV centre, RV centre and radius, then the
  * endocardial and epicardial radius of each sector) and the geometry the shader maps points with.
  */
@@ -328,6 +329,7 @@ export function volumeHeart(
     PULMONARY_VALVE_LABEL,
     TRUNK_BLOOD,
   );
+  const ctSeptalWeight = new Uint8Array(label.length);
   const { h, dEpi, dIf } = volumeFields(h0, label, () => {
     fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
     const target = analyticAtrialVolumes(heart, endDiastole, true);
@@ -335,6 +337,11 @@ export function volumeHeart(
     fitCtAtrium(h0, label, k, target.la, 'la', septum);
     markCtRightAppendage(h0, label);
     fitCtAtrium(h0, label, k, target.ra, 'ra', septum);
+    for (let v = 0; v < label.length; v++) {
+      if (label[v] !== 3) continue;
+      const nearSharedWall = Math.max(0, 1 - septum[v]! * h0.voxelMm / SEPTUM_MM);
+      ctSeptalWeight[v] = Math.round(255 * nearSharedWall * nearSharedWall * (3 - 2 * nearSharedWall));
+    }
   });
   const mitralRing = takeMitralRing(h, label, M, F, k, endDiastole);
   const dims = h.dims;
@@ -1146,6 +1153,7 @@ export function volumeHeart(
       q.segment = 0;
       q.membraneCm = 0;
       q.transmural = -1;
+      q.ctSeptalWeight = 0;
       const outside = i < 0 || j < 0 || kk < 0 || i >= nx || j >= ny || kk >= nz;
       const v = outside ? -1 : at(i, j, kk);
       const l = outside ? 0 : label[v]!;
@@ -1279,6 +1287,7 @@ export function volumeHeart(
       }
       q.tissue = lab ? lab[0] : Tissue.Fat;
       q.structure = lab ? lab[1] : Structure.EpicardialFat;
+      if (l === 3) q.ctSeptalWeight = ctSeptalWeight[v]! / 255;
       if (l === 1) {
         // the LV wall by its sector around the long axis, the apex beyond 85 % of the length
         const phi = Math.atan2(ay, ax);
@@ -1335,7 +1344,7 @@ export function volumeHeart(
               oy = ty;
             }
           }
-          fields[4 * v] = dEpi[v]!;
+          fields[4 * v] = ctSeptalWeight[v] ? -ctSeptalWeight[v]! / 255 : dEpi[v]!;
           fields[4 * v + 1] = dIf[v]!;
           fields[4 * v + 2] = ox;
           fields[4 * v + 3] = oy;

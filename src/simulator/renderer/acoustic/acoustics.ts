@@ -80,6 +80,9 @@ export const FIBROUS_CENTRE_DB = -2;
 // return even where a grazing beam loses the coherent endocardial reflection.
 export const RIGHT_WALL_DIFFUSE = 1.5;
 export const RIGHT_WALL_OBLIQUE = 0.85;
+// The left face of the native shared atrial wall also has a diffuse tissue return
+// at grazing incidence. The separate coherent term still follows the angular law.
+export const CT_SEPTAL_DIFFUSE_GAIN = 1.65;
 // Smooth leaflets lose more of their distributed return at grazing incidence.
 export const LEAFLET_DIFFUSE_FLOOR = 0.48;
 /** Coherent (specular) echo at the interface sample: two-regime Kirchhoff/Beckmann law × partition-of-unity tent. */
@@ -744,6 +747,7 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   FIBROUS_CENTRE_DB,
   RIGHT_WALL_DIFFUSE,
   RIGHT_WALL_OBLIQUE,
+  CT_SEPTAL_DIFFUSE_GAIN,
   LEAFLET_DIFFUSE_FLOOR,
   HETERO_OFFSET,
   SPECULAR_GAIN,

@@ -46,3 +46,18 @@ python3 scripts/renderAtrialSeptum.py "$OUT/antes" "$OUT/plax-antes" "$OUT/valid
 ```
 
 La página `index.html` de la carpeta de salida enlaza los 40 cines emparejados. Los dos vídeos del sano de Rodero están también en el repositorio.
+
+## Revisión en hipertensión pulmonar
+
+En Rodero A4C, la pared compartida seguía presente en el mapa de tejidos de los cuadros donde ambas aurículas parecían confluir en modo B. El haz casi paralelo reduce el eco especular. La cara izquierda tenía menos retorno difuso que la derecha. Se ajustó esta contribución sobre los vóxeles de pared izquierda a menos de 4 mm del contacto nativo en la TC. El peso sigue al tejido durante el latido y decrece con la distancia al contacto. El ajuste se atenúa con la incidencia perpendicular. [Orientación del haz en apical y subcostal según ASE/SCAI](https://www.asecho.org/wp-content/uploads/2015/07/2015_ASD-PFO.pdf#page=15)
+
+En la A4C de hipertensión pulmonar el contraste local aumentó en los 44 cuadros evaluables de los cuatro latidos. En telesístole pasó de 4,00 a 6,25 niveles de gris al centro y de 7,75 a 13,75 a +4°. A −4° la apical enfocada en AD apenas corta la AI. En subcostal, el tabique tiene más contraste al centro que en apical. Los niveles de gris se obtuvieron comparando el percentil 75 de la pared con la mediana de la sangre a sus lados, en la parte central de la pared visible en el mapa. La cifra mide la legibilidad en este simulador.
+
+Para repetir esta revisión, `BASE` apunta al commit `93f8888`. Usa el capturador anterior con los argumentos de abajo y con WebGL2 físico. `--acoustics-only` exige identidad de mapas de tejidos, áreas y resultados de las automediciones.
+
+```sh
+capture "$OUT/antes" "$BASE" '' analytic,rodero visual a4c,plax sweep 100 15hz 0 0 18
+EKO_REPLAY_CINE="$OUT/antes" capture "$OUT/despues" . '' analytic,rodero visual a4c,plax sweep 100 15hz 0 0 18
+node --import tsx scripts/verifyAtrialSeptumCine.mjs "$OUT/antes" "$OUT/antes" "$OUT/despues" "$OUT" --acoustics-only
+python3 scripts/renderAtrialSeptum.py "$OUT/antes" "$OUT/antes" "$OUT/despues" "$OUT" --detail-case pulmonary-hypertension-rv
+```

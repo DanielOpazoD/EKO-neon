@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 
 const [beforeApical, beforePlax, after, out] = process.argv.slice(2);
+const acousticsOnly = process.argv.includes('--acoustics-only');
 if (!out) throw Error('Indica las dos adquisiciones basales, la final y la carpeta de resultados.');
 const tracks = [], areas = [], consoleResults = [], calipers = [];
 function stableBeat(frames, first, last) {
@@ -37,11 +38,21 @@ try {
     for (const field of ['frames', 'ctrl', 'settings', 'quality', 'sector', 'polar', 'device'])
       assert.deepEqual(a[field], b[field], [id, anatomy, view, field].join('/'));
     assert.deepEqual(a.viewStages.map(s => s.degrees), [0, 4, -4, 0]);
-    const buffers = view === 'a4c' || anatomy === 'analytic'
+    const buffers = acousticsOnly || view === 'a4c' || anatomy === 'analytic'
       ? await Promise.all(folders.map(async f => gunzipSync(await readFile(join(f, 'sectores.gz'))))) : null;
     if (anatomy === 'analytic') assert(buffers[0].equals(buffers[1]), 'El control analítico cambió');
     const { sector, polar } = a;
     const graySize = sector.width * sector.height, polarSize = polar.lines * polar.samples;
+    if (acousticsOnly && anatomy === 'rodero') {
+      const stride = graySize + polarSize;
+      assert.equal(buffers[0].length, stride * a.frames.length);
+      assert.equal(buffers[1].length, buffers[0].length);
+      for (let i = 0; i < a.frames.length; i++) {
+        const start = i * stride + graySize;
+        const [previous, current] = buffers.map(raw => raw.subarray(start, start + polarSize));
+        assert(previous.equals(current), `Cambió el mapa de tejidos de ${id}/${view}/${i}`);
+      }
+    }
     const stages = [];
     for (const [stage, s] of a.viewStages.entries()) {
       const t = b.viewStages[stage];
@@ -55,6 +66,7 @@ try {
       const es = nearest(f => Math.abs(f.phase - f.phaseMarks.endSystole));
       stages.push({ stage, tilt: s.degrees, beat, ed, es });
       const key = { caso: id, anatomia: anatomy, etapa: stage, grados: s.degrees };
+      if (acousticsOnly) assert.deepEqual(s.result, t.result, `Cambió la automedición de ${id}/${anatomy}/${view}/${stage}`);
       if (view === 'plax') {
         const p = s.result.plax, q = t.result.plax;
         consoleResults.push({ ...key, medida: 'PLAX', antes: p.ok || p.reason, despues: q.ok || q.reason });
@@ -89,6 +101,7 @@ try {
             const extract = name === 'ai' ? module.extractLaContour : module.extractRaContour;
             return samples.map(s => extract(Uint8Array.from(atob(s), c => c.charCodeAt(0)), polar)?.areaCm2 ?? null);
           }, { samples, polar, name });
+          if (acousticsOnly) assert.equal(values[0], values[1], `Cambió el área ${id}/${name}/${i}`);
           if (phase === 'Auto previa') assert(Math.abs(values[0] - p.areaCm2) < 1e-7, [id, anatomy, stage, name, i, values[0], p.areaCm2].join('/'));
           areas.push({ ...key, fase: phase, cuadro: a.frames[i].id, gradosCuadro: a.frames[i].tilt, tiempoS: a.frames[i].t, fraccion: a.frames[i].phase,
             medida: name, antesCm2: values[0], despuesCm2: values[1] });
