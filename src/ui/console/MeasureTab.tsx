@@ -36,17 +36,12 @@ import {
   summarizeAutoEf,
 } from './measureContext';
 import { useTip } from './useTip';
+import { matchingAutoMeasurements } from './autoMeasurementSearch';
 import { WallMotionWorksheet } from './WallMotionWorksheet';
 
 type MeasureSubTab = 'medir' | 'motilidad' | 'capturas';
 const OpenTrace = createContext<(id: string) => void>(() => {});
-const clinicalAliases: Partial<Record<AutoMeasureActionId, string>> = {
-  'lvot-vti': 'integral velocidad tiempo tracto de salida ventrículo izquierdo doppler pulsado',
-  'lv-a4c': 'Simpson biplano fracción de eyección ventrículo izquierdo FEVI cuatro cámaras',
-  'lv-a2c': 'Simpson biplano fracción de eyección ventrículo izquierdo FEVI dos cámaras',
-  'rv-2d': 'FAC CAF VD cambio fraccional de área del ventrículo derecho área diastólica sistólica',
-};
-const searchable = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 
 function TraceLink({ row, label }: { row: Measurement; label: string }) {
   const open = useContext(OpenTrace);
@@ -611,11 +606,9 @@ function OneClickAutoHub({
 
   const showAfHint = showIdentity && truth?.rhythm === 'atrial-fibrillation';
   const [query, setQuery] = useState('');
-  const terms = searchable(query.trim()).split(/\s+/).filter(Boolean);
-  const matching = new Set(Object.values(AUTO_MEASURE_SPECS).filter(spec => {
-    const words = searchable([spec.label, spec.shortLabel, spec.modalityBadge, spec.tip, clinicalAliases[spec.id]].join(' '));
-    return terms.every(term => words.includes(term));
-  }).map(spec => spec.id));
+  const filtering = query.trim().length > 0;
+  const matches = useMemo(() => matchingAutoMeasurements(query), [query]);
+  const matching = new Set(matches);
 
   const renderTile = (
     id: AutoMeasureActionId,
@@ -664,9 +657,23 @@ function OneClickAutoHub({
   const ivcInspReady = inCine(summary.ivc.inspFrameId, summary.ivc.inspTimeS);
 
   return (
-    <div className="auto-hub" data-auto-hub="one-click" data-filtered={terms.length > 0}>
+    <div className="auto-hub" data-auto-hub="one-click" data-filtered={filtering}>
       <input type="search" aria-label="Buscar automedición" placeholder="Buscar medida, p. ej. Simpson o FAC"
-        value={query} onChange={event => setQuery(event.target.value)} />
+        value={query} onChange={event => setQuery(event.target.value)}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Escape' && filtering) {
+            event.stopPropagation();
+            event.preventDefault();
+            setQuery('');
+          }
+          const [onlyMatch] = matches;
+          if (event.key === 'Enter' && !event.repeat && filtering && matches.length === 1 && onlyMatch &&
+              !closed && runningActionId === null) {
+            event.preventDefault();
+            onRun(onlyMatch);
+          }
+        }} />
       {matching.size === 0 && <p className="small" role="status">Ninguna automedición coincide con la búsqueda.</p>}
       {showAfHint && (
         <p className="small" role="note">
