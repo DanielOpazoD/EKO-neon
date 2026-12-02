@@ -32,7 +32,11 @@ export const aorticStenosisSevereCase: CaseDefinitionInput = {
       cuspThicknessCm: 0.25,
       bicuspid: false,
     },
-    mitral: { ...normalExcellentCase.anatomy.mitral, calcification: 0.3 },
+    mitral: {
+      ...normalExcellentCase.anatomy.mitral,
+      calcification: 0.3,
+      calcificationPattern: 'degenerative-basal',
+    },
   },
   physiology: {
     ...normalExcellentCase.physiology,

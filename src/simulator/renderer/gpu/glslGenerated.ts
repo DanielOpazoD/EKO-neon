@@ -528,6 +528,14 @@ float rvTrabecularDepth(float z, float lengthCm, float az) {
   float m2 = 1.0 - u2 * u2 * (3.0 - 2.0 * u2);
   return w * (0.14 * max(0.0, c1) + 0.09 * w * m2);
 }
+// src/simulator/anatomy/mitralValve.ts: mitralLeafletCalcium
+float mitralLeafletCalcium(float amount, float fraction, float leaflet, float basal) {
+  if (basal <= 0.5) return amount * (0.45 + 0.55 * fraction);
+  float fade = clamp((fraction - 0.10) / 0.67, 0.0, 1.0);
+  float basalWeight = 1.0 - fade * fade * (3.0 - 2.0 * fade);
+  float posteriorWeight = 0.55 + 0.45 * leaflet;
+  return amount * posteriorWeight * (0.12 + 0.88 * basalWeight);
+}
 // src/simulator/anatomy/mitralValve.ts: mitralHalfThickness
 float mitralHalfThickness(float thickness, float frac, float w) {
   float f = clamp(frac, 0.0, 1.0);

@@ -109,6 +109,7 @@ const SCALARS = [
   'LA_BOOSTER',
   'EFFUSION',
   'MV_CALC',
+  'MV_CALC_BASAL',
   'AV_CALC',
   'RV_FW',
   'RV_COLLAPSE',
@@ -484,6 +485,7 @@ export function packScene(
   set('LA_BOOSTER', hp.laBooster);
   set('EFFUSION', hp.effusion);
   set('MV_CALC', heart.anatomy.mitral.calcification);
+  set('MV_CALC_BASAL', Number(heart.anatomy.mitral.calcificationPattern === 'degenerative-basal'));
   set('AV_CALC', heart.anatomy.aorticValve.calcification);
   set('RV_FW', heart.anatomy.rv.freeWallThicknessCm);
   set('RV_COLLAPSE', hp.rvCollapse);

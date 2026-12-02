@@ -89,7 +89,8 @@ bool classifyHeart(vec3 p0, out Sample s) {
       int profile = lf == 0 ? MVL_A_PROF_BASE : MVL_P_PROF_BASE;
       float fibreLength = 3.0 * length(vec2(P(profile), P(profile + 1)));
       vec2 hinge = vec2(MV_CX, MV_CY) + (p.xy - vec2(MVL_CX, MVL_CY) - inset) * (MV_R / MVL_R);
-      setSample(s, T_VALVE, dM - t, nM, vec3(hinge, fibreLength * fr), MV_CALC * (0.45 + 0.55 * fr), lf == 0 ? S_MV_ANT : S_MV_POST);
+      float calcium = mitralLeafletCalcium(MV_CALC, fr, float(lf), MV_CALC_BASAL);
+      setSample(s, T_VALVE, dM - t, nM, vec3(hinge, fibreLength * fr), calcium, lf == 0 ? S_MV_ANT : S_MV_POST);
       return true;
     }
   }

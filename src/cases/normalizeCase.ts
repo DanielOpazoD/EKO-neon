@@ -47,6 +47,7 @@ export function normalizeCase(input: CaseDefinitionInput): CaseDefinition {
         posteriorLeafletLengthCm: input.anatomy.mitral.posteriorLeafletLengthCm,
         maxOpeningDeg: input.anatomy.mitral.maxOpeningDeg,
         calcification: input.anatomy.mitral.calcification ?? 0,
+        calcificationPattern: input.anatomy.mitral.calcificationPattern ?? 'distal',
         thickeningCm: input.anatomy.mitral.thickeningCm ?? 0.1,
         samSeverity: input.anatomy.mitral.samSeverity ?? 0,
         prolapse: input.anatomy.mitral.prolapse ?? 0,
