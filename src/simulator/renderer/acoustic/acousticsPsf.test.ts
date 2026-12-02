@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { classifyThorax, leftLungBorderX } from '@/simulator/anatomy/thoraxModel';
+import { lungBoundaryEchoWeight } from './pleuralBoundary';
 import {
   chestWallDiffuseHaze,
   chestWallNearEnvelope,
@@ -55,7 +57,7 @@ import { beamMarch, ProceduralSliceRenderer } from '../procedural/sliceRenderer'
 import { scenePhysicsFor } from '../scenePhysics';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { baseInput } from '@/simulator/core/baseInput';
-import { Structure, Tissue } from '@/simulator/anatomy/tissue';
+import { makeSample, Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
 import { applyConsole, createConsoleState, NO_ARTIFACTS } from '../postprocess/consolePipeline';
 
@@ -111,6 +113,21 @@ test('pleural incidence & specular coherence follow |n·d|^4 law', () => {
   assert.ok(Math.abs(pleuralCoherence(c45) - 0.25) < 1e-9);
   // Grazing incidence reduces coherence steeply
   assert.ok(pleuralCoherence(pleuralIncidenceCos(2.0, 0.5)) < 0.01);
+});
+
+test('the fitted fat support softens the secondary PLAX rim while preserving lung labels and the lateral pleura', () => {
+  const { thorax } = buildCaseModels(loadCaseById('pulmonary-hypertension-rv'), REST_PATIENT);
+  const sample = makeSample();
+
+  // The two torso points straddle the false rim in frame 13 of the recorded PLAX cine.
+  classifyThorax(thorax, 5.011, -3.604, -11.048, sample, 0.95);
+  assert.equal(sample.structure, Structure.PericardialFat);
+  const [x, y, z] = [5.054, -3.727, -11.297];
+  classifyThorax(thorax, x, y, z, sample, 1.18);
+  assert.equal(sample.structure, Structure.Lung);
+  assert.ok(lungBoundaryEchoWeight(thorax, x, y, z) < 0.35);
+  assert.equal(lungBoundaryEchoWeight(thorax, x, y + 0.25, z), 1);
+  assert.equal(lungBoundaryEchoWeight(thorax, leftLungBorderX(thorax, y) + 0.1, y, z), 1);
 });
 
 test('softTissueTransmission decreases monotonically with depth, frequency, and harmonic mode', () => {

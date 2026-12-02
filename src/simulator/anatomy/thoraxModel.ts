@@ -186,7 +186,7 @@ export function diaphragmMapY(m: DiaphragmMap, x: number, z: number): number {
   return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
 }
 
-function cardiacDiaphragmY(t: ThoraxModel, x: number, z: number, dome: number): number {
+export function cardiacDiaphragmY(t: ThoraxModel, x: number, z: number, dome: number): number {
   const contact = diaphragmMapY(t.diaphragmMap, x, z);
   if (contact <= dome || x <= COSTAL_LEFT_START_CM) return contact;
   // At the left costal insertion, the dome falls away from the inferior

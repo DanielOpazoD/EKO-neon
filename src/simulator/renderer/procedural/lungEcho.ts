@@ -148,6 +148,7 @@ export function drawLungFrame(
   ctx: LineContext,
   spec: PolarFrameSpec,
   lungEntry: Int32Array,
+  lungEntryEcho: Float32Array,
   looks: number,
   re: Float32Array,
   im: Float32Array,
@@ -183,7 +184,7 @@ export function drawLungFrame(
     const sinT = Math.fround(Math.sin(-spec.sectorRad / 2 + (spec.sectorRad * (li + 0.5)) / lines));
     const steerG = steeringGain(sinT, ctx.steerKTx, ctx.steerKRx);
     const base = li * samples;
-    pleuraEcho(ctx, li, base + e, rE, 1, coherence, looks, re, im, steerG);
+    pleuraEcho(ctx, li, base + e, rE, 1, coherence, looks, re, im, steerG * lungEntryEcho[li]!);
     const tE = Math.max(tr[base + e]!, TRANSMISSION_FLOOR);
     for (let si = e + 1; si < samples; si++)
       lungEcho(
@@ -214,6 +215,7 @@ export function applyLungMarginPenumbra(
   ctx: LineContext,
   spec: PolarFrameSpec,
   lungEntry: Int32Array,
+  lungEntryEcho: Float32Array,
   lungCoh: Float32Array,
   lungShare: Float32Array,
   ti: Uint8Array,
@@ -264,7 +266,7 @@ export function applyLungMarginPenumbra(
       const qEntryT = tr[qLung * samples + qEntryK]!;
       const qCoh = lungCoh[qLung]!;
       if (si === qEntryK) {
-        const pl = ls * pleuraAmplitude(ctx, li, r, qEntryT, qCoh, steerG);
+        const pl = ls * lungEntryEcho[qLung]! * pleuraAmplitude(ctx, li, r, qEntryT, qCoh, steerG);
         for (let k = 0; k < looks; k++) re[k * nFrame + idx]! += pl;
       } else {
         const nn = reverbModulation(ctx, li, r);
