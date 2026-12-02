@@ -532,18 +532,12 @@
   padding-right: 14px;
 }
 @media (max-width: 760px) {
-  /* the case title and the acquisition box start under the floating freeze button and the image's two corner buttons,
-     and the box wraps its lines instead of taking the image's width (with the CPU tracer's notice it reached 305 of
-     378 px and left the title 43 px) — decision 339 */
-  .hud-tl {
-    top: 44px;
-  }
   .img-seg {
-    top: calc(var(--hud-tl-h, 0px) + 50px);
+    max-width: calc(100% - var(--hud-tr-w, 0px) - 28px);
+    flex-wrap: wrap;
   }
   .hud-tr {
-    top: 44px;
-    max-width: 58%;
+    max-width: 52%;
   }
   .hud-tr > * {
     max-width: 100%;

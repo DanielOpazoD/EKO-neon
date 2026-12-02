@@ -392,6 +392,26 @@
   }
 }
 
+@media (max-width: 760px) {
+  .topbar .brand-btn {
+    flex: 0 0 auto;
+  }
+  .brand-name {
+    display: none;
+  }
+  .topbar-center .case-picker {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .topbar .topbar-case-btn {
+    width: 100%;
+    max-width: none;
+  }
+  .topbar select {
+    flex: 0 1 auto;
+  }
+}
+
 /* The case report laid out as an echocardiography lab's report (design review of 2026-10-12): an identification header,
    sections ruled off from one another and a conclusion, set apart from the teaching evaluation that follows it. */
 .clinical-report {

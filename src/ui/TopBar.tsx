@@ -40,13 +40,14 @@ export function TopBar() {
       <button
         type="button"
         className="brand brand-btn"
+        aria-label={isSim ? 'EchoTwin TTE' : 'Volver al simulador'}
         onClick={() => {
           if (!isSim) s.setUi({ screen: 'simulator' });
         }}
         data-tip={isSim ? undefined : 'Volver al simulador'}
       >
         <i className="brand-mark" aria-hidden="true" />
-        EchoTwin <span className="brand-sub">TTE</span>
+        <span className="brand-name">EchoTwin</span><span className="brand-sub">TTE</span>
       </button>
       {!isSim && (
         <button
