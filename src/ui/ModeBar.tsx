@@ -21,7 +21,7 @@ const PRIMARY_MODES = MODALITY_LIST.filter((m) => m.id !== 'cmm');
  * Freeze, Store, compact cine playback when frozen, and 2 layout icons (Modo clase, Torso 3D).
  * All secondary menus live inside the single «☰» menu in TopBar.
  */
-export function ModeBar() {
+export function ModeBar({ onShowStudy }: { onShowStudy: () => void }) {
   const s = useSimStore(
     useShallow((st) => ({
       closed: examClosed(st),
@@ -110,8 +110,13 @@ export function ModeBar() {
       >
         <IconCamera size={14} />
         <span>{savedFlash ? 'Imagen guardada' : 'Guardar imagen'}</span>
-        {s.captureCount > 0 && <span className="store-badge">{s.captureCount}</span>}
       </button>
+      {s.captureCount > 0 && (
+        <button type="button" className="store-btn" onClick={onShowStudy}
+          data-tip="Ver las imágenes y mediciones de este estudio">
+          Capturas <span className="store-badge">{s.captureCount}</span>
+        </button>
+      )}
       {s.frozen && !s.closed && s.mode !== 'exam' && (
         <div className="pointer-group">
           <button

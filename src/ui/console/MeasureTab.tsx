@@ -227,7 +227,7 @@ function MeasureWorkspace() {
   };
 
   const capturing = Boolean(s.activeMeasurementId) || s.activeTool !== 'none';
-  if (capturing) {
+  if (capturing && subTab !== 'capturas') {
     const spec = s.activeMeasurementId
       ? MEASUREMENT_SPECS.find((m) => m.id === s.activeMeasurementId)
       : undefined;
@@ -387,6 +387,7 @@ function MeasureWorkspace() {
           type="button"
           role="tab"
           aria-selected={subTab === 'capturas'}
+          id="study-tab"
           className={subTab === 'capturas' ? 'active' : ''}
           onClick={() => setSubTab('capturas')}
         >

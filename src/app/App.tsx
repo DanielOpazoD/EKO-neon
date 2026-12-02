@@ -390,7 +390,11 @@ export function App() {
           </div>
         </>
       )}
-      {isSim && <ModeBar />}
+      {isSim && <ModeBar onShowStudy={() => {
+        useSimStore.getState().setUi({ consoleTab: 'medir', measureSection: 'capturas' });
+        setMobilePanel('console');
+        requestAnimationFrame(() => document.getElementById('study-tab')?.focus());
+      }} />}
       <TooltipLayer />
       {ui.shortcutsOpen && (
         <Suspense fallback={null}>
