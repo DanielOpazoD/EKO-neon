@@ -9,6 +9,10 @@ import {
   FAT_FRACTION,
   PERICARDIAL_FAT_CM,
   SKIN_CM,
+  COSTAL_BLEND_START_CM,
+  COSTAL_BLEND_END_CM,
+  COSTAL_LEFT_START_CM,
+  COSTAL_LEFT_END_CM,
   DIAPHRAGM_MAP_N,
   DIAPHRAGM_MAP_NONE_CM,
   UNDERSIDE_FAT_CM,
@@ -51,8 +55,21 @@ float diaphragmMapY(float x, float z) {
   float a = P(k), b = P(k + 1), c = P(k + DM_N), d = P(k + DM_N + 1);
   return mix(mix(a, b, u), mix(c, d, u), v);
 }
-float diaphragmY(float x, float z) { return max(liverDomeY(x, z), diaphragmMapY(x, z)); }
-bool isUnderHeart(float x, float y, float z) { return y < diaphragmMapY(x, z) + UNDERSIDE_FAT_CM; }
+float cardiacDiaphragmY(float x, float z, float dome) {
+  float contact = diaphragmMapY(x, z);
+  if (contact <= dome || x <= ${f(COSTAL_LEFT_START_CM)}) return contact;
+  float clearance = skinZ(x, contact) - z - TH_CHESTWALL;
+  float lateral = smoothstep(${f(COSTAL_LEFT_START_CM)}, ${f(COSTAL_LEFT_END_CM)}, x);
+  float fade = lateral * (1.0 - smoothstep(${f(COSTAL_BLEND_START_CM)}, ${f(COSTAL_BLEND_END_CM)}, clearance));
+  return contact - fade * (contact - dome);
+}
+float diaphragmY(float x, float z) {
+  float dome = liverDomeY(x, z);
+  return max(dome, cardiacDiaphragmY(x, z, dome));
+}
+bool isUnderHeart(float x, float y, float z) {
+  return y < cardiacDiaphragmY(x, z, liverDomeY(x, z)) + UNDERSIDE_FAT_CM;
+}
 float leftLungBorderX(float y) {
   float base = 2.4 + max(0.0, 3.5 - y) * 0.75;
   return min(9.0, max(2.0, base)) - TH_LUNGSHIFT;

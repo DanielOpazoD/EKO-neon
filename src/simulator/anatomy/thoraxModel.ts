@@ -1,7 +1,7 @@
 import type { AcousticWindowConfig, BodyHabitusConfig } from '@/cases/schema';
 import { makeSample, Structure, Tissue, type TissueSample } from './tissue';
 import type { Vec3 } from '@/core/vec3';
-import { normalize, v3 } from '@/core/vec3';
+import { normalize, smoothstep, v3 } from '@/core/vec3';
 
 /**
  * Simplified thorax (spec 23, 58, 76). TORSO FRAME (cm): origin on the skin over the sternum at
@@ -72,6 +72,12 @@ export const NO_DIAPHRAGM_MAP: DiaphragmMap = {
  * interpolated diaphragm dips below the heart between the grid's nodes, or the heart rises from it in systole.
  */
 export const UNDERSIDE_FAT_CM = 0.6;
+// The fitted contact recedes near the left costal wall. Let it reach the
+// anterior dome centrally, where the subcostal beam enters through the liver.
+export const COSTAL_BLEND_START_CM = 0.45;
+export const COSTAL_BLEND_END_CM = 1.65;
+export const COSTAL_LEFT_START_CM = 3.5;
+export const COSTAL_LEFT_END_CM = 5.5;
 
 /**
  * How much further lateral the left lung's cardiac notch reaches in the left lateral decubitus position (cm). Turning onto
@@ -180,14 +186,26 @@ export function diaphragmMapY(m: DiaphragmMap, x: number, z: number): number {
   return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
 }
 
-/** Upper surface (y) of the diaphragm: the liver dome, raised to meet the right heart that rests on it (decision 229). */
+function cardiacDiaphragmY(t: ThoraxModel, x: number, z: number, dome: number): number {
+  const contact = diaphragmMapY(t.diaphragmMap, x, z);
+  if (contact <= dome || x <= COSTAL_LEFT_START_CM) return contact;
+  // At the left costal insertion, the dome falls away from the inferior
+  // cardiac contact instead of carrying its full height up beside the apex.
+  const clearance = skinZ(t, x, contact) - z - t.chestWall;
+  const lateral = smoothstep(COSTAL_LEFT_START_CM, COSTAL_LEFT_END_CM, x);
+  const fade = lateral * (1 - smoothstep(COSTAL_BLEND_START_CM, COSTAL_BLEND_END_CM, clearance));
+  return contact - fade * (contact - dome);
+}
+
+/** Upper surface (y) of the diaphragm: the costal dome and the contact under the heart. */
 export function diaphragmY(t: ThoraxModel, x: number, z: number): number {
-  return Math.max(liverDomeY(t, x, z), diaphragmMapY(t.diaphragmMap, x, z));
+  const dome = liverDomeY(t, x, z);
+  return Math.max(dome, cardiacDiaphragmY(t, x, z, dome));
 }
 
 /** True just above the diaphragm under the right heart, where the pleura does not reach (decision 229). */
 export function isUnderHeart(t: ThoraxModel, x: number, y: number, z: number): boolean {
-  return y < diaphragmMapY(t.diaphragmMap, x, z) + UNDERSIDE_FAT_CM;
+  return y < cardiacDiaphragmY(t, x, z, liverDomeY(t, x, z)) + UNDERSIDE_FAT_CM;
 }
 
 /** Anterior skin surface height z_s(x, y). */
