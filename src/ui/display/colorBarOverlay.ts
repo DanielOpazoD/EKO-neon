@@ -7,6 +7,7 @@ import { canvasFont } from '../canvasFonts';
 export interface ColorBarGeometry {
   bx: number;
   by: number;
+  side: 'left' | 'right';
   bw: number;
   velW: number;
   bh: number;
@@ -43,27 +44,18 @@ export function computeColorBarGeometry(
   const vBot = baseline - scale;
   const bw = color.showVariance ? 12 : 9;
   const velW = color.showVariance ? 8 : 9;
-  const bx = (inward ? rightX - 30 : width - 18) - bw;
   const topPad = color.showVariance ? 16 : 8;
   const bottomPad = 18;
-  const minClearTop = hudTopClearY > 0 ? hudTopClearY + topPad : 0;
   const visibleApexY = Math.max(14, sector.apexY);
-  let bh: number;
-  let by: number;
-  if (modality === 'cmm') {
-    const clearTop = Math.max(visibleApexY + 26, minClearTop);
-    const maxFitH = Math.max(40, sectorH - clearTop - bottomPad);
-    const preferredH = Math.min(92, Math.max(58, sectorH - 180));
-    bh = Math.min(preferredH, maxFitH);
-    const maxBy = Math.max(visibleApexY + 20, sectorH - bh - bottomPad);
-    by = Math.max(clearTop, Math.min(maxBy, Math.max(154, sectorH - bh - 26)));
-    if (by > maxBy) by = maxBy;
-  } else {
-    bh = 104;
-    const clearTop = Math.max(visibleApexY + 42, 128, minClearTop);
-    const maxBy = Math.max(visibleApexY + 26, sectorH - bh - bottomPad);
-    by = Math.min(clearTop, maxBy);
-  }
+  const compact = modality === 'cmm';
+  const preferredHeight = compact ? Math.min(92, Math.max(58, sectorH - 180)) : 104;
+  const aboveHud = Math.max(visibleApexY + (compact ? 26 : 42), hudTopClearY + topPad);
+  const side = sectorH - bottomPad - aboveHud >= 44 ? 'right' : 'left';
+  const clearTop = side === 'right' ? aboveHud : Math.min(62, Math.max(18, sectorH - 62));
+  const bh = Math.min(preferredHeight, Math.max(1, sectorH - clearTop - bottomPad));
+  const preferredTop = compact ? Math.max(154, sectorH - bh - 26) : 128;
+  const by = Math.max(clearTop, Math.min(preferredTop, sectorH - bh - bottomPad));
+  const bx = side === 'right' ? (inward ? rightX - 30 : width - 18) - bw : 18;
   const zeroFrac = Math.max(0, Math.min(1, vTop / (2 * scale)));
   const yZero = by + zeroFrac * bh;
   const showZeroLabel = Math.abs(baseline) >= 0.03 && yZero > by + 32 && yZero < by + bh - 32;
@@ -71,6 +63,7 @@ export function computeColorBarGeometry(
   return {
     bx,
     by,
+    side,
     bw,
     velW,
     bh,
@@ -141,21 +134,23 @@ export function drawColorBar(
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#cfd8e4';
   ctx.font = canvasFont(10, 'mono');
-  ctx.textAlign = 'right';
-  ctx.fillText(g.topLabel, g.bx - 6, g.by + 5);
-  ctx.fillText(g.botLabel, g.bx - 6, g.by + g.bh - 5);
+  const left = g.side === 'left';
+  const labelX = left ? g.bx + g.bw + 6 : g.bx - 6;
+  ctx.textAlign = left ? 'left' : 'right';
+  ctx.fillText(g.topLabel, labelX, g.by + 5);
+  ctx.fillText(g.botLabel, labelX, g.by + g.bh - 5);
   if (g.showZeroLabel) {
     ctx.fillStyle = '#9aa8ba';
-    ctx.fillText('0', g.bx - 6, g.yZero);
+    ctx.fillText('0', labelX, g.yZero);
   }
   ctx.fillStyle = '#7f8a9a';
   ctx.font = canvasFont(9.5);
   const dirOff = g.bh >= 56 ? 20 : Math.min(15, Math.floor(g.bh * 0.34));
   if (g.bh >= 44) {
-    ctx.fillText(g.topDirLabel, g.bx - 6, g.by + dirOff);
-    ctx.fillText(g.botDirLabel, g.bx - 6, g.by + g.bh - dirOff);
+    ctx.fillText(g.topDirLabel, labelX, g.by + dirOff);
+    ctx.fillText(g.botDirLabel, labelX, g.by + g.bh - dirOff);
   }
-  ctx.fillText('m/s', g.bx + g.bw, g.by + g.bh + 12);
+  ctx.fillText('m/s', left ? g.bx : g.bx + g.bw, g.by + g.bh + 12);
   if (color.showVariance) {
     ctx.fillStyle = '#7ce0a8';
     ctx.font = canvasFont(8.5, 'mono');

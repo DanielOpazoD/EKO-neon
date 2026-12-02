@@ -67,3 +67,13 @@ test('computeColorBarGeometry keeps compact CMM color bar clear of top-right HUD
   assert.ok(tallHud.by - 12 >= 136, `Color bar overlapped tall HUD (${tallHud.by - 12} < 136)`);
   assert.ok(tallHud.by + tallHud.bh + 18 <= 480);
 });
+
+
+test('short Color M windows use the opposite margin when telemetry occupies the right margin', () => {
+  const g = computeColorBarGeometry('cmm', DEFAULT_COLOR, SECTOR, 320, 148, 314, true, 119);
+  assert.equal(g.side, 'left');
+  assert.ok(g.bx < 30);
+  assert.ok(g.bh >= 44 && g.by + g.bh + 14 <= 148);
+  assert.equal(g.topLabel, '+0.68');
+  assert.equal(g.botLabel, '−0.68');
+});
