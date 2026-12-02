@@ -143,6 +143,14 @@ test('isClickColumn distinguishes valve clicks (including CW & shifted baseline)
   buildSpectralColumn([], sCw, 144, 42, false, cwClickTail, 2.5, 1.0, 0.18);
   assert.equal(isClickColumn(cwClickTail, sCw, true), true);
 
+  // A true CW click remains bilateral even when almost the entire screen is on one side.
+  for (const shift of [-1.835, 1.835]) {
+    const shifted = { ...sCw, scaleMps: 2.4, baselineShiftMps: shift };
+    const actualClick = new Float32Array(SPECTRAL_BINS);
+    buildSpectralColumn([], shifted, 12, 42, false, actualClick, 2.5, 1.0, 1.0);
+    assert.equal(isClickColumn(actualClick, shifted, 'bilateral-cw'), true);
+  }
+
   // Shifted-baseline PW click must still be rejected by bilateral contiguous check
   const sShift = { ...s, baselineShiftMps: -0.35 };
   const shiftedClick = new Float32Array(SPECTRAL_BINS);
