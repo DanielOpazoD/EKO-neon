@@ -24,3 +24,20 @@ python3 scripts/renderColorJet.py build/color/antes/aortic-regurgitation-severe/
 ```
 
 Los argumentos opcionales del capturador son casos, anatomías, persistencia, válvulas y adquisición (`standard` o `rapid`). La rápida estrecha la caja y usa el nivel de calidad medio. Permite distinguir el intervalo entre adquisiciones de la duración del barrido de color. Los JSON guardan las poses, el orificio independiente, el caudal, la apertura de la válvula y cada cuadro. Los CSV conservan latidos y estaciones con visibilidad insuficiente.
+
+## Persistencia y desaparición del flujo
+
+En la válvula aórtica Rodero encontramos una segunda discrepancia con la geometría ya corregida. Al seleccionar un 1 % de persistencia, la imagen seguía mostrando el cuello hasta 146 ms después del cese. La retención del filtro al faltar un paquete tenía un término fijo que conservaba aproximadamente el 45 % de la potencia del eco anterior incluso con un ajuste muy próximo a cero. Ahora esa retención se aproxima a cero con el control. La misma regla opera en CPU y en el paso diferido WebGL2. La prueba de regresión conserva el comportamiento de una pérdida aislada de paquete en flujo débil.
+
+| Persistencia | Primer cuadro limpio antes | Primer cuadro limpio después |
+| --- | --- | --- |
+| 0 % | 47–81 ms | 47–81 ms |
+| 1 % | 164–229 ms | 47–81 ms |
+| 35 % | 164–229 ms | 81–146 ms |
+| 70 % | 214–247 ms | 214–247 ms |
+
+Los intervalos resumen cuatro ceses centrales de la insuficiencia aórtica severa en Rodero. El barrido de la caja rápida duró 30,8 ms y la mediana entre imágenes adquiridas fue de 83 ms. Para atribuir color residual se exigieron píxeles cromáticos contiguos a menos de 5 mm del orificio, grises en la consola gemela sin esa fuente. En el 1 % corregido, el primer cuadro posterior al cese ya estaba limpio en las cuatro observaciones. Al 35 %, el último cuadro con residuo se registró hasta 63 ms después del cese. El alumno puede ver la imagen anterior hasta que el ecógrafo presenta la siguiente.
+
+Con el 35 %, el cuello aórtico apareció entre 7 y 118 ms después del inicio del flujo en los cuatro nacimientos observables en Rodero. En el prolapso mitral de la misma anatomía apareció entre 4 y 70 ms, y el primer cuadro limpio llegó entre 43 y 59 ms después del cese. A −4° dejó de verse el cuello mitral del prolapso, a una distancia mediana de 7,8 mm del plano durante el flujo en la adquisición estándar. Volvió a verse al recentrar la sonda. Estos son tiempos del simulador y de la adquisición elegida.
+
+El capturador también registra la señal distal y las transiciones sin un cuadro de referencia suficiente. Para reproducir la comparación de persistencia, guardar los pares de cada ajuste bajo `tiempos-0`, `tiempos-0.01`, `tiempos-0.35` y `tiempos-0.7` para el filtro anterior, y con el prefijo `final-` para el corregido. Ambos se ejecutan sobre la geometría registrada. Después ejecutar `python3 scripts/compareColorPersistence.py build/color build/color/resultados`. [Transiciones observadas](cuello-color/transiciones.csv) · [Cuadro de eyección con el filtro al 1 %](cuello-color/persistencia.jpg)

@@ -203,8 +203,12 @@ export function adaptiveTemporalStep(inp: TemporalStepInput, out: TemporalStepOu
 
   // Case B: Momentary stochastic drop-out over valid blood -> smooth hysteresis decay instead of binary flicker
   if (inp.hasPrev && pBase > 0 && sm > 0) {
-    const decay =
-      (ST_DROPOUT_DECAY_BASE + ST_DROPOUT_DECAY_PERSIST * pBase) * (0.75 + 0.25 * sm);
+    // Preserve the weak-signal smoothing allowance, scaled by the chosen retention.
+    // An arbitrarily small positive hold used to keep almost half of a strong, expired jet.
+    const decay = Math.min(
+      pBase * (1 + sm * ST_LAMINAR_PERSIST_BOOST * (1 - pBase)),
+      (ST_DROPOUT_DECAY_BASE + ST_DROPOUT_DECAY_PERSIST * pBase) * (0.75 + 0.25 * sm),
+    );
     const decayedPow = inp.powPrev * decay;
     const hystFloor = inp.colorThreshold * ST_HYSTERESIS_RATIO;
     if (decayedPow >= hystFloor) {
