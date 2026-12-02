@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DEFAULT_COLOR } from '@/simulator/doppler/color/colorDoppler';
 import { pixelToPolar } from '@/simulator/renderer/scanConvert';
 import { tintGrayByte, type TintMapId } from '@/simulator/renderer/postprocess/tintMap';
-import { ColorBoxMonitor, expandedColorBox, visibleBoxContacts } from './colorBoxFeedback';
+import { ColorBoxMonitor, expandedColorBox, LateralColorFraming, readColorBoxRaster, visibleBoxContacts } from './colorBoxFeedback';
 
 const box = {
   ...DEFAULT_COLOR,
@@ -124,4 +124,23 @@ test('the proposed change opens only the contacted edges and keeps the effective
     boxRMinCm: 2.5,
     boxThetaMinRad: box.boxThetaMinRad - 0.1,
   });
+});
+
+test('lateral framing uses a whole beat and keeps opposite-side flow seen in another phase', () => {
+  const fixed = { ...box, boxThetaMinRad: -0.29, boxThetaMaxRad: 0.29 };
+  const early = readColorBoxRaster(raster((r, t) => r > 6 && r < 9 && t > 0.13 && t < 0.22), sector, fixed);
+  const jet = readColorBoxRaster(raster((r, t) => r > 6 && r < 9 && t > -0.30 && t < -0.03), sector, fixed);
+  assert.equal(early.edges, 0);
+  assert.equal(jet.edges, 4);
+  const fit = new LateralColorFraming();
+  assert.equal(fit.observe('PLAX', 0, 0.8, early, 0, fixed, sector.sectorRad), null);
+  assert.equal(fit.observe('PLAX', 0.3, 0.8, jet, 4, fixed, sector.sectorRad), null);
+  const result = fit.observe('PLAX', 0.9, 0.8, jet, 4, fixed, sector.sectorRad);
+  assert.ok(result && result.boxThetaMinRad < -0.46 && result.boxThetaMaxRad >= 0.22);
+  assert.equal(fit.observe('PLAX', 1, 0.8, jet, 4, result, sector.sectorRad), null);
+  assert.equal(fit.observe('new plane', 2, 0.8, jet, 4, fixed, sector.sectorRad), null);
+  const moved = fit.observe('new plane', 3, 0.8, jet, 4, fixed, sector.sectorRad);
+  assert.ok(moved);
+  assert.ok(Math.abs(moved.boxThetaMaxRad - moved.boxThetaMinRad - 0.58) < 1e-9);
+  assert.equal(fit.observe('new plane', 0.2, 0.8, jet, 4, fixed, sector.sectorRad), null);
 });

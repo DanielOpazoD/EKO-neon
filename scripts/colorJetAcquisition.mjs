@@ -1,5 +1,6 @@
 import { colorBoxForView } from '/src/simulator/doppler/color/colorDoppler.ts';
 import { measureJetVisibility } from './colorJetVisibility.mjs';
+import { makeFramingStudy, framingPixels } from './colorFramingStudy.mjs';
 import { loadCaseById } from '/src/cases/index.ts';
 import { SimulatorCore } from '/src/simulator/core/simulatorCore.ts';
 import { baseInput } from '/src/simulator/core/baseInput.ts';
@@ -181,7 +182,7 @@ function transitions(table, rr) {
 export async function capture({
   id, anatomy, valve, persistence, pictures, preset,
   view = valve === 'mr' ? 'a4c' : 'plax',
-  analysis = 'neck',
+  analysis = 'neck', framing = '',
 }) {
   const normal = loadCaseById(id),
     control = structuredClone(normal),
@@ -215,6 +216,12 @@ export async function capture({
     boxRMaxCm: 15.8,
     ...(canonical ? colorBoxForView(view, base.settings.depthCm, base.settings.sectorDeg * Math.PI / 180) : {}),
   };
+  const originalColor = base.color;
+  const study = framing ? await makeFramingStudy(framing) : null;
+  if (framing === 'wide') {
+    const half = base.settings.sectorDeg * Math.PI / 360;
+    base.color = { ...base.color, boxThetaMinRad: -half, boxThetaMaxRad: half };
+  }
   const make = (model) => {
     const surface = new OffscreenCanvas(4, 4),
       gpu = createWebgl2Renderer(surface),
@@ -257,15 +264,30 @@ export async function capture({
       probes = [],
       rr0 = 60 / normal.rhythm.heartRateBpm,
       dt = rr0 / 50;
-    const sweep = colorFrameTimeS(core.input.settings, core.input.color);
+    let sweep = colorFrameTimeS(core.input.settings, core.input.color);
     for (const [station, angle] of [0, 4, -4, 0].entries()) {
       const probe = angle ? nudgedControl(center, angle, 0) : center;
       probes.push(probe);
       for (const c of pair) c.core.setInput({ ...base, probe });
       let last = -1;
-      for (let i = 0; i < (station === 0 ? 140 : 100); i++) {
-        const show = pair.map((c) => c.core.step(dt));
+      for (let i = 0; i < (study ? 350 : station === 0 ? 140 : 100); i++) {
+        const warm = study && i < 250;
+        const show = pair.map((c) => c.core.step(dt, !warm || !!study.observe));
         try {
+          if (warm) {
+            const a = show[0];
+            if (study.observe && a?.bitmap && a.frameId !== last) {
+              last = a.frameId;
+              active.ctx.drawImage(a.bitmap, 0, 0);
+              const fit = study.observe(active.canvas, a, station);
+              if (fit) {
+                base.color = { ...base.color, ...fit };
+                for (const c of pair) c.core.setInput({ ...base, probe });
+                sweep = colorFrameTimeS(base.settings, base.color);
+              }
+            }
+            continue;
+          }
           if (!show[0] || !show[1]) {
             if (show[0] !== show[1]) throw Error('Relojes diferentes');
             continue;
@@ -386,6 +408,7 @@ export async function capture({
           if (analysis !== 'neck') {
             row.visibility = measureJetVisibility([f, off.core.cine.newest], a, im, width, height, g, box, sweep);
           }
+          if (study) row.framing = framingPixels(im, a, g);
           if (preset === 'rapid') {
             const exclusive = measure(...im, width, height, g, true);
             row.exclusiveCount = exclusive.count;
@@ -415,6 +438,7 @@ export async function capture({
       probes,
       settings: base.settings,
       color: base.color,
+      ...(study ? { framing, originalColor, changes: study.changes } : {}),
       sweep,
       dt,
       frames,

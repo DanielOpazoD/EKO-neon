@@ -12,12 +12,14 @@ const [
   valves = 'mr,ar',
   preset = 'standard',
   analysis = 'neck',
+  framing = '',
 ] = process.argv.slice(2);
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname))
   throw Error('Se requiere un servidor Vite local');
 if (
   !['standard', 'rapid'].includes(preset) ||
   !['neck', 'signal', 'signal-canonical'].includes(analysis) ||
+  !['', 'fixed', 'fit', 'wide'].includes(framing) ||
   !valves.split(',').every(v => ['ar', 'mr', 'plax', 'a3c', 'a5c', 'a4c'].includes(v)) ||
   !Number.isFinite(Number(persistence)) ||
   Number(persistence) < 0 ||
@@ -32,7 +34,7 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage();
   // Both revisions must use the same measuring instrument, including checkouts that predate it.
-  for (const file of ['colorJetAcquisition.mjs', 'colorJetVisibility.mjs']) {
+  for (const file of ['colorJetAcquisition.mjs', 'colorJetVisibility.mjs', 'colorFramingStudy.mjs']) {
     const body = await readFile(new URL('./' + file, import.meta.url), 'utf8');
     await page.route('**/scripts/' + file, route => route.fulfill({ contentType: 'application/javascript', body }));
   }
@@ -59,6 +61,7 @@ try {
           view,
           preset,
           analysis,
+          framing,
           persistence: Number(persistence),
           pictures: [
             'mvp-primary-mr',
