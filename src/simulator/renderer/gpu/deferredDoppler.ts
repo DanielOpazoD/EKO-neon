@@ -341,7 +341,9 @@ export class DeferredDopplerPipeline {
       return fb;
     };
 
-    this.texFlowRaw = mk(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
+    // Keep the sampled velocity and width at acquisition precision. Rounding before the
+    // eight pulses have accumulated phase can rotate the mean of a broad aliased spectrum.
+    this.texFlowRaw = mk(gl.RGBA32F, gl.RGBA, gl.FLOAT);
     this.texCorr = mk(gl.RGBA32F, gl.RGBA, gl.FLOAT);
     this.texRawShade = mk(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
     this.texOut = mk(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT);
