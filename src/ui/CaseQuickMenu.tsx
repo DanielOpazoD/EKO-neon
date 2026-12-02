@@ -1,8 +1,9 @@
 import { EXAM_CASE_NAME, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
 import { useSimStore } from '@/app/store';
 import { listCases } from '@/cases';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
+import { useQuickPicker } from './useQuickPicker';
 
 /**
  * Clean 1-click clinical case switcher for TopBar (light surface) or dark overlays.
@@ -21,8 +22,7 @@ export function CaseQuickMenu(props: {
       loadCase: st.loadCase,
     })),
   );
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const { open, wrap, trigger, toggle, close, onKeyDown } = useQuickPicker();
   const cases = useMemo(() => listCases(), []);
   const identity = showsCaseIdentity(s.mode, s.examFinished);
   const allowed = s.mode !== 'exam' && !modePolicy(s.mode).assignsCase && identity;
@@ -30,22 +30,6 @@ export function CaseQuickMenu(props: {
     ? (cases.find((c) => c.id === s.caseId)?.title ?? s.caseId)
     : EXAM_CASE_NAME;
   const surface = props.surface ?? 'light';
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   if (!allowed) {
     return (
@@ -58,16 +42,17 @@ export function CaseQuickMenu(props: {
   return (
     <div
       className={`view-picker case-picker ${surface === 'dark' ? 'dark' : 'light'}`}
-      ref={wrapRef}
+      ref={wrap} onKeyDown={onKeyDown}
     >
       <button
         type="button"
         className={`view-picker-trigger case-picker-trigger${surface === 'light' ? ' topbar-case-btn' : ''}${open ? ' open' : ''}`}
+        ref={trigger}
         aria-haspopup="menu"
         aria-expanded={open}
         title={props.titleAttr ?? activeTitle}
         data-tip="Cambiar de caso clínico"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
       >
         {props.children ?? <span className="topbar-case-label">{activeTitle}</span>}
         <span className="view-picker-caret" aria-hidden="true">
@@ -89,11 +74,12 @@ export function CaseQuickMenu(props: {
                   key={c.id}
                   type="button"
                   role="menuitemradio"
+                  tabIndex={-1}
                   aria-checked={active}
                   className={active ? 'active' : ''}
                   onClick={() => {
                     if (!active) s.loadCase(c.id);
-                    setOpen(false);
+                    close();
                   }}
                 >
                   <span className="case-picker-name">{c.title}</span>
