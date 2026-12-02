@@ -103,6 +103,22 @@ export function jetReach(rHalf: number, s: number, shear: Shear = SLOW_SHEAR): n
   return rHalf + 3 * (shear.orifice + shear.growth * Math.max(0, s));
 }
 
+/**
+ * A Gaussian velocity exp(-r²/(2σ²)) has squared-velocity integral πσ². Integrate
+ * the orifice profile once per case to match that momentum as its core mixes.
+ */
+export function jetMomentumRadius(neckHalf: number): number {
+  if (neckHalf <= 0) return 0;
+  const step = jetReach(neckHalf, 0, FAST_JET_SHEAR) / 64;
+  let integral = 0;
+  for (let i = 0; i < 64; i++) {
+    const r = (i + 0.5) * step;
+    const speed = jetProfile(r, neckHalf, 0, FAST_JET_SHEAR);
+    integral += 2 * r * speed * speed * step;
+  }
+  return Math.sqrt(integral);
+}
+
 /** 1 before `from`, 0 after `to`: the end of a jet or of a convergence zone. */
 export function fadeOut(s: number, from: number, to: number): number {
   return 1 - smoothstep(from, to, s);

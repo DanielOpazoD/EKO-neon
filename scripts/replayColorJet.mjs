@@ -18,7 +18,7 @@ if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname))
   throw Error('Se requiere un servidor Vite local');
 if (
   !['standard', 'rapid'].includes(preset) ||
-  !['neck', 'signal', 'signal-canonical'].includes(analysis) ||
+  !['neck', 'signal', 'signal-canonical', 'signal-axis'].includes(analysis) ||
   !['', 'fixed', 'fit', 'wide'].includes(framing) ||
   !valves.split(',').every(v => ['ar', 'mr', 'plax', 'a3c', 'a5c', 'a4c'].includes(v)) ||
   !Number.isFinite(Number(persistence)) ||

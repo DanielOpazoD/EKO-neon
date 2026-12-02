@@ -17,7 +17,7 @@ import { makeSample, Tissue, Structure } from '/src/simulator/anatomy/tissue.ts'
 import { sampleFlow } from '/src/simulator/doppler/flow-primitives/flowField.ts';
 import { mrJetInitialDirection } from '/src/simulator/doppler/flow-primitives/regurgitantJets.ts';
 import { heartToTorso, heartDirToTorso } from '/src/simulator/anatomy/heartFrame.ts';
-import { dot, sub } from '/src/core/vec3.ts';
+import { dot, scale, sub } from '/src/core/vec3.ts';
 import {
   beamFrameFromPose,
   controlAimingAt,
@@ -253,12 +253,16 @@ export async function capture({
       pose = computeHeartPose(core.heart, cycleStateAt(core.tables, valve === 'mr' ? 0.26 : 0.64));
     const ref = landmark(core.flow, pose, ed, valve),
       b = beamFrameFromPose(poseFromControl(core.thorax, canon));
+    const jetDirection = heartDirToTorso(core.heart.frame, ref.d);
+    const right = analysis === 'signal-axis'
+      ? scale(jetDirection, dot(jetDirection, b.lateral) < 0 ? -1 : 1)
+      : b.lateral;
     const center = canonical ? canon : controlAimingAt(
       core.thorax,
       canon.u,
       canon.v,
       heartToTorso(core.heart.frame, ref.p),
-      b.lateral,
+      right,
       canon.pressure,
     );
     const frames = [],

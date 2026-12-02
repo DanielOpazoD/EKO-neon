@@ -44,6 +44,7 @@ import {
   FUNNEL_FADE_TO_CM,
   inflowAxial,
   inflowJet,
+  jetMomentumRadius,
   jetProfile,
   jetReach,
   LVOT_ENTRANCE_T,
@@ -128,6 +129,7 @@ export interface FlowFieldParams {
   mrEroCm2: number;
   mrJetDirRad: number;
   arEroCm2: number;
+  arMomentumRadiusCm: number;
   trEroCm2: number | null;
   /** Dynamic/subaortic LVOT obstruction: maximal area reduction fraction and its onset (fraction of ejection). */
   lvotObstruction: { fMax: number; dynamic: boolean } | null;
@@ -154,6 +156,7 @@ export function buildFlowParams(
   anatomy?: FlowFieldParams['anatomy'],
 ): FlowFieldParams {
   const A = heartAnchors(heart);
+  const arEroCm2 = c.hemodynamics.regurgitation.ar?.eroaCm2 ?? 0;
   const turbulence: Record<string, number> = {};
   const enabled: Record<string, boolean> = {};
   for (const fp of c.flowPrimitives) {
@@ -198,7 +201,8 @@ export function buildFlowParams(
     rvotB: A.rvotB,
     mrEroCm2: c.hemodynamics.regurgitation.mr?.eroaCm2 ?? 0,
     mrJetDirRad: ((c.hemodynamics.regurgitation.mr?.jetDirectionDeg ?? 0) * Math.PI) / 180,
-    arEroCm2: c.hemodynamics.regurgitation.ar?.eroaCm2 ?? 0,
+    arEroCm2,
+    arMomentumRadiusCm: jetMomentumRadius(0.84 * Math.sqrt(arEroCm2 / Math.PI)),
     trEroCm2: c.hemodynamics.regurgitation.tr?.eroaCm2 ?? null,
     lvotObstruction: caseLvotObstruction(c, tables),
     pulmonaryVeins: {

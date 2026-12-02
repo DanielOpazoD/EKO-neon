@@ -1,9 +1,9 @@
 case,anatomy,view,station,angle,cuadros_antes,hz_antes,cuadros_despues,hz_despues,cuadros_referencia,hz_referencia,cuadros_simultaneos,jet_pixeles,min_rad_antes,max_rad_antes,jet_dentro_antes,jet_pct_antes,min_rad_despues,max_rad_despues,jet_dentro_despues,jet_pct_despues,all_pixeles,all_dentro_antes,all_pct_antes,all_dentro_despues,all_pct_despues,cuadros_con_senal_atribuible
-aortic-regurgitation-severe,analytic,plax,0,0,10,6.0,27,16.08,18,10.74,4,21481,-0.29,0.29,8037,37.41,-0.65,0.20939,21481,100.0,41145,26492,64.39,40171,97.63,19
-aortic-regurgitation-severe,analytic,plax,1,4,10,6.0,26,15.96,18,10.74,3,18353,-0.29,0.29,4836,26.35,-0.65,0.20939,18353,100.0,24351,10424,42.81,24052,98.77,20
-aortic-regurgitation-severe,analytic,plax,2,-4,10,6.0,27,15.92,18,10.74,3,216,-0.29,0.29,3,1.39,-0.65,0.20939,216,100.0,17590,15488,88.05,15856,90.14,11
-aortic-regurgitation-severe,analytic,plax,3,0,10,6.0,27,15.92,18,10.74,4,21218,-0.29,0.29,7988,37.65,-0.65,0.20939,21218,100.0,40371,26013,64.43,39461,97.75,19
-aortic-regurgitation-severe,rodero,plax,0,0,10,6.0,29,17.5,18,10.74,3,21268,-0.29,0.29,11540,54.26,-0.47,0.29,21225,99.8,27842,16435,59.03,26512,95.22,21
-aortic-regurgitation-severe,rodero,plax,1,4,10,6.0,29,17.5,18,10.74,2,17,-0.29,0.29,17,100.0,-0.47,0.29,17,100.0,2287,2287,100.0,2287,100.0,14
-aortic-regurgitation-severe,rodero,plax,2,-4,10,6.0,28,17.05,18,10.74,3,23872,-0.29,0.29,10316,43.21,-0.65,0.15558,23872,100.0,34389,17417,50.65,32214,93.68,20
-aortic-regurgitation-severe,rodero,plax,3,0,10,6.0,26,15.63,18,10.74,2,21408,-0.29,0.29,11772,54.99,-0.56679,0.33558,21408,100.0,27730,16461,59.36,26538,95.7,19
+aortic-regurgitation-severe,analytic,plax,0,0,10,6.0,27,16.08,18,10.74,4,16553,-0.29,0.29,6239,37.69,-0.65,0.20939,16553,100.0,36082,24638,68.28,35108,97.3,19
+aortic-regurgitation-severe,analytic,plax,1,4,10,6.0,26,15.96,18,10.74,3,14381,-0.29,0.29,3101,21.56,-0.65,0.20939,14381,100.0,20344,8658,42.56,20045,98.53,20
+aortic-regurgitation-severe,analytic,plax,2,-4,10,6.0,27,15.92,18,10.74,3,2279,-0.29,0.29,24,1.05,-0.65,0.20939,2279,100.0,19553,15509,79.32,17819,91.13,14
+aortic-regurgitation-severe,analytic,plax,3,0,10,6.0,27,15.92,18,10.74,4,16168,-0.29,0.29,6098,37.72,-0.65,0.20939,16168,100.0,35161,24050,68.4,34251,97.41,19
+aortic-regurgitation-severe,rodero,plax,0,0,10,6.0,26,15.15,18,10.74,5,18267,-0.29,0.29,8493,46.49,-0.65,0.29,18267,100.0,24837,13387,53.9,23550,94.82,19
+aortic-regurgitation-severe,rodero,plax,1,4,10,6.0,26,15.15,18,10.74,1,636,-0.29,0.29,17,2.67,-0.65,0.29,636,100.0,2906,2287,78.7,2906,100.0,16
+aortic-regurgitation-severe,rodero,plax,2,-4,10,6.0,25,15.16,18,10.74,2,21299,-0.29,0.29,7810,36.67,-0.65,0.29,21299,100.0,31883,14982,46.99,29715,93.2,17
+aortic-regurgitation-severe,rodero,plax,3,0,10,6.0,25,15.0,18,10.74,5,18714,-0.29,0.29,8753,46.77,-0.65,0.29,18714,100.0,25090,13493,53.78,23856,95.08,19

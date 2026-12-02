@@ -441,7 +441,7 @@ test('view-level Color fidelity: severe chronic AR diastolic LVOT jet, aortic PI
   const distal = requireStat(auditSlice('aortic-regurgitation-severe', 'a4c', 0.56),
     Structure.LvCavity, 'apical LV diastolic jet');
   assert.ok(tract.fillPct >= 28 && tract.maxSpeed >= 2.5 && tract.maxDisp >= 0.4);
-  assert.ok(distal.fillPct >= 18 && distal.maxSpeed >= 2.5 && distal.maxDisp >= 0.4);
+  assert.ok(distal.fillPct >= 18 && distal.maxSpeed >= 2.5 && distal.maxDisp >= 0.4, JSON.stringify(distal));
 
   // Suprasternal arch in mid-diastole: holodiastolic flow reversal in DescendingAorta (> 20 cm/s, opposite sign to normal Windkessel)
   const ssnNormDia = auditSlice('normal-excellent', 'suprasternal-arch', 0.62);

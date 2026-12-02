@@ -610,10 +610,12 @@ export function sampleRegurgitantJets(
         const rHalf = 0.84 * (rVc + expandAlong * spreadSlope);
         const velocityRatio = neckHalf / rHalf;
         const neckRho = rho * velocityRatio;
-        if (neckRho < jetReach(neckHalf, 0, FAST_JET_SHEAR)) {
+        if (neckRho < Math.max(jetReach(neckHalf, 0, FAST_JET_SHEAR), 4.3 * p.arMomentumRadiusCm)) {
           const core = jetProfile(rho, neckHalf, 0, FAST_JET_SHEAR);
-          const mixed = velocityRatio * jetProfile(neckRho, neckHalf, 0, FAST_JET_SHEAR);
-          const mixing = smoothstep(2 * rVc, JET_DECAY_B * 2 * rVc, expandAlong);
+          const radial = neckRho / p.arMomentumRadiusCm;
+          const mixed = velocityRatio * Math.exp(-0.5 * radial * radial);
+          const diameter = 2 * rVc;
+          const mixing = smoothstep(2 * diameter, JET_DECAY_B * diameter, expandAlong);
           const v = vj * Math.sqrt((1 - mixing) * core * core + mixing * mixed * mixed)
             * fadeOut(along, 4.3, 5.9);
           if (v <= 0) return;
