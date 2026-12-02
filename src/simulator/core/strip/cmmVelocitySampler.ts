@@ -129,7 +129,7 @@ export function sampleCmmLineVelocity(
           flowSample.vz * flowSample.vz;
         const vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
         velocity[si] = vAxial;
-        sigmaV[si] = colorSpectralWidthMps(vAxial, flowSample.dispersion, vPerp, r);
+        sigmaV[si] = colorSpectralWidthMps(vAxial, flowSample.dispersion, vPerp, r, flowSample.mixingWidthMps);
       }
     }
     if (isClutter) {

@@ -62,6 +62,7 @@ try {
           preset,
           analysis,
           framing,
+          texture: process.env.EKO_COLOR_TEXTURE === '1',
           persistence: Number(persistence),
           pictures: [
             'mvp-primary-mr',
@@ -75,7 +76,13 @@ try {
         );
         for (const [i, row] of series.frames.entries()) {
           if (!row.image) continue;
-          row.file = String(i).padStart(3, '0') + '.jpg';
+          const name = String(i).padStart(3, '0');
+          row.file = name + (row.controlImage ? '.png' : '.jpg');
+          if (row.controlImage) {
+            row.controlFile = name + '-sin-fuente.png';
+            await writeFile(join(dir, row.controlFile), Buffer.from(row.controlImage, 'base64'));
+            delete row.controlImage;
+          }
           await writeFile(join(dir, row.file), Buffer.from(row.image, 'base64'));
           delete row.image;
         }

@@ -22,6 +22,7 @@ import {
   colorSpectralWidthMps,
   computeColorField,
   type ColorField,
+  type ColorVelocitySample,
   type ColorSettings,
 } from '@/simulator/doppler/color/colorDoppler';
 import type { CineFrame } from './cineBuffer';
@@ -171,9 +172,6 @@ export interface ColorSamplingInput {
   phase: number;
 }
 
-/** Colour sample of computeColorField's callback. */
-type ColorSampleOut = { v: number; disp: number; present: number; vPerp?: number; vWall?: number };
-
 /**
  * The per-sample colour input of a polar frame for computeColorField: the moving wall's axial velocity where the tissue is
  * myocardium or valve, and the blood's flow at its line's instant (`phaseAt`) gated to the structure it is in. Without
@@ -184,7 +182,7 @@ function colorSampler(
   phaseAt: (li: number) => number,
   bloomSamples: number,
   fs: FlowSample,
-): (idx: number, li: number, si: number, o: ColorSampleOut) => void {
+): (idx: number, li: number, si: number, o: ColorVelocitySample) => void {
   const { frame, scene, heart, flow, tables, beam, spec, phase } = input;
   const hp = scene.heartPose;
   const dr = spec.depthCm / spec.samples;
@@ -221,6 +219,7 @@ function colorSampler(
     const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
     o.v = vAxial;
     o.disp = fs.dispersion;
+    o.mixingWidthMps = fs.mixingWidthMps ?? 0;
     o.vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
     o.present = fs.present;
   };
@@ -239,7 +238,7 @@ export function sampleColorFlowBox(
   phases: Float64Array,
   out: Float32Array,
   fs: FlowSample = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 },
-  extra?: { disp: Float32Array; vPerp: Float32Array },
+  extra?: { disp: Float32Array; vPerp: Float32Array; mixingWidth?: Float32Array },
 ): void {
   const { frame, scene, heart, flow, tables, beam, spec, phase } = input;
   const { liMin, liMax, siMin, siMax } = box;
@@ -275,6 +274,7 @@ export function sampleColorFlowBox(
       if (extra) {
         extra.disp[g] = 0;
         extra.vPerp[g] = 0;
+        if (extra.mixingWidth) extra.mixingWidth[g] = 0;
       }
       if (!(filterByBlood && tId !== Tissue.Blood)) {
         const bloodStructure = tId === Tissue.Blood ? structure[pIdx] : undefined;
@@ -284,11 +284,12 @@ export function sampleColorFlowBox(
           const vSq = fs.vx * fs.vx + fs.vy * fs.vy + fs.vz * fs.vz;
           const vPerp = Math.sqrt(Math.max(0, vSq - vAxial * vAxial));
           out[o] = vAxial;
-          out[o + 1] = colorSpectralWidthMps(vAxial, fs.dispersion, vPerp, r);
+          out[o + 1] = colorSpectralWidthMps(vAxial, fs.dispersion, vPerp, r, fs.mixingWidthMps);
           out[o + 2] = 1;
           if (extra) {
             extra.disp[g] = fs.dispersion;
             extra.vPerp[g] = vPerp;
+            if (extra.mixingWidth) extra.mixingWidth[g] = fs.mixingWidthMps ?? 0;
           }
         }
       }

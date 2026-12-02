@@ -9,7 +9,7 @@ import { computeHeartPose, ROOT_EXCURSION } from '@/simulator/anatomy/heartModel
 import { loadRoderoVolume } from '@/simulator/anatomy/roderoAsset';
 import { volumeHeart } from '@/simulator/anatomy/volumeHeart';
 import { cycleStateAt, sampleTable } from '@/simulator/cardiac-cycle/cycleModel';
-import { buildFlowParams, FLOW_MASK_AR_JET } from './flowField';
+import { buildFlowParams, FLOW_MASK_AR_JET, sampleFlow, type FlowSample } from './flowField';
 import { sampleRegurgitantJets } from './regurgitantJets';
 
 test('the free AR jet preserves its axial momentum as it entrains blood downstream of its vena contracta', async (t) => {
@@ -32,7 +32,7 @@ test('the free AR jet preserves its axial momentum as it entrains blood downstre
       const a = normalize(cross(axis, v3(0, 1, 0)));
       const b = cross(axis, a);
       const neckSpeed = sampleTable(tables.arFlowMlps, phase) / (100 * flow.arEroCm2);
-      const sample = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 };
+      const sample: FlowSample = { vx: 0, vy: 0, vz: 0, dispersion: 0, present: 0 };
       const speed = (x: number, y: number, z: number) => {
         sample.vx = sample.vy = sample.vz = sample.present = sample.dispersion = 0;
         sampleRegurgitantJets(flow, tables, pose, phase, x, y, z, sample, FLOW_MASK_AR_JET);
@@ -41,13 +41,25 @@ test('the free AR jet preserves its axial momentum as it entrains blood downstre
       const neck = add(origin, scale(axis, -0.2));
       const measured = speed(neck.x, neck.y, neck.z);
       assert.ok(Math.abs(measured - neckSpeed) < 1e-5);
+      const centre = add(origin, scale(axis, -3));
+      const layer = add(centre, scale(a, 0.65));
+      speed(layer.x, layer.y, layer.z);
+      assert.ok((sample.mixingWidthMps ?? 0) > 0.25);
+      assert.ok(sample.mixingWidthMps! < neckSpeed / 2);
+      // Reuse the same sample as the production colour loop. Returning to the
+      // orifice, a closed source or blood beyond the jet must clear its width.
+      for (const [point, at] of [[neck, phase], [layer, 0.2], [add(origin, scale(axis, -6.2)), phase]] as const) {
+        sampleFlow(flow, tables, pose, at, point.x + pose.swingX, point.y, point.z, sample);
+        assert.equal(sample.mixingWidthMps, 0);
+      }
       // The distal taper ends at 5.9 cm. An independent background flow must keep
       // its own spectral width as regurgitant velocity vanishes, including at the cutoff.
       for (const distance of [5.89, 5.95]) {
         const point = add(origin, scale(axis, -distance));
-        const background = { vx: 0.35, vy: 0, vz: 0, dispersion: 0.04, present: 1 };
+        const background: FlowSample = { vx: 0.35, vy: 0, vz: 0, dispersion: 0.04, present: 1 };
         sampleRegurgitantJets(flow, tables, pose, phase, point.x, point.y, point.z, background, FLOW_MASK_AR_JET);
         assert.equal(background.dispersion, 0.04);
+        assert.ok((background.mixingWidthMps ?? 0) < 0.001);
       }
       // Independent quadrature of velocity sampled from the full source over transverse 6 × 6 cm planes.
       // The distal chamber-mixing taper starts at 4.3 cm. The jet bends slightly relative to the fixed planes.

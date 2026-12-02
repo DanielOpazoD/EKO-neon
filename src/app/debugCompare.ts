@@ -27,6 +27,7 @@ import {
 import {
   allocColorField,
   computeColorField,
+  type ColorVelocitySample,
   DEFAULT_COLOR,
   overlayColorField,
   type ColorSettings,
@@ -648,6 +649,7 @@ export function compareDeferredDoppler(
     };
     const box = computeDopplerBoxBounds(spec, baseColor);
     const rawFlowBox = new Float32Array(box.boxW * box.boxH * 4);
+    const boxMixingWidth = new Float32Array(box.boxW * box.boxH);
     const boxDisp = new Float32Array(box.boxW * box.boxH);
     const boxVPerp = new Float32Array(box.boxW * box.boxH);
     // the app's own raw-box sampler (colorFieldDriver.ts), every line at the frame's phase, keeping the dispersion and
@@ -659,19 +661,20 @@ export function compareDeferredDoppler(
       new Float64Array(box.boxH).fill(phase),
       rawFlowBox,
       undefined,
-      { disp: boxDisp, vPerp: boxVPerp },
+      { disp: boxDisp, vPerp: boxVPerp, mixingWidth: boxMixingWidth },
     );
 
     const sampleFromBox = (
       _idx: number,
       li: number,
       si: number,
-      out: { v: number; disp: number; present: number; vPerp?: number; vWall?: number },
+      out: ColorVelocitySample,
     ) => {
       const gIdx = (li - box.liMin) * box.boxW + (si - box.siMin);
       const o = gIdx * 4;
       out.v = rawFlowBox[o]!;
       out.disp = boxDisp[gIdx]!;
+      out.mixingWidthMps = boxMixingWidth[gIdx]!;
       out.vPerp = boxVPerp[gIdx]!;
       out.present = rawFlowBox[o + 2]!;
       out.vWall = rawFlowBox[o + 3]!;

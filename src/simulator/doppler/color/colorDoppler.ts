@@ -206,6 +206,16 @@ export interface ColorField {
   invert: boolean;
 }
 
+/** Hemodynamic and wall velocities at one receive cell, before packet estimation. */
+export interface ColorVelocitySample {
+  v: number;
+  disp: number;
+  present: number;
+  vPerp?: number;
+  vWall?: number;
+  mixingWidthMps?: number;
+}
+
 /** Display threshold of the colour power (after gain). */
 export const COLOR_THRESHOLD = 0.25;
 
@@ -243,14 +253,14 @@ export function computeColorField(
     idx: number,
     li: number,
     si: number,
-    out: { v: number; disp: number; present: number; vPerp?: number; vWall?: number },
+    out: ColorVelocitySample,
   ) => void,
   out: ColorField,
   acquisition: ColorAcquisition,
   estimate: ColorEstimate,
 ): { colorLines: number } {
   const { lines, samples, sectorRad, depthCm } = frame.spec;
-  const tmp: { v: number; disp: number; present: number; vPerp?: number; vWall?: number } = {
+  const tmp: ColorVelocitySample = {
     v: 0,
     disp: 0,
     present: 0,
@@ -334,13 +344,14 @@ export function computeColorField(
       tmp.disp = 0;
       tmp.present = 0;
       tmp.vPerp = 0;
+      tmp.mixingWidthMps = 0;
       tmp.vWall = 0;
       axialVelocity(idx, li, si, tmp);
       const g = (li - liMin) * nS + (si - siMin);
       if (isBlood && tmp.present) {
         const vSigned = s.invert ? -tmp.v : tmp.v;
         cellV[g] = vSigned;
-        cellSigmaV[g] = colorSpectralWidthMps(vSigned, tmp.disp, tmp.vPerp ?? 0, r);
+        cellSigmaV[g] = colorSpectralWidthMps(vSigned, tmp.disp, tmp.vPerp ?? 0, r, tmp.mixingWidthMps);
         cellRel[g] = Math.min(1, relTrans) * depthSnr * steerPow;
         bloodMask[g] = 1;
         cellClass[g] = 1;
