@@ -79,6 +79,15 @@ export const COSTAL_BLEND_END_CM = 1.65;
 export const COSTAL_LEFT_START_CM = 3.5;
 export const COSTAL_LEFT_END_CM = 5.5;
 
+// The left pleural recess reaches the inferolateral LV in the cardiac frame.
+export const PLEURAL_RECESS_MEDIAL_X_CM = 0.2;
+export const PLEURAL_RECESS_LATERAL_X_CM = 0.65;
+export const PLEURAL_RECESS_POSTERIOR_Y_CM = -1.8;
+export const PLEURAL_RECESS_ANTERIOR_Y_CM = -0.9;
+export const PLEURAL_RECESS_VENTRICULAR_FRACTION = 0.07;
+export const PLEURAL_RECESS_APEX_START = 0.94;
+export const PLEURAL_RECESS_APEX_END = 1;
+
 /**
  * How much further lateral the left lung's cardiac notch reaches in the left lateral decubitus position (cm). Turning onto
  * the left side moves the left ventricle toward the lateral chest wall — 1.1 cm laterally and 1.3 cm anteriorly by
@@ -203,9 +212,20 @@ export function diaphragmY(t: ThoraxModel, x: number, z: number): number {
   return Math.max(dome, cardiacDiaphragmY(t, x, z, dome));
 }
 
-/** True just above the diaphragm under the right heart, where the pleura does not reach (decision 229). */
-export function isUnderHeart(t: ThoraxModel, x: number, y: number, z: number): boolean {
-  return y < cardiacDiaphragmY(t, x, z, liverDomeY(t, x, z)) + UNDERSIDE_FAT_CM;
+/** Fraction of the fitted fat support open to the pleura at a heart-frame point. */
+export function leftPosteriorPleuralRecess(hx: number, hy: number, hz: number, lvLengthCm: number): number {
+  const axial = hz / lvLengthCm;
+  return smoothstep(PLEURAL_RECESS_MEDIAL_X_CM, PLEURAL_RECESS_LATERAL_X_CM, hx) *
+    (1 - smoothstep(PLEURAL_RECESS_POSTERIOR_Y_CM, PLEURAL_RECESS_ANTERIOR_Y_CM, hy)) *
+    smoothstep(0, PLEURAL_RECESS_VENTRICULAR_FRACTION, axial) *
+    (1 - smoothstep(PLEURAL_RECESS_APEX_START, PLEURAL_RECESS_APEX_END, axial));
+}
+
+/** True under the cardiac contact or its residual fat support. */
+export function isUnderHeart(
+  t: ThoraxModel, x: number, y: number, z: number, recess = 0,
+): boolean {
+  return y < cardiacDiaphragmY(t, x, z, liverDomeY(t, x, z)) + UNDERSIDE_FAT_CM * (1 - recess);
 }
 
 /** Anterior skin surface height z_s(x, y). */
@@ -527,7 +547,8 @@ export function isInRib(t: ThoraxModel, x: number, y: number, z: number): boolea
 /**
  * Classify a torso-frame point that is NOT inside the heart. Returns false for air outside the body. `heartDistCm` is
  * the distance from the point to the outside of the pericardial sac (what `classifyHeart` leaves in `out.sdf` on a
- * miss); without it the lungs keep their borders and nothing wraps the heart.
+ * miss); without it the lungs keep their borders and nothing wraps the heart. `recess` is the fraction open to the
+ * left pleura at this point in the cardiac frame.
  */
 export function classifyThorax(
   t: ThoraxModel,
@@ -537,6 +558,7 @@ export function classifyThorax(
   out: TissueSample,
   heartDistCm = 0,
   daScale = 1,
+  recess = 0,
 ): boolean {
   const zs = skinZ(t, x, y);
   const depth = zs - z; // depth below skin along z
@@ -696,8 +718,8 @@ export function classifyThorax(
   const posteriorMd = posteriorMediastinumDistance(x, y, zc);
   const superiorMd = superiorMediastinumDistance(x, y, zc);
   const outsideMediastinum = Math.min(posteriorMd, superiorMd) > 0;
-  const aroundHeart = heartDistCm > PERICARDIAL_FAT_CM && depth > T + ANTERIOR_CORRIDOR_CM;
-  if ((lungL || lungR || aroundHeart) && outsideMediastinum && !isUnderHeart(t, x, y, z)) {
+  const aroundHeart = heartDistCm > PERICARDIAL_FAT_CM * (1 - recess) && depth > T + ANTERIOR_CORRIDOR_CM;
+  if ((lungL || lungR || aroundHeart) && outsideMediastinum && !isUnderHeart(t, x, y, z, recess)) {
     out.tissue = Tissue.Lung;
     out.structure = Structure.Lung;
     out.sdf = -1;

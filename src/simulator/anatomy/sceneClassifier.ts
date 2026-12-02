@@ -1,5 +1,5 @@
 import { classifyHeart } from '@/simulator/anatomy/heartModel';
-import { classifyThorax, descAortaScale, isAnteriorLung } from '@/simulator/anatomy/thoraxModel';
+import { classifyThorax, descAortaScale, isAnteriorLung, leftPosteriorPleuralRecess } from '@/simulator/anatomy/thoraxModel';
 import { Structure, Tissue, type TissueSample } from '@/simulator/anatomy/tissue';
 import type { HeartModel, HeartPose } from './heartModel';
 import type { ThoraxModel } from './thoraxModel';
@@ -48,6 +48,7 @@ export function sceneClassifier(scene: {
         : classifyHeart(heart, heartPose, hx, hy, hz, q)
     )
       return 2;
-    return classifyThorax(thorax, px, py, pz, q, q.sdf, daScale) ? 1 : 0;
+    const recess = leftPosteriorPleuralRecess(hx, hy, hz, heart.lv.lengthCm);
+    return classifyThorax(thorax, px, py, pz, q, q.sdf, daScale, recess) ? 1 : 0;
   };
 }

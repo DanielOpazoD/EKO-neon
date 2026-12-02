@@ -1,12 +1,12 @@
-# Segundo eco bajo la pared posterior del VI en PLAX
+# Contacto del pulmón con el pericardio detrás del VI en PLAX
 
 En hipertensión pulmonar con anatomía analítica, una media luna brillante aparecía bajo la pared posterior del VI, del lado del diafragma. En modo B podía dibujar el límite de una segunda cavidad. En el cuadro 13, la parte más intensa coincide con una transición 3D de grasa pericárdica a aire dentro de la escotadura pulmonar. La aorta descendente y el diafragma están separados de ese arco.
 
-El modelo extiende 0,60 cm el soporte de grasa por encima del contacto interpolado del diafragma. Cuando un haz sale de ese soporte y entra en aire, el formador aplicaba toda la reflexión coherente pleural. La corrección pondera el eco coherente según la distancia al borde del soporte y a la escotadura. Las etiquetas, la transmisión, la sombra y la reverberación difusa siguen el tejido original. La ponderación se aplica tanto a la línea central como a la contribución de los haces vecinos de la apertura. Comparte constantes entre CPU y WebGL2.
+El modelo extiende 0,60 cm el soporte de grasa por encima del contacto interpolado del diafragma y deja un margen de 0,15 cm alrededor del saco. Para que el pulmón alcance la cara posterolateral del pericardio, ambos márgenes se reducen de forma gradual en ese receso. La transición sigue el marco del corazón, del plano anular al ápex, y queda en la cara inferolateral del VI. El saco sigue delimitando el miocardio. La altura real del diafragma, el apoyo hepático y la clasificación de los vasos conservan su lógica. El límite del receso es una aproximación geométrica. [Relación anatómica entre pleura y pericardio, figura 1 de la ASE](https://www.asecho.org/wp-content/uploads/2025/04/2013_Multimodality-CV-Imaging-for-Pericardial-Disease.pdf#page=5)
 
-En el cuadro de referencia, al 22,34 % del latido, la mediana de gris del arco pasó de 210 a 146 sobre 255. El percentil 90 de la franja superior vecina al miocardio pasó de 178 a 177. Al recorrer el latido queda un eco extracardíaco difuso a la altura de esa transición.
+Los tramos donde queda soporte de grasa conservan una ponderación de la reflexión coherente tanto en la línea central como en los haces vecinos de la apertura. Esta ponderación se desvanece al llegar al contacto directo. CPU y WebGL2 comparten sus constantes.
 
-En 20 cines PLAX y 3.016 cuadros por versión, la corrección aislada conservó todas las etiquetas, las 500 lecturas pareadas y los 80 resultados completos de consola. Con la corrección del fondo gástrico instalada, los mismos valores, estados, cuadros y etiquetas cardíacas también coincidieron. El cambio gástrico modifica ecos extracardíacos en algunos planos. El control subcostal de Rodero en el sano y en hipertensión pulmonar conservó hígado, diafragma y etiquetas cardíacas durante la maniobra.
+En el cuadro 13 de hipertensión pulmonar analítica, al 22,34 % del latido, se siguieron los mismos rayos tras el borde del pericardio. Los 37 rayos centrales pasaron a contacto directo, con una separación mediana de 1,10 cm antes y 0 después. El control subcostal basado en 308 cuadros de Rodero, sano e hipertensión pulmonar, coincidió píxel a píxel y conservó todos los mapas de tejidos, incluida la arteria pulmonar.
 
 ## Repetición
 
@@ -14,4 +14,5 @@ Usa `scripts/captureAtrialMorphology.mjs` en modo `visual` para PLAX, a 15 Hz. L
 
 ```sh
 python3 scripts/auditPleuralPlax.py "$PLAX_ANTES" "$PLAX_DESPUES" "$SALIDA"
+python3 scripts/auditPleuralContact.py "$PLAX_ANTES" "$PLAX_DESPUES" "$SALIDA"
 ```

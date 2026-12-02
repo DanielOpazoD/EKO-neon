@@ -13,6 +13,13 @@ import {
   COSTAL_BLEND_END_CM,
   COSTAL_LEFT_START_CM,
   COSTAL_LEFT_END_CM,
+  PLEURAL_RECESS_MEDIAL_X_CM,
+  PLEURAL_RECESS_LATERAL_X_CM,
+  PLEURAL_RECESS_POSTERIOR_Y_CM,
+  PLEURAL_RECESS_ANTERIOR_Y_CM,
+  PLEURAL_RECESS_VENTRICULAR_FRACTION,
+  PLEURAL_RECESS_APEX_START,
+  PLEURAL_RECESS_APEX_END,
   DIAPHRAGM_MAP_N,
   DIAPHRAGM_MAP_NONE_CM,
   UNDERSIDE_FAT_CM,
@@ -67,8 +74,15 @@ float diaphragmY(float x, float z) {
   float dome = liverDomeY(x, z);
   return max(dome, cardiacDiaphragmY(x, z, dome));
 }
-bool isUnderHeart(float x, float y, float z) {
-  return y < cardiacDiaphragmY(x, z, liverDomeY(x, z)) + UNDERSIDE_FAT_CM;
+float leftPosteriorPleuralRecess(vec3 pH) {
+  float axial = pH.z / LV_LEN;
+  return smoothstep(${f(PLEURAL_RECESS_MEDIAL_X_CM)}, ${f(PLEURAL_RECESS_LATERAL_X_CM)}, pH.x)
+    * (1.0 - smoothstep(${f(PLEURAL_RECESS_POSTERIOR_Y_CM)}, ${f(PLEURAL_RECESS_ANTERIOR_Y_CM)}, pH.y))
+    * smoothstep(0.0, ${f(PLEURAL_RECESS_VENTRICULAR_FRACTION)}, axial)
+    * (1.0 - smoothstep(${f(PLEURAL_RECESS_APEX_START)}, ${f(PLEURAL_RECESS_APEX_END)}, axial));
+}
+bool isUnderHeart(float x, float y, float z, float recess) {
+  return y < cardiacDiaphragmY(x, z, liverDomeY(x, z)) + UNDERSIDE_FAT_CM * (1.0 - recess);
 }
 float leftLungBorderX(float y) {
   float base = 2.4 + max(0.0, 3.5 - y) * 0.75;
@@ -96,7 +110,7 @@ bool isAnteriorLung(vec3 p) {
 }
 
 // heartDist: distance beyond the pericardial sac that classifyHeart leaves in s.sdf on a miss (decision 144)
-bool classifyThorax(vec3 p, out Sample s, float heartDist) {
+bool classifyThorax(vec3 p, out Sample s, float heartDist, float recess) {
   float x = p.x, y = p.y, z = p.z;
   float zs = skinZ(x, y);
   float depth = zs - z;
@@ -176,8 +190,8 @@ bool classifyThorax(vec3 p, out Sample s, float heartDist) {
   float posteriorMd = posteriorMediastinumDistance(x, y, z - TH_COL_SHIFT);
   float superiorMd = superiorMediastinumDistance(x, y, z - TH_COL_SHIFT);
   bool outsideMediastinum = min(posteriorMd, superiorMd) > 0.0;
-  bool aroundHeart = heartDist > PERICARDIAL_FAT_CM && depth > T + ANTERIOR_CORRIDOR_CM;
-  if ((lungL || lungR || aroundHeart) && outsideMediastinum && !isUnderHeart(x, y, z)) { s.tissue = T_LUNG; s.structure = S_LUNG; s.sdf = -1.0; s.n = vec3(0.0, 0.0, 1.0); return true; }
+  bool aroundHeart = heartDist > PERICARDIAL_FAT_CM * (1.0 - recess) && depth > T + ANTERIOR_CORRIDOR_CM;
+  if ((lungL || lungR || aroundHeart) && outsideMediastinum && !isUnderHeart(x, y, z, recess)) { s.tissue = T_LUNG; s.structure = S_LUNG; s.sdf = -1.0; s.n = vec3(0.0, 0.0, 1.0); return true; }
   // the soft tissue left, named by region (thoraxModel.ts): the mediastinum proper, or the pericardial fat
   s.tissue = T_FAT; s.structure = outsideMediastinum ? S_PERI_FAT : (superiorMd < posteriorMd ? S_SUP_MEDIAST : S_POST_MEDIAST); s.sdf = -1.0;
   return true;

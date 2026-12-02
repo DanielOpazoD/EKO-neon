@@ -2,6 +2,8 @@ import type { BeamFrame } from '@/simulator/probe/pose';
 import type { ImageFormation, PolarFrame, PolarFrameSpec, RendererBackend, Scene } from '../types';
 import type { Phasor } from '../acoustic/scatterers';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
+import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
+import { leftPosteriorPleuralRecess } from '@/simulator/anatomy/thoraxModel';
 import { lungBoundaryEchoWeight } from '../acoustic/pleuralBoundary';
 import {
   makeSample,
@@ -714,7 +716,13 @@ export class ProceduralSliceRenderer implements RendererBackend {
       if (sg) sg[idx] = s.segment;
       if (tissue === Tissue.Lung) {
         // The fat support can soften the pleural line while preserving lung reverberation.
-        const entryEcho = s.structure === Structure.Lung ? lungBoundaryEchoWeight(ctx.scene.thorax, px, py, pz) : 1;
+        let entryEcho = 1;
+        if (s.structure === Structure.Lung) {
+          const { heart, thorax } = ctx.scene;
+          const h = torsoToHeart(heart.frame, { x: px, y: py, z: pz });
+          const recess = leftPosteriorPleuralRecess(h.x, h.y, h.z, heart.lv.lengthCm);
+          entryEcho = lungBoundaryEchoWeight(thorax, px, py, pz, recess);
+        }
         lungEntryR = r;
         // a frame's lung echoes are scaled by the beam's transmission at the entry in the beam march; a line's by its own
         lungEntryT = line ? transmission : 1;

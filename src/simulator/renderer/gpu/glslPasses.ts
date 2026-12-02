@@ -144,6 +144,7 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
   s.ctSeptalWeight = 0.0;
   bool inHeart = false;
   bool inBody = true;
+  float recess = 0.0;
   if (isAnteriorLung(pT)) {
     s.tissue = T_LUNG; s.structure = S_LUNG; s.sdf = -1.0; s.n = vec3(0.0, 0.0, 1.0); s.m = pT; s.extra = 0.0;
   } else {
@@ -153,7 +154,11 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
 #else
     inHeart = classifyHeart(pH, s);
 #endif
-    if (!inHeart) { float heartDist = s.sdf; inBody = classifyThorax(pT, s, heartDist); }
+    if (!inHeart) {
+      float heartDist = s.sdf;
+      recess = leftPosteriorPleuralRecess(pH);
+      inBody = classifyThorax(pT, s, heartDist, recess);
+    }
   }
 `;
 
@@ -198,12 +203,13 @@ layout(location = 2) out vec4 outC; // specular echo, scatterer phasor re, im, g
 layout(location = 3) out vec4 outD; // scatterer phasor of the second compounding look re, im, 0, 0
 
 // Matches lungBoundaryEchoWeight on the CPU. Only the coherent echo uses it.
-float lungBoundaryEchoWeight(vec3 p) {
+float lungBoundaryEchoWeight(vec3 p, float recess) {
   float notchClearance = min(leftLungBorderX(p.y) - p.x, p.x - rightLungBorderX());
   if (notchClearance <= 0.0) return 1.0;
-  float marginClearance = p.y - cardiacDiaphragmY(p.x, p.z, liverDomeY(p.x, p.z)) - UNDERSIDE_FAT_CM;
+  float residualFat = 1.0 - recess;
+  float marginClearance = p.y - cardiacDiaphragmY(p.x, p.z, liverDomeY(p.x, p.z)) - UNDERSIDE_FAT_CM * residualFat;
   float blend = ${FAT_SUPPORT_ECHO_BLEND_CM};
-  float support = smoothstep(0.0, blend, notchClearance) * (1.0 - smoothstep(0.0, blend, marginClearance));
+  float support = residualFat * smoothstep(0.0, blend, notchClearance) * (1.0 - smoothstep(0.0, blend, marginClearance));
   return 1.0 - (1.0 - ${FAT_SUPPORT_ECHO_MIN}) * support;
 }
 
@@ -270,7 +276,7 @@ ${GLSL_PASS_A_ECHO}
 #ifdef VOLUME_HEART
   if (inHeart && ((s.structure >= S_LA_CAV && s.structure <= S_RA_WALL) || s.structure == S_IAS)) region = 3.0;
 #endif
-  float echo = lungFlag > 0.5 ? (s.structure == S_LUNG ? lungBoundaryEchoWeight(pT) : 1.0) : sigma;
+  float echo = lungFlag > 0.5 ? (s.structure == S_LUNG ? lungBoundaryEchoWeight(pT, recess) : 1.0) : sigma;
   outA = vec4(echo, attenNp, lungFlag, region);
   outB = vec4(float(s.structure) / 255.0, float(s.tissue) / 255.0, s.extra, float(s.segment) / 255.0);
   outC = vec4(specular, zr, zi, gcoef);
