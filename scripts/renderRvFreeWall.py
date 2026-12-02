@@ -57,6 +57,7 @@ def paired_panels(a, b, i, crop):
     f = a.d["frames"][i]
     view = {
         "a4c": "Apical 4 cámaras",
+        "a2c": "Apical 2 cámaras",
         "plax": "Paraesternal de eje largo",
         "rv-focused": "Apical enfocada del VD",
     }[a.d["view"]]

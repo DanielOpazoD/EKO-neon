@@ -346,7 +346,7 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
       vec3 d = pH-vec3(BOUND_CX,BOUND_CY,BOUND_CZ);
       vec3 n = d/max(length(d),1e-6);
       if (par < 0.0) setSample(s,T_FLUID,max(par,uVolPeri-de),n,pH,0.0,S_EFFUSION);
-      else setSample(s,T_PERI,0.0,n,pH,0.0,S_PERI);
+      else setSample(s,T_PERI,-min(par,uVolPeri-par),n,pH,0.0,S_PERI);
       return true;
     }
     vec3 g = vec3(

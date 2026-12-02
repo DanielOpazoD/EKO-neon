@@ -284,15 +284,17 @@ export function obliqueSinusWeight(x0: number, y: number, z: number, A: AnchorsC
   const rPost = Math.hypot(pn.x * lr.x, pn.y * lr.y, pn.z * lr.z);
   const behind = post / Math.max(0.5, rPost);
   // Project transverse vector onto torso superior (u) and left-right (perpendicular to both pn and u).
-  // Keep thinning active superiorly behind the LA roof / arterial reflection, while tapering inferiorly at the AV groove.
+  // The narrow part of the recess ends toward the pulmonary venous reflection.
+  // Its superior shoulder blends into the full sac instead of following the
+  // entire upper projection of the atrium as a flat shelf.
   const sup = dx * u.x + dy * u.y + dz * u.z;
   const lat2 = Math.max(0, dx * dx + dy * dy + dz * dz - post * post - sup * sup);
   const supNeg = Math.min(0, sup);
-  const supExcess = Math.max(0, sup - 2.6);
+  const supExcess = Math.max(0, sup - 1.18);
   const rLat = Math.max(1.2, lr.x);
   const rInf = Math.max(1.0, lr.z);
   const footprint =
-    lat2 / (rLat * rLat) + (supNeg * supNeg + supExcess * supExcess) / (rInf * rInf);
+    lat2 / (rLat * rLat) + (supNeg * supNeg + 1.7 * supExcess * supExcess) / (rInf * rInf);
   const tb = Math.min(1, Math.max(0, behind / OBLIQUE_SINUS_BEHIND));
   const tf = Math.min(
     1,
@@ -531,7 +533,10 @@ export function classifyPericardium(c: ClassifyCtx): boolean {
     return true;
   }
   if (par < PERICARDIUM_CM) {
-    setSample(out, Tissue.Pericardium, 0, nx0, ny0, nz0, x, y, z, 0, Structure.Pericardium);
+    setSample(
+      out, Tissue.Pericardium, -Math.min(par, PERICARDIUM_CM - par),
+      nx0, ny0, nz0, x0, y, z, 0, Structure.Pericardium,
+    );
     return true;
   }
   // outside the sac: how far beyond the parietal pericardium, or beyond the wall of the ascending aorta, which leaves

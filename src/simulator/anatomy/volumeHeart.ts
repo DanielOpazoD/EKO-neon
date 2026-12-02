@@ -1239,7 +1239,7 @@ export function volumeHeart(
           setMaterial(q,hx,hy,hz);
           q.tissue = par < 0 ? Tissue.Fluid : Tissue.Pericardium;
           q.structure = par < 0 ? Structure.PericardialEffusion : Structure.Pericardium;
-          q.sdf = par < 0 ? Math.max(par, PERICARDIUM_CM-de) : 0;
+          q.sdf = par < 0 ? Math.max(par, PERICARDIUM_CM - de) : -Math.min(par, PERICARDIUM_CM - par);
           return true;
         }
         setMaterial(q, rx, ry, rz);
