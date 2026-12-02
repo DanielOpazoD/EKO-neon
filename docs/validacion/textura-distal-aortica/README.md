@@ -35,3 +35,5 @@ EKO_JET_MOMENTUM_REPORT=1 node --import tsx --test src/simulator/doppler/flow-pr
 ```
 
 El informe HTML y sus archivos multimedia se pueden copiar a `dist/textura-aortica/` después de compilar y antes de empaquetar. [Abrir el informe](index.html).
+
+La revisión del contorno retoma el mismo latido y sigue los dos bordes desde la válvula hasta el VI. [Cine y mediciones de la apertura](../contorno-reflujo-aortico/README.md).

@@ -63,23 +63,34 @@ test('the free AR jet preserves its axial momentum as it entrains blood downstre
       }
       // Independent quadrature of velocity sampled from the full source over transverse 6 × 6 cm planes.
       // The distal chamber-mixing taper starts at 4.3 cm. The jet bends slightly relative to the fixed planes.
-      const distances = [0.2, 1, 2, 3, 4];
-      const momentum = distances.map(distance => {
-        const c = add(origin, scale(axis, -distance)), step = 0.06;
+      const distances = [0.2, 1, 1.5, 2, 2.5, 3, 4];
+      const sections = distances.map(distance => {
+        const c = add(origin, scale(axis, -distance));
+        const step = 0.06;
         let sum = 0;
+        let weightedU = 0, weightedV = 0, weightedRadiusSquared = 0;
         for (let i = 0; i < 100; i++) {
           const u = (i + 0.5) * step - 3;
           for (let j = 0; j < 100; j++) {
             const v = (j + 0.5) * step - 3;
             const axial = speed(c.x + u * a.x + v * b.x, c.y + u * a.y + v * b.y, c.z + u * a.z + v * b.z);
-            sum += axial * axial * step * step;
+            const flux = axial * axial * step * step;
+            sum += flux;
+            weightedU += flux * u;
+            weightedV += flux * v;
+            weightedRadiusSquared += flux * (u * u + v * v);
           }
         }
-        return sum;
+        const radius = Math.sqrt(weightedRadiusSquared / sum - (weightedU / sum) ** 2 - (weightedV / sum) ** 2);
+        return { flux: sum, radius };
       });
-      const ratios = momentum.map(value => value / momentum[0]!);
+      const ratios = sections.map(s => s.flux / sections[0]!.flux);
+      const rmsRadii = sections.map(s => s.radius);
       if (process.env.EKO_JET_MOMENTUM_REPORT)
-        t.diagnostic(JSON.stringify({ anatomy: anatomy ? 'rodero' : 'analytic', phase, neckSpeed, measured, distances, ratios }));
+        t.diagnostic(JSON.stringify({ anatomy: anatomy ? 'rodero' : 'analytic', phase, neckSpeed, measured, distances, ratios, rmsRadii }));
+      // Test the near field before transition to the mixed profile. A rigid
+      // cylinder has the same RMS radius here even if a bent jet moves its centroid.
+      assert.ok(rmsRadii[2]! > 1.025 * rmsRadii[0]!, 'The jet should widen measurably within 1.5 cm of the orifice');
       if (ratios.some(value => Math.abs(value - 1) > 0.05))
         failures.push((anatomy ? 'Rodero' : 'Analytic') + ' phase ' + phase + ': ' + ratios.join(', '));
     }

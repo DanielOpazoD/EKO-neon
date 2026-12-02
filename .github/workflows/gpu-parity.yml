@@ -10,6 +10,7 @@ on:
     paths:
       - 'src/simulator/renderer/gpu/**'
       - 'src/simulator/doppler/color/**'
+      - 'src/simulator/doppler/flow-primitives/regurgitantJets.ts'
       - 'src/simulator/anatomy/**'
       - 'src/app/debugCompare.ts'
       - 'scripts/verifyGpuParity*'
@@ -19,6 +20,7 @@ on:
     paths:
       - 'src/simulator/renderer/gpu/**'
       - 'src/simulator/doppler/color/**'
+      - 'src/simulator/doppler/flow-primitives/regurgitantJets.ts'
       - 'src/simulator/anatomy/**'
       - 'src/app/debugCompare.ts'
       - 'scripts/verifyGpuParity*'
