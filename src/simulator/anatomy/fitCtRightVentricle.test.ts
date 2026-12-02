@@ -49,6 +49,28 @@ test('the contracting CT posterolateral RV inlet stays continuous just above the
   }
 });
 
+test('the anterior CT outflow follows the pulmonary hinge at late systole', async () => {
+  const volume = await loadRoderoVolume(async path =>
+    Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer);
+  const { heart, tables } = buildCaseModels(loadCaseById('aortic-regurgitation-severe'), REST_PATIENT);
+  const ed = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const late = computeHeartPose(heart, cycleStateAt(tables, 0.46231));
+  const ct = volumeHeart(volume, heart, ed);
+  const { frame } = ct.gpu();
+  // The 3D position of the false peak in the acquired PLAX, in heart cm.
+  const point = [-3.071, 6.348, 2.333] as const;
+  const offset = sub([...point], frame.origin);
+  const local = [dot(offset, frame.ex), dot(offset, frame.ey), dot(offset, frame.ez)] as const;
+  const reference = { x: 0, y: 0, z: 0, twist: 0 };
+  ct.toReference(late, ed)(...local, reference);
+  assert.ok(Math.abs(local[2] - reference.z - (late.pvZ - ed.pvZ)) < 0.15);
+  const q = makeSample();
+  const display = ct.classifier({ apparatus: late, motion: { pose: late, endDiastole: ed } });
+  assert.equal(display(...point, q), false, 'the peak protruded into the fat in this section');
+  assert.ok(display(-2.854, 5.888, 1.438, q) && q.structure === Structure.RvWall,
+    'the adjacent compact infundibulum remains visible');
+});
+
 test('early diastolic pressure indents the CT RV wall while its tricuspid insertion follows the ring', async () => {
   const volume = await loadRoderoVolume(async path =>
     Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer);

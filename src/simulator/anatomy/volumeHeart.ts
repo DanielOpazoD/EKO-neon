@@ -156,6 +156,10 @@ export const RV_DESCENT_FROM_CM = -1.5;
 export const RV_DESCENT_TO_CM = -3.5;
 /** Full longitudinal coupling across the native sinuses, then taper into adjacent tissue (annular radii). */
 export const CT_ROOT_RADII = [1.5, 2.25] as const;
+/** Native outflow and proximal trunk support in annular radii. */
+export const CT_PULMONARY_RADII = [1.55, 2.25] as const;
+export const CT_PULMONARY_STEP = [-1.75, -0.45, 0.8, 1.9] as const;
+export const CT_PULMONARY_FRONT = [-0.65, -0.15] as const;
 /** Voxels of each atrium's cavity over which the radial scale that gives its volume is solved. */
 const ATRIAL_SAMPLES = 4000;
 
@@ -200,6 +204,8 @@ export interface VolumeGpuData {
   /** CT aortic hinge and radius, in local ED coordinates. Zero radius disables the root field. */
   aorticHinge: [number, number, number, number];
   aorticAxis: V3;
+  pulmonaryHinge: [number, number, number, number];
+  pulmonaryAxis: V3;
   /** Where the longitudinal stretch's ramp starts (the cavity's tip) and ends (the epicardial apex), cm (decision 362). */
   apicalRamp: [number, number];
 }
@@ -214,6 +220,8 @@ export const GPU_SLICE_COLUMNS = 5 + 2 * SECTORS;
 export interface MotionParams {
   sL: number;
   sR: number;
+  /** Excursion of the pulmonary hinge along the native longitudinal frame (cm). */
+  sP: number;
   lambda: number;
   /**
    * The longitudinal stretch at the epicardial apex (decision 362): it grows linearly from the cavity's at its tip, and
@@ -329,6 +337,14 @@ export function volumeHeart(
     PULMONARY_VALVE_LABEL,
     TRUNK_BLOOD,
   );
+  const pulmonaryOffset: V3 = pulmonaryPlane ? sub(pulmonaryPlane.centre, F.origin) : [0, 0, 0];
+  const pulmonaryHinge: VolumeGpuData['pulmonaryHinge'] = [
+    dot(pulmonaryOffset, F.ex), dot(pulmonaryOffset, F.ey), dot(pulmonaryOffset, F.ez),
+    pulmonaryPlane?.radius ?? 0,
+  ];
+  const pulmonaryAxis: V3 = pulmonaryPlane
+    ? [dot(pulmonaryPlane.axis, F.ex), dot(pulmonaryPlane.axis, F.ey), dot(pulmonaryPlane.axis, F.ez)]
+    : [0, 0, 1];
   const ctSeptalWeight = new Uint8Array(label.length);
   const { h, dEpi, dIf } = volumeFields(h0, label, () => {
     fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
@@ -824,6 +840,7 @@ export function volumeHeart(
     return {
       sL,
       sR,
+      sP: pose.pvZ - ed.pvZ,
       lambda,
       capLambda,
       alpha,
@@ -861,13 +878,32 @@ export function volumeHeart(
       const rootZ = z - ROOT_EXCURSION * sL;
       const dx = x - aorticHinge[0], dy = y - aorticHinge[1], dz = rootZ - aorticHinge[2];
       const radius = aorticHinge[3];
+      let aorticWeight = 0;
       if (radius > 0 && Math.abs(dz) < rootReach && Math.abs(dx) < rootReach) {
         const axial = dx * aorticAxis[0] + dy * aorticAxis[1] + dz * aorticAxis[2];
         if (axial > -radius && axial < ROOT_ASC_T + radius) {
           const radial2 = Math.max(0, dx * dx + dy * dy + dz * dz - axial * axial) / (radius * radius);
-          const weight = (1 - smooth(CT_ROOT_RADII[0] ** 2, CT_ROOT_RADII[1] ** 2, radial2))
+          aorticWeight = (1 - smooth(CT_ROOT_RADII[0] ** 2, CT_ROOT_RADII[1] ** 2, radial2))
             * smooth(-radius, 0, axial) * (1 - smooth(ROOT_STJ_T, ROOT_ASC_T + radius, axial));
-          zr += weight * (rootZ - zr);
+          zr += aorticWeight * (rootZ - zr);
+        }
+      }
+      // The proximal outflow moves with the pulmonary valve. The tricuspid
+      // descent across this wall would lift the thin infundibulum into a spike.
+      const pr = pulmonaryHinge[3];
+      if (pr > 0 && aorticWeight < 1) {
+        const pulmonaryZ = z - mp.sP;
+        const px = (x - pulmonaryHinge[0]) / pr;
+        const py = (y - pulmonaryHinge[1]) / pr;
+        const pz = (pulmonaryZ - pulmonaryHinge[2]) / pr;
+        const axial = px * pulmonaryAxis[0] + py * pulmonaryAxis[1] + pz * pulmonaryAxis[2];
+        const [base, outflow, trunk, distal] = CT_PULMONARY_STEP;
+        if (axial > base && axial < distal && py > CT_PULMONARY_FRONT[0]) {
+          const radial2 = Math.max(0, px * px + py * py + pz * pz - axial * axial);
+          const weight = (1 - smooth(CT_PULMONARY_RADII[0] ** 2, CT_PULMONARY_RADII[1] ** 2, radial2))
+            * smooth(base, outflow, axial) * (1 - smooth(trunk, distal, axial));
+          const front = smooth(...CT_PULMONARY_FRONT, py);
+          zr += (1 - aorticWeight) * front * weight * (pulmonaryZ - zr);
         }
       }
       // the radial step keeps the cross-section's area times its height with the LV's stretch (the base's descent at the
@@ -1379,6 +1415,8 @@ export function volumeHeart(
       rvInlet,
       aorticHinge,
       aorticAxis,
+      pulmonaryHinge,
+      pulmonaryAxis,
       atria: atria.flatMap((a2) => [a2.cx, a2.cy, a2.r, a2.n ? 1 : 0]),
       apicalRamp: [zTip, L],
     };
