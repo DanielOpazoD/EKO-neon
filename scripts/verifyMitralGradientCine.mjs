@@ -48,7 +48,7 @@ try {
       const control = window.startsWith('aortic-');
       for (const offset of control ? [0] : [0, 14]) {
         const data = await page.evaluate(
-          async ({ id, title, window, offset, control, matched }) => {
+          async ({ id, title, window, offset, control, matched, colorToCwTimeS }) => {
             const [sim, base, cases, models, views, webgl, spectrum, painter] = await Promise.all([
               import('/src/simulator/core/simulatorCore.ts'),
               import('/src/simulator/core/baseInput.ts'),
@@ -92,10 +92,16 @@ try {
               observations = [];
             let snapshot = null,
               reading = null;
+            const tickS = 0.05;
+            let ticks = 0;
+            function advance() {
+              ticks++;
+              return core.step(tickS);
+            }
             function step() {
               for (let attempt = 0; attempt < 10; attempt++) {
                 const start = performance.now(),
-                  f = core.step(0.05);
+                  f = advance();
                 if (!f) continue;
                 if (f.stats.backend !== 'webgl2-procedural')
                   throw Error('Backend de cine ' + f.stats.backend);
@@ -192,9 +198,14 @@ try {
                   boxThetaMaxRad: aim.thetaRad + (14 * Math.PI) / 180 + 0.13,
                 },
               });
-              for (let i = 0; i < 20; i++) {
-                const f = step();
-                if (!(i % 3))
+              // The original 42 reference acquisitions switched at exactly this simulated
+              // time. A changed colour frame rate must not select a different spectral beat.
+              const switchTick = Math.round(colorToCwTimeS / tickS);
+              let colorFrames = 0;
+              while (ticks < switchTick) {
+                const f = advance();
+                if (!f) continue;
+                if (!(colorFrames++ % 3))
                   paint(f, null, control ? 'Color · chorro aórtico' : 'Color · llenado mitral');
                 else f.bitmap?.close();
               }
@@ -235,6 +246,7 @@ try {
                   rrS: m?.rrS,
                   gradient: m?.meanGradientMmHg,
                   reason: m?.reason,
+                  arBeat: ar?.ok ? ar.beatIndex : undefined,
                   arVmax: ar?.vmax?.velocityMps,
                   arPhtMs: ar?.pht?.phtMs,
                   arAccepted: ar?.ok,
@@ -280,7 +292,7 @@ try {
               core.dispose();
             }
           },
-          { id, title, window, control, offset, matched },
+          { id, title, window, control, offset, matched, colorToCwTimeS: reference.colorToCwTimeS },
         );
         if (!offset) matched = data.row.settings;
         const name = id + '-' + window + '-' + offset,

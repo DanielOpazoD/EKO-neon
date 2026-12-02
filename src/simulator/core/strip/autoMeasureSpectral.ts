@@ -622,6 +622,19 @@ export function autoMeasureArPht(
     const signedRaw = vels.map((v) => v * sign);
     const signedSm = signedRaw.map((_, i) => median3(signedRaw, i));
 
+    // Follow the *displayed* descending limb. Identifiable AR at the peak alone does
+    // not distinguish a weaker crossing stream after the spectral envelope drops out.
+    let soundColumns = 0;
+    let supportedColumns = 0;
+    for (let i = peakIdx; i < signedSm.length; i++) {
+      const site = origins[cStart + i];
+      const ar = site?.[CwSite.AorticRegurgitation + side] ?? 0;
+      const mitral = site?.[CwSite.Mitral + side] ?? 0;
+      if (ar < 0.3 * peakAbs && signedRaw[i]! < 0.3 * peakAbs) continue;
+      soundColumns++;
+      if (ar > mitral && signedRaw[i]! >= 0.65 * ar && ar >= 0.62 * signedRaw[i]!) supportedColumns++;
+    }
+    const completeLimb = soundColumns >= 5 && supportedColumns >= 0.90 * soundColumns;
     let descEnd = peakIdx;
     let minAfter = peakAbs;
     let minAfterIdx = peakIdx;
@@ -643,7 +656,7 @@ export function autoMeasureArPht(
     }
 
     let pht: AutoArPhtSuccess['pht'] = null;
-    if (descEnd - peakIdx >= 4) {
+    if (completeLimb && descEnd - peakIdx >= 4) {
       const fitPts: { t: number; v: number }[] = [];
       for (let i = peakIdx + 1; i <= descEnd; i++) {
         const v = Math.max(0, signedRaw[i]!);
@@ -674,6 +687,27 @@ export function autoMeasureArPht(
             phtMs,
           };
         }
+      }
+    }
+
+    // Pressure difference is proportional to v². If the dense envelope actually
+    // reaches half the peak gradient, put the second caliper on that measured crossing.
+    // A complete, slower descent that never reaches it keeps the slope estimate above.
+    if (completeLimb) {
+      const half = peakAbs * Math.SQRT1_2;
+      for (let i = peakIdx + 1; i + 2 < signedSm.length; i++) {
+        const hi = signedSm[i - 1]!, lo = signedSm[i]!;
+        if (hi <= half || lo > half || signedSm[i + 1]! > half || signedSm[i + 2]! > half) continue;
+        const fraction = (hi - half) / (hi - lo);
+        const start = stripSampleTime[cStart + peakIdx]!;
+        const left = stripSampleTime[cStart + i - 1]!, right = stripSampleTime[cStart + i]!;
+        const phtMs = 1000 * (left + fraction * (right - left) - start);
+        if (phtMs >= 60 && phtMs <= 1200) {
+          pht = { peakXPx, peakVelocityMps: peakVel,
+            slopeXPx: traced.x0 + (i - 1 + fraction) * traced.pixelsPerColumn,
+            slopeVelocityMps: sign * half, phtMs, dtMs: phtMs / (1 - Math.SQRT1_2) };
+        }
+        break;
       }
     }
 
