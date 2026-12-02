@@ -10,7 +10,7 @@ Se compararon 6.032 cuadros por versión en Chrome WebGL2 y Metal, con 10 casos,
 
 En el cuadro 11 de hipertensión pulmonar con Rodero, el ancho proyectado del borde hígado–gas pasó de 2,15 cm a 0 cm en el área auditada. En los 3.016 cuadros A2C, la interfaz gástrica de 20 columnas o más pasó de 2.548 a 62 cuadros. Los restantes corresponden a la anatomía dilatada con insuficiencia mitral funcional, a −4° o durante la salida del plano. Las 20 series A4C coincidieron píxel a píxel.
 
-Se conservaron los cuadros elegidos y los resultados válidos o rechazados de la automedición. Las cifras del VI y la FAC del VD coincidieron. En A2C de hipertensión pulmonar analítica, a +4°, el área de AI pasó de 13,594 a 13,611 cm² y su estimación monoplana de volumen de 36,256 a 36,335 mL, ambas en el mismo cuadro 60.
+Se conservaron los cuadros elegidos y los resultados válidos o rechazados de la automedición. Las cifras del VI y la FAC del VD coincidieron. El gas antiguo ocultaba algunas muestras de la AI en hipertensión pulmonar y estenosis mitral con anatomía analítica. Al liberar ese tramo del haz, en hipertensión pulmonar a +4° el área de AI pasó de 13,594 a 13,611 cm² y su estimación monoplana de volumen de 36,256 a 36,335 mL, ambas en el mismo cuadro 60.
 
 ## Repetición
 

@@ -183,6 +183,7 @@ def audit(pairs, out, only_audit):
     stable_frames = labels_changed = cardiac_changed = 0
     stops = []
     pixel_identical = Counter()
+    cardiac_transitions = Counter()
     for view, (baseline, corrected) in zip(VIEWS, pairs, strict=True):
         old_paths = {p.parent.relative_to(baseline) for p in baseline.glob(f"*/*/{view}/captura.json")}
         new_paths = {p.parent.relative_to(corrected) for p in corrected.glob(f"*/*/{view}/captura.json")}
@@ -200,7 +201,9 @@ def audit(pairs, out, only_audit):
             pixel_identical[view] += int(np.array_equal(a.gray, b.gray))
             changed = a.polar != b.polar
             labels_changed += int(changed.sum())
-            cardiac_changed += int((changed & (np.isin(a.polar, CARDIAC) | np.isin(b.polar, CARDIAC))).sum())
+            cardiac = changed & (np.isin(a.polar, CARDIAC) | np.isin(b.polar, CARDIAC))
+            cardiac_changed += int(cardiac.sum())
+            cardiac_transitions.update((int(old), int(new)) for old, new in zip(a.polar[cardiac], b.polar[cardiac]))
             legs = {}
             stable = set()
             for leg, (old, new) in enumerate(zip(a.d["viewStages"], b.d["viewStages"], strict=True)):
@@ -214,7 +217,7 @@ def audit(pairs, out, only_audit):
             if view == "a2c" and case in INDEX_CASES:
                 for stage in a.d["viewStages"]:
                     indices = beat_indices(a.d, stage)
-                    ed = min(indices, key=lambda i: min(a.d["frames"][i]["phase"], 1 - a.d["frames"][i]["phase"]))
+                    ed = min(indices, key=lambda i: a.d["frames"][i]["phase"])
                     es = min(indices, key=lambda i: abs(a.d["frames"][i]["phase"]
                                                        - a.d["frames"][i]["phaseMarks"]["endSystole"]))
                     stops.extend(dict(**track_rows[i], momento=moment) for i, moment in ((ed, "TD"), (es, "TS")))
@@ -236,6 +239,7 @@ def audit(pairs, out, only_audit):
                            cuadros_con_20_columnas_despues=sum(r["columnas_despues"] >= 20 for r in population))
     summary = dict(cines=len(cines), cuadros_por_version=len(samples), cuadros_estables=stable_frames,
                    muestras_polares_cambiadas=labels_changed, muestras_polares_cardiacas_cambiadas=cardiac_changed,
+                   transiciones_cardiacas={f"{old}→{new}": count for (old, new), count in sorted(cardiac_transitions.items())},
                    mediciones_con_cambio_numerico=sum(r["diferencia"] not in (None, 0) for r in clinical),
                    mediciones_con_cambio_de_estado=sum(r["estado_antes"] != r["estado_despues"] for r in clinical),
                    mediciones_con_cambio_de_cuadro=sum(r["cuadros_antes"] != r["cuadros_despues"] for r in clinical),
