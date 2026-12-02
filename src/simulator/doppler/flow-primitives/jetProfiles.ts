@@ -78,7 +78,7 @@ function logisticFall(rho: number, rHalf: number, w: number): number {
  * 240): a round turbulent jet decays as U_c/U_J = B/(x/d) with B = 5.8 (Pope, Turbulent Flows, 2000, eq. 5.6, on the
  * measurements of Hussein, Capp & George 1994), so it keeps its speed over its first B·d.
  */
-const JET_DECAY_B = 5.8;
+export const JET_DECAY_B = 5.8;
 export function freeJetCentreline(x: number, dCm: number): number {
   return x <= JET_DECAY_B * dCm ? 1 : (JET_DECAY_B * dCm) / x;
 }
@@ -101,6 +101,22 @@ export function jetProfile(
 /** Distance from the axis beyond which a jet carries no velocity (0.01 % of its core). */
 export function jetReach(rHalf: number, s: number, shear: Shear = SLOW_SHEAR): number {
   return rHalf + 3 * (shear.orifice + shear.growth * Math.max(0, s));
+}
+
+/**
+ * A Gaussian velocity exp(-r²/(2σ²)) has squared-velocity integral πσ². Integrate
+ * the orifice profile once per case to match that momentum as its core mixes.
+ */
+export function jetMomentumRadius(neckHalf: number): number {
+  if (neckHalf <= 0) return 0;
+  const step = jetReach(neckHalf, 0, FAST_JET_SHEAR) / 64;
+  let integral = 0;
+  for (let i = 0; i < 64; i++) {
+    const r = (i + 0.5) * step;
+    const speed = jetProfile(r, neckHalf, 0, FAST_JET_SHEAR);
+    integral += 2 * r * speed * speed * step;
+  }
+  return Math.sqrt(integral);
 }
 
 /** 1 before `from`, 0 after `to`: the end of a jet or of a convergence zone. */

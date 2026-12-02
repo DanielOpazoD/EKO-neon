@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 from renderColorJet import font
 
 
-def render(first, second, output):
+def render(first, second, output, still_ms=None):
     folders = [first, second]
     studies = [json.loads((directory / "serie.json").read_text()) for directory in folders]
     before, after = studies
@@ -49,6 +49,7 @@ def render(first, second, output):
         tmp = Path(tmp)
         listing = ["ffconcat version 1.0"]
         best = None
+        fallback = None
         index = 0
         for station in range(4):
             frames = [[r for r in s["frames"] if r["station"] == station] for s in studies]
@@ -59,13 +60,19 @@ def render(first, second, output):
                 rows = [group[bisect.bisect_right(clock,t)-1] for group,clock in zip(frames,times)]
                 name=f"{index:05d}.png"
                 compose(rows).save(tmp/name)
-                if station in (0,3) and abs(rows[0]["time"]-rows[1]["time"])<1e-7 and min(r["q"] for r in rows)>1:
-                    score=rows[1]["framing"]["distal"]-rows[0]["framing"]["distal"]
-                    if best is None or score>best[0]: best=(score,rows)
+                if station in (0,3) and abs(rows[0]["time"]-rows[1]["time"])<1e-7:
+                    if fallback is None:
+                        fallback = rows
+                    elapsed = 1000 * rows[0]["phase"] * rows[0]["rr"]
+                    if still_ms is not None or min(r["q"] for r in rows) > 1:
+                        score = -abs(elapsed - still_ms) if still_ms is not None else rows[1]["framing"]["distal"] - rows[0]["framing"]["distal"]
+                        if best is None or score > best[0]:
+                            best = (score, rows)
                 delay=union[i+1]-t if i+1<len(union) else before["dt"]
                 listing.extend((f"file {name}","option framerate 120",f"duration {delay:.8f}"))
                 index+=1
-        if best: compose(best[1],True).save(output.with_suffix(".jpg"),quality=95)
+        if best or fallback:
+            compose(best[1] if best else fallback, zoom=bool(best)).save(output.with_suffix(".jpg"),quality=95)
         listing.extend((f"file {name}","option framerate 120"))
         manifest=tmp/"frames.txt";manifest.write_text("\n".join(listing)+"\n")
         subprocess.run(["ffmpeg","-loglevel","error","-y","-safe","0","-f","concat","-i",str(manifest),"-vf","fps=60","-an","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-movflags","+faststart",str(output)],check=True)
@@ -74,5 +81,6 @@ def render(first, second, output):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("before","after","out"): parser.add_argument(name,type=Path)
+    parser.add_argument("--still-ms", type=float, help="Select the simultaneous native pair nearest this beat time in the central plane")
     args=parser.parse_args()
-    render(args.before,args.after,args.out)
+    render(args.before,args.after,args.out,args.still_ms)
