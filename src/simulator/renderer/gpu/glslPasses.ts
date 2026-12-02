@@ -1,4 +1,11 @@
-import { FAT_SUPPORT_ECHO_BLEND_CM, FAT_SUPPORT_ECHO_MIN } from '../acoustic/pleuralBoundary';
+import {
+  AORTIC_CUFF_ECHO_MIN,
+  AORTIC_CUFF_HEIGHT_BLEND_CM,
+  AORTIC_CUFF_REAR_BLEND_CM,
+  AORTIC_CUFF_EDGE_BLEND,
+  FAT_SUPPORT_ECHO_BLEND_CM,
+  FAT_SUPPORT_ECHO_MIN,
+} from '../acoustic/pleuralBoundary';
 
 /**
  * WebGL2 image formation, mirroring ProceduralSliceRenderer and acoustic/psf.ts (decision 52):
@@ -203,14 +210,27 @@ layout(location = 2) out vec4 outC; // specular echo, scatterer phasor re, im, g
 layout(location = 3) out vec4 outD; // scatterer phasor of the second compounding look re, im, 0, 0
 
 // Matches lungBoundaryEchoWeight on the CPU. Only the coherent echo uses it.
+float aorticCuffEchoWeight(vec3 p) {
+  float height = p.y - TH_DA_TOP;
+  float rear = DESC_AORTA_Z + TH_COL_SHIFT - p.z;
+  if (height <= 0.0 || rear <= 0.0) return 1.0;
+  float radius = DESC_AORTA_R + DESC_AORTA_WALL + DESC_AORTA_SLEEVE;
+  float dx = (p.x - DESC_AORTA_X) / radius;
+  float dz = rear / radius;
+  float edge = abs(dx * dx + dz * dz - 1.0);
+  float cuff = smoothstep(0.0, ${AORTIC_CUFF_HEIGHT_BLEND_CM}, height)
+    * smoothstep(0.0, ${AORTIC_CUFF_REAR_BLEND_CM}, rear) * (1.0 - smoothstep(0.0, ${AORTIC_CUFF_EDGE_BLEND}, edge));
+  return 1.0 - (1.0 - ${AORTIC_CUFF_ECHO_MIN}) * cuff;
+}
 float lungBoundaryEchoWeight(vec3 p, float recess) {
+  float cuffEcho = aorticCuffEchoWeight(p);
   float notchClearance = min(leftLungBorderX(p.y) - p.x, p.x - rightLungBorderX());
-  if (notchClearance <= 0.0) return 1.0;
+  if (notchClearance <= 0.0) return cuffEcho;
   float residualFat = 1.0 - recess;
   float marginClearance = p.y - cardiacDiaphragmY(p.x, p.z, liverDomeY(p.x, p.z)) - UNDERSIDE_FAT_CM * residualFat;
   float blend = ${FAT_SUPPORT_ECHO_BLEND_CM};
   float support = residualFat * smoothstep(0.0, blend, notchClearance) * (1.0 - smoothstep(0.0, blend, marginClearance));
-  return 1.0 - (1.0 - ${FAT_SUPPORT_ECHO_MIN}) * support;
+  return min(cuffEcho, 1.0 - (1.0 - ${FAT_SUPPORT_ECHO_MIN}) * support);
 }
 
 void main() {

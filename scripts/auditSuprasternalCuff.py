@@ -72,6 +72,7 @@ def audit(before, after, out, videos):
         for key in MATCH:
             assert a.d[key] == b.d[key], (path, key)
         assert "Metal" in a.d["device"], path
+        assert np.array_equal(a.polar, b.polar), (path, "mapa de tejidos")
         assert a.d["frames"][0]["beam"] == b.d["frames"][-1]["beam"], path
         assert [s["degrees"] for s in a.d["viewStages"]] == [0, 4, -4, 0]
         n = stats[view]

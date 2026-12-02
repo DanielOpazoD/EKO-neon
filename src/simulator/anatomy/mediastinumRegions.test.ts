@@ -43,7 +43,7 @@ function sectorCounts(caseId: string, viewId: string): Map<Structure, number> {
         // named by region, the tissue is the same soft tissue it was: the image does not change
         assert.equal(q.tissue, Tissue.Fat);
         const zc = pz - thorax.columnShiftCm;
-        const inside = mediastinumDistance(px, py, zc, thorax.descAortaTopY) <= 0;
+        const inside = mediastinumDistance(px, py, zc) <= 0;
         assert.equal(q.structure === Structure.PericardialFat, !inside, `region of (${px}, ${py}, ${pz})`);
       }
       counts.set(q.structure, (counts.get(q.structure) ?? 0) + 1);
@@ -58,22 +58,10 @@ describe('the thorax tissue no organ fills is named by region', () => {
       const y = -4 + 14 * ((k * 0.414214) % 1);
       const z = -20 + 18 * ((k * 0.732051) % 1);
       assert.equal(
-        mediastinumDistance(x, y, z, 5),
-        Math.min(posteriorMediastinumDistance(x, y, z, 5), superiorMediastinumDistance(x, y, z, 5)),
+        mediastinumDistance(x, y, z),
+        Math.min(posteriorMediastinumDistance(x, y, z), superiorMediastinumDistance(x, y, z)),
       );
     }
-  });
-
-  it('rounds off the extruded cuff above the suprasternal isthmus without opening the cuff below it', () => {
-    const { thorax } = buildCaseModels(loadCaseById('normal-excellent-window'), REST_PATIENT);
-    const top = thorax.descAortaTopY;
-    // Sample the outer edge of the ruler-like echo, in torso coordinates.
-    assert.ok(posteriorMediastinumDistance(3.06, top - 1, -15.8, top) < 0);
-    assert.ok(posteriorMediastinumDistance(3.06, top + 1.05, -15.8, top) > 0);
-    assert.ok(posteriorMediastinumDistance(2.6, top + 1.05, -14.8, top) < 0);
-    assert.ok(posteriorMediastinumDistance(2.6, top + 3, -14.8, top) > 0);
-    assert.ok(superiorMediastinumDistance(2.85, top + 3, -13.42, top) < 0);
-    assert.ok(superiorMediastinumDistance(2.85, top + 6.25, -13.42, top) > 0);
   });
 
   it('the short axis at the valve shows pericardial fat and posterior mediastinum, and the suprasternal arch shows the superior mediastinum', () => {

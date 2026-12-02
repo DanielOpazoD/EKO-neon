@@ -150,6 +150,15 @@ test('lung reaches the posterolateral sac and the precordial fat keeps its subco
   assert.equal(sample.structure, Structure.PericardialFat);
 });
 
+test('the retroaortic support loses its coherent echo only above the descending aorta', () => {
+  const { thorax } = buildCaseModels(loadCaseById('normal-excellent-window'), REST_PATIENT);
+  const x = 3.145, y = 6.76, z = -15.914;
+  assert.ok(lungBoundaryEchoWeight(thorax, x, y, z) < 0.2);
+  assert.equal(lungBoundaryEchoWeight(thorax, x, thorax.descAortaTopY - 1, z), 1);
+  assert.equal(lungBoundaryEchoWeight(thorax, x, y, -13), 1);
+  assert.equal(lungBoundaryEchoWeight(thorax, x, y, -17), 1);
+});
+
 test('softTissueTransmission decreases monotonically with depth, frequency, and harmonic mode', () => {
   assert.equal(softTissueTransmission(0, 2.5, false), 1);
   const shallow = softTissueTransmission(4, 2.5, false);
