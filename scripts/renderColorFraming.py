@@ -10,9 +10,10 @@ from PIL import Image, ImageDraw
 from renderColorJet import font
 
 
-def render(first, second, output, still_ms=None, detail=False, reference=None):
+def render(first, second, output, still_ms=None, detail=False, reference=None, before_label=None):
     folders = [reference, first, second] if reference else [first, second]
-    names = ("Referencia elegida", "Versión de cola azul", "Actual") if reference else ("Antes", "Después")
+    names = (("Referencia elegida", before_label or "Versión de cola azul", "Actual") if reference
+             else (before_label or "Antes", "Después"))
     studies = [json.loads((directory / "serie.json").read_text()) for directory in folders]
     before = studies[-2]
     for study in studies:
@@ -104,5 +105,6 @@ if __name__=="__main__":
     parser.add_argument("--still-ms", type=float, help="Select the simultaneous native pair nearest this beat time in the central plane")
     parser.add_argument("--detail", action="store_true", help="Show the receiving side of the jet in the same fixed crop throughout the cine")
     parser.add_argument("--reference", type=Path, help="Add the selected historical acquisition as the left panel")
+    parser.add_argument("--before-label", help="Label for the acquisition immediately before the change")
     args=parser.parse_args()
-    render(args.before,args.after,args.out,args.still_ms,args.detail,args.reference)
+    render(args.before,args.after,args.out,args.still_ms,args.detail,args.reference,args.before_label)

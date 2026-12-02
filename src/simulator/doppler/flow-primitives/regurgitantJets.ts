@@ -605,19 +605,48 @@ export function sampleRegurgitantJets(
         // The core and entrained layer carry the same integrated axial momentum when
         // measured separately. Transfer momentum between them as the potential core decays.
         const expandAlong = Math.max(0, along - 0.35);
-        const neckHalf = 0.84 * rVc;
+        const neckScale = 0.84;
+        const neckHalf = neckScale * rVc;
         const spreadSlope = 0.3 * (1 - 0.05 * Math.min(4, expandAlong));
-        const rHalf = 0.84 * (rVc + expandAlong * spreadSlope);
+        const rHalf = neckScale * (rVc + expandAlong * spreadSlope);
         const velocityRatio = neckHalf / rHalf;
         const neckRho = rho * velocityRatio;
         if (neckRho < Math.max(jetReach(neckHalf, 0, FAST_JET_SHEAR), 4.3 * p.arMomentumRadiusCm)) {
-          const core = jetProfile(rho, neckHalf, 0, FAST_JET_SHEAR);
-          const radial = neckRho / p.arMomentumRadiusCm;
-          const mixed = velocityRatio * Math.exp(-0.5 * radial * radial);
+          // Stretch only the shear layer just beyond the neck. Its inner edge
+          // joins the fast core with unit slope; the outer blood spreads sooner.
+          const shearWidth = FAST_JET_SHEAR.orifice;
+          const innerRadius = Math.max(0, neckHalf - shearWidth / 3);
+          let sampledRadius = rho;
+          let areaJacobian = 1;
+          if (rho > innerRadius && expandAlong > 0) {
+            const distanceFromCore = rho - innerRadius;
+            const inverseStretch = shearWidth / (shearWidth + rHalf - neckHalf);
+            const nearCore = shearWidth / (shearWidth + 3 * distanceFromCore);
+            sampledRadius = innerRadius + distanceFromCore * (inverseStretch + (1 - inverseStretch) * nearCore);
+            const radialDerivative = inverseStretch + (1 - inverseStretch) * nearCore * nearCore;
+            // The area ratio (r0/r)·dr0/dr preserves the integral of velocity² over the section.
+            areaJacobian = (sampledRadius / rho) * radialDerivative;
+          }
           const diameter = 2 * rVc;
-          const mixing = smoothstep(2 * diameter, JET_DECAY_B * diameter, expandAlong);
+          const coreLength = JET_DECAY_B * diameter;
+          const mixing = smoothstep(2 * diameter, coreLength, expandAlong);
           const taper = fadeOut(along, 4.3, 5.9);
-          const v = vj * Math.sqrt((1 - mixing) * core * core + mixing * mixed * mixed) * taper;
+          const core = jetProfile(sampledRadius, neckHalf, 0, FAST_JET_SHEAR);
+          const coreEnergy = (1 - mixing) * core * core * areaJacobian;
+          // The entrained flow approaches a momentum-matched Gaussian as the
+          // fast core decays. Its mean-speed radius is half a growing shear
+          // thickness inside the outer layer. Normalize each profile at its own radius.
+          const developing = jetProfile(neckRho, neckHalf, 0, FAST_JET_SHEAR);
+          const gaussianWeight = smoothstep(0, coreLength, expandAlong);
+          const gaussianHalf = rHalf - 0.5 * neckScale * FAST_JET_SHEAR.growth * expandAlong;
+          const gaussianRatio = neckHalf / gaussianHalf;
+          const radial = rho * gaussianRatio / p.arMomentumRadiusCm;
+          const developingWeight = (1 - gaussianWeight) * velocityRatio * velocityRatio;
+          const mixedWeight = gaussianWeight * gaussianRatio * gaussianRatio;
+          const developingEnergy = mixing * developingWeight * developing * developing;
+          const gaussianEnergy = mixing * mixedWeight * Math.exp(-radial * radial);
+          const mixedEnergy = developingEnergy + gaussianEnergy;
+          const v = vj * Math.sqrt(coreEnergy + mixedEnergy) * taper;
           if (v <= 0) return;
           const ambientSpeed2 = out.vx * out.vx + out.vy * out.vy + out.vz * out.vz;
           // A vanishing jet cannot broaden the spectrum of an unrelated crossing stream.
@@ -636,15 +665,19 @@ export function sampleRegurgitantJets(
           // and entrained slower blood. For populations at 0 and U with mean v,
           // their velocity variance is v(U-v). Only a share is resolved on a beam.
           const turbulence = p.turbulence['ar-jet'] ?? 0.38;
-          const shear = smoothstep(diameter, 2.5 * diameter, expandAlong);
+          const shear = smoothstep(0, 2 * diameter, expandAlong);
           if (shear > 0 && turbulence > 0) {
-            const centreSpeed = vj * Math.sqrt(1 - mixing + mixing * velocityRatio * velocityRatio) * taper;
+            const centreSpeed = vj * Math.sqrt(1 - mixing + mixing * (developingWeight + mixedWeight)) * taper;
             const variance = Math.min(1, 2 * turbulence) * shear * v * Math.max(0, centreSpeed - v);
-            out.mixingWidthMps = Math.sqrt(variance) * velocityShare;
+            // In the dilute Gaussian tail the coherent spectral contribution
+            // fades when the local mean falls below the turbulent velocity scale.
+            const correlatedShare = smoothstep(0, turbulence * centreSpeed, v);
+            const coherentEnergy = coreEnergy + developingEnergy + gaussianEnergy * correlatedShare;
+            out.mixingWidthMps = Math.sqrt(variance * coherentEnergy / (coreEnergy + mixedEnergy));
           }
           const neckBlend = smoothstep(0.15, 0.7, along);
           const baseTurb = turbulence * (0.35 + 0.65 * neckBlend);
-          const jetDispersion = baseTurb + 0.22 * neckBlend * Math.min(1, rho / Math.max(0.08, rHalf / 0.84));
+          const jetDispersion = baseTurb + 0.22 * neckBlend * Math.min(1, rho / Math.max(0.08, rHalf / neckScale));
           out.dispersion = Math.max(out.dispersion, jetDispersion * velocityShare);
           out.present = 1;
         }
