@@ -572,6 +572,22 @@ test('GLSL mirror: parietalSacDistance and parietalSdf evaluate as the TypeScrip
   }
 });
 
+test('effusion: the superior shoulder of the oblique sinus opens smoothly into the sac', () => {
+  const m = modelsOf('pericardial-effusion-tamponade');
+  const hp = computeHeartPose(m.heart, cycleStateAt(m.tables, 0.04));
+  const sac = heartAnchors(m.heart).parietal!;
+  // Same physical cut as the apical +4° capture. The old recess put nearly
+  // 1 cm of apparent mediastinum on the fluid side of the shoulder.
+  const fluidPoint = [1.524, 0.522, -3.674] as const;
+  assert.ok(parietalSacDistance(sac, ...fluidPoint) < -0.3);
+  const sample = makeSample();
+  assert.ok(classifyHeart(m.heart, hp, ...fluidPoint, sample));
+  assert.equal(sample.structure, Structure.PericardialEffusion);
+  assert.ok(classifyHeart(m.heart, hp, 1.538, 0.549, -4.643, sample));
+  assert.equal(sample.structure, Structure.Pericardium);
+  assert.ok(sample.sdf < -0.025 && sample.sdf > -PERICARDIUM_CM / 2 - 1e-6);
+});
+
 test('effusion: behind the left atrium the oblique sinus stays thin and still and clears the esophagus', () => {
   const m = modelsOf('pericardial-effusion-tamponade');
   const A = heartAnchors(m.heart);

@@ -715,7 +715,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
       return true;
     }
     if (par < PERICARDIUM_CM) {
-      setSample(s, T_PERI, 0.0, nEpi, p, 0.0, S_PERI);
+      setSample(s, T_PERI, -min(par, PERICARDIUM_CM - par), nEpi, p0, 0.0, S_PERI);
       return true;
     }
     // outside the sac: distance beyond the parietal pericardium or the wall of the ascending aorta (decision 144)

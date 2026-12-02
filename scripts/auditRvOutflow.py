@@ -72,16 +72,14 @@ def measurements(result):
     return rows
 
 
-def render(a, b, target):
+def render(a, b, target, crop=None):
     target.parent.mkdir(parents=True, exist_ok=True)
     is_plax = a.d["view"] == "plax"
     first = a.d["viewStages"][0]
     i0 = first["first"] + 3
-    if is_plax:
-        # Include the proximal RV on the left and its basal bend beside the aortic root.
-        crop = (148, 38, 380, 175)
-    else:
-        crop = apical_crop_box(a, i0)
+    if crop is None:
+        # Include the proximal RV and its basal bend beside the aortic root in PLAX.
+        crop = (148, 38, 380, 175) if is_plax else apical_crop_box(a, i0)
     first_frame = paired_panels(a, b, i0, crop)
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", f"{first_frame.width}x{first_frame.height}", "-framerate", "15", "-i", "-",
