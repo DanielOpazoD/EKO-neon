@@ -69,11 +69,14 @@ test('computeColorBarGeometry keeps compact CMM color bar clear of top-right HUD
 });
 
 
-test('short Color M windows use the opposite margin when telemetry occupies the right margin', () => {
-  const g = computeColorBarGeometry('cmm', DEFAULT_COLOR, SECTOR, 320, 148, 314, true, 119);
-  assert.equal(g.side, 'left');
-  assert.ok(g.bx < 30);
-  assert.ok(g.bh >= 44 && g.by + g.bh + 14 <= 148);
+test('short Color M windows lay out the signed velocity scale horizontally', () => {
+  const g = computeColorBarGeometry('cmm', DEFAULT_COLOR, SECTOR, 320, 148, 314, true, 112);
+  assert.equal(g.horizontal, true);
+  assert.equal(g.side, 'right');
+  assert.ok(g.by > 112 && g.by + g.bh + 14 <= 148);
+  const tight = computeColorBarGeometry('cmm', DEFAULT_COLOR, SECTOR, 320, 148, 314, true, 129);
+  assert.equal(tight.horizontal, true);
+  assert.equal(tight.side, 'left');
   assert.equal(g.topLabel, '+0.68');
   assert.equal(g.botLabel, '−0.68');
 });

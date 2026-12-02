@@ -8,6 +8,7 @@ export interface ColorBarGeometry {
   bx: number;
   by: number;
   side: 'left' | 'right';
+  horizontal: boolean;
   bw: number;
   velW: number;
   bh: number;
@@ -50,12 +51,17 @@ export function computeColorBarGeometry(
   const compact = modality === 'cmm';
   const preferredHeight = compact ? Math.min(92, Math.max(58, sectorH - 180)) : 104;
   const aboveHud = Math.max(visibleApexY + (compact ? 26 : 42), hudTopClearY + topPad);
-  const side = sectorH - bottomPad - aboveHud >= 44 ? 'right' : 'left';
-  const clearTop = side === 'right' ? aboveHud : Math.min(62, Math.max(18, sectorH - 62));
-  const bh = Math.min(preferredHeight, Math.max(1, sectorH - clearTop - bottomPad));
+  const horizontal = sectorH - bottomPad - aboveHud < 44;
+  const side = horizontal && sectorH - hudTopClearY < 24 ? 'left' : 'right';
+  const clearTop = aboveHud;
+  const bh = horizontal ? (color.showVariance ? 10 : 7) :
+    Math.min(preferredHeight, Math.max(1, sectorH - clearTop - bottomPad));
   const preferredTop = compact ? Math.max(154, sectorH - bh - 26) : 128;
-  const by = Math.max(clearTop, Math.min(preferredTop, sectorH - bh - bottomPad));
-  const bx = side === 'right' ? (inward ? rightX - 30 : width - 18) - bw : 18;
+  const by = horizontal ? sectorH - bh - 15 :
+    Math.max(clearTop, Math.min(preferredTop, sectorH - bh - bottomPad));
+  const horizontalWidth = Math.min(100, Math.max(66, Math.floor(width * 0.32)));
+  const bx = horizontal ? (side === 'right' ? width - horizontalWidth - 12 : 12) :
+    (inward ? rightX - 30 : width - 18) - bw;
   const zeroFrac = Math.max(0, Math.min(1, vTop / (2 * scale)));
   const yZero = by + zeroFrac * bh;
   const showZeroLabel = Math.abs(baseline) >= 0.03 && yZero > by + 32 && yZero < by + bh - 32;
@@ -64,7 +70,8 @@ export function computeColorBarGeometry(
     bx,
     by,
     side,
-    bw,
+    horizontal,
+    bw: horizontal ? horizontalWidth : bw,
     velW,
     bh,
     scale,
@@ -103,6 +110,36 @@ export function drawColorBar(
     hudTopClearY,
   );
   const rgb: [number, number, number] = [0, 0, 0];
+  if (g.horizontal) {
+    // Keep the signed Nyquist limits in the narrow margin above the M-mode strip.
+    // A short second row, when enabled, still shows the variance palette.
+    for (let x = 0; x < g.bw; x++) {
+      const v = g.vBot + ((x + 0.5) / g.bw) * 2 * g.scale;
+      colorMap(v, g.scale, 0, false, rgb, g.baseline, color.palette);
+      ctx.fillStyle = `rgb(${Math.round(rgb[0])},${Math.round(rgb[1])},${Math.round(rgb[2])})`;
+      ctx.fillRect(g.bx + x, g.by, 1, 7);
+      if (color.showVariance) {
+        colorMap(v, g.scale, 0.85, true, rgb, g.baseline, color.palette);
+        ctx.fillStyle = `rgb(${Math.round(rgb[0])},${Math.round(rgb[1])},${Math.round(rgb[2])})`;
+        ctx.fillRect(g.bx + x, g.by + 7, 1, g.bh - 7);
+      }
+    }
+    const zeroX = g.bx + g.bw * (-g.vBot / (2 * g.scale));
+    ctx.fillStyle = '#06080c';
+    ctx.fillRect(zeroX - 0.5, g.by, 1.5, g.bh);
+    ctx.fillStyle = '#cfd8e4';
+    ctx.font = canvasFont(9, 'mono');
+    ctx.textBaseline = 'middle';
+    const labelsY = g.by + g.bh + 6;
+    ctx.textAlign = 'left';
+    ctx.fillText(g.botLabel, g.bx, labelsY);
+    ctx.textAlign = 'right';
+    ctx.fillText(g.topLabel, g.bx + g.bw, labelsY);
+    ctx.textAlign = 'center';
+    ctx.fillText('m/s', g.bx + g.bw / 2, labelsY);
+    ctx.textAlign = 'left';
+    return;
+  }
 
   for (let py = 0; py < g.bh; py++) {
     const frac = (py + 0.5) / g.bh;
@@ -134,9 +171,8 @@ export function drawColorBar(
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#cfd8e4';
   ctx.font = canvasFont(10, 'mono');
-  const left = g.side === 'left';
-  const labelX = left ? g.bx + g.bw + 6 : g.bx - 6;
-  ctx.textAlign = left ? 'left' : 'right';
+  const labelX = g.bx - 6;
+  ctx.textAlign = 'right';
   ctx.fillText(g.topLabel, labelX, g.by + 5);
   ctx.fillText(g.botLabel, labelX, g.by + g.bh - 5);
   if (g.showZeroLabel) {
@@ -150,7 +186,7 @@ export function drawColorBar(
     ctx.fillText(g.topDirLabel, labelX, g.by + dirOff);
     ctx.fillText(g.botDirLabel, labelX, g.by + g.bh - dirOff);
   }
-  ctx.fillText('m/s', left ? g.bx : g.bx + g.bw, g.by + g.bh + 12);
+  ctx.fillText('m/s', g.bx + g.bw, g.by + g.bh + 12);
   if (color.showVariance) {
     ctx.fillStyle = '#7ce0a8';
     ctx.font = canvasFont(8.5, 'mono');
