@@ -8,7 +8,7 @@
  */
 import { ROOT_EXCURSION } from '@/simulator/anatomy/heartFrame';
 import { ROOT_STJ_T, ROOT_ASC_T } from '@/simulator/anatomy/aorticValve';
-import { CT_ROOT_RADII, MITRAL_SECTORS } from '@/simulator/anatomy/volumeHeart';
+import { CT_PULMONARY_FRONT, CT_PULMONARY_RADII, CT_PULMONARY_STEP, CT_ROOT_RADII, MITRAL_SECTORS } from '@/simulator/anatomy/volumeHeart';
 
 export const GLSL_VOLUME_HEART = /* glsl */ `
 uniform highp usampler3D uVolLabel; // labels (R8UI)
@@ -35,6 +35,9 @@ uniform vec4 uVolTwistProfile;      // base and apex (deg), LV fade (cm), apical
 uniform vec4 uVolRvShape;           // descent from, to (cm); RV reach fade from, to (over its radius)
 uniform vec4 uVolAorticHinge;
 uniform vec3 uVolAorticAxis;
+uniform vec4 uVolPulmonaryHinge;
+uniform vec3 uVolPulmonaryAxis;
+uniform float uVolSP;
 uniform vec4 uVolRvInlet;           // ED tricuspid centre (x, y, z), RV tip (z), cm
 uniform vec4 uVolBand;              // LV taper above the annulus (−1, 0), atrial band (0.5, −0.5) (cm)
 // the frame's motion
@@ -143,13 +146,28 @@ vec4 volBackward(float x, float y, float z, bool leafletInterior) {
   float zr = z >= L || z <= roof ? z : z >= s0 ? volLongBack(z, s0, lc) : (z - s0) / (1.0 + s0 / -roof);
   float rootZ = z - ${ROOT_EXCURSION} * sL, radius = uVolAorticHinge.w;
   vec3 delta = vec3(x,y,rootZ) - uVolAorticHinge.xyz;
+  float aorticWeight = 0.0;
   if (radius > 0.0 && abs(delta.z) < ${ROOT_ASC_T.toFixed(1)} + ${CT_ROOT_RADII[1]}*radius && abs(delta.x) < ${ROOT_ASC_T.toFixed(1)} + ${CT_ROOT_RADII[1]}*radius) {
     float axial = dot(delta,uVolAorticAxis);
     if (axial > -radius && axial < ${ROOT_ASC_T.toFixed(1)} + radius) {
       float radial2 = max(0.0,dot(delta,delta)-axial*axial)/(radius*radius);
-      float weight = (1.0-volSmooth(${CT_ROOT_RADII[0] ** 2},${CT_ROOT_RADII[1] ** 2},radial2)) * volSmooth(-radius,0.0,axial)
+      aorticWeight = (1.0-volSmooth(${CT_ROOT_RADII[0] ** 2},${CT_ROOT_RADII[1] ** 2},radial2)) * volSmooth(-radius,0.0,axial)
         * (1.0-volSmooth(${ROOT_STJ_T.toFixed(1)},${ROOT_ASC_T.toFixed(1)}+radius,axial));
-      zr = mix(zr,rootZ,weight);
+      zr = mix(zr,rootZ,aorticWeight);
+    }
+  }
+  float pulmonaryRadius = uVolPulmonaryHinge.w;
+  if (pulmonaryRadius > 0.0 && aorticWeight < 1.0) {
+    float pulmonaryZ = z - uVolSP;
+    vec3 p = (vec3(x, y, pulmonaryZ) - uVolPulmonaryHinge.xyz) / pulmonaryRadius;
+    float axial = dot(p, uVolPulmonaryAxis);
+    if (axial > ${CT_PULMONARY_STEP[0]} && axial < ${CT_PULMONARY_STEP[3]} && p.y > ${CT_PULMONARY_FRONT[0]}) {
+      float radial2 = max(0.0, dot(p,p) - axial*axial);
+      float weight = (1.0 - volSmooth(${CT_PULMONARY_RADII[0] ** 2}, ${CT_PULMONARY_RADII[1] ** 2}, radial2))
+        * volSmooth(${CT_PULMONARY_STEP[0]}, ${CT_PULMONARY_STEP[1]}, axial)
+        * (1.0 - volSmooth(${CT_PULMONARY_STEP[2]}, ${CT_PULMONARY_STEP[3]}, axial));
+      float front = volSmooth(${CT_PULMONARY_FRONT[0]}, ${CT_PULMONARY_FRONT[1]}, p.y);
+      zr = mix(zr, pulmonaryZ, (1.0 - aorticWeight) * front * weight);
     }
   }
   float lz = volStretchAt(zr, volCavityLambda(sL)); // the LV's stretch: the radial step's area times height (decision 363)

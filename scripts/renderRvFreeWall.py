@@ -55,7 +55,11 @@ def paired_panels(a, b, i, crop):
         )
         board.paste(roi, (x + (s["width"] - roi.width) // 2, bottom + 35))
     f = a.d["frames"][i]
-    view = "Apical 4 cámaras" if a.d["view"] == "a4c" else "Apical enfocada del VD"
+    view = {
+        "a4c": "Apical 4 cámaras",
+        "plax": "Paraesternal de eje largo",
+        "rv-focused": "Apical enfocada del VD",
+    }[a.d["view"]]
     draw.text(
         (10, bottom + 232),
         f"{view}  ·  {a.d['anatomy']}  ·  {f['tilt']:+g}°  ·  Cuadro {f['id']}  ·  Ciclo {f['phase'] * 100:.0f} %",
