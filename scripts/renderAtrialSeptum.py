@@ -14,6 +14,7 @@ from atrialCapture import Track
 args = argparse.ArgumentParser()
 for key in ("before_apical", "before_plax", "after", "out"):
     args.add_argument(key, type=Path)
+args.add_argument("--detail-case", default="normal-excellent-window")
 paths = args.parse_args()
 out = paths.out
 font = ImageFont.truetype(font_manager.findfont("DejaVu Sans"), 16)
@@ -100,7 +101,7 @@ def show_pair(a, b, i, doc, detail):
         canvas.paste(source.crop((0, 0, width, height)), (k * width, 31))
         if detail:
             # Same detector coordinates and interpolation in both columns, at every instant.
-            region = source.crop((153, 163, 305, 274)).resize((304, 222), Image.Resampling.BILINEAR)
+            region = source.crop((153, 176, 305, 287)).resize((304, 222), Image.Resampling.BILINEAR)
             canvas.paste(region, (k * width + (width - region.width) // 2, height + 53))
             d.text((k * width + 12, height + 33), "Detalle auricular ×2", font=small, fill="#d7dfe5")
     d.text((12, height + 42 + zoom_h),
@@ -131,7 +132,7 @@ for record in json.loads((out / "latidos.json").read_text()):
     b = Track(paths.after / key)
     title = f"{'PLAX' if view == 'plax' else 'A4C'}   ·   {a.d['title']}   ·   {anatomy}"
     target = Path("cines", case, anatomy, view + ".mp4")
-    detail = case == "normal-excellent-window" and anatomy == "rodero" and view == "a4c"
+    detail = case == paths.detail_case and anatomy == "rodero" and view == "a4c"
     cine(out / target, a, b, title, detail)
     links.append((a.d["title"], anatomy, view, str(target)))
     if detail:

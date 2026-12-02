@@ -59,6 +59,7 @@ import {
   FIBROUS_CENTRE_DB,
   RIGHT_WALL_DIFFUSE,
   RIGHT_WALL_OBLIQUE,
+  CT_SEPTAL_DIFFUSE_GAIN,
   LEAFLET_DIFFUSE_FLOOR,
   HETERO_OFFSET,
   heteroDb,
@@ -606,6 +607,11 @@ export class ProceduralSliceRenderer implements RendererBackend {
         sigma *= rightWall
           ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1 - incidence)
           : LEAFLET_DIFFUSE_FLOOR + (1 - LEAFLET_DIFFUSE_FLOOR) * incidence;
+      }
+      if (cardiacB && q.structure === Structure.LaWall && q.ctSeptalWeight) {
+        const incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+        const grazing = 1 - incidence;
+        sigma *= 1 + CT_SEPTAL_DIFFUSE_GAIN * q.ctSeptalWeight * grazing * grazing;
       }
       const het = connective ? HETERO_DB_CARDIAC_FIBROUS : heteroDb(q.tissue);
       let interfaceGain = 1;

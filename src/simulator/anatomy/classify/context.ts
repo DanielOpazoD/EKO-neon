@@ -171,6 +171,7 @@ export function setSample(
   out.extraReflect = extra;
   out.membraneCm = 0;
   out.transmural = -1;
+  out.ctSeptalWeight = 0;
   out.segment = 0;
   out.structure = structure;
 }

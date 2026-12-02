@@ -35,7 +35,7 @@ float heteroDb(int t) {
 float grainAbove(float g) { return g > GRAIN_THRESHOLD ? (g - GRAIN_THRESHOLD) / (1.0 - GRAIN_THRESHOLD) : 0.0; }
 
 // incoherent backscatter σ and coherent interface echo of a classified sample, before attenuation
-void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, float nd, float ndP, float ndM, vec3 m, vec3 dirH, vec3 dirHP, vec3 dirHM, float transmural, float sc, out float sigma, out float specular) {
+void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, float nd, float ndP, float ndM, vec3 m, vec3 dirH, vec3 dirHP, vec3 dirHM, float transmural, float ctSeptalWeight, float sc, out float sigma, out float specular) {
   vec4 props = uTissue[tissue];
   sigma = props.x;
   if (tissue == T_BLOOD && HARM > 0.5) sigma *= BLOOD_HARMONIC_SIGMA;
@@ -78,6 +78,13 @@ void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, f
     sigma *= rightWall ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1.0 - incidence)
                        : mix(LEAFLET_DIFFUSE_FLOOR, 1.0, incidence);
   }
+#ifdef VOLUME_HEART
+  if (structure == S_LA_WALL && ctSeptalWeight > 0.0) {
+    float incidence = sc > 0.0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+    float grazing = 1.0 - incidence;
+    sigma *= 1.0 + CT_SEPTAL_DIFFUSE_GAIN * ctSeptalWeight * grazing * grazing;
+  }
+#endif
   float het = connective ? HETERO_DB_CARDIAC_FIBROUS : heteroDb(tissue);
   float interfaceGain = 1.0;
   if (het > 0.0) {
@@ -132,6 +139,7 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
   Sample s;
   s.segment = 0; s.membraneCm = 0.0;
   s.transmural = -1.0;
+  s.ctSeptalWeight = 0.0;
   bool inHeart = false;
   bool inBody = true;
   if (isAnteriorLung(pT)) {
@@ -161,7 +169,7 @@ const GLSL_PASS_A_ECHO = /* glsl */ `
     if (s.tissue == T_CHORDAE) { ndP = cordAlignment(ndP); ndM = cordAlignment(ndM); }
   }
   float sigma, specular;
-  acoustic(s.tissue, s.structure, inHeart, s.sdf, s.extra, nd, ndP, ndM, s.m, dirH, dirHP, dirHM, s.transmural, sc, sigma, specular);
+  acoustic(s.tissue, s.structure, inHeart, s.sdf, s.extra, nd, ndP, ndM, s.m, dirH, dirHP, dirHM, s.transmural, s.ctSeptalWeight, sc, sigma, specular);
   // the plane's normal in the sample's frame: the slice thickness runs along it (decision 99)
   vec3 nrm = inHeart ? vec3(dot(bN, ex), dot(bN, ey), dot(bN, ez)) : bN;
   // a leaflet is a membrane thinner than the slice: it reads by the fraction of the slice it fills (decision 147)

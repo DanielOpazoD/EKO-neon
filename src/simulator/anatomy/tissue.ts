@@ -145,6 +145,8 @@ export interface TissueSample {
   structure: Structure;
   /** Depth across the LV wall, 0 at the endocardium and 1 at the epicardium (fibre helix, decision 144); −1 elsewhere. */
   transmural: number;
+  /** Contribution of the native shared interatrial wall to the local diffuse return. */
+  ctSeptalWeight?: number;
   /** Physical thickness of a resolved membrane in cm, when known from its geometry. */
   membraneCm?: number;
   /**
