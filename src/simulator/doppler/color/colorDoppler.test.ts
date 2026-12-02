@@ -29,6 +29,7 @@ import {
 import { allocPolarFrame, type PolarFrameSpec } from '@/simulator/renderer/types';
 import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { softTissueTransmission } from '@/simulator/renderer/acoustic/acoustics';
+import { aorticCuspTip } from '@/simulator/anatomy/aorticValve';
 import { mitralRegurgitantOrigin, mrWallJetCentre } from '@/simulator/doppler/flow-primitives/regurgitantJets';
 import { loadCaseById } from '@/cases';
 import { makeAfTestCase } from '@/cases/testFixtures';
@@ -1899,14 +1900,15 @@ test('aortic regurgitation produces LVOT jet with 3D aortic PISA and holodiastol
 
   // 2. 3D aortic-side PISA (d = 0.65 cm above aortic valve): laminar radial convergence conserving Q/(2πd²)
   const d = 0.65;
+  const station = aorticCuspTip(hp.valves.aortic, hp.valves.root, 0).t + d;
   sampleFlow(
     flow,
     models.tables,
     hp,
     phase,
-    flow.avCenter.x + ax.x * d,
-    flow.avCenter.y + ax.y * d,
-    cz + ax.z * d,
+    flow.avCenter.x + ax.x * station,
+    flow.avCenter.y + ax.y * station,
+    cz + ax.z * station,
     fs,
     Structure.AorticRoot,
   );
