@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { loadCaseById } from '@/cases';
 import { buildCaseModels, REST_PATIENT } from './caseModels';
-import { diaphragmY } from './thoraxModel';
+import { diaphragmMapY, diaphragmY, skinZ } from './thoraxModel';
 import { ExperimentalLoaders } from '../core/experimentalLoaders';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -112,7 +112,7 @@ test('shrinking both CT reservoirs retains their native shared septum and both v
   });
 });
 
-test('the subcostal path to the dilated CT right atrium crosses liver at the native diaphragm', async () => {
+test('the native diaphragm supports the dilated right heart and recedes at the left costal margin', async () => {
   const { heart, thorax, tables } = buildCaseModels(
     loadCaseById('pulmonary-hypertension-rv'),
     REST_PATIENT,
@@ -126,6 +126,13 @@ test('the subcostal path to the dilated CT right atrium crosses liver at the nat
   const native = loaders.roderoHeart('rodero', heart, tables);
   assert(native);
   const fitted = { ...thorax, diaphragmMap: native.diaphragm };
+  // At the marked apical spur the projected native contact extended just
+  // below the left inner chest wall, although this is beside the cardiac cap.
+  const [x, y, z] = [6.204, -4.324, -3.286] as const;
+  assert(skinZ(fitted, x, y) - z > fitted.chestWall);
+  assert(diaphragmMapY(native.diaphragm, x, z) > y);
+  assert(diaphragmY(fitted, x, z) < y - 0.2);
+
   // Samples on two subcostal lines immediately before the native atrial free wall.
   for (const [x, y, z] of [
     [-1.6, -4.1, -4.9],
