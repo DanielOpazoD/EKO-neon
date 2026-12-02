@@ -164,7 +164,7 @@ try {
       [/Estenosis aórtica severa/i, 'av-vti', 'm/s'],
     ]) {
       await page.locator('.splash').waitFor({ state: 'detached' });
-      const caseTitle = page.locator('.hud-title').filter({ hasText: title });
+      const caseTitle = page.locator('.topbar-case-label').filter({ hasText: title });
       if (!await caseTitle.isVisible()) {
         await page.getByRole('banner').locator('.case-picker-trigger').click();
         await page.getByRole('menuitemradio', { name: title }).click();
@@ -216,7 +216,7 @@ try {
   const caseName = /Estenosis aórtica severa/i;
   await page.getByRole('banner').locator('.case-picker-trigger').click();
   await page.getByRole('menuitemradio', { name: caseName }).click();
-  await page.locator('.hud-title').filter({ hasText: caseName }).waitFor();
+  await page.locator('.topbar-case-label').filter({ hasText: caseName }).waitFor();
   const modalities = page.getByRole('group', { name: 'Modalidad', exact: true });
   await modalities.getByRole('button', { name: 'Color', exact: true }).click();
   const color = await frame({ color: true });
@@ -251,7 +251,7 @@ try {
     localAssetCount: paths.length, paths, missingAssets: badAssets, pageErrors, consoleErrors,
     coldStart: initial, reload: reloaded, variants, ...(maneuvers ? { maneuvers } : {}),
     ...(spectralMeasurements ? { spectralMeasurements } : {}),
-    caseChange: await page.locator('.hud-title').innerText(), colorDoppler: { ...colorNext, previousFrame: color.frame, pixels },
+    caseChange: await page.locator('.topbar-case-label').innerText(), colorDoppler: { ...colorNext, previousFrame: color.frame, pixels },
   };
   const json = JSON.stringify(result, null, 2) + '\n';
   if (reportFile) {

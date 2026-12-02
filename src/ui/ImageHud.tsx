@@ -24,6 +24,7 @@ const RHYTHM_LABEL: Record<string, string> = {
  */
 export function ImageHud() {
   const show = useSimStore((s) => s.ui.showHud);
+  const roomMode = useSimStore((s) => s.ui.roomMode);
   const devMode = useSimStore((s) => s.ui.devMode);
   const mode = useSimStore((s) => s.mode);
   const caseId = useSimStore((s) => s.caseId);
@@ -48,28 +49,27 @@ export function ImageHud() {
   const harmonics = frozenAcq ? frozenAcq.settings.harmonics : liveHarmonics;
   const strip = frozenAcq ? isStripModality(frozenAcq.modality) : liveStrip;
   const notice = gpuNotice({ gpu, tier, gpuLive });
-  // the title wraps to two lines on a narrow image: the segment chip below it reads its height (--hud-tl-h) to keep clear
   const titleBoxRef = useRef<HTMLDivElement>(null);
+  const acquisitionBoxRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const box = titleBoxRef.current;
-    const host = box?.parentElement?.parentElement;
-    if (!box || !host) return;
-    // and the title leaves the width of the acquisition box on its right (--hud-tr-w), whatever its lines say
-    const right = box.parentElement?.querySelector<HTMLElement>('.hud-tr') ?? null;
+    const right = acquisitionBoxRef.current;
+    const title = titleBoxRef.current;
+    const host = right?.parentElement?.parentElement;
+    if (!right || !host) return;
     const publish = () => {
-      host.style.setProperty('--hud-tl-h', `${box.offsetHeight}px`);
-      if (right) {
-        host.style.setProperty('--hud-tr-w', `${right.offsetWidth}px`);
-        host.style.setProperty('--hud-tr-b', `${right.offsetTop + right.offsetHeight}`);
-      }
+      host.style.setProperty('--hud-tl-h', `${title?.offsetHeight ?? 0}px`);
+      host.style.setProperty('--hud-tr-w', `${right.offsetWidth}px`);
+      host.style.setProperty('--hud-tr-b', String(right.offsetTop + right.offsetHeight));
     };
     publish();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(publish);
-    ro.observe(box);
-    if (right) ro.observe(right);
-    return () => ro.disconnect();
-  }, [show]);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    observer?.observe(right);
+    if (title) observer?.observe(title);
+    return () => {
+      observer?.disconnect();
+      for (const name of ['--hud-tl-h', '--hud-tr-w', '--hud-tr-b']) host.style.removeProperty(name);
+    };
+  }, [show, roomMode]);
   if (!show) return null;
   const identity = showsCaseIdentity(mode, examFinished);
   const title = identity
@@ -84,12 +84,12 @@ export function ImageHud() {
   ) : null;
   return (
     <div className="img-hud">
-      <div className="hud-box hud-tl" ref={titleBoxRef}>
-        <span className="hud-title" title={title}>
-          {title}
-        </span>
-      </div>
-      <div className="hud-box hud-tr">
+      {roomMode && (
+        <div className="hud-box hud-tl" ref={titleBoxRef}>
+          <span className="hud-title" title={title}>{title}</span>
+        </div>
+      )}
+      <div className="hud-box hud-tr" ref={acquisitionBoxRef}>
         <span>
           FC {hrBpm !== null ? hrBpm : '—'} lpm
           {rhythm}

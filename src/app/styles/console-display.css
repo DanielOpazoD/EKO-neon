@@ -364,8 +364,8 @@
 /* LV segments on the ultrasound image (decision 153): the toggle under the case title and the name beside the pointer */
 .img-seg {
   position: absolute;
-  /* under the case title, whatever lines it wraps to (ImageHud publishes its height) */
-  top: calc(var(--hud-tl-h, 30px) + 16px);
+  /* Below the optional title used when projecting the image. */
+  top: calc(var(--hud-tl-h, 0px) + 16px);
   left: 10px;
   display: flex;
   align-items: center;

@@ -912,7 +912,7 @@
 /* on-canvas floating capture bar (upper-left black margin outside the ultrasound cone) */
 .capture-bar {
   position: absolute;
-  top: calc(var(--hud-tl-h, 30px) + 46px);
+  top: calc(var(--hud-tl-h, 0px) + 46px);
   left: 10px;
   z-index: 4;
   max-width: min(360px, calc(100% - 20px));
@@ -972,7 +972,7 @@
 }
 @media (max-width: 760px) {
   .capture-bar {
-    top: calc(var(--hud-tl-h, 30px) + 84px);
+    top: calc(var(--hud-tl-h, 0px) + 84px);
   }
 }
 
