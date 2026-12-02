@@ -67,6 +67,8 @@ export interface ColorSettings {
   persistence: number;
   /** Spatiotemporal adaptive smoothing strength in [0, 1] (0 = off, 0.6 = clinical default). */
   smoothing: number;
+  /** Two receive lines share each colour transmit ensemble. Missing in older, single-line acquisitions. */
+  parallelReceive?: boolean;
   showVariance: boolean;
   invert: boolean;
   /** Clinical Color Doppler LUT palette (presentation-only; never invalidates Kasai acquisition). */
@@ -93,6 +95,7 @@ export const DEFAULT_COLOR: ColorSettings = {
   gainDb: 0,
   persistence: 0.35,
   smoothing: DEFAULT_COLOR_SMOOTHING,
+  parallelReceive: true,
   showVariance: true,
   invert: false,
   palette: COLOR_PALETTE_DEFAULT,

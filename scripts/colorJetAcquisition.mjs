@@ -6,6 +6,7 @@ import { SimulatorCore } from '/src/simulator/core/simulatorCore.ts';
 import { baseInput } from '/src/simulator/core/baseInput.ts';
 import { createWebgl2Renderer } from '/src/simulator/renderer/gpu/webgl2Renderer.ts';
 import { colorFrameTimeS } from '/src/simulator/renderer/frameRate.ts';
+import * as timingModel from '/src/simulator/renderer/frameRate.ts';
 import { colorLinePhaseOffset } from '/src/simulator/doppler/color/colorSweep.ts';
 import { computeDopplerBoxBounds } from '/src/simulator/renderer/gpu/deferredDoppler.ts';
 import { sampleTable, cycleStateAt } from '/src/simulator/cardiac-cycle/cycleModel.ts';
@@ -322,7 +323,8 @@ export async function capture({
             g = projection(f, a.sector, mark);
           const box = computeDopplerBoxBounds(f.spec, base.color),
             line = Math.floor((0.5 + g.theta / f.spec.sectorRad) * f.spec.lines);
-          const phaseOffset = colorLinePhaseOffset(line, box.liMin, box.liMax, sweep, f.tables.rrS);
+          const receivers = base.color.parallelReceive ? timingModel.colorReceiveLines(base.color) : 0;
+          const phaseOffset = colorLinePhaseOffset(line, box.liMin, box.liMax, sweep, f.tables.rrS, receivers);
           const localPhase = a.phase + phaseOffset,
             table = valve === 'mr' ? f.tables.mrFlowMlps : f.tables.arFlowMlps;
           const q = sampleTable(table, localPhase),

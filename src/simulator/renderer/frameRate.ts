@@ -28,7 +28,7 @@ export const RX_LINES_PER_DEG: Readonly<Record<LineDensity, number>> = {
 export const BMODE_MLA = 2;
 
 /**
- * Colour transmit lines per degree of the colour box, with the pulses each fires (the packet). Focused colour Doppler
+ * Colour receive lines per degree of the colour box, with the pulses each fires (the packet). Focused colour Doppler
  * over a 12 cm apical long axis uses 20–60 lines, depending on the width of the sector, with a packet around 8, and
  * runs at 10–30 frames/s (Puig et al., «Boosting cardiac color Doppler frame rates with deep learning», IEEE TUFFC
  * 2024, arXiv:2404.00067). The colour lines stop at the bottom of the box.
@@ -52,6 +52,7 @@ export interface ColorBoxExtent {
   boxThetaMaxRad: number;
   boxRMaxCm: number;
   scaleMps?: number;
+  parallelReceive?: boolean;
 }
 
 /** B-mode transmit events of one frame: the receive lines of the sector over the parallel lines of each event. */
@@ -59,17 +60,19 @@ export function bmodeTransmitLines(settings: AcquisitionSettings): number {
   return Math.ceil((RX_LINES_PER_DEG[settings.lineDensity] * settings.sectorDeg) / BMODE_MLA);
 }
 
-/** Colour transmit lines of one frame. */
-export function colorTransmitLines(box: ColorBoxExtent): number {
+/** Receive lines covering the box, independently of how many share an eight-pulse transmit. */
+export function colorReceiveLines(box: ColorBoxExtent): number {
   const widthDeg = ((box.boxThetaMaxRad - box.boxThetaMinRad) * 180) / Math.PI;
   return Math.max(1, Math.round(COLOR_LINES_PER_DEG * widthDeg));
 }
 
+export function colorTransmitLines(box: ColorBoxExtent): number {
+  return Math.ceil(colorReceiveLines(box) / (box.parallelReceive ? 2 : 1));
+}
+
 /**
  * Time (s) the colour lines of one frame take: the box's transmit lines, each firing its whole packet at the pulse
- * repetition frequency of the box's scale to its deepest edge (or the line time to that edge when no scale is given). The
- * colour lines fire one after the other across the box, so this is also how long the colour frame's sweep lasts: 73 ms
- * with the default box at ±0.62 m/s, against the 15 ms of the 2D lines of the same frame.
+ * repetition frequency of the box's scale to its deepest edge (or the line time to that edge when no scale is given). Successive packets sweep the box. Two receive bearings can share a packet when parallel reception is enabled.
  */
 export function colorFrameTimeS(
   settings: Pick<AcquisitionSettings, 'depthCm' | 'frequencyMHz'>,
@@ -88,7 +91,7 @@ export function colorFrameTimeS(
 /**
  * The acquisition frame rate (Hz): the B-mode transmit events to the image depth, plus the colour packets to the bottom
  * of the box when colour is on. Conventional 2D echocardiography runs at about 40–80 frames/s (Fujikura et al., J Clin Med
- * 2021;10:2095); the default console gives 68.6 Hz at 16 cm and 80°, and 11.4 Hz with the default colour box at ±0.62 m/s (decision 274). Beside a
+ * 2021;10:2095); the default console gives 68.6 Hz at 16 cm and 80°, and 11.4 Hz with focused single-line colour at ±0.62 m/s (decision 274). Beside a
  * spectral Doppler strip (`spectral`) the 2D keeps `DUPLEX_BMODE_SHARE` of that rate: 17.1 Hz with the default console.
  */
 export function acquisitionFrameRate(

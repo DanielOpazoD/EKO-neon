@@ -653,7 +653,7 @@ export function compareDeferredDoppler(
     // the app's own raw-box sampler (colorFieldDriver.ts), every line at the frame's phase, keeping the dispersion and
     // cross-beam speed the CPU estimate of the same box reads
     sampleColorFlowBox(
-      { frame, scene, heart, flow, tables, beam, spec, phase },
+      { frame, scene, heart, flow, tables, beam, spec, phase, color: baseColor },
       box,
       Math.max(0, Math.round((baseColor.gainDb - 2) * 0.6)),
       new Float64Array(box.boxH).fill(phase),

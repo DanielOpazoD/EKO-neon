@@ -15,7 +15,8 @@ def render(first, second, output):
     studies = [json.loads((directory / "serie.json").read_text()) for directory in folders]
     before, after = studies
     assert all(before[key] == after[key] for key in ("id", "anatomy", "probes", "settings", "dt"))
-    assert before["originalColor"] == after["originalColor"]
+    assert {k: v for k, v in before["originalColor"].items() if k != "parallelReceive"} == {
+        k: v for k, v in after["originalColor"].items() if k != "parallelReceive"}
     w, h = before["width"], before["height"]
     output.parent.mkdir(parents=True, exist_ok=True)
 
