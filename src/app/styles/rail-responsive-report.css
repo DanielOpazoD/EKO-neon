@@ -315,6 +315,9 @@
     order: 3;
     flex: 1 0 100%;
   }
+  .modebar .cine input[type='range'] {
+    min-width: 36px;
+  }
   .center {
     order: 2;
     flex: 0 0 clamp(300px, 46dvh, 480px);

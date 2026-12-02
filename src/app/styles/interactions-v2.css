@@ -636,7 +636,15 @@
 /* the frame counter keeps its width while the digits change, so the cine slider beside it does not move (decision 197) */
 .cine-read {
   font-variant-numeric: tabular-nums;
-  min-width: 11ch;
+  min-width: 7ch;
+}
+.cine-back {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+.modebar .cine button.cine-step {
+  min-width: 24px;
+  padding-inline: 0;
 }
 .modebar .cine button.cine-chip {
   height: 24px;

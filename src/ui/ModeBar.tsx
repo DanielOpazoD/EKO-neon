@@ -7,6 +7,7 @@ import { captureCurrentStudyStill } from '@/app/studyCapture';
 import {
   IconArrowPointer,
   IconCamera,
+  IconChevronRight,
   IconPause,
   IconPlay,
   IconPresentation,
@@ -197,12 +198,14 @@ function CineControls() {
       hasHud: h.hud !== null,
       cineLength: h.hud?.cineLength ?? 0,
       spanS: h.hud ? h.hud.cineWindow.endS - h.hud.cineWindow.startS : 0,
-      cineFramePhase: h.hud?.cineFramePhase ?? 0,
     })),
   );
-  if (!hud.hasHud) return null;
+  if (!hud.hasHud || hud.cineLength < 1) return null;
+  const first = 1 - hud.cineLength;
+  const offset = Math.max(first, Math.min(0, s.cineOffset));
+  const current = offset + hud.cineLength;
   return (
-    <div className="cine">
+    <div className="cine" role="group" aria-label="Revisión del cine">
       <CinePlay length={hud.cineLength} spanS={hud.spanS} speed={s.cineSpeed} />
       <button
         type="button"
@@ -224,14 +227,24 @@ function CineControls() {
       >
         TS
       </button>
+      <button type="button" className="icon-btn cine-step" aria-label="Cuadro anterior" data-tip="Cuadro anterior"
+        disabled={offset <= first} onClick={() => s.setCineOffset(offset - 1)}>
+        <span className="cine-back" aria-hidden="true"><IconChevronRight size={14} /></span>
+      </button>
       <input
         type="range"
         aria-label="Cine"
-        min={-(hud.cineLength - 1)}
+        aria-valuetext={`Cuadro ${current} de ${hud.cineLength}`}
+        min={first}
         max={0}
-        value={s.cineOffset}
+        value={offset}
+        disabled={hud.cineLength < 2}
         onChange={(e) => s.setCineOffset(Number(e.target.value))}
       />
+      <button type="button" className="icon-btn cine-step" aria-label="Cuadro siguiente" data-tip="Cuadro siguiente"
+        disabled={offset >= 0} onClick={() => s.setCineOffset(offset + 1)}>
+        <IconChevronRight size={14} />
+      </button>
       <button
         type="button"
         className="cine-chip"
@@ -241,7 +254,7 @@ function CineControls() {
       >
         {s.cineSpeed}×
       </button>
-      <span className="small cine-read">{(hud.cineFramePhase * 100).toFixed(0)}%</span>
+      <span className="small cine-read">{current}/{hud.cineLength}</span>
     </div>
   );
 }
@@ -268,7 +281,7 @@ function CinePlay({
   return (
     <button
       className={`icon-btn${playing ? ' active' : ''}`}
-      aria-label="Reproducir el cine"
+      aria-label={playing ? 'Pausar el cine' : 'Reproducir el cine'}
       aria-pressed={playing}
       data-tip={playing ? 'Pausar el cine' : 'Reproducir el cine'}
       disabled={length < 2}
