@@ -48,7 +48,7 @@ try {
       await mkdir(dir, { recursive: true });
       await page.goto(origin);
       await page.waitForFunction(
-        () => window.__echotwin?.useSimStore && document.querySelector('.hud-title'),
+        () => window.__echotwin?.useSimStore && document.querySelector('.topbar-case-label'),
         null,
         { timeout: 60000 },
       );
