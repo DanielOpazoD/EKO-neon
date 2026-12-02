@@ -1,4 +1,3 @@
-import { frameBus } from '@/app/frameBus';
 import { describeLvotPw, describeLvotWindows } from '@/simulator/measurements/lvotSurvey';
 import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
@@ -224,7 +223,7 @@ function MeasureWorkspace() {
     cancelGuidedAutoMeasure();
     setProgress(null);
     const st = useSimStore.getState();
-    const frame = frameBus.latest;
+    const frame = useHudStore.getState().hud;
     if (freezeCurrentFrame && !st.frozen && frame?.acquisition?.caseId === st.caseId &&
         frame.acquisition.sessionEpoch === st.sessionEpoch && frame.acquisition.modality === st.modality) {
       st.toggleFreeze();
