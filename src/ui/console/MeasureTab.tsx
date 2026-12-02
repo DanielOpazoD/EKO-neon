@@ -1,3 +1,4 @@
+import { frameBus } from '@/app/frameBus';
 import { describeLvotPw, describeLvotWindows } from '@/simulator/measurements/lvotSurvey';
 import { formatAtrialSize } from '../format';
 import { examClosed, modePolicy, showsCaseIdentity } from '@/app/modePolicy';
@@ -218,6 +219,19 @@ function MeasureWorkspace() {
     }
   };
 
+  const armFreeTool = (tool: MeasurementTool, freezeCurrentFrame = false) => {
+    if (s.closed) return;
+    cancelGuidedAutoMeasure();
+    setProgress(null);
+    const st = useSimStore.getState();
+    const frame = frameBus.latest;
+    if (freezeCurrentFrame && !st.frozen && frame?.acquisition?.caseId === st.caseId &&
+        frame.acquisition.sessionEpoch === st.sessionEpoch && frame.acquisition.modality === st.modality) {
+      st.toggleFreeze();
+    }
+    st.setActiveTool(tool);
+  };
+
   const inspectFrame = (frameId: number, target: 'ed' | 'es' = 'ed') => {
     if (s.closed) return;
     cancelGuidedAutoMeasure();
@@ -434,8 +448,17 @@ function MeasureWorkspace() {
 
           {policy.presetsEnabled ? (
             <>
+              <div className="quick-measure-tools" role="group" aria-label="Medición manual en la modalidad actual">
+                {ALL_TOOLS.filter((tool) => isFreeToolCompatible(tool.id, s.modality)).map((tool) => (
+                  <button type="button" key={tool.id} className="ghost" disabled={s.closed || !!progress}
+                    data-tip={`${tool.title}. Congela y mide sobre la imagen actual.`}
+                    onClick={() => armFreeTool(tool.id, true)}>
+                    {tool.label}
+                  </button>
+                ))}
+              </div>
               <Section
-                title="Automedición (1 clic)"
+                title="Automedición"
                 tip={tip(
                   'Adquiere la ventana y coloca la medición. Para marcar otro pico en una comparación de IT o un gradiente dinámico del TSVI, usa el calibre manual sobre la tira congelada.',
                 )}
@@ -467,11 +490,7 @@ function MeasureWorkspace() {
                     modality={s.modality}
                     closed={s.closed}
                     tip={tip}
-                    onArmTool={(t) => {
-                      cancelGuidedAutoMeasure();
-                      setProgress(null);
-                      s.setActiveTool(t);
-                    }}
+                    onArmTool={armFreeTool}
                   />
                 </div>
               </details>

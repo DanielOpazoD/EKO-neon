@@ -248,7 +248,7 @@ export class FrameCompositor {
 
     const output: SimOutput = {
       ...(frozen && cf && modality==='color' ? {mitralNeck:visibleMitralNeck(cf,sector,colorSettings)} : {}),
-      acquisition: cf?.acquisition,
+      acquisition: displayedFrame?.acquisition,
       frameId,
       width: W,
       height: H,

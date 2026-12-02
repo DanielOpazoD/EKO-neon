@@ -1437,3 +1437,19 @@ canvas.overlay.armed {
 .torso-wrap.split .torso-help.cut {
   bottom: 6px;
 }
+
+
+.quick-measure-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block: 2px 8px;
+}
+.quick-measure-tools button {
+  min-height: 30px;
+}
+@media (pointer: coarse) {
+  .quick-measure-tools button {
+    min-height: 40px;
+  }
+}
