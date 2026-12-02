@@ -1,3 +1,5 @@
+import { colorBoxForView } from '/src/simulator/doppler/color/colorDoppler.ts';
+import { measureJetVisibility } from './colorJetVisibility.mjs';
 import { loadCaseById } from '/src/cases/index.ts';
 import { SimulatorCore } from '/src/simulator/core/simulatorCore.ts';
 import { baseInput } from '/src/simulator/core/baseInput.ts';
@@ -176,7 +178,11 @@ function transitions(table, rr) {
   return result;
 }
 
-export async function capture({ id, anatomy, valve, persistence, pictures, preset }) {
+export async function capture({
+  id, anatomy, valve, persistence, pictures, preset,
+  view = valve === 'mr' ? 'a4c' : 'plax',
+  analysis = 'neck',
+}) {
   const normal = loadCaseById(id),
     control = structuredClone(normal),
     source = valve + '-jet';
@@ -187,8 +193,7 @@ export async function capture({ id, anatomy, valve, persistence, pictures, prese
     enabled: false,
   });
   const width = 500,
-    height = 400,
-    view = valve === 'mr' ? 'a4c' : 'plax';
+    height = 400;
   const base = baseInput({
     display: { width, height },
     modality: 'color',
@@ -198,7 +203,8 @@ export async function capture({ id, anatomy, valve, persistence, pictures, prese
     rendererBackend: 'webgl2',
     imageFormation: 'lattice',
   });
-  base.settings = { ...base.settings, depthCm: 18, sectorDeg: 84 };
+  const canonical = analysis === 'signal-canonical';
+  if (!canonical) base.settings = { ...base.settings, depthCm: 18, sectorDeg: 84 };
   base.color = {
     ...base.color,
     scaleMps: 0.68,
@@ -207,6 +213,7 @@ export async function capture({ id, anatomy, valve, persistence, pictures, prese
     boxThetaMaxRad: preset === 'rapid' ? 0.15 : 0.29,
     boxRMinCm: 3,
     boxRMaxCm: 15.8,
+    ...(canonical ? colorBoxForView(view, base.settings.depthCm, base.settings.sectorDeg * Math.PI / 180) : {}),
   };
   const make = (model) => {
     const surface = new OffscreenCanvas(4, 4),
@@ -238,7 +245,7 @@ export async function capture({ id, anatomy, valve, persistence, pictures, prese
       pose = computeHeartPose(core.heart, cycleStateAt(core.tables, valve === 'mr' ? 0.26 : 0.64));
     const ref = landmark(core.flow, pose, ed, valve),
       b = beamFrameFromPose(poseFromControl(core.thorax, canon));
-    const center = controlAimingAt(
+    const center = canonical ? canon : controlAimingAt(
       core.thorax,
       canon.u,
       canon.v,
@@ -376,6 +383,9 @@ export async function capture({ id, anatomy, valve, persistence, pictures, prese
             valveOpen: valve === 'mr' ? f.scene.heartPose.state.mvOpen : f.scene.heartPose.state.avOpen,
             ...measure(...im, width, height, g),
           };
+          if (analysis !== 'neck') {
+            row.visibility = measureJetVisibility([f, off.core.cine.newest], a, im, width, height, g, box, sweep);
+          }
           if (preset === 'rapid') {
             const exclusive = measure(...im, width, height, g, true);
             row.exclusiveCount = exclusive.count;
@@ -397,6 +407,7 @@ export async function capture({ id, anatomy, valve, persistence, pictures, prese
       valve,
       view,
       preset,
+      analysis,
       width,
       height,
       device: active.device,

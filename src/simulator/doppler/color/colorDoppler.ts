@@ -26,8 +26,7 @@ import {
   colorSpectralWidthMps,
   KASAI_QUAD_BASIS,
   kasaiEstimate,
-  NOISE_COHERENCE,
-  NOISE_POWER_GATE,
+  colorPacketStrength,
   type ColorEstimate,
 } from './kasaiEstimator';
 import {
@@ -225,10 +224,9 @@ export function allocColorField(n: number): ColorField {
  * Compute colour for samples inside the box. `axialVelocity(idx)` returns the projected velocity
  * (m/s, +toward) and dispersion for a polar sample, computed by the caller from the flow field.
  * Blooming: gain above 0 extends colour into adjacent non-blood samples (dilation).
- * Signal power (decision 87) is the colour gain × the sample's two-way transmission relative to what soft tissue would
- * leave at that depth for this acquisition × the wall-filter response, so low gain loses attenuated, partly shadowed and
- * slow flow first; under a real shadow (< 2 % of the expected transmission) there is no signal at any gain. It used to
- * depend on velocity only, with the shadow threshold computed at a fixed 2.5 MHz.
+ * The Doppler packet follows the acoustic path relative to soft tissue at this depth. A shadow below
+ * 2% of expected transmission blocks colour at any gain. Wall-filtered power, the retained fraction
+ * and lag-one coherence determine the write strength of measured blood echoes (colorPacketStrength).
  * Persistence blends each coloured sample with `prev`, the field of the previous update, as the lag-one autocorrelation
  * the velocity comes from: power-weighted phasors at the Doppler phase of each velocity, whose angle is the blended
  * velocity. Averaging aliased velocities linearly turned two flows on either side of Nyquist into a false slow flow.
@@ -408,15 +406,10 @@ export function computeColorField(
       if (kasai) {
         const kv = kasai.velocity[g]!;
         if (!Number.isNaN(kv)) {
-          power = Math.min(1, gainLin * kasai.power[g]!);
+          power = colorPacketStrength(kasai.power[g]!, kasai.coherence[g]!, gainLin, kasai.passband[g]!, COLOR_THRESHOLD);
           vEstimate = kv;
           variance = kasai.variance[g]!;
-          // noise rejection, as a scanner's: a weak echo whose packet has lost its coherence is noise and leaks of the
-          // wall filter, not flow (they drew green and red confetti over slow intracavitary blood). A strong incoherent
-          // echo is turbulence and keeps its mosaic
-          const rejectedNoise =
-            kasai.coherence[g]! < NOISE_COHERENCE && power < NOISE_POWER_GATE * COLOR_THRESHOLD;
-          hasCurr = !rejectedNoise && power >= COLOR_THRESHOLD;
+          hasCurr = power >= COLOR_THRESHOLD;
         }
       }
 

@@ -228,6 +228,37 @@ test('colorDoppler rejects wall-filtered slow flow and shadowed samples', () => 
   assert.ok(Number.isNaN(out.vel[centerIdx]), 'acoustic shadow must suppress color at any gain');
 });
 
+test('color writes broad blood echoes above receiver noise without filling stopband blood or shadows', () => {
+  const frame = makeBloodFrame(20, 40);
+  const reference = frame.transmission.slice();
+  const out = allocColorField(reference.length);
+  const settings = { ...FULL_BOX, scaleMps: 0.68, wallFilterMps: 0.2 };
+  function coverage(speed: number, dispersion: number, transmission: number, gainDb = 0): number {
+    for (let i = 0; i < reference.length; i++) frame.transmission[i] = reference[i]! * transmission;
+    let visible = 0;
+    let samples = 0;
+    for (let realization = 1; realization <= 6; realization++) {
+      computeColorField(frame, { ...settings, gainDb }, null, (_i, _li, _si, sample) => {
+        sample.v = speed;
+        sample.disp = dispersion;
+        sample.present = 1;
+      }, out, ACQ, { realization, seed: 1313 });
+      for (let li = 5; li < 15; li++) {
+        for (let si = 10; si < 25; si++) {
+          if (Number.isFinite(out.vel[li * frame.spec.samples + si])) visible++;
+          samples++;
+        }
+      }
+    }
+    return visible / samples;
+  }
+  // Central PLAX in AR: axial speed ~1.1 m/s, spectral width ~0.53 m/s.
+  const jet = coverage(1.1, 0.53, 0.65);
+  assert.ok(jet > 0.75, `post-wall-filter broadband blood coverage ${jet}`);
+  assert.ok(coverage(0.04, 0.02, 0.65) < 0.02, 'slow blood below the cutoff');
+  assert.equal(coverage(1.1, 0.53, 0.01, 12), 0, 'acoustic shadow even at high gain');
+});
+
 test('colorDoppler encodes laminar vs turbulent variance and uses phasor persistence across Nyquist', () => {
   const frame = makeBloodFrame();
   const n = frame.spec.lines * frame.spec.samples;

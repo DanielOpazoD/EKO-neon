@@ -318,7 +318,7 @@ test('computeColorField multi-frame Kasai flicker drops with spatiotemporal filt
     scaleMps: 0.62,
     // the default wall filter (its old 0.05 m/s meant one near it, and asks now for less than the packet's lowest)
     wallFilterMps: DEFAULT_COLOR.wallFilterMps,
-    gainDb: -1, // border-line gain that induces stochastic pixel flicker when unfiltered
+    gainDb: -6, // half receiver gain moves this laminar echo to the write threshold
   };
 
   const measureFlicker = (settings: ColorSettings) => {
@@ -369,6 +369,9 @@ test('computeColorField multi-frame Kasai flicker drops with spatiotemporal filt
 
   const raw = measureFlicker({ ...baseBox, persistence: 0.35, smoothing: 0 });
   const filtered = measureFlicker({ ...baseBox, persistence: 0.35, smoothing: 0.7 });
+  const nominal = measureFlicker({ ...baseBox, gainDb: -1, persistence: 0.35, smoothing: 0 });
+  assert.ok(nominal.toggleRate < 0.01, `nominal flow should be stable before smoothing: ${nominal.toggleRate}`);
+  assert.ok(raw.toggleRate > 0.01, `marginal echo should exercise dropouts: ${raw.toggleRate}`);
 
   assert.ok(
     filtered.toggleRate < raw.toggleRate * 0.65,

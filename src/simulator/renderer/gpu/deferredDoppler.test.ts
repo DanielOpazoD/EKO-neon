@@ -14,6 +14,8 @@ import {
   CLUTTER_JITTER_RAD,
   CLUTTER_SIGMA_V_MPS,
   COLOR_PACKET,
+  BLOOD_SNR_KNEE,
+  BLOOD_SNR_RELIABLE,
   NOISE_COHERENCE,
   NOISE_POWER,
   NOISE_POWER_GATE,
@@ -290,6 +292,8 @@ test('GLSL deferred Doppler shaders synchronize all physical constants with Type
   assert.ok(defs.includes(`#define NOISE_POWER ${NOISE_POWER}`));
   assert.ok(defs.includes(`#define TRANSIT_JITTER_RAD ${TRANSIT_JITTER_RAD}`));
   assert.ok(defs.includes(`#define TRANSIT_JITTER_FLOOR_RAD ${TRANSIT_JITTER_FLOOR_RAD}`));
+  assert.ok(defs.includes(`#define BLOOD_SNR_KNEE ${BLOOD_SNR_KNEE}.0`));
+  assert.ok(defs.includes(`#define BLOOD_SNR_RELIABLE ${BLOOD_SNR_RELIABLE}.0`));
   assert.ok(defs.includes(`#define NOISE_COHERENCE ${NOISE_COHERENCE}`));
   assert.ok(defs.includes(`#define NOISE_POWER_GATE ${NOISE_POWER_GATE}`));
   assert.ok(defs.includes(`#define ATTEN_NP_PER_DB ${ATTEN_NP_PER_DB}`));
@@ -326,7 +330,7 @@ test('GLSL deferred Doppler shaders synchronize all physical constants with Type
   assert.ok(GLSL_DOPPLER_SHADE_FRAG.includes('layout(location = 1) out vec4 outHist;'));
   assert.ok(GLSL_DOPPLER_SPATIAL_FRAG.includes('layout(location = 0) out vec4 outDisplay;'));
   assert.ok(GLSL_DOPPLER_SPATIAL_FRAG.includes('uniform float uGainDb;'));
-  assert.ok(GLSL_DOPPLER_SPATIAL_FRAG.includes('centerClass >= 0.75'));
+  assert.ok(GLSL_DOPPLER_SPATIAL_FRAG.includes('centerClass > 0.0'));
   assert.ok(GLSL_DOPPLER_SHADE_FRAG.includes('safeAtan2'));
 });
 
