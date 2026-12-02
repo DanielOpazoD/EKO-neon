@@ -463,7 +463,10 @@ void main() {
 
   // Momentary stochastic drop-out over valid blood: smooth hysteresis decay instead of binary blink
   if (hasPrev && pBase > 0.0 && sm > 0.0) {
-    float decay = (ST_DROPOUT_DECAY_BASE + ST_DROPOUT_DECAY_PERSIST * pBase) * (0.75 + 0.25 * sm);
+    float decay = min(
+      pBase * (1.0 + sm * ST_LAMINAR_PERSIST_BOOST * (1.0 - pBase)),
+      (ST_DROPOUT_DECAY_BASE + ST_DROPOUT_DECAY_PERSIST * pBase) * (0.75 + 0.25 * sm)
+    );
     float decayedPow = prev.a * decay;
     if (decayedPow >= COLOR_THRESHOLD * ST_HYSTERESIS_RATIO) {
       float prevMag = max(1e-6, length(prev.rg));

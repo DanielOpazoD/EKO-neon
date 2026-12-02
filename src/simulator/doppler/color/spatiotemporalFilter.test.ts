@@ -6,6 +6,7 @@ import {
   colorPowerConfidence,
   spatiotemporalDefinesGlsl,
   ST_HYSTERESIS_RATIO,
+  ST_LAMINAR_PERSIST_BOOST,
   ST_PHASE_BILATERAL_K,
   ST_SPATIAL_LAMINAR_MIX,
   ST_SPATIAL_TURB_MIX,
@@ -97,6 +98,14 @@ test('adaptiveTemporalStep prevents binary flicker on 1-frame blood drop-outs an
   adaptiveTemporalStep({ ...base, isBloodValid: false, powPrev: 0.9 }, out);
   assert.equal(out.valid, false, 'non-blood/myocardium sample must never retain temporal color trail');
   assert.equal(out.power, 0);
+
+  // A 1% hold used to carry almost half the signal over a missing packet.
+  // A recently strong jet cannot outlive the retention selected by the user.
+  for (const persistence of [0, 0.01, 0.2, 0.35, 0.7, 0.9]) {
+    adaptiveTemporalStep({ ...base, powPrev: 1, hasCurr: false, persistence }, out);
+    assert.ok(out.power <= persistence * (1 + base.smoothing * ST_LAMINAR_PERSIST_BOOST));
+    if (persistence < COLOR_THRESHOLD * ST_HYSTERESIS_RATIO) assert.equal(out.valid, false);
+  }
 
   // smoothing = 0 disables hysteresis hold cleanly
   adaptiveTemporalStep({ ...base, smoothing: 0 }, out);
