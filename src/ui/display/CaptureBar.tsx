@@ -18,10 +18,7 @@ const TOOL_TITLE: Record<string, string> = {
   slope: 'TD / PHT',
 };
 
-/**
- * Compact dark-glass floating capture bar in the upper-left margin outside the ultrasound cone.
- * Appears only while a measurement tool is armed so the operator's eyes stay on the image.
- */
+/** Measurement steps and draft actions sit below the image in the viewer. */
 export function CaptureBar() {
   const s = useSimStore(
     useShallow((st) => ({
@@ -60,13 +57,13 @@ export function CaptureBar() {
     s.activeMeasurementId ? s.setActiveMeasurement(null) : s.setActiveTool('none');
 
   return (
-    <div className="capture-bar" role="status" aria-live="polite">
+    <div className="capture-bar" role="group" aria-label="Captura de medición">
       <div className="capture-bar-main">
         <span className="capture-dot" aria-hidden="true" />
         <b className="capture-bar-title">
           {spec ? spec.shortLabel : (TOOL_TITLE[s.activeTool] ?? s.activeTool)}
         </b>
-        <span className="capture-bar-step">{prompt}</span>
+        <span className="capture-bar-step" role="status">{prompt}</span>
       </div>
       <div className="capture-bar-actions">
         {!modCheck.ok && modCheck.suggestedModality && !s.closed && (
@@ -103,7 +100,7 @@ export function CaptureBar() {
           </button>
         )}
         <button type="button" onClick={cancel} title="Cancelar medición (Esc)">
-          Esc
+          Cancelar
         </button>
       </div>
     </div>

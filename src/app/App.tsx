@@ -16,6 +16,7 @@ import { correctedImpressionScore } from './examSummary';
 import { useSimulation } from './useSimulation';
 import { useShortcuts } from './shortcuts';
 import { DisplayCanvas } from '@/ui/DisplayCanvas';
+import { CaptureBar } from '@/ui/display/CaptureBar';
 import { ConsolePanel } from '@/ui/ConsolePanel';
 import { TopBar } from '@/ui/TopBar';
 import { ModeBar } from '@/ui/ModeBar';
@@ -374,6 +375,7 @@ export function App() {
               </div>
             )}
             <DisplayCanvas onSize={setSize} />
+            <CaptureBar />
             {modePolicy(mode).devToolsAllowed && ui.devMode && ui.devPanel && (
               <Suspense fallback={null}>
                 <DevPanel />
