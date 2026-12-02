@@ -427,6 +427,8 @@ export const ESOPHAGUS_MUCOSA = 0.3;
  */
 export const DESC_AORTA_SLEEVE = 0.3;
 export const DESC_AORTA_SLEEVE_REACH = 2.5;
+/** Cranial transition of the descending cuff into the aortic arch's mediastinum. */
+export const DESC_AORTA_SLEEVE_CAP_CM = 2.65;
 /**
  * Area strain of the proximal descending aorta, (Amax − Amin)/Amin, by decade of age (MRI in 100 healthy subjects,
  * Redheuil et al., Hypertension 2010;55:319-326, table 1): 33 ± 8 % in the twenties and 31 ± 12 % in the thirties, falling
@@ -485,23 +487,29 @@ export const GASTRIC_FUNDUS_RADII_CM = v3(3.2, 3.5, 2.7);
  * parasternal and apical sectors as straight bright lines. A third region is the fat around the descending aorta
  * (decision 213).
  */
-export function mediastinumDistance(x: number, y: number, z: number): number {
-  return Math.min(posteriorMediastinumDistance(x, y, z), superiorMediastinumDistance(x, y, z));
+export function mediastinumDistance(x: number, y: number, z: number, descendingTopY: number): number {
+  return Math.min(
+    posteriorMediastinumDistance(x, y, z, descendingTopY),
+    superiorMediastinumDistance(x, y, z, descendingTopY),
+  );
 }
 
 /** The posterior part of `mediastinumDistance`: the column behind the left atrium and the cuff of the descending aorta. */
-export function posteriorMediastinumDistance(x: number, y: number, z: number): number {
+export function posteriorMediastinumDistance(x: number, y: number, z: number, descendingTopY: number): number {
   const px = (x + 0.5) / 1.8,
     pz = (z - POSTERIOR_MEDIASTINUM_Z) / 4.0;
   const posterior = px * px + pz * pz - 1;
   const rs = DESC_AORTA_R + DESC_AORTA_WALL + DESC_AORTA_SLEEVE;
   const ax = (x - DESC_AORTA_X) / rs,
     az = (z - DESC_AORTA_Z - Math.min(Math.max(z - DESC_AORTA_Z, 0), DESC_AORTA_SLEEVE_REACH)) / rs;
-  return Math.min(posterior, ax * ax + az * az - 1);
+  // Only the straight descending segment needs a full-width cuff. Above the
+  // join, round the end in 3D to avoid a straight retroaortic reflector.
+  const cranial = Math.max(0, y - descendingTopY) / DESC_AORTA_SLEEVE_CAP_CM;
+  return Math.min(posterior, ax * ax + az * az + cranial * cranial - 1);
 }
 
 /** The superior part of `mediastinumDistance`: around the great vessels above the base, and its bridge to the aortic cuff. */
-export function superiorMediastinumDistance(x: number, y: number, z: number): number {
+export function superiorMediastinumDistance(x: number, y: number, z: number, descendingTopY: number): number {
   // around the root and the ascending aorta it starts lower and, above them, fades into the taper of decision 150 (386)
   const u = Math.min(1, Math.max(0, (y - 2) / 4));
   const v = Math.min(
@@ -533,7 +541,10 @@ export function superiorMediastinumDistance(x: number, y: number, z: number): nu
     const t = Math.min(1, Math.max(0, ((x + 0.5) * bx + (z + 8) * bz) / (bx * bx + bz * bz)));
     const dx = (x + 0.5 - t * bx) / radius,
       dz = (z + 8 - t * bz) / radius;
-    bridge = dx * dx + dz * dz - 1;
+    // The posterior end of the bridge follows the arch; its anterior end
+    // merges into the superior mediastinum and continues toward the neck.
+    const cranial = t * Math.max(0, y - descendingTopY - 3) / DESC_AORTA_SLEEVE_CAP_CM;
+    bridge = dx * dx + dz * dz + cranial * cranial - 1;
   }
   return Math.min(superior, bridge);
 }
@@ -715,8 +726,8 @@ export function classifyThorax(
   const lungL = x > leftLungBorderX(t, y);
   const lungR = x < rightLungBorderX(t);
   const zc = z - t.columnShiftCm;
-  const posteriorMd = posteriorMediastinumDistance(x, y, zc);
-  const superiorMd = superiorMediastinumDistance(x, y, zc);
+  const posteriorMd = posteriorMediastinumDistance(x, y, zc, t.descAortaTopY);
+  const superiorMd = superiorMediastinumDistance(x, y, zc, t.descAortaTopY);
   const outsideMediastinum = Math.min(posteriorMd, superiorMd) > 0;
   const aroundHeart = heartDistCm > PERICARDIAL_FAT_CM * (1 - recess) && depth > T + ANTERIOR_CORRIDOR_CM;
   if ((lungL || lungR || aroundHeart) && outsideMediastinum && !isUnderHeart(t, x, y, z, recess)) {

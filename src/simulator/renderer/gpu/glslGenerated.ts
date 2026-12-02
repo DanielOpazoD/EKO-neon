@@ -224,17 +224,18 @@ float avGrooveBlend(float h) {
   return max(AV_GROOVE_BLEND_MIN_CM, AV_GROOVE_BLEND_CM * (1.0 - t));
 }
 // src/simulator/anatomy/thoraxModel.ts: posteriorMediastinumDistance
-float posteriorMediastinumDistance(float x, float y, float z) {
+float posteriorMediastinumDistance(float x, float y, float z, float descendingTopY) {
   float px = (x + 0.5) / 1.8;
   float pz = (z - POSTERIOR_MEDIASTINUM_Z) / 4.0;
   float posterior = px * px + pz * pz - 1.0;
   float rs = DESC_AORTA_R + DESC_AORTA_WALL + DESC_AORTA_SLEEVE;
   float ax = (x - DESC_AORTA_X) / rs;
   float az = (z - DESC_AORTA_Z - min(max(z - DESC_AORTA_Z, 0.0), DESC_AORTA_SLEEVE_REACH)) / rs;
-  return min(posterior, ax * ax + az * az - 1.0);
+  float cranial = max(0.0, y - descendingTopY) / DESC_AORTA_SLEEVE_CAP_CM;
+  return min(posterior, ax * ax + az * az + cranial * cranial - 1.0);
 }
 // src/simulator/anatomy/thoraxModel.ts: superiorMediastinumDistance
-float superiorMediastinumDistance(float x, float y, float z) {
+float superiorMediastinumDistance(float x, float y, float z, float descendingTopY) {
   float u = min(1.0, max(0.0, (y - 2.0) / 4.0));
   float v = min(1.0, max(0.0, (y - SUPERIOR_MEDIASTINUM_FROM_Y) / SUPERIOR_MEDIASTINUM_RISE_CM));
   float w = min(1.0, max(0.0, (y - SUPERIOR_MEDIASTINUM_FADE_FROM_Y) / SUPERIOR_MEDIASTINUM_FADE_CM));
@@ -254,13 +255,14 @@ float superiorMediastinumDistance(float x, float y, float z) {
     float t = min(1.0, max(0.0, ((x + 0.5) * bx + (z + 8.0) * bz) / (bx * bx + bz * bz)));
     float dx = (x + 0.5 - t * bx) / radius;
     float dz = (z + 8.0 - t * bz) / radius;
-    bridge = dx * dx + dz * dz - 1.0;
+    float cranial = t * max(0.0, y - descendingTopY - 3.0) / DESC_AORTA_SLEEVE_CAP_CM;
+    bridge = dx * dx + dz * dz + cranial * cranial - 1.0;
   }
   return min(superior, bridge);
 }
 // src/simulator/anatomy/thoraxModel.ts: mediastinumDistance
-float mediastinumDistance(float x, float y, float z) {
-  return min(posteriorMediastinumDistance(x, y, z), superiorMediastinumDistance(x, y, z));
+float mediastinumDistance(float x, float y, float z, float descendingTopY) {
+  return min(posteriorMediastinumDistance(x, y, z, descendingTopY), superiorMediastinumDistance(x, y, z, descendingTopY));
 }
 // src/simulator/anatomy/classify/atriaVessels.ts: atrialScale
 float atrialScale(float booster, float reservoir, float contraction) {

@@ -59,6 +59,8 @@ def paired_panels(a, b, i, crop):
         "a4c": "Apical 4 cámaras",
         "a2c": "Apical 2 cámaras",
         "plax": "Paraesternal de eje largo",
+        "psax-apex": "Paraesternal de eje corto apical",
+        "suprasternal-arch": "Supraesternal del arco aórtico",
         "rv-focused": "Apical enfocada del VD",
     }[a.d["view"]]
     draw.text(
