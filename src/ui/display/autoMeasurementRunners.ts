@@ -945,7 +945,7 @@ export async function runAutoStripMeasure(
           'arp',
           'ar-pht',
           'time',
-          dtCalc.dtMs * 0.29,
+          out.pht.phtMs,
           'ms',
           [p0, p1, dtCalc.intercept],
           out.beatIndex,

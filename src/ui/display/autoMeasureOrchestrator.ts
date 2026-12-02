@@ -1207,7 +1207,7 @@ function formatStripSuccess(
       return `Vmáx IT: ${speed.toFixed(2)} m/s (ΔP ${res.vmax.peakGradientMmHg.toFixed(0)} mmHg). ${pressure}`;
     }
     case 'ar-pht': {
-      const phtStr = res.pht ? ` · PHT ${Math.round(res.pht.phtMs)} ms` : '';
+      const phtStr = res.pht ? ` · PHT ${Math.round(res.pht.phtMs)} ms` : ' · PHT no valorable. Busca una envolvente diastólica continua';
       return `IAo CW: Vmáx ${Math.abs(res.vmax.velocityMps).toFixed(2)} m/s${phtStr}.`;
     }
     case 'mitral-mean-gradient':
