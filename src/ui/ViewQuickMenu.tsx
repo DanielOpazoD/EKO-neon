@@ -1,7 +1,7 @@
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useSimStore } from '@/app/store';
-import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
+import { useQuickPicker } from './useQuickPicker';
 
 export interface QuickViewOption {
   id: string;
@@ -48,25 +48,8 @@ export function ViewQuickMenu(props: {
       startPresetView: st.startPresetView,
     })),
   );
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const { open, wrap, trigger, toggle, close, onKeyDown } = useQuickPicker();
   const allowed = modePolicy(s.mode).presetsEnabled && !examClosed(s);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('mousedown', onDown);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('mousedown', onDown);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   if (!allowed) {
     return <span className="view-picker-static">{props.children}</span>;
@@ -75,14 +58,15 @@ export function ViewQuickMenu(props: {
   const activeId = props.currentViewId ?? s.targetViewId;
 
   return (
-    <div className={`view-picker${props.dark ? ' dark' : ''}`} ref={wrapRef}>
+    <div className={`view-picker${props.dark ? ' dark' : ''}`} ref={wrap} onKeyDown={onKeyDown}>
       <button
         type="button"
         className={`view-picker-trigger${open ? ' open' : ''}`}
+        ref={trigger}
         aria-haspopup="menu"
         aria-expanded={open}
         data-tip="Cambiar vista rápidamente sin salir de esta pestaña"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
       >
         {props.children}
         <span className="view-picker-caret" aria-hidden="true">
@@ -102,11 +86,14 @@ export function ViewQuickMenu(props: {
                 key={v.id}
                 type="button"
                 role="menuitem"
+                tabIndex={-1}
+                aria-current={activeId === v.id || undefined}
                 className={activeId === v.id ? 'active' : ''}
                 title={v.title}
+                aria-label={`${v.label} · ${v.sub}`}
                 onClick={() => {
                   s.startPresetView(v.id);
-                  setOpen(false);
+                  close();
                 }}
               >
                 <span>{v.label}</span>
