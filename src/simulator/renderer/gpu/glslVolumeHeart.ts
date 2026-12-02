@@ -8,7 +8,7 @@
  */
 import { ROOT_EXCURSION } from '@/simulator/anatomy/heartFrame';
 import { ROOT_STJ_T, ROOT_ASC_T } from '@/simulator/anatomy/aorticValve';
-import { CT_PULMONARY_FRONT, CT_PULMONARY_RADII, CT_PULMONARY_STEP, CT_ROOT_RADII, MITRAL_SECTORS } from '@/simulator/anatomy/volumeHeart';
+import { CT_IVC_OSTIUM_FADE_CM, CT_IVC_OSTIUM_FOLLOW_CM, CT_PULMONARY_FRONT, CT_PULMONARY_RADII, CT_PULMONARY_STEP, CT_ROOT_RADII, MITRAL_SECTORS } from '@/simulator/anatomy/volumeHeart';
 
 export const GLSL_VOLUME_HEART = /* glsl */ `
 uniform highp usampler3D uVolLabel; // labels (R8UI)
@@ -324,8 +324,12 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
   int l = outside ? 0 : int(texelFetch(uVolLabel, c, 0).r);
   vec4 fld = outside ? vec4(0.0) : texelFetch(uVolField, c, 0);
   if (uVolApparatus == 1 && uVolIvcOffset.w > 0.0 && (l==0 || l==uVolFatLabel || l==4 || l==17 || l==24)) {
-    vec3 p=pH-uVolIvcOffset.xyz, b=vec3(IVC_BX,IVC_BY,IVC_BZ);
-    float d=min(sdCapsule(p,vec3(IVC_AX,IVC_AY,IVC_AZ),b,IVC_R),sdCapsule(p,b,b+vec3(IVC_HEPATIC_X,IVC_HEPATIC_Y,IVC_HEPATIC_Z),IVC_R));
+    vec3 p = pH - uVolIvcOffset.xyz;
+    vec3 a = vec3(IVC_AX, IVC_AY, IVC_AZ), b = vec3(IVC_BX, IVC_BY, IVC_BZ);
+    float station = dot(p - a, normalize(b - a));
+    float follow = 1.0 - volSmooth(${CT_IVC_OSTIUM_FOLLOW_CM}, ${CT_IVC_OSTIUM_FADE_CM}, station);
+    p += follow * (ref - pH);
+    float d = min(sdCapsule(p, a, b, IVC_R), sdCapsule(p, b, b + vec3(IVC_HEPATIC_X, IVC_HEPATIC_Y, IVC_HEPATIC_Z), IVC_R));
     if(classifyInferiorCava(p,d,s)) return true;
     if(l==17 || l==24) {s.sdf=0.12;return false;}
   }

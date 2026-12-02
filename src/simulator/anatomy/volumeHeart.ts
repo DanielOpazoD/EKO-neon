@@ -14,7 +14,7 @@
  * cusps are drawn over the CT's annulus (decision 373). Where the CT segmentation cut the great vessels they carry on as
  * the analytic heart's (decision 372).
  */
-import type { Vec3 } from '@/core/vec3';
+import { smoothstep, type Vec3 } from '@/core/vec3';
 import { atlasMarks } from './atlasFrame';
 import { anchorsCached } from './anchors';
 import { rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
@@ -160,6 +160,10 @@ export const CT_ROOT_RADII = [1.5, 2.25] as const;
 export const CT_PULMONARY_RADII = [1.55, 2.25] as const;
 export const CT_PULMONARY_STEP = [-1.75, -0.45, 0.8, 1.9] as const;
 export const CT_PULMONARY_FRONT = [-0.65, -0.15] as const;
+// Follow the atrial material only at the ostium. The respiratory measurement
+// zone begins farther down the cava, where the original pose and calibre apply.
+export const CT_IVC_OSTIUM_FOLLOW_CM = 0.15;
+export const CT_IVC_OSTIUM_FADE_CM = 0.65;
 /** Voxels of each atrium's cavity over which the radial scale that gives its volume is solved. */
 const ATRIAL_SAMPLES = 4000;
 
@@ -560,6 +564,11 @@ export function volumeHeart(
         ]
       : null;
   })();
+  const ivcAxis = unit([
+    anchors0.ivcB.x - anchors0.ivcA.x,
+    anchors0.ivcB.y - anchors0.ivcA.y,
+    anchors0.ivcB.z - anchors0.ivcA.z,
+  ]);
   const sliceOf = (z: number): number => Math.round(z / SLICE_CM);
   // first pass: the cavities' centres per slice (LV, RV) and per atrium, and the atrial roof
   const cnt = { lv: new Float64Array(nSlices), rv: new Float64Array(nSlices) };
@@ -1198,9 +1207,14 @@ export function volumeHeart(
         options.apparatus &&
         (l === 0 || l === FAT || l === 4 || l === 17 || l === 24)
       ) {
-        const x = hx - ivcOffset[0],
-          y = hy - ivcOffset[1],
-          z = hz - ivcOffset[2];
+        const px = hx - ivcOffset[0], py = hy - ivcOffset[1], pz = hz - ivcOffset[2];
+        const station = (px - anchors0.ivcA.x) * ivcAxis[0] +
+          (py - anchors0.ivcA.y) * ivcAxis[1] +
+          (pz - anchors0.ivcA.z) * ivcAxis[2];
+        const follow = 1 - smoothstep(CT_IVC_OSTIUM_FOLLOW_CM, CT_IVC_OSTIUM_FADE_CM, station);
+        const x = px + follow * (rx - hx),
+          y = py + follow * (ry - hy),
+          z = pz + follow * (rz - hz);
         const d = ivcDistance(anchors0, options.apparatus.ivcCollapse, x, y, z);
         if (classifyInferiorCava(anchors0, d, x, y, z, q)) return true;
         if (l === 17 || l === 24) {
