@@ -1,4 +1,5 @@
 {
+  "colorToCwTimeS": 3.65,
   "method": "Lectura visual independiente del borde denso en la tira nativa sin calipers. Velocidades en m/s a intervalos del 5 % del llenado del mismo latido. Los tramos de diástasis se incluyen en la integral. Lectura técnica del simulador.",
   "intervalPercent": 5,
   "readings": [
