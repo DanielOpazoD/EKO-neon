@@ -170,6 +170,7 @@ export interface AcquisitionSlice {
   setCineSpeed: (sp: 0.25 | 0.5 | 1) => void;
   jumpCinePhase: (target: 'ed' | 'es', frameId?: number, exact?: boolean) => void;
   setColor: (c: Partial<ColorSettings>) => void;
+  fitPresetColorBox: (angles: Pick<ColorSettings, 'boxThetaMinRad' | 'boxThetaMaxRad'>) => void;
   /** Re-frame the Color ROI box to the active view's anatomical preset and clear manual override. */
   resetColorBox: () => void;
   setSpectral: (s: Partial<SpectralSettings>) => void;

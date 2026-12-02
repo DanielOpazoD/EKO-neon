@@ -217,6 +217,8 @@ describe('the colour wall filter the learner asks for survives the changes of Ny
     // Manually resizing the box sets colorBoxCustom and survives toggling 2D -> Color
     get().setColor({ boxRMinCm: 3.0, boxRMaxCm: 9.0, boxThetaMinRad: -0.2, boxThetaMaxRad: 0.2 });
     assert.equal(get().colorBoxCustom, true);
+    get().fitPresetColorBox({ boxThetaMinRad: -0.6, boxThetaMaxRad: 0.35 });
+    assert.equal(get().color.boxThetaMinRad, -0.2);
     get().setModality('2d');
     get().setTargetView('a4c');
     get().setModality('color');
@@ -228,10 +230,23 @@ describe('the colour wall filter the learner asks for survives the changes of Ny
     assert.equal(get().color.boxRMaxCm, a4cBox.boxRMaxCm);
     assert.equal(get().colorBoxCustom, false);
 
+    const fit = { boxThetaMinRad: -0.52, boxThetaMaxRad: 0.3 };
+    const scale = get().color.scaleMps;
+    get().setUi({ reviewMode: true });
+    get().fitPresetColorBox(fit);
+    assert.equal(get().color.boxThetaMinRad, a4cBox.boxThetaMinRad);
+    get().setUi({ reviewMode: false });
+    get().fitPresetColorBox(fit);
+    assert.equal(get().color.boxThetaMinRad, fit.boxThetaMinRad);
+    assert.equal(get().colorBoxCustom, false);
+    assert.equal(get().color.scaleMps, scale);
+
     // Exam mode never auto-frames the Color box to a view
     get().setMode('exam', 'normal-excellent-window');
     get().setColor({ boxRMinCm: 4.5, boxRMaxCm: 10.5 });
     get().resetColorBox();
     assert.equal(get().color.boxRMaxCm, DEFAULT_COLOR.boxRMaxCm, 'Exam mode reset uses neutral DEFAULT_COLOR');
+    get().fitPresetColorBox(fit);
+    assert.notEqual(get().color.boxThetaMinRad, fit.boxThetaMinRad);
   });
 });

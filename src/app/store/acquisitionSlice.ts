@@ -184,6 +184,11 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
         ...(touchesBox ? { colorBoxCustom: true } : {}),
       });
     }),
+  fitPresetColorBox: (angles) =>
+    set((s) => {
+      if (s.modality !== 'color' || s.colorBoxCustom || s.frozen || s.presetAnim || s.mode === 'exam' || s.ui.reviewMode) return s;
+      return { color: { ...s.color, ...angles } };
+    }),
   resetColorBox: () =>
     set((s) => {
       const viewId =

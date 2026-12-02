@@ -6,6 +6,11 @@ import { tintGrayByte, type TintMapId } from '@/simulator/renderer/postprocess/t
 export const boxEdges = ['distal', 'proximal', 'minAngle', 'maxAngle'] as const;
 export type BoxEdge = (typeof boxEdges)[number];
 type Raster = Pick<ImageData, 'data' | 'width' | 'height'>;
+type Angles = Pick<ColorBoxBounds, 'boxThetaMinRad' | 'boxThetaMaxRad'>;
+export interface ColorBoxSample {
+  edges: number;
+  angles: Angles | null;
+}
 
 // For a tinted grayscale pixel, green determines the expected red and blue.
 const reference = new Map<TintMapId, Uint8Array>();
@@ -29,12 +34,12 @@ function background(tint: TintMapId) {
 
 /** Connected visible colour reaching a box edge from at least 3.5 mm inside.
  * Samples the image before annotations, independently of case, diagnosis and flow direction. */
-export function visibleBoxContacts(
+export function readColorBoxRaster(
   image: Raster,
   sector: SectorMapping,
   box: ColorBoxBounds,
   tint: TintMapId = 'gray',
-): number {
+): ColorBoxSample {
   const colors = background(tint);
   const { boxRMinCm: r0, boxRMaxCm: r1, boxThetaMinRad: t0, boxThetaMaxRad: t1 } = box;
   const scaleX = image.width / sector.width,
@@ -75,7 +80,65 @@ export function visibleBoxContacts(
       }
     }
   }
-  return found;
+  // Locate the first visible blood signal from either side. A reserve around these sampled
+  // bearings protects narrow streams between rays and echoes moving through the beat.
+  const columns = Math.max(2, Math.ceil((t1 - t0) / 0.018));
+  const bearing = (i: number) => t0 + ((t1 - t0) * i) / columns;
+  function occupied(i: number) {
+    const theta = bearing(i);
+    for (let r = r0 + 0.06; r < r1; r += 0.12) if (isColor(r, theta)) return true;
+    return false;
+  }
+  let left = 0;
+  while (left <= columns && !occupied(left)) left++;
+  if (left > columns) return { edges: found, angles: null };
+  let right = columns;
+  while (right > left && !occupied(right)) right--;
+  return { edges: found, angles: { boxThetaMinRad: bearing(left), boxThetaMaxRad: bearing(right) } };
+}
+
+export function visibleBoxContacts(image: Raster, sector: SectorMapping, box: ColorBoxBounds, tint: TintMapId = 'gray'): number {
+  return readColorBoxRaster(image, sector, box, tint).edges;
+}
+
+/** An angular fit from actual colour throughout the beat. Keep all previously observed bearings
+ * in this plane, use vacant space opposite a clipped side, and widen when both sides carry flow. */
+export class LateralColorFraming {
+  private plane = '';
+  private left = Infinity;
+  private right = -Infinity;
+  private box = '';
+  private since = 0;
+  private lastTime = -Infinity;
+
+  observe(plane: string, time: number, rr: number, sample: ColorBoxSample, edges: number,
+    box: Angles, sectorRad: number): Angles | null {
+    if (plane !== this.plane || time < this.lastTime) {
+      this.plane = plane;
+      this.box = '';
+      this.left = Infinity;
+      this.right = -Infinity;
+    }
+    this.lastTime = time;
+    const { boxThetaMinRad: lo, boxThetaMaxRad: hi } = box;
+    const window = `${lo}|${hi}`;
+    if (window !== this.box) {
+      this.box = window;
+      this.since = time;
+    }
+    if (sample.angles) {
+      this.left = Math.min(this.left, sample.angles.boxThetaMinRad);
+      this.right = Math.max(this.right, sample.angles.boxThetaMaxRad);
+    }
+    if (!(edges & 12) || this.right < this.left || time - this.since < rr) return null;
+    const half = sectorRad / 2, width = hi - lo;
+    let min = edges & 4 ? Math.max(-half, lo - 0.18) : lo;
+    let max = edges & 8 ? Math.min(half, hi + 0.18) : hi;
+    if (!(edges & 8)) max = Math.min(hi, Math.max(min + width, this.right + 0.06));
+    if (!(edges & 4)) min = Math.max(lo, Math.min(max - width, this.left - 0.06));
+    if (Math.max(lo - min, max - hi) < 0.015) return null;
+    return { boxThetaMinRad: min, boxThetaMaxRad: max };
+  }
 }
 
 /** The same edge must be seen in two distinct colour acquisitions within two beats.
@@ -154,8 +217,8 @@ export function colorContactReader() {
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return 0;
+    if (!ctx) return { edges: 0, angles: null };
     ctx.drawImage(source, sector.x, sector.y, sector.width, sector.height, 0, 0, w, h);
-    return visibleBoxContacts(ctx.getImageData(0, 0, w, h), sector, box, tint);
+    return readColorBoxRaster(ctx.getImageData(0, 0, w, h), sector, box, tint);
   };
 }

@@ -7,13 +7,14 @@ import {
   patientKey,
   probeKey,
 } from '@/simulator/core/acquisitionKeys';
-import { colorContactReader, ColorBoxMonitor, expandedColorBox } from './colorBoxFeedback';
+import { colorContactReader, ColorBoxMonitor, expandedColorBox, LateralColorFraming } from './colorBoxFeedback';
+import type { ColorBoxSample } from './colorBoxFeedback';
 
 type Controls = Pick<
   FrameAcquisition,
   'caseId' | 'sessionEpoch' | 'anatomy' | 'probe' | 'patient' | 'settings' | 'color'
 >;
-function acquisitionKey(s: Controls) {
+function acquisitionKey(s: Controls, ignoreAngularBox = false) {
   return [
     s.caseId,
     s.sessionEpoch,
@@ -21,18 +22,19 @@ function acquisitionKey(s: Controls) {
     probeKey(s.probe),
     patientKey(s.patient),
     acquisitionSettingsKey(s.settings),
-    colorAcquisitionKey(s.color),
+    colorAcquisitionKey(ignoreAngularBox ? { ...s.color, boxThetaMinRad: 0, boxThetaMaxRad: 0 } : s.color),
     s.color.palette,
     s.color.showVariance,
   ].join('|');
 }
-type Notice = { key: string; edges: number; sector: SimOutput['sector'] };
+type Notice = { key: string; edges: number; sector: SimOutput['sector']; fit: ColorBoxSample['angles'] };
 
 export function useColorBoxFeedback() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const current = useRef<Notice | null>(null);
   const reader = useRef<ReturnType<typeof colorContactReader> | null>(null);
   const monitor = useRef<ColorBoxMonitor | null>(null);
+  const framing = useRef<LateralColorFraming | null>(null);
   const still = useRef('');
   const inspect = useCallback((canvas: HTMLCanvasElement, frame: SimOutput) => {
     const s = useSimStore.getState(),
@@ -50,26 +52,42 @@ export function useColorBoxFeedback() {
       const key = acquisitionKey(a);
       if (key === acquisitionKey(s)) {
         reader.current ??= colorContactReader();
-        const read = () => reader.current!(canvas, frame.sector, a.color, a.settings.tintMap);
         let edges = 0;
+        let fit: ColorBoxSample['angles'] = null;
         if (frame.frozen) {
           const id = key + '|' + frame.frameId;
           if (still.current === id) return;
           still.current = id;
           monitor.current = null;
-          edges = read();
+          framing.current = null;
+          edges = reader.current(canvas, frame.sector, a.color, a.settings.tintMap).edges;
         } else {
           still.current = '';
           monitor.current ??= new ColorBoxMonitor();
-          edges = monitor.current.observe(key, a.colorTimeS, frame.rrS, read);
+          let sample: ColorBoxSample | undefined;
+          edges = monitor.current.observe(key, a.colorTimeS, frame.rrS, () => {
+            sample = reader.current!(canvas, frame.sector, a.color, a.settings.tintMap);
+            return sample.edges;
+          });
+          if (!sample) return;
+          framing.current ??= new LateralColorFraming();
+          fit = framing.current.observe(acquisitionKey(a, true), a.colorTimeS, frame.rrS, sample, edges, a.color, frame.sector.sectorRad);
+          if (fit && !s.colorBoxCustom && !s.presetAnim && !s.ui.reviewMode &&
+              (s.targetViewId === 'plax' || frame.view?.bestViewId === 'plax')) {
+            s.fitPresetColorBox(fit);
+            edges = 0;
+          }
         }
-        if (edges) next = { key, edges, sector: frame.sector };
+        if (edges) next = { key, edges, sector: frame.sector, fit };
       }
     } else {
       monitor.current = null;
+      framing.current = null;
       still.current = '';
     }
-    if (current.current?.edges !== next?.edges || current.current?.key !== next?.key) {
+    if (current.current?.edges !== next?.edges || current.current?.key !== next?.key ||
+        current.current?.fit?.boxThetaMinRad !== next?.fit?.boxThetaMinRad ||
+        current.current?.fit?.boxThetaMaxRad !== next?.fit?.boxThetaMaxRad) {
       current.current = next;
       setNotice(next);
     }
@@ -86,7 +104,8 @@ export function ColorBoxNotice({ notice }: { notice: Notice }) {
   if (!visible) return null;
   const s = useSimStore.getState();
   const shownEdges = notice.edges & 1 || notice.edges & 2 || notice.edges;
-  const change = expandedColorBox(shownEdges, s.color, notice.sector, s.settings.frequencyMHz);
+  const fit = !(shownEdges & 3) && notice.fit;
+  const change = fit || expandedColorBox(shownEdges, s.color, notice.sector, s.settings.frequencyMHz);
   const edge = notice.edges & 1 ? 'profundo' : notice.edges & 2 ? 'cercano' : 'lateral';
   function expand() {
     const now = useSimStore.getState();
@@ -100,7 +119,7 @@ export function ColorBoxNotice({ notice }: { notice: Notice }) {
       <span role="status">El flujo llega al borde {edge} de la caja.</span>
       {change ? (
         <button type="button" onClick={expand}>
-          {frozen ? 'Ampliar en directo' : 'Ampliar caja'}
+          {frozen ? 'Ampliar en directo' : fit ? 'Reencuadrar caja' : 'Ampliar caja'}
         </button>
       ) : (
         <small>Recoloca la caja para mantener la escala.</small>
