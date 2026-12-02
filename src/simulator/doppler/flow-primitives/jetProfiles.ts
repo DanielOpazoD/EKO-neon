@@ -78,7 +78,7 @@ function logisticFall(rho: number, rHalf: number, w: number): number {
  * 240): a round turbulent jet decays as U_c/U_J = B/(x/d) with B = 5.8 (Pope, Turbulent Flows, 2000, eq. 5.6, on the
  * measurements of Hussein, Capp & George 1994), so it keeps its speed over its first B·d.
  */
-const JET_DECAY_B = 5.8;
+export const JET_DECAY_B = 5.8;
 export function freeJetCentreline(x: number, dCm: number): number {
   return x <= JET_DECAY_B * dCm ? 1 : (JET_DECAY_B * dCm) / x;
 }

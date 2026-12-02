@@ -17,6 +17,7 @@ import {
   convergenceWeight,
   fadeOut,
   FAST_JET_SHEAR,
+  JET_DECAY_B,
   freeJetCentreline,
   jetProfile,
   jetReach,
@@ -594,20 +595,32 @@ export function sampleRegurgitantJets(
         // along the anterior mitral leaflet toward the LV inflow while keeping orifice alignment exact.
         const amlBend = 0.11 * smoothstep(0.35, 2.2, along);
         const shiftY = -amlBend * Math.max(0, along - 0.35);
-        const qx = dx - ax.x * t,
-          qy = dy - ax.y * t - shiftY,
-          qz = dz - ax.z * t;
+        // Bend within the transverse plane. Subtracting a world-y shift directly
+        // also shifts the evaluation plane along an oblique valve axis.
+        const bendX = -ax.x * ax.y, bendY = 1 - ax.y * ax.y, bendZ = -ax.z * ax.y;
+        const qx = dx - ax.x * t - bendX * shiftY,
+          qy = dy - ax.y * t - bendY * shiftY,
+          qz = dz - ax.z * t - bendZ * shiftY;
         const rho = Math.sqrt(qx * qx + qy * qy + qz * qz);
+        // The core and entrained layer carry the same integrated axial momentum when
+        // measured separately. Transfer momentum between them as the potential core decays.
         const expandAlong = Math.max(0, along - 0.35);
+        const neckHalf = 0.84 * rVc;
         const spreadSlope = 0.3 * (1 - 0.05 * Math.min(4, expandAlong));
         const rHalf = 0.84 * (rVc + expandAlong * spreadSlope);
-        if (rho < jetReach(rHalf, expandAlong, FAST_JET_SHEAR)) {
-          const prof = jetProfile(rho, rHalf, expandAlong, FAST_JET_SHEAR);
-          const decay = freeJetCentreline(along, 2 * rVc) * fadeOut(along, 4.3, 5.9);
-          const v = vj * prof * decay;
-          const vxRaw = -ax.x;
-          const vyRaw = -ax.y - amlBend;
-          const vzRaw = -ax.z;
+        const velocityRatio = neckHalf / rHalf;
+        const neckRho = rho * velocityRatio;
+        if (neckRho < jetReach(neckHalf, 0, FAST_JET_SHEAR)) {
+          const core = jetProfile(rho, neckHalf, 0, FAST_JET_SHEAR);
+          const mixed = velocityRatio * jetProfile(neckRho, neckHalf, 0, FAST_JET_SHEAR);
+          const mixing = smoothstep(2 * rVc, JET_DECAY_B * 2 * rVc, expandAlong);
+          const v = vj * Math.sqrt((1 - mixing) * core * core + mixing * mixed * mixed)
+            * fadeOut(along, 4.3, 5.9);
+          if (v <= 0) return;
+          const ambientSpeed2 = out.vx * out.vx + out.vy * out.vy + out.vz * out.vz;
+          const vxRaw = -ax.x - amlBend * bendX;
+          const vyRaw = -ax.y - amlBend * bendY;
+          const vzRaw = -ax.z - amlBend * bendZ;
           const vLen = Math.hypot(vxRaw, vyRaw, vzRaw) || 1;
           if (ray)
             ray.aorticRegurgitation =
@@ -617,10 +630,10 @@ export function sampleRegurgitantJets(
           out.vz += (vzRaw / vLen) * v;
           const neckBlend = smoothstep(0.15, 0.7, along);
           const baseTurb = (p.turbulence['ar-jet'] ?? 0.38) * (0.35 + 0.65 * neckBlend);
-          out.dispersion = Math.max(
-            out.dispersion,
-            baseTurb + 0.22 * neckBlend * Math.min(1, rho / Math.max(0.08, rHalf / 0.84)),
-          );
+          const jetDispersion = baseTurb + 0.22 * neckBlend * Math.min(1, rho / Math.max(0.08, rHalf / 0.84));
+          // A vanishing jet cannot broaden the spectrum of an unrelated crossing stream.
+          const velocityShare = ambientSpeed2 > 0 ? v / Math.sqrt(v * v + ambientSpeed2) : 1;
+          out.dispersion = Math.max(out.dispersion, jetDispersion * velocityShare);
           out.present = 1;
         }
       } else if (along < 0 && allowArPisa) {
