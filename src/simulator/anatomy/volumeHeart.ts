@@ -14,6 +14,7 @@
  * cusps are drawn over the CT's annulus (decision 373). Where the CT segmentation cut the great vessels they carry on as
  * the analytic heart's (decision 372).
  */
+import type { Vec3 } from '@/core/vec3';
 import { atlasMarks } from './atlasFrame';
 import { anchorsCached } from './anchors';
 import { rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
@@ -264,6 +265,8 @@ export interface VolumeHeart {
   /** Signed axial and radial distances to the segmented aortic hinge in the displayed frame (cm).
    * The returned transform is shared by all samples acquired at one cardiac pose. */
   lvotSection(pose: HeartPose): ((x:number,y:number,z:number) => { axialCm:number; radialCm:number; radiusCm:number }) | null;
+  /** Centre and outward axis of the imaged aortic cusp tips in the moving CT, in heart coordinates. */
+  aorticTipFrame(pose: HeartPose, tipHeightCm: number): { centre: Vec3; axis: Vec3 } | null;
   /** The volume's label at a heart-frame point (cm), the groove fat as 254; −1 beyond the grid. */
   labelAt(hx: number, hy: number, hz: number): number;
   /** cm of the model per mm of the mesh. */
@@ -1042,19 +1045,13 @@ export function volumeHeart(
       o[c] = F.origin[c]! + a.x * F.ex[c]! + a.y * F.ey[c]! + a.z * F.ez[c]!;
   };
 
-  const lvotSections = new WeakMap<HeartPose, NonNullable<ReturnType<VolumeHeart['lvotSection']>>>();
-  const lvotSection: VolumeHeart['lvotSection'] = (pose) => {
-    if (!aorticPlane) return null;
-    const cached = lvotSections.get(pose);
-    if (cached) return cached;
+  // Invert the material map of this pose at a landmark measured in the reference CT.
+  const displayedPoints = (pose: HeartPose) => {
     const back = toReference(pose, endDiastole);
     const local: V3 = [0, 0, 0],
       hp: V3 = [0, 0, 0];
     const ref: ReferencePoint = { x: 0, y: 0, z: 0, twist: 0 };
-    const { centre, axis, radius } = aorticPlane;
-    // Invert the renderer's material map on three points of the CT hinge. They
-    // define the annular plane in the displayed frame, where PW distances are in cm.
-    const current = (target: V3): V3 | null => {
+    return (target: V3): V3 | null => {
       const p: V3 = [...target];
       for (let k = 0; k < 32; k++) {
         toAnat(...p, local);
@@ -1070,6 +1067,15 @@ export function volumeHeart(
       }
       return null;
     };
+  };
+
+  const lvotSections = new WeakMap<HeartPose, NonNullable<ReturnType<VolumeHeart['lvotSection']>>>();
+  const lvotSection: VolumeHeart['lvotSection'] = (pose) => {
+    if (!aorticPlane) return null;
+    const cached = lvotSections.get(pose);
+    if (cached) return cached;
+    const { centre, axis, radius } = aorticPlane;
+    const current = displayedPoints(pose);
     const tangent = unit(cross(axis, Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0]));
     const across = cross(axis, tangent);
     const ringPoint = (u: V3): V3 => [
@@ -1421,6 +1427,23 @@ export function volumeHeart(
       rootRadiusAt(pose.valves.root, 0, 0),
     );
   };
+  const aorticTipFrame: VolumeHeart['aorticTipFrame'] = (pose, tipHeightCm) => {
+    const warp = aorticWarp(pose);
+    if (!warp) return null;
+    const { centre, axis, m } = warp;
+    const scale = Math.hypot(m[0]!, m[1]!, m[2]!);
+    if (!(scale > 0)) return null;
+    const current = displayedPoints(pose);
+    // The cusp classifier subtracts swingX after applying the CT-to-valve similarity.
+    // Undo the corresponding translation and uniform scale on the native root axis.
+    const at = (t: number) => current([0, 1, 2].map(i =>
+      centre[i]! + axis[i]! * t / scale + m[i]! * pose.swingX / (scale * scale),
+    ) as V3);
+    const tip = at(tipHeightCm), below = at(tipHeightCm - 0.35);
+    if (!tip || !below) return null;
+    const dir = unit([tip[0] - below[0], tip[1] - below[1], tip[2] - below[2]]);
+    return { centre: { x: tip[0], y: tip[1], z: tip[2] }, axis: { x: dir[0], y: dir[1], z: dir[2] } };
+  };
   const pulmonaryWarp = (pose: HeartPose): AorticWarp | null => {
     if (!pulmonaryPlane) return null;
     const A = anchorsCached(heart);
@@ -1551,6 +1574,7 @@ export function volumeHeart(
     ivcOffset,
     crux,
     aorticWarp,
+    aorticTipFrame,
     pulmonaryWarp,
     mitralWarp,
     mitralImagingPoint,

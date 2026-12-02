@@ -3,6 +3,7 @@ import type { BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
 import { sampleTable } from '@/simulator/cardiac-cycle/cycleModel';
 import { smoothstep, type Vec3 } from '@/core/vec3';
 import { mitralFreeEdge } from '@/simulator/anatomy/mitralValve';
+import { aorticCuspTip } from '@/simulator/anatomy/aorticValve';
 import { atrialScale } from '@/simulator/anatomy/classify/atria';
 import {
   FLOW_MASK_ALL,
@@ -412,6 +413,33 @@ export function mitralRegurgitantOrigin(p: FlowFieldParams, hp: HeartPose): Vec3
   return point;
 }
 
+interface AorticFlowFrame {
+  centre: Vec3;
+  axis: Vec3;
+}
+const aorticTips = new WeakMap<HeartPose, { flow: FlowFieldParams; frame: AorticFlowFrame | null }>();
+
+/** The free margins bound the residual orifice. The flow sampler uses unswung coordinates. */
+function aorticRegurgitantFrame(flow: FlowFieldParams, pose: HeartPose): AorticFlowFrame | null {
+  const cached = aorticTips.get(pose);
+  if (cached?.flow === flow) return cached.frame;
+  const t = aorticCuspTip(pose.valves.aortic, pose.valves.root, 0).t;
+  let frame: AorticFlowFrame | null;
+  if (flow.anatomy?.aorticTipFrame) {
+    const native = flow.anatomy.aorticTipFrame(pose, t);
+    frame = native && { centre: { ...native.centre, x: native.centre.x - pose.swingX }, axis: native.axis };
+  } else {
+    const axis = flow.avAxis;
+    frame = { axis, centre: {
+      x: flow.avCenter.x + t * axis.x,
+      y: flow.avCenter.y + t * axis.y,
+      z: flow.avCenter.z + ROOT_EXCURSION * pose.zAnn + t * axis.z,
+    } };
+  }
+  aorticTips.set(pose, { flow, frame });
+  return frame;
+}
+
 /** Regurgitant jets (MR in systole into the LA, AR in diastole into the LV) with proximal flow convergence (PISA). */
 export function sampleRegurgitantJets(
   p: FlowFieldParams,
@@ -425,7 +453,6 @@ export function sampleRegurgitantJets(
   mask = FLOW_MASK_ALL,
   ray?: DiastolicRay,
 ): void {
-  const zAnn = hp.zAnn;
   // ---- MR jet (vena contracta neck + 3D eccentric Coanda LA jet + hemispheric LV PISA) ----
   const allowMrJet = (mask & FLOW_MASK_MR_JET) !== 0;
   const allowMrPisa = (mask & FLOW_MASK_MR_PISA) !== 0;
@@ -554,11 +581,12 @@ export function sampleRegurgitantJets(
       const vj = q / p.arEroCm2 / 100;
       const rVc = Math.sqrt(p.arEroCm2 / Math.PI);
       const r0 = rVc * 1.1;
-      const ax = p.avAxis;
-      const cz = p.avCenter.z + zAnn * ROOT_EXCURSION;
-      const dx = x - p.avCenter.x,
-        dy = y - p.avCenter.y,
-        dz = z - cz;
+      const frame = aorticRegurgitantFrame(p, hp);
+      if (!frame) return;
+      const ax = frame.axis;
+      const dx = x - frame.centre.x,
+        dy = y - frame.centre.y,
+        dz = z - frame.centre.z;
       const t = dx * ax.x + dy * ax.y + dz * ax.z; // along the root axis (negative = into the LV)
       const along = -t;
       if (along >= 0 && allowArJet && along < 6) {

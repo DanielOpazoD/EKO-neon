@@ -97,7 +97,7 @@ export {
  * radial profiles, spreading and turbulence; regurgitant jets exist only when the case defines them.
  */
 export interface FlowFieldParams {
-  anatomy?: Pick<VolumeHeart, 'mitralImagingPoint' | 'ivcOffset'> & Partial<Pick<VolumeHeart, 'classifier' | 'leftAtrialCentre' | 'lvotSection'>>;
+  anatomy?: Pick<VolumeHeart, 'mitralImagingPoint' | 'ivcOffset'> & Partial<Pick<VolumeHeart, 'classifier' | 'leftAtrialCentre' | 'lvotSection' | 'aorticTipFrame'>>;
   /** The blood boundary of the anatomy displayed at this phase, in unswung flow coordinates. */
   atrialBloodAt?: (pose: HeartPose) => (x: number, y: number, z: number) => boolean;
   /** Snapshot belonging to the same immutable beat as the other derived flow parameters. */
@@ -241,8 +241,9 @@ STRUCTURE_FLOW_MASK[Structure.LvCavity] =
 STRUCTURE_FLOW_MASK[Structure.Lvot] =
   FLOW_MASK_MITRAL_IN | FLOW_MASK_LVOT_AV | FLOW_MASK_MR_PISA | FLOW_MASK_AR_JET;
 // Aortic root & arterial tree
+// The receiving side of the cusp tips includes sinus blood above the basal ring.
 STRUCTURE_FLOW_MASK[Structure.AorticRoot] =
-  FLOW_MASK_AORTA_NET | FLOW_MASK_LVOT_AV | FLOW_MASK_AR_PISA;
+  FLOW_MASK_AORTA_NET | FLOW_MASK_LVOT_AV | FLOW_MASK_AR_PISA | FLOW_MASK_AR_JET;
 STRUCTURE_FLOW_MASK[Structure.AscendingAorta] =
   FLOW_MASK_AORTA_NET | FLOW_MASK_LVOT_AV | FLOW_MASK_AR_PISA;
 STRUCTURE_FLOW_MASK[Structure.AorticArch] = FLOW_MASK_AORTA_NET;
@@ -333,6 +334,10 @@ export function sampleFlow(
     out.vz = AORTA_TMP.vz;
     out.dispersion = AORTA_TMP.dispersion;
     out.present = AORTA_TMP.present;
+    // The network supplies bulk runoff. Resolve local regurgitant flow when the
+    // sampled part of the root also contains the leaking valve.
+    if (p.arEroCm2 > 0 && qao <= 1 && (mask & FLOW_MASK_AR_PISA) !== 0)
+      sampleRegurgitantJets(p, tables, hp, phase, x, y, z, out, mask & (FLOW_MASK_AR_JET | FLOW_MASK_AR_PISA), ray);
     return;
   }
 

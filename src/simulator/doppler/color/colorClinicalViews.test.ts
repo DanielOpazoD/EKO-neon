@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadCaseById } from '@/cases';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
-import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
+import { aorticCuspTip } from '@/simulator/anatomy/aorticValve';
+import { ROOT_EXCURSION, torsoToHeart } from '@/simulator/anatomy/heartFrame';
 import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { Structure, Tissue } from '@/simulator/anatomy/tissue';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
@@ -40,6 +41,9 @@ interface StructureFlowSummary {
   maxSpeed: number;
   maxAbsAxial: number;
   meanSignedAxial: number;
+  upstreamSamples: number;
+  upstreamFillPct: number;
+  upstreamMaxDisp: number;
   maxDisp: number;
 }
 
@@ -115,10 +119,14 @@ function auditSlice(
       maxSpeed: number;
       maxAbsAxial: number;
       sumSignedAxial: number;
+      upstreamSamples: number;
+      upstreamFlow: number;
+      upstreamMaxDisp: number;
       maxDisp: number;
     }
   >();
 
+  const tipHeight = aorticCuspTip(hp.valves.aortic, hp.valves.root, 0).t;
   for (let li = 0; li < SPEC.lines; li++) {
     const theta = -0.5 * SPEC.sectorRad + ((li + 0.5) / SPEC.lines) * SPEC.sectorRad;
     const ct = Math.cos(theta);
@@ -164,11 +172,22 @@ function auditSlice(
           maxSpeed: 0,
           maxAbsAxial: 0,
           sumSignedAxial: 0,
+          upstreamSamples: 0, upstreamFlow: 0, upstreamMaxDisp: 0,
           maxDisp: 0,
         };
         acc.set(st, entry);
       }
       entry.samples++;
+      if (st === Structure.AorticRoot) {
+        const t = (oh.x + dhx * r - hp.swingX - flow.avCenter.x) * flow.avAxis.x +
+          (oh.y + dhy * r - flow.avCenter.y) * flow.avAxis.y +
+          (oh.z + dhz * r - hp.zAnn * ROOT_EXCURSION - flow.avCenter.z) * flow.avAxis.z;
+        if (t > tipHeight) {
+          entry.upstreamSamples++;
+          if (fs.present && speed >= 0.05) entry.upstreamFlow++;
+          entry.upstreamMaxDisp = Math.max(entry.upstreamMaxDisp, fs.dispersion);
+        }
+      }
       if (inBox) entry.inBoxSamples++;
       if (fs.present && speed >= 0.05) {
         entry.flowSamples++;
@@ -190,6 +209,8 @@ function auditSlice(
       inBoxPct: (100 * e.inBoxSamples) / Math.max(1, e.samples),
       maxSpeed: e.maxSpeed,
       maxAbsAxial: e.maxAbsAxial,
+      upstreamSamples: e.upstreamSamples, upstreamMaxDisp: e.upstreamMaxDisp,
+      upstreamFillPct: 100 * e.upstreamFlow / Math.max(1, e.upstreamSamples),
       meanSignedAxial: e.flowSamples > 0 ? e.sumSignedAxial / e.flowSamples : 0,
       maxDisp: e.maxDisp,
     });
@@ -406,7 +427,7 @@ test('view-level Color fidelity: severe chronic AR diastolic LVOT jet, aortic PI
       `Expected diastolic AR jet extending into ${viewId} LvCavity, got ${JSON.stringify(lv)}`,
     );
     assert.ok(
-      root.fillPct >= 30 && root.maxDisp <= 0.12,
+      root.fillPct >= 30 && root.upstreamSamples > 0 && root.upstreamFillPct >= 30 && root.upstreamMaxDisp <= 0.12,
       `Expected laminar aortic-side AR PISA in ${viewId} AorticRoot, got ${JSON.stringify(root)}`,
     );
     assert.ok(la.maxDisp <= 0.15, `AR jet must not bleed into ${viewId} LaCavity (d=${la.maxDisp.toFixed(2)})`);
