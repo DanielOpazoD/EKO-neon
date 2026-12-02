@@ -532,6 +532,20 @@ function leafletDistance(
   return b;
 }
 
+/** Degenerative calcium extends from the annulus into the leaflet base, predominantly posteriorly. */
+export function mitralLeafletCalcium(
+  amount: number,
+  fraction: number,
+  leaflet: number,
+  basal: number,
+): number {
+  if (basal <= 0.5) return amount * (0.45 + 0.55 * fraction);
+  const fade = Math.max(0, Math.min(1, (fraction - 0.10) / 0.67));
+  const basalWeight = 1 - fade * fade * (3 - 2 * fade);
+  const posteriorWeight = 0.55 + 0.45 * leaflet;
+  return amount * posteriorWeight * (0.12 + 0.88 * basalWeight);
+}
+
 /**
  * Half thickness (cm) of a mitral leaflet at profile fraction `frac` (0 hinge → 1 free edge) and fan edge weight `w`:
  * subtle basal annular wedge (`frac < 0.16`), delicate mid-leaflet clear zone, and thickened distal rough/coaptation

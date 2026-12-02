@@ -4,7 +4,7 @@ import { Structure, Tissue } from '../tissue';
 import { sdCapsule, sdSegmentChain, sdTorusZ, type ChainHit } from '../sdf';
 import { fastAtan2 } from '@/core/noise';
 import { aorticContactBand, aorticCuspDistance, aorticHit, cuspCalciumPatch, AV_COAPT_HALF } from '../aorticValve';
-import { mitralAnnulusDistance, mitralDistance, mitralHit } from '../mitralValve';
+import { mitralAnnulusDistance, mitralDistance, mitralHit, mitralLeafletCalcium } from '../mitralValve';
 import { TWO_PI, skirtDistance, skirtHit, skirtOffset, skirtWarpScale } from '../valveSkirt';
 import { setSample, type ClassifyCtx } from './context';
 
@@ -38,9 +38,11 @@ export function classifyValves(c: ClassifyCtx): boolean {
     const t = mitralDistance(x, y, z, V.mitral);
     if (mitralHit.d < t) {
       const mv = V.mitral;
+      const mitral = m.anatomy.mitral;
       const scale = A.mvR / mv.R;
       const length = mitralHit.leaflet === 0
-        ? m.anatomy.mitral.anteriorLeafletLengthCm : m.anatomy.mitral.posteriorLeafletLengthCm;
+        ? mitral.anteriorLeafletLengthCm : mitral.posteriorLeafletLengthCm;
+      const basal = Number(mitral.calcificationPattern === 'degenerative-basal');
       setSample(
         out,
         Tissue.Valve,
@@ -51,7 +53,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
         A.mvCenter.x + (x - mv.cx - mitralHit.insetX) * scale,
         A.mvCenter.y + (y - mv.cy - mitralHit.insetY) * scale,
         length * mitralHit.frac,
-        m.anatomy.mitral.calcification * (0.45 + 0.55 * mitralHit.frac),
+        mitralLeafletCalcium(mitral.calcification, mitralHit.frac, mitralHit.leaflet, basal),
         mitralHit.leaflet === 0 ? Structure.MitralAnterior : Structure.MitralPosterior,
       );
       return true;

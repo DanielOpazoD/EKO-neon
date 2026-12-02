@@ -67,6 +67,7 @@ export const AnatomySchema = z.object({
     posteriorLeafletLengthCm: z.number().min(0.8).max(2.5),
     maxOpeningDeg: z.number().min(10).max(85),
     calcification: unit01.default(0),
+    calcificationPattern: z.enum(['distal', 'degenerative-basal']).default('distal'),
     thickeningCm: z.number().min(0.05).max(0.5).default(0.1),
     samSeverity: unit01.default(0),
     /** Leaflet body displacement beyond the annulus into the LA in systole (prolapse), 0 = none. */
