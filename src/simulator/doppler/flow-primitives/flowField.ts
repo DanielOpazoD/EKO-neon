@@ -307,6 +307,7 @@ export function sampleFlow(
   out.vy = 0;
   out.vz = 0;
   out.dispersion = 0;
+  out.mixingWidthMps = 0;
   out.present = 0;
   const mask = flowMaskForStructure(structure);
   const aortaEnabled = p.enabled['lvot'] !== false || p.enabled['aortic-valve'] !== false;

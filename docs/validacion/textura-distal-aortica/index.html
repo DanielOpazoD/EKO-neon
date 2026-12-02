@@ -1,0 +1,38 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>El mosaico distal de la insuficiencia aórtica</title><style>*{box-sizing:border-box}body{margin:0;background:#0b141c;color:#eff4f7;font:16px/1.58 system-ui,sans-serif}main{width:min(100%,1070px);margin:0 auto;padding:1.4rem clamp(1rem,3.8vw,3.5rem) 4rem}nav{display:flex;gap:1.2rem;flex-wrap:wrap}h1,h2{line-height:1.16;text-wrap:balance}h1{font-size:clamp(2rem,4.6vw,3rem);margin:2.1rem 0 .6rem}h2{margin:2.25rem 0 .6rem;font-size:clamp(1.35rem,3vw,1.8rem)}p{max-width:84ch}video{width:100%;display:block;background:#050709;margin:.8rem 0 .35rem;border-radius:6px}a{color:#8bdcf4;text-underline-offset:.16em}details{border-block-end:1px solid #354553;padding:.7rem 0}summary{cursor:pointer;font-weight:600}.table{overflow:auto}table{border-collapse:collapse;min-width:560px}td,th{padding:.38rem .75rem;border-bottom:1px solid #354553;text-align:left;font-variant-numeric:tabular-nums}small{color:#becad3}</style></head><body><main>
+<nav aria-label="Navegación"><a href="../">Simulador</a><a href="../color-encuadre/">Comparación anterior</a></nav>
+<h1>El mosaico distal de la insuficiencia aórtica</h1>
+<p>PLAX de Rodero. Sigue el color desde la válvula hasta la punta del chorro durante dos latidos en cada posición. La referencia que elegiste está a la izquierda, la versión de cola azul en el centro y la corrección a la derecha.</p>
+<video aria-label="Insuficiencia aórtica severa en Rodero, tres versiones sincronizadas" controls playsinline preload="metadata" poster="mosaico-rodero.jpg" src="mosaico-rodero.mp4"></video>
+<a href="mosaico-rodero.mp4">Abrir el cine de Rodero</a> · <a href="referencia-actual-707.png">Tu panel izquierdo y la corrección a 707 ms, con la ampliación original</a>
+<p>En ese cuadro, el mosaico ocupaba el <strong>85 %</strong> del color distal en la referencia y el <strong>19 %</strong> en la cola azul. Ahora ocupa el <strong>70 %</strong>. La velocidad del modelo junto al orificio fue <strong>2,32 m/s</strong> en las tres adquisiciones. Nyquist ±0,68 m/s, ganancia de color 0 dB y persistencia 0,35.</p>
+<h2>Qué se ve en el latido</h2>
+<p>El celeste y el amarillo vuelven a ocupar la porción ancha del chorro durante la diástole. Con el plano centrado de Rodero, al reunir los dos latidos y el regreso al centro, el mosaico ocupa el 83 % en la referencia, el 23 % en la cola azul y el 74 % con la corrección. La proporción se calculó sobre todos los píxeles de color distal de esos cuadros con flujo regurgitante.</p>
+<p>La mayor diferencia frente a la referencia aparece en la anatomía analítica a −4°. El mosaico ocupa el 89 % del color distal en ese plano y ocupaba el 62 % en la referencia. En Rodero a +4° son el 68 % y el 85 %, respectivamente.</p>
+<details><summary>Ver la anatomía analítica durante la inclinación</summary>
+<video aria-label="Comparación en la anatomía analítica" controls playsinline preload="none" poster="mosaico-analitica.jpg" src="mosaico-analitica.mp4"></video>
+<a href="mosaico-analitica.mp4">Abrir el cine de la anatomía analítica</a></details>
+<details><summary>Ver el sector completo en Rodero</summary>
+<video aria-label="Versión de cola azul y versión actual en el sector completo" controls playsinline preload="none" src="sector.mp4"></video><a href="sector.mp4">Abrir el cine del sector completo</a></details>
+<h2>Comparación con un cine humano</h2>
+<p>El video 1 de CASE muestra insuficiencia aórtica con raíz dilatada en eje largo paraesternal. Hacia 3,04 s hay una zona azul extensa con islas de celeste. Hacia 3,10 s predominan tonos cálidos y turquesa. La distribución cambia durante el latido. Son otro paciente y otro equipo, con ganancia de color −5 dB y escala ±0,61 m/s. La comparación es visual. <a href="https://pmc-oa-opendata.s3.amazonaws.com/PMC9120853.1/mmc1.mp4#t=3">Ver el cine clínico original desde los 3 s</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9120853/">Leer el caso y su contexto</a>.</p>
+<h2>Verificación en los diez casos</h2>
+<p>Se compararon 2.208 adquisiciones en PLAX convencional, con ambas anatomías en el centro, a +4°, a −4° y de regreso al centro. Los 1.976 cuadros de los otros nueve casos coincidieron píxel por píxel. También coincidieron los 2.208 controles simultáneos que suprimen sólo la fuente de regurgitación aórtica. Se adquirieron por separado 144 cuadros en el plano alineado con el eje del chorro. <a href="plax-casos.csv">Datos por caso y ángulo</a> · <a href="eje-casos.csv">Adquisiciones dirigidas</a>.</p>
+<details><summary>Ver los diez casos</summary><div class="table"><table>
+<thead><tr><th scope="col">Caso</th><th scope="col">Cuadros analítica</th><th scope="col">Cuadros Rodero</th><th scope="col">Cuadros distintos</th></tr></thead>
+<tbody><tr><th scope="row">Insuficiencia aórtica severa</th><td>116</td><td>116</td><td>232</td></tr>
+<tr><th scope="row">Estenosis aórtica severa</th><td>122</td><td>122</td><td>0</td></tr>
+<tr><th scope="row">Insuficiencia cardiaca con insuficiencia mitral severa</th><td>94</td><td>94</td><td>0</td></tr>
+<tr><th scope="row">Miocardiopatía hipertrófica con SAM</th><td>126</td><td>126</td><td>0</td></tr>
+<tr><th scope="row">Infarto inferior antiguo</th><td>119</td><td>119</td><td>0</td></tr>
+<tr><th scope="row">Estenosis mitral severa</th><td>116</td><td>116</td><td>0</td></tr>
+<tr><th scope="row">Prolapso mitral con insuficiencia severa</th><td>111</td><td>111</td><td>0</td></tr>
+<tr><th scope="row">Sano</th><td>126</td><td>126</td><td>0</td></tr>
+<tr><th scope="row">Derrame pericárdico con taponamiento</th><td>76</td><td>76</td><td>0</td></tr>
+<tr><th scope="row">Hipertensión pulmonar</th><td>98</td><td>98</td><td>0</td></tr></tbody></table></div></details>
+<p>Las 92 lecturas emparejadas de Doppler continuo en A5C y A3C dieron la misma Vmáx y el mismo tiempo de hemipresión cuando estaban disponibles. A5C de Rodero volvió a indicar señal insuficiente. En A3C de Rodero la Vmáx estuvo entre 3,03 y 3,04 m/s y el tiempo de hemipresión entre 137 y 148 ms. <a href="cw.csv">Mediciones en los mismos cuadros</a>.</p>
+<details><summary>Cómo se midió el mosaico y qué cambió en el simulador</summary>
+<p>Se localizaron el orificio y su eje en el modelo 3D. Se restó una adquisición simultánea con la fuente de regurgitación silenciada. En la franja a 2,5–5,2 cm del orificio se contaron los píxeles cian, verdes o cálidos entre los que tenían color atribuible al chorro. Este porcentaje describe su apariencia en pantalla. La intensidad mínima se repitió a 65, 80 y 95 niveles RGB. En Rodero a 707 ms el resultado actual se mantuvo entre el 70 % y el 71 %. <a href="eje-textura.csv">Franja distal cuadro a cuadro</a> · <a href="historico-textura.csv">Referencia elegida y corrección</a> · <a href="plax-textura.csv">PLAX convencional</a>.</p>
+<p>El estimador de color incorpora la dispersión de velocidades dentro de la muestra cuando la sangre rápida se mezcla con sangre más lenta. Esa dispersión disminuye al extinguirse el chorro. Se mantuvieron el campo de velocidades medias, el paquete de ocho pulsos, la paleta, la escala, la ganancia, la caja y la cadencia. El modelo aproxima la dispersión transversal. Su amplitud no se ha medido en este paciente.</p>
+<p>En un Apple M5 Max con WebGL2/Metal, el tiempo p50/p95 por cuadro fue de 15,55/26,73 ms con la cola azul y 16,10/27,57 ms con la corrección. Se cronometraron 96 cuadros por versión, con espera de la GPU y tandas en orden A–B–B–A. <a href="rendimiento.csv">Tiempos individuales</a>.</p>
+</details>
+</main></body></html>

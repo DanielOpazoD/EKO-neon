@@ -13,6 +13,8 @@ export interface FlowSample {
   vz: number;
   /** Fractional velocity dispersion (0 laminar … 1 fully turbulent). */
   dispersion: number;
+  /** Longitudinal RMS spread (m/s) of the unresolved blood velocities in a developing shear layer. */
+  mixingWidthMps?: number;
   /** 1 if inside a flow primitive, 0 otherwise. */
   present: number;
 }

@@ -17,3 +17,5 @@ Para reproducir la prueba de momento y guardar las cifras, ejecutar la orden sig
 ```sh
 EKO_JET_MOMENTUM_REPORT=1 node --import tsx --test src/simulator/doppler/flow-primitives/aorticJetMomentum.test.ts
 ```
+
+La revisión posterior comparó el mosaico de este cuadro con la dispersión de velocidades dentro de la muestra de color, conservando el flujo medio. [Tres versiones del mismo latido](../textura-distal-aortica/README.md).

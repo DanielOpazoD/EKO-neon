@@ -616,10 +616,12 @@ export function sampleRegurgitantJets(
           const mixed = velocityRatio * Math.exp(-0.5 * radial * radial);
           const diameter = 2 * rVc;
           const mixing = smoothstep(2 * diameter, JET_DECAY_B * diameter, expandAlong);
-          const v = vj * Math.sqrt((1 - mixing) * core * core + mixing * mixed * mixed)
-            * fadeOut(along, 4.3, 5.9);
+          const taper = fadeOut(along, 4.3, 5.9);
+          const v = vj * Math.sqrt((1 - mixing) * core * core + mixing * mixed * mixed) * taper;
           if (v <= 0) return;
           const ambientSpeed2 = out.vx * out.vx + out.vy * out.vy + out.vz * out.vz;
+          // A vanishing jet cannot broaden the spectrum of an unrelated crossing stream.
+          const velocityShare = ambientSpeed2 > 0 ? v / Math.sqrt(v * v + ambientSpeed2) : 1;
           const vxRaw = -ax.x - amlBend * bendX;
           const vyRaw = -ax.y - amlBend * bendY;
           const vzRaw = -ax.z - amlBend * bendZ;
@@ -630,11 +632,19 @@ export function sampleRegurgitantJets(
           out.vx += (vxRaw / vLen) * v;
           out.vy += (vyRaw / vLen) * v;
           out.vz += (vzRaw / vLen) * v;
+          // A receive cell in the developing shear layer contains fast jet blood
+          // and entrained slower blood. For populations at 0 and U with mean v,
+          // their velocity variance is v(U-v). Only a share is resolved on a beam.
+          const turbulence = p.turbulence['ar-jet'] ?? 0.38;
+          const shear = smoothstep(diameter, 2.5 * diameter, expandAlong);
+          if (shear > 0 && turbulence > 0) {
+            const centreSpeed = vj * Math.sqrt(1 - mixing + mixing * velocityRatio * velocityRatio) * taper;
+            const variance = Math.min(1, 2 * turbulence) * shear * v * Math.max(0, centreSpeed - v);
+            out.mixingWidthMps = Math.sqrt(variance) * velocityShare;
+          }
           const neckBlend = smoothstep(0.15, 0.7, along);
-          const baseTurb = (p.turbulence['ar-jet'] ?? 0.38) * (0.35 + 0.65 * neckBlend);
+          const baseTurb = turbulence * (0.35 + 0.65 * neckBlend);
           const jetDispersion = baseTurb + 0.22 * neckBlend * Math.min(1, rho / Math.max(0.08, rHalf / 0.84));
-          // A vanishing jet cannot broaden the spectrum of an unrelated crossing stream.
-          const velocityShare = ambientSpeed2 > 0 ? v / Math.sqrt(v * v + ambientSpeed2) : 1;
           out.dispersion = Math.max(out.dispersion, jetDispersion * velocityShare);
           out.present = 1;
         }

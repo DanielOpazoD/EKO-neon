@@ -607,3 +607,18 @@ test('colorTransitJitterRad scales transit decorrelation smoothly with flow spee
   assert.ok(Math.abs(jNyq - TRANSIT_JITTER_RAD) < 1e-9);
   assert.ok(jFast > jNyq && jFast <= TRANSIT_JITTER_FLOOR_RAD + 1.25 * (TRANSIT_JITTER_RAD - TRANSIT_JITTER_FLOOR_RAD) + 1e-9);
 });
+
+test('unresolved mixing broadens an oblique colour packet even when its projected mean is slow', () => {
+  const n = 196;
+  const grid = fillGrid(n, 0.18, 0.3, 1, 0.7);
+  const estimate = () => kasaiEstimate(grid.cellV, grid.cellSigmaV, grid.cellRel,
+    4, 20, 14, 14, 0.68, 0.2, { realization: 7, seed: 91 });
+  const baseVariance = meanOf(estimate().variance);
+  assert.equal(colorSpectralWidthMps(0.18, 0.3, 0.7, 8, 0), colorSpectralWidthMps(0.18, 0.3, 0.7, 8));
+  assert.equal(colorSpectralWidthMps(0.18, 0.3, 0, 8, 0.6), 0.6);
+  const projectedWidth = colorSpectralWidthMps(0.18, 0.3, 0.7, 8, 0.6);
+  assert.ok(projectedWidth > 0.48 && projectedWidth < 0.6);
+  grid.cellSigmaV.fill(projectedWidth);
+  const broadVariance = meanOf(estimate().variance);
+  assert.ok(broadVariance > baseVariance + 0.25, `variance ${baseVariance} -> ${broadVariance}`);
+});

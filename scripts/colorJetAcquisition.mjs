@@ -183,7 +183,7 @@ function transitions(table, rr) {
 export async function capture({
   id, anatomy, valve, persistence, pictures, preset,
   view = valve === 'mr' ? 'a4c' : 'plax',
-  analysis = 'neck', framing = '',
+  analysis = 'neck', framing = '', texture = false,
 }) {
   const normal = loadCaseById(id),
     control = structuredClone(normal),
@@ -420,7 +420,16 @@ export async function capture({
             row.exclusiveCount = exclusive.count;
             row.exclusiveGap = exclusive.gap;
           }
-          if (pictures) row.image = active.canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+          if (texture) {
+            row.rasterHashes = await Promise.all(im.map(async bytes => {
+              const digest = await crypto.subtle.digest('SHA-256', bytes);
+              return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+            }));
+          }
+          if (texture && id === 'aortic-regurgitation-severe') {
+            row.image = active.canvas.toDataURL('image/png').split(',')[1];
+            row.controlImage = off.canvas.toDataURL('image/png').split(',')[1];
+          } else if (pictures) row.image = active.canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
           frames.push(row);
         } finally {
           show.forEach((f, j) => {

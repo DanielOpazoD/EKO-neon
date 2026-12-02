@@ -102,8 +102,17 @@ export function colorSpectralWidthMps(
   disp: number,
   vPerpMps: number,
   depthCm: number,
+  mixingWidthMps = 0,
 ): number {
-  const turb = COLOR_TURBULENT_WIDTH_K * disp * Math.abs(vAxialMps);
+  let turb = COLOR_TURBULENT_WIDTH_K * disp * Math.abs(vAxialMps);
+  if (mixingWidthMps > 0) {
+    // Model a developing jet with transverse RMS 0.8 of the longitudinal
+    // RMS. Project the covariance on the beam, including cross-flow views.
+    const axial2 = vAxialMps * vAxialMps;
+    const total2 = axial2 + vPerpMps * vPerpMps;
+    const cos2 = total2 > 0 ? axial2 / total2 : 0;
+    turb = Math.max(turb, mixingWidthMps * Math.sqrt(0.64 + 0.36 * cos2));
+  }
   const geom =
     vPerpMps > 0 && depthCm > 0.25
       ? (Math.abs(vPerpMps) * APERTURE_CM * INV_SQRT12) / Math.max(1.0, depthCm)

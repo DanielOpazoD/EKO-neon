@@ -1,0 +1,9 @@
+vista,caso,anatomia,posicion,grados,adquisiciones,cambios,controles_identicos
+eje,aortic-regurgitation-severe,analytic,0,0,18,18,18
+eje,aortic-regurgitation-severe,analytic,1,4,18,18,18
+eje,aortic-regurgitation-severe,analytic,2,-4,18,18,18
+eje,aortic-regurgitation-severe,analytic,3,0,18,18,18
+eje,aortic-regurgitation-severe,rodero,0,0,18,18,18
+eje,aortic-regurgitation-severe,rodero,1,4,18,18,18
+eje,aortic-regurgitation-severe,rodero,2,-4,18,18,18
+eje,aortic-regurgitation-severe,rodero,3,0,18,18,18
