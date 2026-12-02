@@ -6,6 +6,8 @@ import {
   DOPPLER_SHADOW_TRANSMISSION,
 } from '@/simulator/doppler/color/colorDoppler';
 import {
+  BLOOD_SNR_KNEE,
+  BLOOD_SNR_RELIABLE,
   CLUTTER_BLOOD_RATIO_POW,
   CLUTTER_JITTER_RAD,
   CLUTTER_SIGMA_V_MPS,
@@ -52,6 +54,8 @@ export function dopplerDefinesGlsl(): string {
     `#define CLUTTER_BLOOD_RATIO_POW ${glslFloat(CLUTTER_BLOOD_RATIO_POW)}`,
     `#define CLUTTER_SIGMA_V_MPS ${glslFloat(CLUTTER_SIGMA_V_MPS)}`,
     `#define CLUTTER_JITTER_RAD ${glslFloat(CLUTTER_JITTER_RAD)}`,
+    `#define BLOOD_SNR_KNEE ${glslFloat(BLOOD_SNR_KNEE)}`,
+    `#define BLOOD_SNR_RELIABLE ${glslFloat(BLOOD_SNR_RELIABLE)}`,
     `#define NOISE_COHERENCE ${glslFloat(NOISE_COHERENCE)}`,
     `#define NOISE_POWER_GATE ${glslFloat(NOISE_POWER_GATE)}`,
     `#define LAMINAR_DECORRELATION ${glslFloat(LAMINAR_DECORRELATION)}`,
@@ -110,7 +114,7 @@ vec2 correlatedGaussianPair(int li, int si, uint stream, uint seed) {
  * (`uGbufEnv` transmission + `uGbufIds` tissue IDs) plus sparse ROI-only hemodynamic flow (`uFlowRaw`).
  * Executed strictly inside a scissor-clipped Color ROI box so mid-range GPUs shade only ~15-25% of texels.
  *
- * Output (`RGBA32F`): `(r0, r1r, r1i, classFlag)` when valid (`1.0` blood, `0.5` clutter), `vec4(0.0)` otherwise.
+ * Output (`RGBA32F`): filtered R0/R1 and pre-filter R0 for blood. The fourth channel is negative for clutter and zero for invalid cells.
  */
 export const GLSL_DOPPLER_AUTOCORR_FRAG = /* glsl */ `#version 300 es
 precision highp float;
@@ -191,7 +195,6 @@ void main() {
     return;
   }
 
-  float classFlag = useBlood ? 1.0 : 0.5;
   float v = useBlood
     ? (uInvert != 0 ? -raw.r : raw.r)
     : (uInvert != 0 ? -raw.a : raw.a);
@@ -236,6 +239,7 @@ void main() {
 
   float xr[COLOR_PACKET];
   float xi[COLOR_PACKET];
+  float receivedEnergy = 0.0;
   for (int p = 0; p < COLOR_PACKET; p++) {
     float ph = float(p) * phi + jitter * jit[p];
     float cs = cos(ph);
@@ -243,6 +247,7 @@ void main() {
     vec2 nz = hashGaussianPair(li, si, baseStream + 24u + 2u * uint(p), uSeed);
     xr[p] = ar * cs - ai * sn + noiseAmp * nz.x;
     xi[p] = ar * sn + ai * cs + noiseAmp * nz.y;
+    receivedEnergy += xr[p] * xr[p] + xi[p] * xi[p];
   }
 
   // 3-basis orthonormal Legendre regression wall filter (P0 mean + P1 linear + P2 quadratic), its -3 dB point on the
@@ -309,7 +314,7 @@ void main() {
     a0 / float(COLOR_PACKET),
     a1r / float(COLOR_PACKET - 1),
     a1i / float(COLOR_PACKET - 1),
-    classFlag
+    useBlood ? receivedEnergy / float(COLOR_PACKET) : -1.0
   );
 }
 `;
@@ -329,7 +334,7 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 
-uniform sampler2D uCorr;     // Pass D1 output (RGBA32F)
+uniform sampler2D uCorr;     // Pass D1 output: filtered moments, positive input power for blood or negative for clutter
 uniform sampler2D uHist;     // Previous ping-pong circular phasor history (RGBA16F)
 uniform ivec4 uBoxBounds;    // (siMin, liMin, siMax, liMax) inclusive
 uniform float uScaleMps;
@@ -363,12 +368,12 @@ void main() {
 
   // Shadowed or non-Doppler sample: cut immediately so moving structures never carry stale trails
   vec4 center = texelFetch(uCorr, ivec2(si, li), 0);
-  if (center.a < 0.25) {
+  if (center.a == 0.0) {
     outShade = vec4(0.0);
     outHist = vec4(0.0);
     return;
   }
-  bool isClutter = center.a < 0.75;
+  bool isClutter = center.a < 0.0;
 
   float scale = max(1e-3, uScaleMps);
   bool hasCurr = false;
@@ -376,8 +381,9 @@ void main() {
   float vEstimate = 0.0;
   float variance = 0.0;
 
-  // 3x3 binomial [1 2 1] resolution-cell averaging strictly within the same class (blood 1.0 vs clutter 0.5)
+  // 3x3 binomial [1 2 1] resolution-cell averaging strictly within the same class (positive blood energy, negative clutter flag)
   float sumR0 = 0.0;
+  float sumInputPower = 0.0;
   float sumR1r = 0.0;
   float sumR1i = 0.0;
   float wSum = 0.0;
@@ -389,9 +395,10 @@ void main() {
       int ss = si + ds;
       if (ss < uBoxBounds.x || ss > uBoxBounds.z) continue;
       vec4 tap = texelFetch(uCorr, ivec2(ss, ll), 0);
-      if (tap.a < 0.25 || abs(tap.a - center.a) >= 0.25) continue;
+      if (sign(tap.a) != sign(center.a)) continue;
       float wt = wl * ((ds == 0) ? 2.0 : 1.0);
       sumR0 += wt * tap.r;
+      sumInputPower += wt * tap.a;
       sumR1r += wt * tap.g;
       sumR1i += wt * tap.b;
       wSum += wt;
@@ -404,12 +411,17 @@ void main() {
       float R1i = sumR1i / wSum;
       vEstimate = (scale * safeAtan2(R1i, R1r)) / PI;
       float rawPow = max(0.0, R0 - NOISE_POWER);
-      power = min(1.0, uGainLin * rawPow);
       float coherence = length(vec2(R1r, R1i)) / R0;
-      bool rejectedNoise = coherence < NOISE_COHERENCE && power < NOISE_POWER_GATE * COLOR_THRESHOLD;
+      float pass = isClutter ? 0.0 : smoothstep(0.25, 0.5, sumR0 / max(1e-8, sumInputPower));
+      float linear = uGainLin * rawPow;
+      float gate = mix(NOISE_POWER_GATE * COLOR_THRESHOLD, uGainLin * BLOOD_SNR_RELIABLE * NOISE_POWER, pass);
+      if (coherence >= NOISE_COHERENCE || linear >= gate) {
+        float reliable = pass * smoothstep(BLOOD_SNR_KNEE * NOISE_POWER, BLOOD_SNR_RELIABLE * NOISE_POWER, rawPow);
+        power = min(1.0, uGainLin * mix(rawPow, sqrt(rawPow), reliable));
+      }
       float rawVar = 1.0 - coherence;
       variance = clamp((rawVar - LAMINAR_DECORRELATION) / (1.0 - LAMINAR_DECORRELATION), 0.0, 1.0);
-      hasCurr = !rejectedNoise && power >= COLOR_THRESHOLD;
+      hasCurr = power >= COLOR_THRESHOLD;
     }
   }
 
@@ -497,7 +509,7 @@ precision highp int;
 precision highp sampler2D;
 
 uniform sampler2D uShade;    // Pass D2 output (RGBA16F): cos(phi), sin(phi), var, power
-uniform sampler2D uCorr;     // Pass D1 output (RGBA32F): .a = 1.0 blood, 0.5 tissue/valve clutter, 0.0 invalid
+uniform sampler2D uCorr;     // Pass D1: sign(.a) = +1 blood, -1 tissue/valve clutter, 0 invalid
 uniform ivec4 uBoxBounds;    // (siMin, liMin, siMax, liMax) inclusive
 uniform int uSamples;        // Total polar sample count per scanline (depth-aware lateral weighting)
 uniform float uSmoothing;    // [0..1]
@@ -524,8 +536,8 @@ void main() {
   int li = int(gl_FragCoord.y);
 
   vec4 c = texelFetch(uShade, ivec2(si, li), 0);
-  float centerClass = texelFetch(uCorr, ivec2(si, li), 0).a;
-  bool isClutter = centerClass > 0.25 && centerClass < 0.75;
+  float centerClass = sign(texelFetch(uCorr, ivec2(si, li), 0).a);
+  bool isClutter = centerClass < 0.0;
   float sm = clamp(uSmoothing, 0.0, 1.0);
 
   if (sm <= 0.0) {
@@ -554,8 +566,8 @@ void main() {
       if (ss < uBoxBounds.x || ss > uBoxBounds.z) continue;
       vec4 tap = texelFetch(uShade, ivec2(ss, ll), 0);
       if (tap.a <= 0.0) continue;
-      float tapClass = texelFetch(uCorr, ivec2(ss, ll), 0).a;
-      if (abs(tapClass - targetClass) >= 0.25) continue;
+      float tapClass = sign(texelFetch(uCorr, ivec2(ss, ll), 0).a);
+      if (tapClass != targetClass) continue;
       float wGeom = wl * ((ds == 0) ? 2.0 : 1.0);
       float wp = wGeom * tap.a;
       nCount++;
@@ -566,10 +578,10 @@ void main() {
     }
   }
 
-  // Case 1: Center uncolored -> safe blood-pool pinhole closure strictly on blood (uCorr.a >= 0.75)
+  // Case 1: Center uncolored -> safe blood-pool pinhole closure strictly on blood (uCorr.a > 0)
   if (c.a <= 0.0) {
     int minPinhole = (sm >= 0.5) ? ST_PINHOLE_MIN_COUNT : 6;
-    if (centerClass >= 0.75 && sm >= 0.25 && nCount >= minPinhole && nGeomW >= 7.0 && nPowSum > 1e-6) {
+    if (centerClass > 0.0 && sm >= 0.25 && nCount >= minPinhole && nGeomW >= 7.0 && nPowSum > 1e-6) {
       float meanPow = nPowSum / nGeomW;
       if (meanPow >= ST_PINHOLE_MIN_POWER) {
         float phLen = length(nPhSum);
@@ -625,8 +637,8 @@ void main() {
       if (ss < uBoxBounds.x || ss > uBoxBounds.z) continue;
       vec4 tap = texelFetch(uShade, ivec2(ss, ll), 0);
       if (tap.a <= 0.0) continue;
-      float tapClass = texelFetch(uCorr, ivec2(ss, ll), 0).a;
-      if (abs(tapClass - centerClass) >= 0.25) continue;
+      float tapClass = sign(texelFetch(uCorr, ivec2(ss, ll), 0).a);
+      if (tapClass != centerClass) continue;
       float wGeom = wl * ((ds == 0) ? 2.0 : 1.0);
       float cosDiff = clamp(dot(tap.rg, c.rg), -1.0, 1.0);
       float wPhase = exp(-(1.0 - cosDiff) * ST_PHASE_BILATERAL_K);

@@ -1,6 +1,6 @@
 // Compare the displayed pixels with a simultaneous acquisition suppressing only the target flow source.
 import { createRequire } from 'node:module';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const [
@@ -11,11 +11,14 @@ const [
   persistence = '0.35',
   valves = 'mr,ar',
   preset = 'standard',
+  analysis = 'neck',
 ] = process.argv.slice(2);
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname))
   throw Error('Se requiere un servidor Vite local');
 if (
   !['standard', 'rapid'].includes(preset) ||
+  !['neck', 'signal', 'signal-canonical'].includes(analysis) ||
+  !valves.split(',').every(v => ['ar', 'mr', 'plax', 'a3c', 'a5c', 'a4c'].includes(v)) ||
   !Number.isFinite(Number(persistence)) ||
   Number(persistence) < 0 ||
   Number(persistence) > 1
@@ -28,6 +31,11 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
+  // Both revisions must use the same measuring instrument, including checkouts that predate it.
+  for (const file of ['colorJetAcquisition.mjs', 'colorJetVisibility.mjs']) {
+    const body = await readFile(new URL('./' + file, import.meta.url), 'utf8');
+    await page.route('**/scripts/' + file, route => route.fulfill({ contentType: 'application/javascript', body }));
+  }
   await page.route('**/replay-valve-color', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<title>Color</title>' }),
   );
@@ -39,14 +47,18 @@ try {
       );
   for (const id of cases)
     for (const anatomy of models.split(','))
-      for (const valve of valves.split(',')) {
-        const dir = join(directory, id, anatomy, valve);
+      for (const target of valves.split(',')) {
+        const valve = target === 'mr' || target === 'a4c' ? 'mr' : 'ar';
+        const view = target === 'mr' ? 'a4c' : target === 'ar' ? 'plax' : target;
+        const dir = join(directory, id, anatomy, target);
         await mkdir(dir, { recursive: true });
         const config = {
           id,
           anatomy,
           valve,
+          view,
           preset,
+          analysis,
           persistence: Number(persistence),
           pictures: [
             'mvp-primary-mr',
@@ -65,7 +77,7 @@ try {
           delete row.image;
         }
         await writeFile(join(dir, 'serie.json'), JSON.stringify(series));
-        console.log(id, anatomy, valve, series.frames.length);
+        console.log(id, anatomy, view, series.frames.length);
       }
 } finally {
   await browser.close();

@@ -1,3 +1,4 @@
+import { smoothstep } from '@/core/vec3';
 import { hash3 } from '@/core/random';
 import { APERTURE_MM } from '@/simulator/probe/transducer';
 
@@ -20,6 +21,8 @@ export interface KasaiResult {
   power: Float32Array;
   variance: Float32Array;
   coherence: Float32Array;
+  /** Fraction of received packet energy retained by the wall filter, over the same resolution cell as R0. */
+  passband: Float32Array;
 }
 
 /** Pulses per colour line: the packet of the frame-rate model (decision 178). */
@@ -41,9 +44,33 @@ export const NOISE_POWER = 0.02;
 export const TRANSIT_JITTER_RAD = 0.4;
 /** Low-speed coherent blood transit jitter floor (rad): ramps smoothly with |v|/scale up to TRANSIT_JITTER_RAD. */
 export const TRANSIT_JITTER_FLOOR_RAD = 0.22;
-/** Below this |R1|/R0 a weak echo is rejected as noise, unless it is NOISE_POWER_GATE times over the display threshold. */
+/** Lag-one coherence below which thermal noise and a broad blood spectrum need a power test. */
 export const NOISE_COHERENCE = 0.5;
 export const NOISE_POWER_GATE = 2.5;
+/** Net post-filter blood power, relative to the receiver noise floor, for the colour write envelope. */
+export const BLOOD_SNR_KNEE = 6;
+export const BLOOD_SNR_RELIABLE = 10;
+
+/** Receiver write strength from measured lag-zero power (already noise-subtracted) and lag-one coherence. */
+export function colorPacketStrength(
+  rawPower: number,
+  coherence: number,
+  gain: number,
+  passband: number,
+  threshold: number,
+): number {
+  // Below the wall filter's transition (-6 to -3 dB) use the original power rejection for clutter.
+  // In the passband, a broad spectrum can lose coherence despite substantial energy above receiver noise.
+  const pass = smoothstep(0.25, 0.5, passband);
+  const linear = gain * rawPower;
+  const clutterGate = NOISE_POWER_GATE * threshold;
+  const noiseGate = gain * BLOOD_SNR_RELIABLE * NOISE_POWER;
+  if (coherence < NOISE_COHERENCE && linear < clutterGate + pass * (noiseGate - clutterGate)) return 0;
+  const reliable = pass * smoothstep(BLOOD_SNR_KNEE * NOISE_POWER, BLOOD_SNR_RELIABLE * NOISE_POWER, rawPower);
+  // The display uses amplitude gain. Enter the RMS envelope smoothly only for passband echoes above noise.
+  return Math.min(1, gain * (rawPower + reliable * (Math.sqrt(rawPower) - rawPower)));
+}
+
 /** 1 − |R1|/R0 of a strong laminar flow: the transit jitter and the receiver noise alone. */
 export const LAMINAR_DECORRELATION =
   1 - Math.exp(-(TRANSIT_JITTER_RAD ** 2)) / (1 + NOISE_POWER);
@@ -371,7 +398,8 @@ export function kasaiEstimate(
   const power = colorScratch('power', n).fill(0);
   const variance = colorScratch('variance', n).fill(0);
   const coherence = colorScratch('coherence', n).fill(0);
-  if (n <= 0) return { velocity, power, variance, coherence };
+  const passband = colorScratch('passband', n).fill(0);
+  if (n <= 0) return { velocity, power, variance, coherence, passband };
 
   const gL = nL + 1;
   const gS = nS + 1;
@@ -400,7 +428,7 @@ export function kasaiEstimate(
       mask[mRow1 + k + 1] = 1;
     }
   }
-  if (validCount === 0) return { velocity, power, variance, coherence };
+  if (validCount === 0) return { velocity, power, variance, coherence, passband };
 
   // Sparse 2×2 corner hash evaluation (6 correlated Gaussian pairs = 12 floats per active corner),
   // matching GPU Pass D1 `correlatedGaussianPair` stream-for-stream.
@@ -471,6 +499,7 @@ export function kasaiEstimate(
   );
   const noiseAmp = Math.sqrt(NOISE_POWER * 0.5);
   const r0 = colorScratch('r0', n);
+  const inputPower = colorScratch('inputPower', n);
   const r1r = colorScratch('r1r', n);
   const r1i = colorScratch('r1i', n);
 
@@ -516,6 +545,7 @@ export function kasaiEstimate(
       const baseJitter = isClutter ? CLUTTER_JITTER_RAD : colorTransitJitterRad(v, scale);
       const jitter = Math.hypot(baseJitter, turbulent);
 
+      let receivedEnergy = 0;
       for (let p = 0; p < N; p++) {
         const ph = p * phi + jitter * JIT_LOCAL[p]!;
         const c = Math.cos(ph);
@@ -523,6 +553,7 @@ export function kasaiEstimate(
         hashGaussianPair(li, si, (baseStream + 24 + 2 * p) >>> 0, seed, PAIR_TMP);
         XR_BUF[p] = ar * c - ai * sn + noiseAmp * PAIR_TMP.a;
         XI_BUF[p] = ar * sn + ai * c + noiseAmp * PAIR_TMP.b;
+        receivedEnergy += XR_BUF[p]! ** 2 + XI_BUF[p]! ** 2;
       }
 
       // 3-basis orthonormal Legendre regression wall filter (P0, P1, P2)
@@ -578,6 +609,7 @@ export function kasaiEstimate(
         a1r += XR_BUF[p + 1]! * XR_BUF[p]! + XI_BUF[p + 1]! * XI_BUF[p]!;
         a1i += XI_BUF[p + 1]! * XR_BUF[p]! - XR_BUF[p + 1]! * XI_BUF[p]!;
       }
+      inputPower[g] = receivedEnergy / N;
       r0[g] = a0 / N;
       r1r[g] = a1r / (N - 1);
       r1i[g] = a1i / (N - 1);
@@ -592,6 +624,7 @@ export function kasaiEstimate(
       const cls = valid[g]!;
       if (cls < 0.25) continue;
       let s0 = 0;
+      let received = 0;
       let sr = 0;
       let sii = 0;
       let w = 0;
@@ -607,6 +640,7 @@ export function kasaiEstimate(
           if (nCls < 0.25 || Math.abs(nCls - cls) >= 0.25) continue;
           const wt = wl * (dk === 0 ? 2 : 1);
           s0 += wt * r0[h]!;
+          received += wt * inputPower[h]!;
           sr += wt * r1r[h]!;
           sii += wt * r1i[h]!;
           w += wt;
@@ -622,6 +656,7 @@ export function kasaiEstimate(
       // the variance over what a laminar flow already shows through transit and noise: laminar flow reads 0, as on a
       // scanner whose variance map starts at the system's own decorrelation
       coherence[g] = Math.hypot(m1r, m1i) / p0;
+      if (cls >= 0.75) passband[g] = Math.min(1, s0 / Math.max(1e-8, received));
       const raw = 1 - coherence[g]!;
       variance[g] = Math.min(
         1,
@@ -629,5 +664,5 @@ export function kasaiEstimate(
       );
     }
   }
-  return { velocity, power, variance, coherence };
+  return { velocity, power, variance, coherence, passband };
 }

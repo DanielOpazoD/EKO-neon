@@ -10,8 +10,7 @@ import {
   CLUTTER_SIGMA_V_MPS,
   colorScratch,
   kasaiEstimate,
-  NOISE_COHERENCE,
-  NOISE_POWER_GATE,
+  colorPacketStrength,
   type ColorEstimate,
 } from '@/simulator/doppler/color/kasaiEstimator';
 import {
@@ -116,10 +115,8 @@ export function writeCmmColumn(
     const cls = cellClass[si]!;
     const kv = kasai.velocity[si]!;
     if (cls >= 0.25 && kv === kv) {
-      let pow = Math.min(1, gainLin * kasai.power[si]!);
-      const rejectedNoise =
-        kasai.coherence[si]! < NOISE_COHERENCE && pow < NOISE_POWER_GATE * COLOR_THRESHOLD;
-      if (!rejectedNoise && pow >= COLOR_THRESHOLD) {
+      let pow = colorPacketStrength(kasai.power[si]!, kasai.coherence[si]!, gainLin, kasai.passband[si]!, COLOR_THRESHOLD);
+      if (pow >= COLOR_THRESHOLD) {
         let vOut = aliasVelocity(kv, scale, color.baselineShiftMps);
         let varOut = kasai.variance[si]!;
         // Gentle aliasing-safe circular inter-column smoothing on continuous blood pools for crisp CMM Vp slopes
