@@ -38,3 +38,33 @@ test('a measured half-gradient needs a continuous aortic CW edge; a confirmed pe
     }
   }
 });
+
+test('AR CW preserves a broad one-sided crest when the baseline shifts towards either edge', () => {
+  const cols = 400;
+  const phase = Float32Array.from({ length: cols }, (_, i) => (i % 200) / 200);
+  const beat = Uint32Array.from({ length: cols }, (_, i) => 1 + Math.floor(i / 200));
+  const time = Float64Array.from({ length: cols }, (_, i) => i / 200);
+  const marks = { ejectionStart: 0.10, ejectionEnd: 0.38, endSystole: 0.38, mitralOpen: 0.43,
+    eEnd: 0.68, aStart: 0.8, aEnd: 0.95, hasAWave: true };
+  for (const sign of [1, -1]) {
+    const spectral = { ...spectralDefaultsFor('cw'), scaleMps: 2.4, baselineShiftMps: sign * 1.835,
+      invert: sign < 0, sweepSpeedMmPerS: 50 };
+    const { vMin, vMax } = spectralRange(spectral);
+    const strip = new Float32Array(cols * SPECTRAL_BINS);
+    const origins = Array.from({ length: cols }, () => new Float32Array(17));
+    for (let i = 0; i < cols; i++) {
+      const elapsed = phase[i]! - marks.ejectionEnd;
+      if (elapsed < 0) continue;
+      const speed = 3.8 * 2 ** (-elapsed / (2 * 0.185));
+      origins[i]![CwSite.AorticRegurgitation + 1] = speed;
+      for (let bin = 0; bin < SPECTRAL_BINS; bin++) {
+        const v = vMax - (bin + 0.5) * (vMax - vMin) / SPECTRAL_BINS;
+        if (sign * v > spectral.wallFilterMps && sign * v <= speed) strip[i * SPECTRAL_BINS + bin] = 1;
+      }
+    }
+    const result = autoMeasureArPht(strip, cols, cols, 0, phase, beat, time, spectral, marks, 'cw', null, origins);
+    assert.ok(result.ok && result.target === 'ar-pht');
+    assert.ok(Math.abs(result.vmax.velocityMps - sign * 3.8) < 0.06, JSON.stringify(result));
+    assert.ok(result.pht && Math.abs(result.pht.phtMs - 185) < 15);
+  }
+});

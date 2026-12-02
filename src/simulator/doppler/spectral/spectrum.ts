@@ -626,7 +626,7 @@ export function presentSpectralColumn(
 export function isClickColumn(
   col: ArrayLike<number>,
   s: SpectralSettings,
-  cw = false,
+  cw: boolean | 'bilateral-cw' = false,
 ): boolean {
   const { vMin, vMax } = spectralRange(s);
   const span = vMax - vMin;
@@ -641,13 +641,18 @@ export function isClickColumn(
     n++;
     if ((col[b] ?? 0) > thr) bright++;
   }
-  if (bright > 0.6 * n) return true;
+  // With a shifted baseline, a one-sided, filled regurgitant jet can occupy
+  // most of the display. A valve click also excites the opposite visible velocities.
+  const binW = span / SPECTRAL_BINS;
+  const binScale = Math.max(1, Math.round(SPECTRAL_BINS / 128));
+  const oppositeBand = Math.min(vMax, -vMin) - s.wallFilterMps;
+  const directional = cw === 'bilateral-cw' && Math.max(vMax, -vMin) > 0.6 * span &&
+    oppositeBand >= 4 * binScale * binW;
+  if (!directional && bright > 0.6 * n) return true;
 
   // Bilateral broadband click check (catches moderate click tails and shifted-baseline clicks):
   // a valve click radiates contiguously outward from the wall filter on BOTH +v and -v sides
   // simultaneously, unlike real flows (one-sided) or aliased PW caps (detached at Nyquist edge).
-  const binW = span / SPECTRAL_BINS;
-  const binScale = Math.max(1, Math.round(SPECTRAL_BINS / 128));
   const wfBinOffset = Math.max(1, Math.ceil(s.wallFilterMps / binW));
   const zeroBin = (vMax / span) * SPECTRAL_BINS;
   const posStart = Math.floor(zeroBin) - wfBinOffset;
@@ -670,7 +675,10 @@ export function isClickColumn(
   }
   const symReachMps = Math.min(posRun, negRun) * binW;
   const minReachMps = Math.max(4 * binScale * binW, 0.25 * s.scaleMps);
-  return symReachMps >= minReachMps;
+  const required = directional
+    ? Math.max(4 * binScale * binW, Math.min(minReachMps, 0.85 * oppositeBand))
+    : minReachMps;
+  return symReachMps >= required;
 }
 
 /** Column time step (s) and columns per second for the strip width given the sweep speed. */

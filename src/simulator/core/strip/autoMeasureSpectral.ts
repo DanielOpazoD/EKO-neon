@@ -580,6 +580,7 @@ export function autoMeasureArPht(
       (cStart + 0.5) * pixelsPerColumn,
       (cEnd + 0.5) * pixelsPerColumn,
       false,
+      'bilateral-cw',
     );
     const vels = traced.velocitiesMps;
     if (vels.length < 6) continue;

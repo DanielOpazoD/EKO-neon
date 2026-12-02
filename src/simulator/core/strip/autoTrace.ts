@@ -42,6 +42,7 @@ export function autoTraceSpectralEnvelope(
   reqX0: number,
   reqX1: number,
   modal = false,
+  clicks: 'standard' | 'bilateral-cw' = 'standard',
 ): Extract<SimResponse, { kind: 'autoTrace' }> {
   const { vMin, vMax } = spectralRange(spectral);
   const span = vMax - vMin;
@@ -207,7 +208,7 @@ export function autoTraceSpectralEnvelope(
     isClickColumn(
       strip.subarray((x0 + i) * SPECTRAL_BINS, (x0 + i + 1) * SPECTRAL_BINS),
       spectral,
-      !modal,
+      clicks === 'bilateral-cw' ? clicks : !modal,
     ),
   );
   // Bridge 2.5 click widths on each side for faint click tails
