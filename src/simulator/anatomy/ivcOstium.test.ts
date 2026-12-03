@@ -11,15 +11,15 @@ import { computeHeartPose } from './heartModel';
 import { makeSample, Structure, Tissue } from './tissue';
 
 test('the native cava opens into the right atrium during a normal sniff', async () => {
-  const { heart, tables } = buildCaseModels(loadCaseById('normal-excellent-window'), {
+  const { heart, thorax, tables } = buildCaseModels(loadCaseById('normal-excellent-window'), {
     ...REST_PATIENT, position: 'subcostal-supine', respiration: 'inspiration',
   });
   const loaders = new ExperimentalLoaders(
     async (path) => Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
     () => {},
   );
-  await loaders.roderoReady('rodero', heart, tables);
-  const native = loaders.roderoHeart('rodero', heart, tables);
+  await loaders.roderoReady('rodero', heart, tables, thorax);
+  const native = loaders.roderoHeart('rodero', heart, tables, thorax);
   assert(native?.vh.ivcOffset);
   const { ivcA, ivcB, ivcR } = anchorsCached(heart);
   const mouth = add(ivcA, v3(...native.vh.ivcOffset));

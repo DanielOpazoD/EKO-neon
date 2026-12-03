@@ -269,7 +269,7 @@ export class SimulatorCore {
   private buildFlow(anatomy = this.input.anatomy): FlowFieldParams {
     heartLandmarks(this.heart);
     computeHeartPose(this.heart, cycleStateAt(this.tables, 0));
-    const native = this.experimental.roderoHeart(anatomy, this.heart, this.tables);
+    const native = this.experimental.roderoHeart(anatomy, this.heart, this.tables, this.thorax);
     return buildFlowParams(this.caseDef, this.heart, this.tables, this.thorax, native?.vh);
   }
 
@@ -672,7 +672,7 @@ export class SimulatorCore {
   }
 
   async roderoReady(): Promise<void> {
-    await this.experimental.roderoReady(this.input.anatomy, this.heart, this.tables);
+    await this.experimental.roderoReady(this.input.anatomy, this.heart, this.tables, this.thorax);
   }
 
   private renderFrame(beam: BeamFrame, spec: PolarFrameSpec): void {

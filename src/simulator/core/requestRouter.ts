@@ -151,7 +151,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
     // The Rodero heart's four-chamber plane passes through its own crux (decision 360)
     const rodero =
       ctx.input.anatomy === 'rodero'
-        ? ctx.experimental.roderoHeart(ctx.input.anatomy, ctx.heart, ctx.tables)
+        ? ctx.experimental.roderoHeart(ctx.input.anatomy, ctx.heart, ctx.tables, ctx.thorax)
         : null;
     const c = rodero?.vh.crux();
     let control = controlThroughCrux(view, ctx.heart, ctx.thorax, c ? v3(...c) : null, rodero?.vh);

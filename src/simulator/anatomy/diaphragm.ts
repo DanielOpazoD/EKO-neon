@@ -1,15 +1,26 @@
 import type { CycleState } from '@/simulator/cardiac-cycle/cycleModel';
+import { smoothstep } from '@/core/vec3';
 import { classifyHeart } from './classify';
 import { computeHeartPose } from './heartPose';
 import type { HeartClassifier } from './sceneClassifier';
 import { torsoToHeart } from './heartFrame';
-import type { HeartModel } from './heartModel';
+import type { HeartModel, HeartPose } from './heartModel';
 import { makeSample, Structure } from './tissue';
 import {
   DIAPHRAGM_MAP_N,
   DIAPHRAGM_MAP_NONE_CM,
   NO_DIAPHRAGM_MAP,
+  CARDIOPHRENIC_DEPTH_BLEND_CM,
+  CARDIOPHRENIC_MEDIAL_BLEND_CM,
+  COSTAL_LEFT_START_CM,
+  COSTAL_LEFT_END_CM,
+  diaphragmY,
+  leftLungBorderX,
+  liverDomeY,
+  rightLungBorderX,
+  skinZ,
   type DiaphragmMap,
+  type ThoraxModel,
 } from './thoraxModel';
 
 /**
@@ -20,7 +31,7 @@ import {
  * mediastinum: the subcostal beams crossed a pleura before the heart in 14–16 % of their lines, and the junction of the
  * cava with the atrium was drawn as lung reverberation.
  *
- * The fit samples the heart once, in end-diastole, on a grid of torso columns (x–z, 1 cm): where the chamber just inside
+ * The base fit samples the heart in end-diastole on a grid of torso columns (x–z, 1 cm): where the chamber just inside
  * the pericardial sac at the lowest point of a column is the right ventricle or the right atrium, the diaphragm rises to
  * that point; around those columns it falls away by `DIAPHRAGM_FALL` per cm, and the liver dome rules beyond. The grid is
  * sampled bilinearly (`diaphragmMapY`), on the CPU and on the GPU alike.
@@ -39,6 +50,8 @@ const RESTING: ReadonlySet<number> = new Set([
   Structure.RaCavity,
   Structure.LvWallInferior,
 ]);
+const RV_RESTING: ReadonlySet<number> = new Set([Structure.RvWall, Structure.RvCavity]);
+const SYSTOLIC_CONTACT_CLEARANCE_CM = 0.1;
 /** Veins that leave the heart downward: their tubes are not the heart's underside. */
 const DESCENDING: ReadonlySet<number> = new Set([
   Structure.Ivc,
@@ -67,7 +80,9 @@ const REACH_CM = 10;
 const BELOW_CM = 8;
 const ABOVE_CM = 2;
 
-export function fitDiaphragmMap(heart: HeartModel, state: CycleState, native?: HeartClassifier): DiaphragmMap {
+export function fitDiaphragmMap(
+  heart: HeartModel, state: CycleState, native?: HeartClassifier, contacts = RESTING,
+): DiaphragmMap {
   const pose = computeHeartPose(heart, state);
   const s = makeSample();
   const heartAt = (x: number, y: number, z: number): number => {
@@ -108,7 +123,7 @@ export function fitDiaphragmMap(heart: HeartModel, state: CycleState, native?: H
         if (st < 0 || LINING.has(st)) continue;
         if (Number.isNaN(first)) first = d;
         if (d > first + 0.5) break;
-        resting = RESTING.has(st);
+        resting = contacts.has(st);
       }
       if (resting) rest.push({ x, z, y: yb });
     }
@@ -126,4 +141,44 @@ export function fitDiaphragmMap(heart: HeartModel, state: CycleState, native?: H
       h[j * N + i] = best;
     }
   return { x0, z0, h };
+}
+
+/** Match the anterior dome to the ventricular contact at end-diastole and end-ejection. */
+export function fitMovingDiaphragm(
+  heart: HeartModel,
+  thorax: ThoraxModel,
+  endDiastole: HeartPose,
+  endSystole: HeartPose,
+  classifierAt?: (pose: HeartPose) => HeartClassifier,
+): DiaphragmMap {
+  const base = fitDiaphragmMap(heart, endDiastole.state, classifierAt?.(endDiastole));
+  const systolic = fitDiaphragmMap(heart, endSystole.state, classifierAt?.(endSystole), RV_RESTING);
+  const rvScaleEd = endDiastole.rvScale, rvScaleEs = endSystole.rvScale;
+  if (base === NO_DIAPHRAGM_MAP || systolic === NO_DIAPHRAGM_MAP || rvScaleEd - rvScaleEs < 1e-3)
+    return base;
+  const peakThorax = { ...thorax, diaphragmMap: systolic };
+  const lift = base.h.map((contact, i) => {
+    const x = base.x0 + i % DIAPHRAGM_MAP_N;
+    const z = base.z0 + Math.floor(i / DIAPHRAGM_MAP_N);
+    const dome = liverDomeY(thorax, x, z);
+    const y = Math.max(dome, contact);
+    const insideDepth = skinZ(thorax, x, y) - z - thorax.chestWall;
+    const margin = Math.min(leftLungBorderX(thorax, y) - x, x - rightLungBorderX(thorax));
+    const medial = smoothstep(0, CARDIOPHRENIC_MEDIAL_BLEND_CM, margin);
+    const anterior = smoothstep(0, 0.6, insideDepth) *
+      (1 - smoothstep(...CARDIOPHRENIC_DEPTH_BLEND_CM, insideDepth));
+    const costal = 1 - smoothstep(COSTAL_LEFT_START_CM, COSTAL_LEFT_END_CM, x);
+    const contactWeight = smoothstep(-0.9, -0.35, contact - dome);
+    const height = diaphragmY(peakThorax, x, z) - SYSTOLIC_CONTACT_CLEARANCE_CM;
+    return Math.max(0, height - contact) * medial * anterior * costal * contactWeight;
+  });
+  return { ...base, motion: { lift, rvScaleEd, rvScaleEs } };
+}
+
+export function diaphragmAtRvScale(map: DiaphragmMap, rvScale: number): DiaphragmMap {
+  const motion = map.motion;
+  if (!motion || rvScale >= motion.rvScaleEd) return map;
+  const weight = Math.min(1, (motion.rvScaleEd - rvScale) / (motion.rvScaleEd - motion.rvScaleEs));
+  const h = map.h.map((contact, i) => contact + weight * motion.lift[i]!);
+  return { x0: map.x0, z0: map.z0, h };
 }

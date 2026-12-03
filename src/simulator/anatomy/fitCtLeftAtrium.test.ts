@@ -4,6 +4,7 @@ import { buildCaseModels, REST_PATIENT } from './caseModels';
 import { diaphragmMapY, diaphragmY, skinZ } from './thoraxModel';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { computeHeartPose } from './heartPose';
+import { diaphragmAtRvScale } from './diaphragm';
 import { sceneClassifier } from './sceneClassifier';
 import { makeSample, Structure } from './tissue';
 import { ExperimentalLoaders } from '../core/experimentalLoaders';
@@ -126,8 +127,8 @@ test('the native diaphragm supports the dilated right heart and recedes at the l
       Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
     () => {},
   );
-  await loaders.roderoReady('rodero', heart, tables);
-  const native = loaders.roderoHeart('rodero', heart, tables);
+  await loaders.roderoReady('rodero', heart, tables, thorax);
+  const native = loaders.roderoHeart('rodero', heart, tables, thorax);
   assert(native);
   const fitted = { ...thorax, diaphragmMap: native.diaphragm };
   // At the marked apical spur the projected native contact extended just
@@ -156,14 +157,15 @@ test('the central subcostal ray keeps the diaphragmatic support and still sees t
       Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
     () => {},
   );
-  await loaders.roderoReady('rodero', heart, tables);
-  const native = loaders.roderoHeart('rodero', heart, tables);
+  await loaders.roderoReady('rodero', heart, tables, thorax);
+  const native = loaders.roderoHeart('rodero', heart, tables, thorax);
   assert(native);
   const heartPose = computeHeartPose(heart, cycleStateAt(tables, 0.48778560325482084));
+  const diaphragmMap = diaphragmAtRvScale(native.diaphragm, heartPose.rvScale);
   const classify = sceneClassifier({
     heart,
     heartPose,
-    thorax: { ...thorax, diaphragmMap: native.diaphragm },
+    thorax: { ...thorax, diaphragmMap },
     heartClassifier: native.vh.classifier({
       apparatus: heartPose,
       motion: { pose: heartPose, endDiastole: native.endDiastole },
@@ -171,14 +173,46 @@ test('the central subcostal ray keeps the diaphragmatic support and still sees t
   });
   // Registered torso coordinates in the healthy Rodero cine at frame 7.
   const points = [
-    [1.67058946, -4.06800506, -4.60099805, Structure.PericardialFat], // false lung entry at 5.975 cm
     [1.72274677, -3.81119299, -4.83300488, Structure.RvWall],
     [2.05059270, -2.19694565, -6.29133358, Structure.LvWallSeptal],
     [3.65553449, 1.54910199, -9.66571262, Structure.Lung], // adjacent ray at the lateral pleura
   ] as const;
   const sample = makeSample();
+  classify(1.67058946, -4.06800506, -4.60099805, sample); // false lung entry at 5.975 cm
+  assert([Structure.Liver, Structure.Diaphragm, Structure.PericardialFat].includes(sample.structure));
   for (const [x, y, z, structure] of points) {
     classify(x, y, z, sample);
     assert.equal(sample.structure, structure);
   }
+});
+
+test('the hepatic dome follows the anterior RV contact while its myocardial boundary stays registered', async () => {
+  const { heart, thorax, tables } = buildCaseModels(loadCaseById('pulmonary-hypertension-rv'), {
+    ...REST_PATIENT, position: 'subcostal-supine',
+  });
+  const loaders = new ExperimentalLoaders(
+    async (path) =>
+      Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
+    () => {},
+  );
+  await loaders.roderoReady('rodero', heart, tables, thorax);
+  const native = loaders.roderoHeart('rodero', heart, tables, thorax);
+  assert(native);
+  assert.equal(diaphragmAtRvScale(native.diaphragm, native.endDiastole.rvScale), native.diaphragm);
+  const heartPose = computeHeartPose(heart, cycleStateAt(tables, 0.5360328666826174));
+  const heartClassifier = native.vh.classifier({
+    apparatus: heartPose,
+    motion: { pose: heartPose, endDiastole: native.endDiastole },
+  });
+  const sample = makeSample();
+  const points = [
+    [2.11815891, -4.50399635, -5.25754565], // foreground of the RV, frame 80 / ray 105
+    [2.22718761, -4.18687525, -5.62841888],
+  ] as const;
+  const structures = (diaphragmMap: typeof native.diaphragm) => {
+    const classify = sceneClassifier({ heart, heartPose, thorax: { ...thorax, diaphragmMap }, heartClassifier });
+    return points.map(([x, y, z]) => { classify(x, y, z, sample); return sample.structure; });
+  };
+  assert.deepEqual(structures(native.diaphragm), [Structure.PericardialFat, Structure.RvWall]);
+  assert.deepEqual(structures(diaphragmAtRvScale(native.diaphragm, heartPose.rvScale)), [Structure.Liver, Structure.RvWall]);
 });

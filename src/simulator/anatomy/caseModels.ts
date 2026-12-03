@@ -11,7 +11,7 @@ import {
   cycleStateAt,
   type BeatTables,
 } from '@/simulator/cardiac-cycle/cycleModel';
-import { fitDiaphragmMap } from './diaphragm';
+import { fitMovingDiaphragm } from './diaphragm';
 import { aorticOpeningForEoa, aorticRootProfile } from './aorticValve';
 import { sizedRightAtrialBody } from './raGeometry';
 import { caseOutflow } from '@/simulator/cardiac-cycle/outflow';
@@ -82,11 +82,9 @@ export function buildCaseModels(caseDef: CaseDefinition, patient: PatientState):
   heart.raBodyScale = sizedRightAtrialBody(caseDef, heart,
     cycleStateAt(tables, (tables.timings.tricuspidOpenS - 0.004) / tables.rrS));
   heartLandmarks(heart);
-  // the diaphragm meets the right heart it carries (decision 229)
-  thorax.diaphragmMap = fitDiaphragmMap(heart, cycleStateAt(tables, 0));
-  thorax.descAortaTopY = computeHeartPose(
-    heart,
-    cycleStateAt(tables, 0),
-  ).aorta.geometry.descendingTopTorsoY;
+  const endDiastole = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const endSystole = computeHeartPose(heart, cycleStateAt(tables, tables.timings.ejectionEndS / tables.rrS));
+  thorax.diaphragmMap = fitMovingDiaphragm(heart, thorax, endDiastole, endSystole);
+  thorax.descAortaTopY = endDiastole.aorta.geometry.descendingTopTorsoY;
   return { caseDef, thorax, heart, tables };
 }

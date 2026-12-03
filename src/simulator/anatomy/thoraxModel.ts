@@ -59,6 +59,8 @@ export interface DiaphragmMap {
   x0: number;
   z0: number;
   h: Float32Array;
+  /** Local rise of the dome at the anterior right-ventricular contact. */
+  motion?: { lift: Float32Array; rvScaleEd: number; rvScaleEs: number };
 }
 export const DIAPHRAGM_MAP_N = 20;
 export const DIAPHRAGM_MAP_NONE_CM = -100;
