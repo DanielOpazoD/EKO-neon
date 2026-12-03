@@ -788,6 +788,7 @@ function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
   const line = side > 0 ? g.lines - 1 : 0;
   const distanceAlongEdge = (p: CmPoint) => side * p.x * sin + p.y * cos;
   const from = distanceAlongEdge(a), to = distanceAlongEdge(b);
+  const resolution = Math.max(g.dr, g.dth * Math.hypot((a.x + b.x) / 2, (a.y + b.y) / 2));
   const isRoot = (sample: number) => {
     if (sample < 0 || sample >= g.samples) return false;
     const tissue = g.structure[line * g.samples + sample];
@@ -803,24 +804,41 @@ function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
   const nearer = Math.min(clearance(a), clearance(b));
   const crossesEdge = farthest - nearer >= lengthCm * Math.SQRT1_2;
   if (crossesEdge && nearer <= shoulder) {
-    const nearest = clearance(a) < clearance(b) ? a : b;
+    const aNear = clearance(a) < clearance(b);
+    const nearest = aNear ? a : b;
     const r = distanceAlongEdge(nearest);
     const step = Math.max(g.dr, r * g.dth);
     if ([-step, 0, step].every(offset => isRoot(Math.floor((r + offset) / g.dr)))) return true;
   }
+  // A wall ending almost at the aperture can leave an oblique strip of lumen
+  // on the terminal beam. Resolve that strip separately from beams that follow
+  // the longitudinal shoulder or cut almost parallel to the chord.
+  if (nearer <= 2.5 * resolution && farthest - nearer >= 0.42 * lengthCm) {
+    const aNear = clearance(a) < clearance(b);
+    const r = aNear ? from : to;
+    const into = aNear ? to - from : from - to;
+    const step = Math.sign(into) * Math.max(g.dr, r * g.dth);
+    if ([1, 2, 3].every(i => isRoot(Math.floor((r + i * step) / g.dr)))
+        && !isRoot(Math.floor((r + 0.62 * into) / g.dr))) return true;
+  }
 
-  // An interior chord can also underestimate the sinus. If a nearby terminal beam
-  // still contains its entire projected width, the acquisition has not resolved the
-  // distal shoulder. Compare only nearly parallel chords within one sinus diameter.
-  const resolution = Math.max(g.dr, g.dth * Math.hypot((a.x + b.x) / 2, (a.y + b.y) / 2));
-  if (farthest > lengthCm || Math.abs(to - from) < lengthCm - resolution) return false;
+  // A complete but proximal chord can look credible even when the widest part
+  // of the sinus lies outside the aperture. Check the root along the terminal beam.
+  if (farthest > lengthCm) return false;
   // The ends of a bright wall and the polar mask can differ by an axial bin on
   // either side of the interface. Test continuity on the interior of the chord.
   const endMargin = resolution + 2 * g.dr;
   const first = Math.floor((Math.min(from, to) + endMargin) / g.dr);
   const last = Math.floor((Math.max(from, to) - endMargin) / g.dr);
+  if (first > last) return false;
   for (let sample = first; sample <= last; sample++) if (!isRoot(sample)) return false;
-  return first <= last;
+  if (Math.abs(to - from) >= lengthCm - resolution) return true;
+  let start = first, end = last;
+  while (isRoot(start - 1)) start--;
+  while (isRoot(end + 1)) end++;
+  // Require a substantial surplus over the complete chord so wall thickness
+  // and a modest variation between neighbouring sections cannot hide a root reading.
+  return (end - start + 1) * g.dr >= lengthCm + 0.8;
 }
 
 function readPlaxAorticRoot(
