@@ -62,6 +62,8 @@ export interface BackendComparison {
   ampRelDiff: number;
   /** The same ratio over every sample, boundary flips included (information). */
   ampRelDiffAll: number;
+  /** Relative amplitude difference between the first and second GPU renders of the same scene. */
+  gpuFirstFrameDiff?: number;
   /** mean |Δtransmission| */
   transDiff: number;
   cpuMs: number;
@@ -250,6 +252,7 @@ function compareFrames(
   if (!gpu) return { ...empty, error: reason, cpuMs };
   const fb = allocPolarFrame(spec);
   gpu.render(scene, beam, spec, phase, fb); // warm-up (shader compile, textures)
+  const firstAmplitude = scene.heartVolumeGpu ? fb.amplitude.slice() : null;
   const t1 = performance.now();
   gpu.render(scene, beam, spec, phase, fb);
   const gpuMs = performance.now() - t1;
@@ -260,7 +263,9 @@ function compareFrames(
     ampSum = 0,
     ampDiffSame = 0,
     ampSumSame = 0,
-    trDiff = 0;
+    trDiff = 0,
+    firstDiff = 0,
+    gpuAmpSum = 0;
   const mm = new Map<string, number>();
   const per = new Map<number, { samples: number; mismatched: number }>();
   const perSeg = new Map<number, { samples: number; mismatched: number }>();
@@ -316,6 +321,10 @@ function compareFrames(
     const d = Math.abs(fa.amplitude[i]! - fb.amplitude[i]!);
     ampDiff += d;
     ampSum += fa.amplitude[i]!;
+    if (firstAmplitude) {
+      firstDiff += Math.abs(firstAmplitude[i]! - fb.amplitude[i]!);
+      gpuAmpSum += fb.amplitude[i]!;
+    }
     if (sameTissue && sa === fb.structure[i]) {
       ampDiffSame += d;
       ampSumSame += fa.amplitude[i]!;
@@ -334,6 +343,7 @@ function compareFrames(
     tissueAgreement: tAgree / n,
     ampRelDiff: ampDiffSame / Math.max(ampSumSame, 1e-6),
     ampRelDiffAll: ampDiff / Math.max(ampSum, 1e-6),
+    ...(firstAmplitude ? { gpuFirstFrameDiff: firstDiff / Math.max(gpuAmpSum, 1e-6) } : {}),
     transDiff: trDiff / n,
     cpuMs,
     gpuMs,
