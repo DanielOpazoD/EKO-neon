@@ -7,7 +7,7 @@ import { beamFrameFromPose, poseFromControl, steerSectorInPlane, type ProbeContr
 
 const cache = new WeakMap<object, { thorax: ThoraxModel; key: string; shift: number }>();
 
-/** Centre the occupied LA in the standard 80° PLAX sector only when a margin is needed.
+/** Centre the occupied LA and, in a volume heart, the sinuses in the PLAX sector.
  * In-plane electronic steering leaves the footprint, slice and perpendicular papillary plane fixed.
  */
 export function framePlaxAtrium(
@@ -17,6 +17,7 @@ export function framePlaxAtrium(
   anatomy: object,
   classifiers: () => HeartClassifier[],
   margin = 36,
+  wideVolumeSector = false,
 ): ProbeControl {
   if (!probe.grip?.steering) return probe;
   const g = probe.grip,
@@ -30,6 +31,7 @@ export function framePlaxAtrium(
     old.at0,
     old.at90,
     margin,
+    wideVolumeSector,
   ].join('/');
   let entry = cache.get(anatomy);
   if (!entry || entry.thorax !== thorax || entry.key !== key) {
@@ -40,9 +42,11 @@ export function framePlaxAtrium(
     const x = local(beam.lateral),
       z = local(beam.forward);
     const sample = makeSample();
-    let lo = Infinity,
-      hi = -Infinity;
-    for (const classify of classifiers()) {
+    let laLo = Infinity;
+    let laHi = -Infinity;
+    let rootLo = Infinity;
+    let rootHi = -Infinity;
+    for (const [phase, classify] of classifiers().entries()) {
       for (let angle = -75; angle <= 75; angle += 1.5) {
         const a = degToRad(angle),
           c = Math.cos(a),
@@ -51,21 +55,35 @@ export function framePlaxAtrium(
           dy = x.y * s + z.y * c,
           dz = x.z * s + z.z * c;
         for (let r = 2; r <= 18; r += 0.2) {
-          if (
-            classify(o.x + r * dx, o.y + r * dy, o.z + r * dz, sample) &&
-            sample.structure === Structure.LaCavity
-          ) {
-            lo = Math.min(lo, angle);
-            hi = Math.max(hi, angle);
-            break;
+          const px = o.x + r * dx;
+          const py = o.y + r * dy;
+          const pz = o.z + r * dz;
+          if (!classify(px, py, pz, sample)) continue;
+          if (sample.structure === Structure.LaCavity) {
+            laLo = Math.min(laLo, angle);
+            laHi = Math.max(laHi, angle);
+            if (!wideVolumeSector || phase !== 0) break;
+          } else if (wideVolumeSector && phase === 0 && sample.structure === Structure.AorticRoot) {
+            rootLo = Math.min(rootLo, angle);
+            rootHi = Math.max(rootHi, angle);
           }
         }
       }
     }
-    let shift = 0;
-    if (hi - lo > 2 * margin) shift = (hi + lo) / 2;
-    else if (hi > margin) shift = hi - margin;
-    else if (lo < -margin) shift = lo + margin;
+    const centre = (lo: number, hi: number, limit: number): number => {
+      if (hi - lo > 2 * limit) return (hi + lo) / 2;
+      if (hi > limit) return hi - limit;
+      if (lo < -limit) return lo + limit;
+      return 0;
+    };
+    const atrialShift = centre(laLo, laHi, margin);
+    let shift = atrialShift;
+    if (wideVolumeSector) {
+      const bothShift = centre(Math.min(laLo, rootLo), Math.max(laHi, rootHi), 45);
+      const extra = bothShift - atrialShift;
+      // Use the extra aperture to include the root while preserving the long-axis ventricle.
+      if (Math.abs(extra) >= 12) shift += Math.max(-10, Math.min(10, extra));
+    }
     entry = { thorax, key, shift };
     cache.set(anatomy, entry);
   }

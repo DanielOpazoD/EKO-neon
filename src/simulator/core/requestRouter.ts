@@ -204,7 +204,7 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         return [endDiastole, es].map((pose) =>
           vh.classifier({ apparatus: pose, motion: { pose, endDiastole } }),
         );
-      }, 32); // Allow for the posterior venous shoulders exposed by a small fan of the CT plane.
+      }, 32, ctx.input.settings.sectorDeg >= 100);
     }
     if (req.focus === 'mr' && ['plax', 'a4c', 'a3c', 'a5c'].includes(view.id)) {
       control = focusMitralRegurgitation(control, ctx.heart, ctx.thorax, ctx.tables, ctx.flow);
