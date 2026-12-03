@@ -681,3 +681,46 @@ test('effusion: behind the left atrium the oblique sinus stays thin and still an
   assert.ok(esoTotal > 10_000, `expected > 10000 esophagus samples, got ${esoTotal}`);
   assert.equal(esoInvaded, 0, `pericardial sac invaded ${esoInvaded}/${esoTotal} esophagus samples`);
 });
+
+test('effusion: the A2C roof joins the atrial wall without an abrupt step', () => {
+  const m = modelsOf('pericardial-effusion-tamponade');
+  const pose = computeHeartPose(m.heart, cycleStateAt(m.tables, 0.304829332));
+  // Recorded A2C plane at −4° in expiration, in torso centimetres. The test follows
+  // the actual cavity boundary, independent of image gain, scan conversion and contour extraction.
+  const origin = v3(9.234799, -5.360769, -1.792527);
+  const forward = v3(-0.553151, 0.405108, -0.727951);
+  const lateral = v3(0.407510, 0.893704, 0.187694);
+  const tissueAt = (across: number, depth: number) => {
+    const point = torsoToHeart(m.heart.frame, add(add(origin, scale(lateral, across)), scale(forward, depth)));
+    return classifyHeart(m.heart, pose, point.x, point.y, point.z, s) ? s.structure : Structure.None;
+  };
+
+  const roof: number[] = [];
+  for (let column = 0; column <= 29; column++) {
+    const across = -1.328 + column * 0.05312;
+    let end = -Infinity;
+    for (let sample = 0; sample <= 70; sample++) {
+      const depth = 13 + sample * 0.025;
+      if (tissueAt(across, depth) === Structure.LaCavity) end = depth;
+    }
+    assert.ok(end > 13.2 && end < 14.6, `the atrial roof must cross column ${column}`);
+    roof.push(end);
+  }
+  const jump = Math.max(...roof.slice(3).map((end, i) => Math.abs(end - roof[i]!)));
+  assert.ok(jump < 0.37, `the atrial roof steps ${jump.toFixed(3)} cm across 1.6 mm laterally`);
+
+  let vein = 0, mitral = 0;
+  for (let across = 0.2; across <= 0.6; across += 0.05) {
+    for (let depth = 13.45; depth <= 13.85; depth += 0.05) {
+      if (tissueAt(across, depth) === Structure.PulmonaryVein) vein++;
+    }
+  }
+  for (let across = -1.25; across <= 0.95; across += 0.05) {
+    for (let depth = 10.7; depth <= 11.35; depth += 0.05) {
+      const tissue = tissueAt(across, depth);
+      if (tissue === Structure.MitralAnterior || tissue === Structure.MitralPosterior) mitral++;
+    }
+  }
+  assert.ok(vein > 8, `the adjacent pulmonary vein remains in the plane (${vein} samples)`);
+  assert.ok(mitral > 20, `the mitral leaflets remain in the plane (${mitral} samples)`);
+});

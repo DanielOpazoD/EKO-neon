@@ -798,6 +798,17 @@ function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
     return [0.25, 0.5, 0.75].every(f => isRoot(Math.floor((from + f * (to - from)) / g.dr)));
   }
 
+  // A chord pointing across the edge can end close to the last beam even when
+  // its opposite endpoint is deep inside. Check whether the sinus still occupies that beam.
+  const nearer = Math.min(clearance(a), clearance(b));
+  const crossesEdge = farthest - nearer >= lengthCm * Math.SQRT1_2;
+  if (crossesEdge && nearer <= shoulder) {
+    const nearest = clearance(a) < clearance(b) ? a : b;
+    const r = distanceAlongEdge(nearest);
+    const step = Math.max(g.dr, r * g.dth);
+    if ([-step, 0, step].every(offset => isRoot(Math.floor((r + offset) / g.dr)))) return true;
+  }
+
   // An interior chord can also underestimate the sinus. If a nearby terminal beam
   // still contains its entire projected width, the acquisition has not resolved the
   // distal shoulder. Compare only nearly parallel chords within one sinus diameter.
