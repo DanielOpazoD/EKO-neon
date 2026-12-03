@@ -8,7 +8,7 @@
  */
 import { ROOT_WALL } from '@/simulator/anatomy/volume/volumeFields';
 import { ROOT_EXCURSION } from '@/simulator/anatomy/heartFrame';
-import { ROOT_STJ_T, ROOT_ASC_T } from '@/simulator/anatomy/aorticValve';
+import { AORTIC_ROOT_WALL_CM, ROOT_STJ_T, ROOT_ASC_T } from '@/simulator/anatomy/aorticValve';
 import { CT_IVC_OSTIUM_FADE_CM, CT_IVC_OSTIUM_FOLLOW_CM, CT_PULMONARY_FRONT, CT_PULMONARY_RADII, CT_PULMONARY_STEP, CT_ROOT_RADII, MITRAL_SECTORS } from '@/simulator/anatomy/volumeHeart';
 
 export const GLSL_VOLUME_HEART = /* glsl */ `
@@ -340,11 +340,16 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
     vec3 o = max(max(vec3(0.0), -f), f - vec3(uVolDims));
     de = outside ? (volEpi(c) + length(o) * uVolVox) * uVolK : fld.r * uVolK;
   }
-  // The distal lumen opens the root wall where the CT and its ascending continuation overlap.
-  if (l == 0 || l == ${ROOT_WALL}) {
+  // Leave the native sinus shoulder up to one wall thickness beyond the sinotubular junction.
+  bool distalRootWall = l == ${ROOT_WALL} && uVolAoLabel >= 0 &&
+    dot(ref - uVolAoC, uVolAoN) * length(uVolAoM[0]) > ${(ROOT_STJ_T + AORTIC_ROOT_WALL_CM).toFixed(2)};
+  if (l == 0 || distalRootWall) {
     s.sdf = l == 0 ? de - uVolPeri : FAR_FROM_HEART_CM;
     if (uVolApparatus == 1 && classifyGreatVessels(pH, s) &&
-        (l == 0 || (s.structure == S_ASC_AO && s.tissue == T_BLOOD))) return true;
+        (l == 0 || (s.structure == S_ASC_AO && s.tissue == T_BLOOD))) {
+      if (l == ${ROOT_WALL}) s.structure = S_AO_ROOT;
+      return true;
+    }
   }
   if (l == 0) {
     if (outside || de >= uVolPeri) {

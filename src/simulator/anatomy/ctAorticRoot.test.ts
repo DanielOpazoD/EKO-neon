@@ -5,6 +5,7 @@ import { loadCaseById } from '@/cases';
 import { dot as dot3, lerp3, madd, normalize, orthonormalBasis, sub as sub3 } from '@/core/vec3';
 import { AORTIC_ASCENDING_SEGMENTS, classifyAorticExtension } from './aorticExtension';
 import { cycleStateAt } from '../cardiac-cycle/cycleModel';
+import { AORTIC_ROOT_WALL_CM, ROOT_STJ_T } from './aorticValve';
 import { buildCaseModels, REST_PATIENT } from './caseModels';
 import { ROOT_EXCURSION } from './heartFrame';
 import { computeHeartPose } from './heartModel';
@@ -60,6 +61,9 @@ test('the CT root wall does not cross the lumen of the ascending aorta', async (
   const native = ct.classifier({ motion });
   const joined = ct.classifier({ motion, apparatus: pose });
   const nativeSample = makeSample(), extensionSample = makeSample(), result = makeSample();
+  const warp = ct.aorticWarp(pose);
+  assert.ok(warp);
+  const nativeScale = Math.hypot(...warp.m.slice(0, 3));
   const { geometry, joinAxis } = pose.aorta;
   const start = geometry.arch[0]!.p;
   let overlap = 0, closedLumen = 0, exterior = 0, missingWall = 0;
@@ -78,12 +82,18 @@ test('the CT root wall does not cross the lumen of the ascending aorta', async (
         const extensionHit = classifyAorticExtension(pose.aorta, hx, hy, hz, extensionSample);
         const ascendingBlood = extensionHit && extensionSample.structure === Structure.AscendingAorta &&
           extensionSample.tissue === Tissue.Blood;
+        const nativeStation = (
+          (nativeSample.mx - warp.centre[0]) * warp.axis[0] +
+          (nativeSample.my - warp.centre[1]) * warp.axis[1] +
+          (nativeSample.mz - warp.centre[2]) * warp.axis[2]
+        ) * nativeScale;
+        const distal = nativeStation > ROOT_STJ_T + AORTIC_ROOT_WALL_CM;
         const hit = joined(hx, hy, hz, result);
         // The centreline projection and margin put these samples within the bore, away from the interface.
-        if (ascendingBlood && Math.hypot(x, y) < radius - 0.3 && dot3(sub3(point, start), joinAxis) > 0) {
+        if (ascendingBlood && distal && Math.hypot(x, y) < radius - 0.3 && dot3(sub3(point, start), joinAxis) > 0) {
           overlap++;
-          if (!hit || result.structure !== Structure.AscendingAorta || result.tissue !== Tissue.Blood) closedLumen++;
-        } else if (!ascendingBlood) {
+          if (!hit || result.structure !== Structure.AorticRoot || result.tissue !== Tissue.Blood) closedLumen++;
+        } else if (!ascendingBlood || !distal) {
           exterior++;
           if (!hit || result.structure !== Structure.AorticRoot || result.tissue !== Tissue.VesselWall) missingWall++;
         }

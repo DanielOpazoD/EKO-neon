@@ -17,7 +17,7 @@
 import { smoothstep, type Vec3 } from '@/core/vec3';
 import { atlasMarks } from './atlasFrame';
 import { anchorsCached } from './anchors';
-import { rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
+import { AORTIC_ROOT_WALL_CM, rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
 import { ROOT_EXCURSION } from './heartFrame';
 import { hingeHeight } from './mitralValve';
 import { makeSample } from './tissue';
@@ -1173,6 +1173,7 @@ export function volumeHeart(
       refH: V3 = [0, 0, 0];
     const ref: ReferencePoint = { x: 0, y: 0, z: 0, twist: 0 };
     const warp = options.apparatus ? aorticWarp(options.apparatus) : null;
+    const rootScale = warp ? Math.hypot(warp.m[0]!, warp.m[1]!, warp.m[2]!) : 0;
     const pWarp = options.apparatus ? pulmonaryWarp(options.apparatus) : null;
     const mWarp = options.apparatus ? mitralWarp(options.apparatus) : null;
     const mq: V3 = [0, 0, 0];
@@ -1237,14 +1238,23 @@ export function volumeHeart(
             k
           : dEpi[v]! * k;
       }
-      // The extension fills the cut in the CT. Its distal lumen also opens the root wall where the two overlap.
-      if (l === 0 || l === ROOT_WALL) {
+      // The ascending lumen opens the native cut distal to the sinotubular junction.
+      // Keep a wall thickness at the junction so the sinus shoulder stays available to PLAX.
+      const distalRootWall = l === ROOT_WALL && warp !== null && (
+        (rx - warp.centre[0]) * warp.axis[0] + (ry - warp.centre[1]) * warp.axis[1] +
+        (rz - warp.centre[2]) * warp.axis[2]
+      ) * rootScale > ROOT_STJ_T + AORTIC_ROOT_WALL_CM;
+      if (l === 0 || distalRootWall) {
         q.sdf = l === 0 ? de - PERICARDIUM_CM : 1e9;
         if (
           options.apparatus &&
           classifyGreatVessels(heart, options.apparatus, hx, hy, hz, q) &&
           (l === 0 || (q.structure === Structure.AscendingAorta && q.tissue === Tissue.Blood))
-        ) return true;
+        ) {
+          // Keep the native root segment for contours that delimit the sinus from the ascending aorta.
+          if (l === ROOT_WALL) q.structure = Structure.AorticRoot;
+          return true;
+        }
       }
       if (l === 0) {
         if (outside || de >= PERICARDIUM_CM) {
