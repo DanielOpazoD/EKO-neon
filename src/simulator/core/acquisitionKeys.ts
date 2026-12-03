@@ -39,7 +39,8 @@ export function artifactOverridesKey(o: SimInput['artifactOverrides']): string {
 export function acquisitionSettingsKey(s: AcquisitionSettings): string {
   const tgc = s.tgcDb;
   const tgcStr = `${tgc[0] ?? 0},${tgc[1] ?? 0},${tgc[2] ?? 0},${tgc[3] ?? 0},${tgc[4] ?? 0},${tgc[5] ?? 0},${tgc[6] ?? 0},${tgc[7] ?? 0}`;
-  return `${s.depthCm}|${s.sectorDeg}|${s.gainDb}|${tgcStr}|${s.dynamicRangeDb}|${s.frequencyMHz}|${s.harmonics ? 1 : 0}|${s.focusCm}|${s.lineDensity}|${s.persistence}|${s.edgeEnhance}|${s.sri ?? ''}|${s.spatialCompound ?? ''}|${s.grayMap}|${s.tintMap ?? ''}|${s.invertLR ? 1 : 0}|${s.zoom}|${s.depthCompensationDbPerCmMHz ?? ''}`;
+  const scatter = s.harmonics && s.harmonicScatterElevation === true ? '|harmonic-elevation' : '';
+  return `${s.depthCm}|${s.sectorDeg}|${s.gainDb}|${tgcStr}|${s.dynamicRangeDb}|${s.frequencyMHz}|${s.harmonics ? 1 : 0}|${s.focusCm}|${s.lineDensity}|${s.persistence}|${s.edgeEnhance}|${s.sri ?? ''}|${s.spatialCompound ?? ''}|${s.grayMap}|${s.tintMap ?? ''}|${s.invertLR ? 1 : 0}|${s.zoom}|${s.depthCompensationDbPerCmMHz ?? ''}${scatter}`;
 }
 
 /**

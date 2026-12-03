@@ -1,6 +1,7 @@
 import type { CaseDefinition } from '@/cases/schema';
 import type { ArtifactSettings } from './postprocess/consolePipeline';
 import type { AcquisitionSettings, ScenePhysics } from './types';
+import { HARMONIC_ELEVATION_WIDTH_SCALE } from './acoustic/acoustics';
 
 /**
  * The case-configurable artifacts (spec 12) at their intensity. Side lobe, mirror and beam width act in the console and in
@@ -66,7 +67,7 @@ export function computeChamberStasis(c: CaseDefinition): { secLa: number; secLv:
  */
 export function scenePhysicsFor(
   c: CaseDefinition,
-  settings: Pick<AcquisitionSettings, 'frequencyMHz' | 'harmonics' | 'spatialCompound'>,
+  settings: Pick<AcquisitionSettings, 'frequencyMHz' | 'harmonics' | 'spatialCompound' | 'harmonicScatterElevation'>,
   opts: ScenePhysicsOptions = {},
 ): ScenePhysics {
   const a = opts.artifacts ?? caseArtifactLevels(c);
@@ -80,6 +81,8 @@ export function scenePhysicsFor(
   return {
     frequencyMHz: settings.frequencyMHz,
     harmonics: settings.harmonics,
+    scatterElevationScale: settings.harmonics && settings.harmonicScatterElevation === true
+      ? HARMONIC_ELEVATION_WIDTH_SCALE : 1,
     clutterLevel: Math.min(1, w.clutterLevel + 0.6 * a.clutter) + w.emphysemaScatter * 0.5,
     windowAttenuation: Math.min(1, w.chestWallAttenuation + 0.25 * w.obesityAttenuation),
     seed: opts.seed ?? c.seed,

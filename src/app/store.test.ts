@@ -192,28 +192,43 @@ describe('SimStore clamping, cine controls, modality memory and exam policy', ()
       sim.tickPresetAnimation(Infinity);
     };
     const frequency = () => state().settings.frequencyMHz;
+    const harmonicElevation = () => buildInput({ width: 512, height: 424 }).settings.harmonicScatterElevation;
     await acquire('psax-pm');
     assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
+    assert.equal(harmonicElevation(), undefined);
     sim.loadCase('aortic-regurgitation-severe');
     await acquire('plax');
     const baseline = state();
     await acquire('psax-pm');
     assert.deepEqual(state().probe, psax);
     assert.deepEqual(state().settings, { ...baseline.settings, frequencyMHz: 2 });
+    assert.equal(harmonicElevation(), undefined);
+    sim.setAnatomy('rodero');
+    assert.equal(harmonicElevation(), true);
+    sim.setImageFormation('cole');
+    assert.equal(harmonicElevation(), undefined);
+    sim.setImageFormation('lattice');
+    sim.setSettings({ harmonics: false });
+    assert.equal(harmonicElevation(), undefined);
+    sim.setSettings({ harmonics: true });
     for (const tiltDeg of [4, -8, 4]) {
       sim.nudgeProbe({ tiltDeg });
       assert.equal(frequency(), 2);
+      assert.equal(harmonicElevation(), true);
     }
     sim.nudgeProbe({ rotationDeg: -90 });
     assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
+    assert.equal(harmonicElevation(), undefined);
     await acquire('psax-pm');
     await acquire('plax');
     assert.deepEqual(state().probe, baseline.probe);
     assert.deepEqual(state().settings, baseline.settings);
+    assert.equal(harmonicElevation(), undefined);
 
     await acquire('psax-pm');
     sim.setModality('pw');
     assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
+    assert.equal(harmonicElevation(), undefined);
     sim.setModality('2d');
     await acquire('psax-pm');
     sim.setSettings({ frequencyMHz: 3 });
@@ -224,6 +239,8 @@ describe('SimStore clamping, cine controls, modality memory and exam policy', ()
     await acquire('psax-pm');
     sim.loadCase('normal-excellent-window');
     assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
+    assert.equal(harmonicElevation(), undefined);
+    sim.setAnatomy('analytic');
   });
 
   it('handles freeze, cine offset bounds, stepCine wrap-around and playback speed', () => {

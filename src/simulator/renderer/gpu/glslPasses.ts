@@ -263,7 +263,8 @@ ${GLSL_PASS_A_ECHO}
     zi = z.y;
   }
 #else
-  vec3 q = s.m * SCATTER_FREQ - (SCATTER_FREQ - 1.0 / (2.0 * e)) * dot(s.m, nrm) * nrm;
+  float scatterElevFreq = 1.0 / (2.0 * e * SCATTER_ELEVATION_SCALE);
+  vec3 q = s.m * SCATTER_FREQ - (SCATTER_FREQ - scatterElevFreq) * dot(s.m, nrm) * nrm;
   // flowing blood is a new realization in every frame (decision 163)
   if (s.tissue == T_BLOOD) q.x += BLOOD_SHIFT;
   float zr = (lat(q, 0) + lat(q * SCATTER_FREQ_RATIO + PHASOR_RE_B, 1) - 1.0) * PHASOR_NORM;
@@ -281,7 +282,7 @@ ${GLSL_PASS_A_ECHO}
   // point scatterers draw parenchyma's bright grains with their strong scatterers instead (decision 356)
   if (s.tissue == T_MYO || s.tissue == T_MUSCLE || s.tissue == T_LIVER) {
     float gf = props.w;
-    vec3 gq = s.m * gf - (gf - min(gf, 1.0 / (2.0 * e))) * dot(s.m, nrm) * nrm + GRAIN_OFFSET;
+    vec3 gq = s.m * gf - (gf - min(gf, scatterElevFreq)) * dot(s.m, nrm) * nrm + GRAIN_OFFSET;
     // the slice holds two or three grain cells across, whose coherent echoes add: the mean (¼ ½ ¼) of three
     // independent grain fields, as in the CPU renderer (grainCoef)
     gcoef = 0.25 * grainAbove(lat(gq, 0)) + 0.5 * grainAbove(lat(gq, 1)) + 0.25 * grainAbove(lat(gq, 2));
