@@ -4,8 +4,8 @@ import { useSimStore } from '@/app/store';
 import { baseInput } from '@/simulator/core/baseInput';
 import type { AutoPlaxSuccess } from '@/simulator/measurements/autoPlax';
 import { compareLvotCuts, widerLvotCut, type LvotCut } from '@/simulator/measurements/lvotSweep';
-import { nudgedControl, type ProbeControl } from '@/simulator/probe/pose';
-import { acquireGuidedPlaxSweep } from './guidedPlaxSweep';
+import { nudgedControl, steerSectorInPlane, type ProbeControl } from '@/simulator/probe/pose';
+import { acquireGuidedPlaxSweep, recoverGuidedPlaxRoot } from './guidedPlaxSweep';
 
 function observed(probe: ProbeControl, diameter: number): LvotCut {
   return {probe, acquisitionKey:'estudio', minCm:diameter, maxCm:diameter, lowerRepeatCm:diameter, upperRepeatCm:diameter,
@@ -57,4 +57,48 @@ it('leaves the learner in control when they move the probe during a guided fan',
     assert.equal(useSimStore.getState().probe.rockDeg, base.rockDeg+7);
     assert.equal(useSimStore.getState().measurements.length,0);
   } finally { useSimStore.setState(saved); }
+});
+
+it('keeps a complete sinus from an electronically steered PLAX acquisition', async () => {
+  const saved = useSimStore.getState();
+  const p = baseInput().probe;
+  const first = { ...batch(observed(p, 2)), aorticRootClipped: true, aorticRootClipSide: 1 as const };
+  const caliper = { measurementId: 'aortic-root' } as AutoPlaxSuccess['calipers'][number];
+  const recovered = { ...batch(observed(p, 2)), calipers: [caliper] };
+  try {
+    useSimStore.setState({ probe: p, frozen: false, patient: baseInput().patient, settings: { ...saved.settings, sectorDeg: 100 } });
+    let acquired = false;
+    const result = await recoverGuidedPlaxRoot(first, () => true, async () => {
+      acquired = true;
+      assert.deepEqual(useSimStore.getState().probe, steerSectorInPlane(p, 14));
+      return true;
+    }, async () => recovered, () => {});
+    assert.equal(acquired, true);
+    assert.equal(result, recovered);
+    assert.deepEqual(useSimStore.getState().probe, steerSectorInPlane(p, 14));
+  } finally {
+    useSimStore.setState(saved);
+  }
+});
+
+it('restores the original PLAX acquisition if steering loses a previously measured structure', async () => {
+  const saved = useSimStore.getState();
+  const p = baseInput().probe;
+  const root = { measurementId: 'aortic-root' } as AutoPlaxSuccess['calipers'][number];
+  const la = { measurementId: 'la-ap' } as AutoPlaxSuccess['calipers'][number];
+  const first = {
+    ...batch(observed(p, 2)), aorticRootClipped: true, aorticRootClipSide: -1 as const, calipers: [la],
+  };
+  try {
+    useSimStore.setState({ probe: p, frozen: false, patient: baseInput().patient, settings: { ...saved.settings, sectorDeg: 100 } });
+    const acquired: ProbeControl[] = [];
+    const result = await recoverGuidedPlaxRoot(first, () => true, async () => {
+      acquired.push(useSimStore.getState().probe);
+      return true;
+    }, async () => acquired.length === 1 ? { ...first, calipers: [root] } : first, () => {});
+    assert.deepEqual(acquired, [steerSectorInPlane(p, -14), p]);
+    assert.equal(result, first);
+  } finally {
+    useSimStore.setState(saved);
+  }
 });

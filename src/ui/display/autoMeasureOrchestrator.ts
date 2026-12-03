@@ -12,7 +12,7 @@ import { measuredRightAtrialPressure } from '@/education/report';
 import type { TrWindow, TrWindowSeries } from '@/simulator/measurements/types';
 import { frameBus } from '@/app/frameBus';
 import { formatAtrialSize } from '../format';
-import { acquireGuidedPlaxSweep } from './guidedPlaxSweep';
+import { acquireGuidedPlaxSweep, recoverGuidedPlaxRoot } from './guidedPlaxSweep';
 import { examClosed, modePolicy } from '@/app/modePolicy';
 import { useHudStore, useSimStore } from '@/app/store';
 import { clampProbe, clampSettings } from '@/app/store/helpers';
@@ -1831,6 +1831,13 @@ export async function runGuidedAutoMeasure(
         }
         if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
         if (!res.ok) return { ok: false, message: res.message };
+        if (res.aorticRootClipSide) {
+          const framed = await recoverGuidedPlaxRoot(res, current, () => acquireFramedBeat(token, undefined, 1.7), preview, emit);
+          if (isCancelled(token)) return { ok: false, cancelled: true, message: 'Medición cancelada.' };
+          if (!framed || !current()) return { ok: false, message: 'La sonda se movió durante el encuadre de PLAX.' };
+          if (!framed.ok) return { ok: false, message: framed.message };
+          res = framed;
+        }
         const peers = await acquireGuidedPlaxSweep(res, current, () => acquireFramedBeat(token, undefined, 2.2), preview, emit);
         if (!current() || !peers) return {ok:false, message:'El barrido PLAX se interrumpió. Repite con la sonda estable.'};
         res = await deps.runAutoPlax(current, {peers});
