@@ -1,4 +1,5 @@
 import type { CaseDefinition } from '@/cases/schema';
+import { distance, dot } from '@/core/vec3';
 import { buildCaseModels } from '@/simulator/anatomy/caseModels';
 import {
   computeHeartPose,
@@ -87,6 +88,9 @@ import type {
 import { resolveQualityTier } from './quality';
 import { routeSimRequest } from './requestRouter';
 import { StripEngine, type StripCtx } from './stripEngine';
+
+const PERSISTENCE_JUMP_COS = Math.cos(25 * Math.PI / 180);
+const PERSISTENCE_JUMP_CM = 1.2;
 
 /**
  * Headless simulator (spec 32 data flow). Runs in a Web Worker in the app and directly in tests.
@@ -695,14 +699,20 @@ export class SimulatorCore {
       ? this.timeS - this.lastFrameTimeS
       : this.frameIntervalS;
     this.lastFrameTimeS = this.timeS;
-    this.lastPersistence = persistenceOverTime(
-      inp.settings.persistence,
-      elapsed,
-      this.frameIntervalS,
-    );
-    const settings = { ...inp.settings, persistence: this.lastPersistence };
     const phase = this.clock.current.phase;
     const scene = this.scene(phase);
+    const previous = this.cine.newest;
+    // An abrupt move between windows must not mix echoes from different planes.
+    const historyFits = previous && previous.acquisition.modelVersion === this.modelVersion
+      && !!previous.scene.heartClassifier === !!scene.heartClassifier
+      && previous.scene.imageFormation === scene.imageFormation
+      && distance(previous.beam.origin, beam.origin) <= PERSISTENCE_JUMP_CM
+      && dot(previous.beam.forward, beam.forward) >= PERSISTENCE_JUMP_COS
+      && dot(previous.beam.lateral, beam.lateral) >= PERSISTENCE_JUMP_COS;
+    this.lastPersistence = historyFits
+      ? persistenceOverTime(inp.settings.persistence, elapsed, this.frameIntervalS)
+      : 0;
+    const settings = { ...inp.settings, persistence: this.lastPersistence };
     const moved = this.prevBeam ? AtlasBackend.poseDistance(this.prevBeam, beam) : Infinity;
     this.stationaryFrames = moved < 0.03 ? this.stationaryFrames + 1 : 0;
     this.prevBeam = beam;
