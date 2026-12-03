@@ -324,13 +324,20 @@ bool classifyHeart(vec3 p0, out Sample s) {
     // the septum's left face is flat; the fossa shapes its right side (decision 327)
     float xFace = xIas + IAS_LEFT_FACE_CM;
     // decision 341: beside the aortic root the body keeps its end-systolic size
+    float freeRoof = 1.0 / (1.0 + 2.0 * EFFUSION);
+    float domeFreedom = freeRoof * freeRoof;
+    float compression = 1.0 - freeRoof;
+    vec2 uDome = (p.xy - la.xy) / lr.xy;
+    float arch = dot(vec2(LA_DOME_TRANSVERSE, LA_DOME_AP), uDome*uDome);
+    float roofTop = zTop + 0.55 * rzL * compression * (arch - 0.23);
+    float roofBlend = 0.38 * (0.75 + 0.25 * domeFreedom);
     float rootOuter = rootRr - rootR - AORTIC_ROOT_WALL_CM;
     float boL = bo + (1.0 - bo) * laRootHold(rootT, rootOuter, x - (IAS_X + IAS_LEFT_FACE_CM));
     vec3 bodyP = vec3(p.xy, laEllipsoidZ(z, czL, rzL));
     float dEllLa = sdEllipsoid(bodyP, vec3(la.x, la.y, czL), vec3(lr.x * boL, lr.y * boL, rzL));
-    float dFreeLa = smax(smax(dEllLa, la.y - LA_POSTERIOR_RATIO * lr.y * boL - y, 0.6), zTop + 0.15 * rzL - z, 0.5);
+    float dFreeLa = smax(smax(dEllLa, la.y - LA_POSTERIOR_RATIO * lr.y * boL - y, 0.6), roofTop + 0.15 * rzL - z, 0.5);
     // the body at the scale of the moment, without the hold: what the right atrium's release reads (decision 341)
-    float dFreeLaNow = boL == bo ? dFreeLa : smax(smax(sdEllipsoid(bodyP, vec3(la.x, la.y, czL), vec3(lr.x * bo, lr.y * bo, rzL)), la.y - LA_POSTERIOR_RATIO * lr.y * bo - y, 0.6), zTop + 0.15 * rzL - z, 0.5);
+    float dFreeLaNow = boL == bo ? dFreeLa : smax(smax(sdEllipsoid(bodyP, vec3(la.x, la.y, czL), vec3(lr.x * bo, lr.y * bo, rzL)), la.y - LA_POSTERIOR_RATIO * lr.y * bo - y, 0.6), roofTop + 0.15 * rzL - z, 0.5);
     laEpi = sdCapsule(p, vec3(la.x + lr.x * 0.55, la.y + lr.y * 0.55, czL + 0.4), vec3(la.x + lr.x * 0.95, la.y + lr.y * 0.55 + 2.0, czL + 0.9), 0.55 * bo) - LAA_WALL_CM; // the body's face below (decision 378)
     // the septal corner above the annulus belongs to the atrium (decision 318)
     // only toward the septum, where the atrium's own section reaches at this height
@@ -375,14 +382,11 @@ bool classifyHeart(vec3 p0, out Sample s) {
     // the body with its fills, before the septal clip
     // decision 330: the posterior wall on the descending aorta, the prism of the body's full section behind its centre
     vec3 pn = vec3(LA_PNX, LA_PNY, LA_PNZ);
-    float freeRoof = 1.0 / (1.0 + 2.0 * EFFUSION);
-    float domeFreedom = freeRoof * freeRoof;
     float lateral = HF_OX + dot(p, vec3(HF_EXX, HF_EYX, HF_EZX)) - DESC_AORTA_X;
     float across = max(0.0, abs(lateral) - 0.7 * DESC_AORTA_MAX_OUTER_R);
     float curve = LA_POSTERIOR_CURVATURE * across * across / lr.y;
     float tPost = dot(p, pn) - LA_PD + domeFreedom * curve / (1.0 + 2.0 * curve / lr.y);
-    vec2 uDome = (p.xy - la.xy) / lr.xy;
-    float dome = zTop + rzL * (0.15 + domeFreedom * dot(vec2(LA_DOME_TRANSVERSE, LA_DOME_AP), uDome*uDome)) - z;
+    float dome = roofTop + rzL * (0.15 + domeFreedom * arch) - z;
     float sPost = dot(p - vec3(la.x, la.y, czL), pn);
     float sFront = dot(p.xy - la.xy, pn.xy);
     // in front of the prism's front by more than the union's blend plus the body's distance the prism cannot change it
@@ -392,7 +396,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
       vec3 pSil = p - sPost * pn;
       float fp = laFootprintScale(bo);
       float dSil = sdEllipsoid(vec3(pSil.x, max(pSil.y, la.y), min(pSil.z, czL)), vec3(la.x, la.y, czL), vec3(lr.x * fp, lr.y * fp, rzL));
-      dPost = smax(smax(max(max(max(tPost, -sFront), dSil), z - (zHinge - 0.5 * LA_WALL_CM)), LA_FLOOR_Y_CM - y, 0.3), zTop + 0.15 * rzL - z, 0.5);
+      dPost = smax(smax(max(max(max(tPost, -sFront), dSil), z - (zHinge - 0.5 * LA_WALL_CM)), LA_FLOOR_Y_CM - y, 0.3), roofTop + 0.15 * rzL - z, 0.5 + 0.25 * compression);
     }
     // in front of the curtain the body keeps RA_LA_MIN_CM from the septal plane (decision 330)
     float raReach = min(1.0, RA_SEPTAL_RELEASE_CM * relL / tIas);
@@ -401,13 +405,15 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float faceKeep = rootClearFaceLine > 0.0 ? xFace - x : -1e3;
     // decision 366: the lateral wall stands on the lateral hinge; above its top it adds nothing (decision 381)
     float dLatWall = max(laLateralWallSdf(x, y, zHinge - z, (czL - z) / rzL, la.x, MVL_CX + MVL_R + LA_LATERAL_HINGE_CM, MVL_CY + LA_LATERAL_WALL_AHEAD_CM, LA_LATERAL_WALL_HOLD, LA_LATERAL_WALL_TOP, LA_LATERAL_WALL_FRONT_CM), czL - LA_LATERAL_WALL_TOP * rzL - z);
-    float dBodyPost = smin(smin(dFreeLa, dPost, 0.6), dLatWall, laLateralWallBlend(zHinge - z));
-    float dLaBody = max(max(max(smax(min(min(dBodyPost, dCorner), min(dFossaLa, dFlat)), dome, 0.38 * domeFreedom), tPost), frontClear), faceKeep);
+    float shoulder = clamp((czL - z) / rzL, 0.0, 1.0);
+    float lateralBlend = laLateralWallBlend(zHinge - z) + 0.8 * compression * shoulder;
+    float dBodyPost = smin(smin(dFreeLa, dPost, 0.6), dLatWall, lateralBlend);
+    float dLaBody = max(max(max(smax(min(min(dBodyPost, dCorner), min(dFossaLa, dFlat)), dome, roofBlend), tPost), frontClear), faceKeep);
     laEpi = min(laEpi, dLaBody - LA_WALL_CM);
     // negative where a fill leaves the atrium within LA_TOUCH_CM of the plane
     float laTouch = min(max(dCross, faceOff - LA_TOUCH_CM), min(max(max(max(dCrossRef, rootClearFace), cornerOff - LA_TOUCH_CM), max(zRef - z, z - zHingeA)), max(dCrossFull, (fo - FOSSA_REACH) * 0.6)));
     bool nearLa = laTouch < 0.0 || (rootClearFace < 0.0 && sdEllipsoid(vec3(xIas, y, z), vec3(la.x, la.y, czL), vec3(lr.x * bo, lr.y * bo, rzL)) < 0.45);
-    float d = max(max(max(smax(min(min(min(smax(dBodyPost, xFace - x, 0.3), dCorner), dFossaLa), dFlat), dome, 0.38 * domeFreedom), tPost), frontClear), faceKeep);
+    float d = max(max(max(smax(min(min(min(smax(dBodyPost, xFace - x, 0.3), dCorner), dFossaLa), dFlat), dome, roofBlend), tPost), frontClear), faceKeep);
     // decision 335: and wherever the body with its fills comes within LA_TOUCH_CM of its face beside the point
     bool nearRoot = atSinuses && rootOuter < LA_ROOT_NEAR_CM;
     bool nearLaBody = nearLa || (nearRoot && x <= xFace && d < tIas + LA_TOUCH_CM);

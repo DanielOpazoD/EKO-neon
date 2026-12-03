@@ -178,15 +178,24 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   // LA: ellipsoid flattened against the septum (medial clip), against the oesophagus / descending aorta
   // (posterior clip) and under the pulmonary bifurcation (roof clip)
   // beside the aortic root the body keeps its end-systolic size (decision 341): the scale at this point
+  const free = 1 / (1 + 2 * m.anatomy.pericardium.effusionCm);
+  const domeFreedom = free * free;
+  const compression = 1 - free;
+  const ux = (x - la.x) / lr.x, uy = (y - la.y) / lr.y;
+  const arch = LA_DOME_TRANSVERSE * ux * ux + LA_DOME_AP * uy * uy;
+  // Let the compressed roof round into its shoulders, giving back height near the centre.
+  // The body and its posterior extension must share this roof to avoid a second edge at their join.
+  const roofTop = zTop + 0.55 * rzL * compression * (arch - 0.23);
+  const roofBlend = 0.38 * (0.75 + 0.25 * domeFreedom);
   const rootOuter = c.rootRr - c.rootR - AORTIC_ROOT_WALL_CM;
   const boL = bo + (1 - bo) * laRootHold(c.rootT, rootOuter, x - (A.iasX + IAS_LEFT_FACE_CM));
-  const dFreeLa = leftAtrialFreeSdf(x, y, z, la.x, la.y, czL, lr.x * boL, lr.y * boL, rzL, zTop);
+  const dFreeLa = leftAtrialFreeSdf(x, y, z, la.x, la.y, czL, lr.x * boL, lr.y * boL, rzL, roofTop);
   // the body at the scale of the moment, without the hold: what the right atrium's release reads (decision 222), which
   // the hold would otherwise keep from the membranous septum beside the root
   const dFreeLaNow =
     boL === bo
       ? dFreeLa
-      : leftAtrialFreeSdf(x, y, z, la.x, la.y, czL, lr.x * bo, lr.y * bo, rzL, zTop);
+      : leftAtrialFreeSdf(x, y, z, la.x, la.y, czL, lr.x * bo, lr.y * bo, rzL, roofTop);
   // the atrium's epicardium, for the pericardial sac: the outer face of the appendage's wall here, and of the body's below,
   // once its clips are known (decision 273)
   c.laEpi = leftAppendageDistance(la, lr, czL, bo, 0, x, y, z) - LAA_WALL_CM;
@@ -258,15 +267,12 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const pn = A.laPostN;
   // Limit free-wall remodelling as the pericardial space constrains the posterior reflection.
   // This taper is a geometric assumption; the sac and clinical volume are fitted separately.
-  const free = 1 / (1 + 2 * m.anatomy.pericardium.effusionCm);
-  const domeFreedom = free * free;
   const frame = m.frame;
   const lateral = frame.origin.x + x * frame.ex.x + y * frame.ey.x + z * frame.ez.x - DESC_AORTA_X;
   const across = Math.max(0, Math.abs(lateral) - 0.7 * DESC_AORTA_MAX_OUTER_R);
   const curve = LA_POSTERIOR_CURVATURE * across * across / lr.y;
   const tPost = x * pn.x + y * pn.y + z * pn.z - A.laPostD + domeFreedom * curve / (1 + 2 * curve / lr.y);
-  const ux = (x - la.x) / lr.x, uy = (y - la.y) / lr.y;
-  const dome = zTop + rzL * (0.15 + domeFreedom * (LA_DOME_TRANSVERSE * ux * ux + LA_DOME_AP * uy * uy)) - z;
+  const dome = roofTop + rzL * (0.15 + domeFreedom * arch) - z;
   const sPost = (x - la.x) * pn.x + (y - la.y) * pn.y + (z - czL) * pn.z;
   const sFront = (x - la.x) * pn.x + (y - la.y) * pn.y;
   let dPost: number;
@@ -290,8 +296,8 @@ export function classifyAtria(c: ClassifyCtx): boolean {
         LA_FLOOR_Y_CM - y,
         0.3,
       ),
-      zTop + 0.15 * rzL - z,
-      0.5,
+      roofTop + 0.15 * rzL - z,
+      0.5 + 0.25 * compression,
     );
   }
   const raReach = Math.min(1, (RA_SEPTAL_RELEASE_CM * relL) / tIas);
@@ -313,9 +319,11 @@ export function classifyAtria(c: ClassifyCtx): boolean {
     ),
     czL - LA_LATERAL_WALL_TOP * rzL - z,
   );
-  const dBodyPost = smin(smin(dFreeLa, dPost, 0.6), dLatWall, laLateralWallBlend(c.zHinge - z));
+  const shoulder = Math.max(0, Math.min(1, (czL - z) / rzL));
+  const lateralBlend = laLateralWallBlend(c.zHinge - z) + 0.8 * compression * shoulder;
+  const dBodyPost = smin(smin(dFreeLa, dPost, 0.6), dLatWall, lateralBlend);
   const dLaBody = Math.max(
-    smax(Math.min(dBodyPost, dCorner, dFossaLa, dFlat), dome, 0.38 * domeFreedom),
+    smax(Math.min(dBodyPost, dCorner, dFossaLa, dFlat), dome, roofBlend),
     tPost,
     frontClear,
     faceKeep,
@@ -331,7 +339,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
     (rootClearFace < 0 &&
       sdEllipsoid(xIas, y, z, la.x, la.y, czL, lr.x * bo, lr.y * bo, rzL) < 0.45);
   const d = Math.max(
-    smax(Math.min(smax(dBodyPost, xFace - x, 0.3), dCorner, dFossaLa, dFlat), dome, 0.38 * domeFreedom),
+    smax(Math.min(smax(dBodyPost, xFace - x, 0.3), dCorner, dFossaLa, dFlat), dome, roofBlend),
     tPost,
     frontClear,
     faceKeep,
