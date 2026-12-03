@@ -494,14 +494,10 @@ export class ColorFieldDriver {
   }
 
   /**
-   * Freeze the newest GPU-deferred frame as it was seen: read back the shaded ROI box the present pass was blending over
-   * it (one box-only readPixels per freeze, off the live path), instead of re-estimating it on the CPU with another noise
-   * realization, no persistence and the CPU estimator. Re-estimated, the samples that gain or lose colour amount to two
-   * thirds of the coloured samples shown (af-diastolic A4C, measured on the CPU path, where the cine keeps the field shown).
-   * False, leaving the frame untouched, when the resident field was shaded for another acquisition than the frame's (a
-   * settings re-shade after it) or cannot be read.
+   * Decode the archived GPU colour, or the live ROI when freezing directly on the most recent acquisition.
+   * A newer acquisition setting or an invalid GPU buffer cannot provide that frame's colour.
    */
-  readbackDeferredGpu(cf: CineFrame, gpu: Webgl2Renderer): boolean {
+  readbackDeferredGpu(cf: CineFrame, gpu: Webgl2Renderer, archived = false): boolean {
     const a = cf.acquisition;
     const c = a.color;
     const physics = cf.scene.physics;
@@ -509,12 +505,13 @@ export class ColorFieldDriver {
       this.gpuSettingsKey === ColorFieldDriver.settingsKey(c) &&
       this.gpuGeometryKey ===
         colorGeometryKey(a.probe, c, physics.frequencyMHz, physics.harmonics, a.modelVersion, cf.spec);
-    if (!shadedForFrame) return false;
+    if (!archived && !shadedForFrame) return false;
     const n = cf.spec.lines * cf.spec.samples;
     const vel = new Float32Array(n);
     const variance = new Float32Array(n);
     const power = new Float32Array(n);
-    if (!gpu.readbackDopplerBox(cf.spec, c.scaleMps, c.baselineShiftMps, vel, variance, power))
+    if (!gpu.readbackDopplerBox(cf.spec, c.scaleMps, c.baselineShiftMps, vel, variance, power,
+      archived ? cf.frameId : undefined))
       return false;
     cf.colorVel = vel;
     cf.colorVar = variance;
@@ -574,7 +571,7 @@ export class ColorFieldDriver {
         frequencyMHz: cf.acquisition.settings.frequencyMHz,
         harmonics: cf.acquisition.settings.harmonics,
       },
-      { realization: cf.frameId, seed },
+      { realization: cf.colorRealization ?? cf.frameId, seed },
     );
     cf.colorVel = out.vel;
     cf.colorVar = out.variance;

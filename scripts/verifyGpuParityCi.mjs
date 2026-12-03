@@ -149,6 +149,10 @@ try {
   check(Math.max(...img.displayMaxDiff) <= 2, `displayMaxDiff ${img.displayMaxDiff} > 2`);
   check(img.presentFracOver1 <= 0.005, `presentFracOver1 ${img.presentFracOver1} > 0.005`);
 
+  // The earlier GPU field must survive being replaced by a different estimate.
+  for (const comparison of [dop, dopMr, dopAr, dopMs])
+    check(comparison.cineFieldIdentical, 'Archived color differs from the presented field.');
+
   // 3. Deferred Color Doppler (PLAX normal)
   check(!dop.error, `compareDeferredDoppler(plax) error: ${dop.error}`);
   check(dop.detValidAgreement >= 0.99, `plax detValidAgreement ${dop.detValidAgreement} < 0.99`);

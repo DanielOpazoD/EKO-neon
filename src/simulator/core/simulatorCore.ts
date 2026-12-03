@@ -768,6 +768,7 @@ export class SimulatorCore {
         this.transCodeScratch,
       );
       this.dopplerOnGpu = stepRes.dopplerOnGpu;
+      if (stepRes.dopplerOnGpu) this.gpu?.captureDopplerCine?.(this.frameId + 1);
       this.transCodeScratch = stepRes.transCodeScratch;
       colorVel = stepRes.colorVel;
       colorVar = stepRes.colorVar;
@@ -849,6 +850,7 @@ export class SimulatorCore {
       colorVel,
       colorVar,
       colorPower,
+      colorRealization: this.dopplerOnGpu ? this.colorDriver.version - 1 : undefined,
       colorTissue,
       colorTransCode,
       beam,
@@ -967,7 +969,7 @@ export class SimulatorCore {
     // restart waits for the live image: `restartStrips`) or the port's state in the HUD (lost, each attempt, back)
     const key = `${cf.frameId}|${this.inputVersion}|${this.strips.historyId}|${this.gpuLive}`;
     if (key === this.frozenShown) return null;
-    // a frame acquired on the GPU deferred path keeps no colour field (zero readback): form it on its first frozen display
+    // Materialize the displayed colour only when the frame is reviewed.
     this.prepareFrozenColor(cf);
     const out = this.composite(cf.beam, cf.spec, true, cf);
     this.frozenShown = out ? key : '';

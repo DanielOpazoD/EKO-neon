@@ -379,6 +379,11 @@ export class Webgl2Renderer implements RendererBackend {
     this.packedFresh = false;
     this.gbufferReady = false;
     this.doppler.onGBufferResize();
+    this.doppler.clearCine();
+  }
+
+  captureDopplerCine(frameId: number): void {
+    if (!this.disposed && !this.contextLost) this.doppler.captureCineBox(frameId);
   }
 
   /**
@@ -392,9 +397,10 @@ export class Webgl2Renderer implements RendererBackend {
     velOut: Float32Array,
     varOut: Float32Array,
     powOut?: Float32Array,
+    frameId?: number,
   ): boolean {
     if (this.disposed || this.contextLost) return false;
-    return this.doppler.readbackBox(spec, scaleMps, baselineShiftMps, velOut, varOut, powOut);
+    return this.doppler.readbackBox(spec, scaleMps, baselineShiftMps, velOut, varOut, powOut, frameId);
   }
 
   /**

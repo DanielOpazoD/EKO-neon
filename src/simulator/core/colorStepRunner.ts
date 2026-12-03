@@ -101,8 +101,7 @@ export function stepLiveColorFrame(
 }
 
 /**
- * Materialize the CPU colour field for a frozen cine frame acquired on the zero-readback deferred GPU path:
- * reads back directly from the live GPU buffer when showing the newest frame, or re-estimates on CPU otherwise.
+ * Read the presented GPU field when reviewing a frame. Re-estimate only when no GPU copy survives.
  */
 export function ensureFrozenColorField(
   cf: CineFrame,
@@ -115,7 +114,10 @@ export function ensureFrozenColorField(
   if (cf.acquisition.modality !== 'color' || cf.colorVel || !cf.colorTissue || !cf.colorTransCode) {
     return;
   }
-  const asSeen = isNewest && dopplerOnGpu && gpu !== null && colorDriver.readbackDeferredGpu(cf, gpu);
+  const asSeen = gpu !== null && (
+    colorDriver.readbackDeferredGpu(cf, gpu, true) ||
+    (isNewest && dopplerOnGpu && colorDriver.readbackDeferredGpu(cf, gpu))
+  );
   if (!asSeen) {
     colorDriver.reconstructCineColor(cf, seed);
     cf.formation = { ...cf.formation, dopplerPipe: 'gpu-deferred (reestimado en CPU)' };

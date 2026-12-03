@@ -210,6 +210,14 @@ export function computeDopplerBoxBounds(
  * incurs zero extra VRAM or startup compile latency.
  */
 export class DeferredDopplerPipeline {
+  private static readonly cineByteLimit = 48 * 1024 * 1024;
+  private static readonly cineFrameLimit = 96;
+  private readonly cineBoxes = new Map<number, {
+    box: DopplerBoxBounds;
+    buffer: WebGLBuffer | null;
+    bytes: number;
+  }>();
+  private cineBytes = 0;
   private progAutocorr: WebGLProgram | null = null;
   private progShade: WebGLProgram | null = null;
   private progSpatial: WebGLProgram | null = null;
@@ -534,6 +542,47 @@ export class DeferredDopplerPipeline {
     return true;
   }
 
+  /** Queue a GPU-to-buffer copy of the presented ROI. The CPU only waits for it when the learner reviews that frame. */
+  captureCineBox(frameId: number): void {
+    const gl = this.gl;
+    const box = this.lastBox;
+    if (!this._valid || !box || !this.fbOut) return;
+    const bytes = box.empty ? 0 : box.boxW * box.boxH * 4 * Float32Array.BYTES_PER_ELEMENT;
+    if (bytes > DeferredDopplerPipeline.cineByteLimit) return;
+
+    while (this.cineBoxes.size >= DeferredDopplerPipeline.cineFrameLimit ||
+        this.cineBytes + bytes > DeferredDopplerPipeline.cineByteLimit) {
+      const oldest = this.cineBoxes.keys().next().value;
+      if (oldest === undefined) break;
+      const entry = this.cineBoxes.get(oldest)!;
+      if (entry.buffer) gl.deleteBuffer(entry.buffer);
+      this.cineBytes -= entry.bytes;
+      this.cineBoxes.delete(oldest);
+    }
+
+    const buffer = bytes ? gl.createBuffer() : null;
+    if (bytes && !buffer) return;
+    if (buffer) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbOut);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_READ);
+      gl.readPixels(box.siMin, box.liMin, box.boxW, box.boxH, gl.RGBA, gl.FLOAT, 0);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    this.cineBytes += bytes;
+    this.cineBoxes.set(frameId, { box, buffer, bytes });
+  }
+
+  clearCine(): void {
+    for (const { buffer } of this.cineBoxes.values()) {
+      if (buffer) this.gl.deleteBuffer(buffer);
+    }
+    this.cineBoxes.clear();
+    this.cineBytes = 0;
+  }
+
   /**
    * Optional on-demand readback of the shaded ROI box into CPU polar buffers (GPU-vs-CPU parity verification, and the
    * freeze of the frame on screen). Not called during live GPU presentation. `powOut` receives the CPU colour power that
@@ -546,10 +595,12 @@ export class DeferredDopplerPipeline {
     velOut: Float32Array,
     varOut: Float32Array,
     powOut?: Float32Array,
+    frameId?: number,
   ): boolean {
     const gl = this.gl;
-    const box = this.lastBox;
-    if (!this._valid || !box || !this.fbOut) return false;
+    const entry = frameId === undefined ? undefined : this.cineBoxes.get(frameId);
+    const box = entry?.box ?? this.lastBox;
+    if (!box || (frameId !== undefined ? !entry : !this._valid || !this.fbOut)) return false;
     velOut.fill(NaN);
     varOut.fill(0);
     powOut?.fill(0);
@@ -560,10 +611,16 @@ export class DeferredDopplerPipeline {
     const buf =
       this.readbackBuf.length === needed ? this.readbackBuf : this.readbackBuf.subarray(0, needed);
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbOut);
-    gl.readBuffer(gl.COLOR_ATTACHMENT0);
-    gl.readPixels(box.siMin, box.liMin, box.boxW, box.boxH, gl.RGBA, gl.FLOAT, buf);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (entry?.buffer) {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, entry.buffer);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, buf);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbOut);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0);
+      gl.readPixels(box.siMin, box.liMin, box.boxW, box.boxH, gl.RGBA, gl.FLOAT, buf);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
     if (gl.isContextLost()) return false;
 
     const scale = Math.max(1e-3, scaleMps);
@@ -623,6 +680,7 @@ export class DeferredDopplerPipeline {
     this.us = null;
     this.usp = null;
     this.disposeTargets();
+    this.clearCine();
     this.historyKey = '';
     this.lastGBufferVersion = -1;
   }

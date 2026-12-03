@@ -564,6 +564,7 @@ export interface DeferredDopplerComparison {
   /** Deterministic deferred present RGBA parity (CPU overlayColorField vs GPU deferred present). */
   detPresentMaxDiff: number;
   detPresentFracOver1: number;
+  cineFieldIdentical: boolean;
   /**
    * Stochastic Kasai (8-pulse 3-basis Legendre): blood & clutter parity at the box's wall filter (the default 20 cm/s,
    * which keeps the myocardium out, unless `colorOverrides` sets one) vs the lowest cutoff the packet allows at that scale
@@ -618,6 +619,7 @@ export function compareDeferredDoppler(
     detVarMaxDiff: 1,
     detPresentMaxDiff: 255,
     detPresentFracOver1: 1,
+    cineFieldIdentical: false,
     kasaiWf: { ...emptyStats },
     kasaiMinWf: { ...emptyStats },
   };
@@ -713,7 +715,9 @@ export function compareDeferredDoppler(
     if (!shadedDet) return { ...empty, error: 'shadeDoppler Kasai parity pass failed' };
     const gpuDetVel = new Float32Array(n);
     const gpuDetVar = new Float32Array(n);
-    gpu.readbackDopplerBox(spec, detCfg.scaleMps, detCfg.baselineShiftMps, gpuDetVel, gpuDetVar);
+    const gpuDetPower = new Float32Array(n);
+    const readLive = gpu.readbackDopplerBox(spec, detCfg.scaleMps, detCfg.baselineShiftMps, gpuDetVel, gpuDetVar, gpuDetPower);
+    gpu.captureDopplerCine(1);
 
     let agree = 0;
     let bothColored = 0;
@@ -834,6 +838,13 @@ export function compareDeferredDoppler(
 
     const kasaiWf = runKasai(baseColor.wallFilterMps);
     const kasaiMinWf = runKasai(colorWallFilterRangeMps(baseColor.scaleMps).min);
+    const archived = allocColorField(n);
+    const readArchived = gpu.readbackDopplerBox(
+      spec, detCfg.scaleMps, detCfg.baselineShiftMps, archived.vel, archived.variance, archived.power, 1,
+    );
+    const cineFieldIdentical = readLive && readArchived && archived.vel.every((v, i) =>
+      Object.is(v, gpuDetVel[i]) && archived.variance[i] === gpuDetVar[i] && archived.power[i] === gpuDetPower[i],
+    );
 
     return {
       boxW: box.boxW,
@@ -845,6 +856,7 @@ export function compareDeferredDoppler(
       detVarMaxDiff: varMaxDiff,
       detPresentMaxDiff,
       detPresentFracOver1: inside ? detPresentOver1 / inside : 0,
+      cineFieldIdentical,
       kasaiWf,
       kasaiMinWf,
     };
