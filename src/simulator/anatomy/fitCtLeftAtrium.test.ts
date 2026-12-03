@@ -2,6 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { loadCaseById } from '@/cases';
 import { buildCaseModels, REST_PATIENT } from './caseModels';
 import { diaphragmMapY, diaphragmY, skinZ } from './thoraxModel';
+import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
+import { computeHeartPose } from './heartPose';
+import { sceneClassifier } from './sceneClassifier';
+import { makeSample, Structure } from './tissue';
 import { ExperimentalLoaders } from '../core/experimentalLoaders';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -139,5 +143,42 @@ test('the native diaphragm supports the dilated right heart and recedes at the l
     [-1.8, -3.9, -5.3],
   ] as const) {
     assert(diaphragmY(fitted, x, z) > y);
+  }
+});
+
+test('the central subcostal ray keeps the diaphragmatic support and still sees the lateral lung', async () => {
+  const { heart, thorax, tables } = buildCaseModels(
+    loadCaseById('normal-excellent-window'),
+    { ...REST_PATIENT, position: 'subcostal-supine' },
+  );
+  const loaders = new ExperimentalLoaders(
+    async (path) =>
+      Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
+    () => {},
+  );
+  await loaders.roderoReady('rodero', heart, tables);
+  const native = loaders.roderoHeart('rodero', heart, tables);
+  assert(native);
+  const heartPose = computeHeartPose(heart, cycleStateAt(tables, 0.48778560325482084));
+  const classify = sceneClassifier({
+    heart,
+    heartPose,
+    thorax: { ...thorax, diaphragmMap: native.diaphragm },
+    heartClassifier: native.vh.classifier({
+      apparatus: heartPose,
+      motion: { pose: heartPose, endDiastole: native.endDiastole },
+    }),
+  });
+  // Registered torso coordinates in the healthy Rodero cine at frame 7.
+  const points = [
+    [1.67058946, -4.06800506, -4.60099805, Structure.PericardialFat], // false lung entry at 5.975 cm
+    [1.72274677, -3.81119299, -4.83300488, Structure.RvWall],
+    [2.05059270, -2.19694565, -6.29133358, Structure.LvWallSeptal],
+    [3.65553449, 1.54910199, -9.66571262, Structure.Lung], // adjacent ray at the lateral pleura
+  ] as const;
+  const sample = makeSample();
+  for (const [x, y, z, structure] of points) {
+    classify(x, y, z, sample);
+    assert.equal(sample.structure, structure);
   }
 });
