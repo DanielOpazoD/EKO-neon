@@ -140,8 +140,8 @@ try {
                 : preset;
               const ctrl = replayControl ?? (Number(steering) ? pose.steerSectorInPlane(rocked, Number(steering)) : rocked);
               if (consolePreset) {
-                const [{ useSimStore }, { frameBus }] = await Promise.all([
-                  import('/src/app/store.ts'), import('/src/app/frameBus.ts'),
+                const [{ useSimStore }, { frameBus }, { buildInput }] = await Promise.all([
+                  import('/src/app/store.ts'), import('/src/app/frameBus.ts'), import('/src/app/useSimulation.ts'),
                 ]);
                 const store = useSimStore.getState();
                 store.loadCase(id);
@@ -160,7 +160,7 @@ try {
                   }
                   await store.startPresetView(view);
                   store.tickPresetAnimation(Infinity);
-                  input.settings = useSimStore.getState().settings;
+                  input.settings = buildInput(display).settings;
                 } finally {
                   frameBus.request = request;
                 }

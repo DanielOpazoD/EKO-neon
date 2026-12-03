@@ -73,11 +73,14 @@ export const createReviewSlice: SimSliceCreator<ReviewSlice> = (set, get) => ({
     if (!modePolicy(s.mode).devToolsAllowed) return;
     if (r.caseId !== s.caseId) s.loadCase(r.caseId);
     const i = constrainAcquisition(r.input);
+    const { harmonicScatterElevation, ...settings } = i.settings;
+    const papillary = harmonicScatterElevation === true && r.caseId === 'aortic-regurgitation-severe' &&
+      i.modality === '2d' && i.anatomy === 'rodero' && settings.frequencyMHz === 2;
     set({
       probe: { ...i.probe },
       patient: { ...i.patient },
-      settings: { ...i.settings, tgcDb: [...i.settings.tgcDb] },
-      papillaryFrequencyPose: null,
+      settings: { ...settings, tgcDb: [...settings.tgcDb] },
+      papillaryFrequencyPose: papillary ? i.probe : null,
       modality: i.modality,
       color: { ...i.color },
       colorBoxCustom: true,

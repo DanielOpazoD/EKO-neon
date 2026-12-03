@@ -64,6 +64,7 @@ const SCALARS = [
   'CONTACT',
   'ELEV_OFFSET',
   'ELEV_N',
+  'SCATTER_ELEVATION_SCALE',
   'FOCUS',
   'BLOOD_SHIFT',
   'SPATIAL_COMP',
@@ -426,6 +427,7 @@ export function packScene(
   set('CONTACT', contactQuality(beam.contact));
   set('ELEV_OFFSET', elevationOffsetCm);
   set('ELEV_N', spec.elevationSamples);
+  set('SCATTER_ELEVATION_SCALE', physics.scatterElevationScale ?? 1);
   set('FOCUS', spec.focusCm);
   set('BLOOD_SHIFT', bloodShiftCells(physics.bloodFrame ?? 0));
   set('SPATIAL_COMP', Math.max(0, Math.min(1, physics.spatialCompound ?? 0)));

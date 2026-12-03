@@ -22,6 +22,8 @@ export interface AcquisitionSettings {
   dynamicRangeDb: number;
   frequencyMHz: number;
   harmonics: boolean;
+  /** Use the harmonic slice width for lattice scatterers, as for the side-plane weights. */
+  harmonicScatterElevation?: boolean;
   focusCm: number;
   lineDensity: LineDensity;
   persistence: number; // 0..1
@@ -106,6 +108,8 @@ export function allocPolarFrame(spec: PolarFrameSpec): PolarFrame {
 export interface ScenePhysics {
   frequencyMHz: number;
   harmonics: boolean;
+  /** Width of the lattice scatterer correlation across the plane relative to the fundamental beam. */
+  scatterElevationScale?: number;
   clutterLevel: number; // 0..1 from case + window
   /** 0..1 how poor the window is: reverberation clutter in the chest wall (decision 261; it no longer adds attenuation). */
   windowAttenuation: number;

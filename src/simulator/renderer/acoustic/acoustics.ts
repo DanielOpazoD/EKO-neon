@@ -265,6 +265,7 @@ export const CALCIUM_OFFSET: readonly [number, number, number] = [3.3, 1.1, 9.2]
  */
 export const ELEV_SIDE_WEIGHT_FUND = 0.25;
 export const ELEV_SIDE_WEIGHT_THI = 0.2;
+export const HARMONIC_ELEVATION_WIDTH_SCALE = 0.8;
 export function elevSideWeight(harm: number): number {
   return harm > 0.5 ? ELEV_SIDE_WEIGHT_THI : ELEV_SIDE_WEIGHT_FUND;
 }

@@ -143,6 +143,7 @@ export class AtlasRenderer implements RendererBackend {
     return (
       a.frequencyMHz === b.frequencyMHz &&
       a.harmonics === b.harmonics &&
+      (a.scatterElevationScale ?? 1) === (b.scatterElevationScale ?? 1) &&
       a.clutterLevel === b.clutterLevel &&
       a.windowAttenuation === b.windowAttenuation &&
       a.seed === b.seed &&

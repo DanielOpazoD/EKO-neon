@@ -871,8 +871,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
       const nhx = inHeart ? nrmH.x : nX,
         nhy = inHeart ? nrmH.y : nY,
         nhz = inHeart ? nrmH.z : nZ;
-      const across =
-        (SCATTER_FREQ - 1 / (2 * sliceHalfWidthCm(r))) * (s.mx * nhx + s.my * nhy + s.mz * nhz);
+      const scatterElevFreq = 1 / (2 * sliceHalfWidthCm(r) * (ctx.scene.physics.scatterElevationScale ?? 1));
+      const across = (SCATTER_FREQ - scatterElevFreq) * (s.mx * nhx + s.my * nhy + s.mz * nhz);
       // flowing blood is a new realization in every frame (decision 163)
       const qx =
           s.mx * SCATTER_FREQ - across * nhx + (tissue === Tissue.Blood ? ctx.bloodShift : 0),
@@ -893,7 +893,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
           line.grainScale[si] = sigma * GRAIN_GAIN * transmission * lk.smooth;
           line.grainCells[si] = gf;
         } else {
-          const ga = gf - Math.min(gf, 1 / (2 * sliceHalfWidthCm(r)));
+          const ga = gf - Math.min(gf, scatterElevFreq);
           const gm = (s.mx * nhx + s.my * nhy + s.mz * nhz) * ga;
           grain =
             sigma *
