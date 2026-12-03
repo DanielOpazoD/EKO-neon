@@ -1,5 +1,6 @@
 import type { Vec3 } from '@/core/vec3';
 import { smoothstep } from '@/core/vec3';
+import type { AorticExtension } from '@/simulator/anatomy/aorticExtension';
 import { heartToTorso, torsoToHeart } from '@/simulator/anatomy/heartFrame';
 import { computeHeartPose, type HeartModel, type HeartPose } from '@/simulator/anatomy/heartModel';
 import {
@@ -44,8 +45,10 @@ export function vascularEdgeVolume(e: Edge, u = 1): number {
     d = e[1].radiusCm - r;
   return Math.PI * length(e) * (r * r * u + r * d * u * u + (d * d * u * u * u) / 3);
 }
-function edgesAt(heart: HeartModel, thorax: ThoraxModel, hp: HeartPose): Edge[] {
-  const g = hp.aorta.geometry;
+type AorticContinuation = (pose: HeartPose) => AorticExtension;
+
+function edgesAt(heart: HeartModel, thorax: ThoraxModel, hp: HeartPose, continuation?: AorticContinuation): Edge[] {
+  const g = (continuation?.(hp) ?? hp.aorta).geometry;
   const edges: Edge[] = [];
   for (const path of [g.arch, ...g.branches])
     for (let i = 1; i < path.length; i++) edges.push([path[i - 1]!, path[i]!]);
@@ -83,6 +86,7 @@ export function buildAorticNetwork(
   tables: BeatTables,
   hp: HeartPose,
   phase: number,
+  continuation?: AorticContinuation,
 ): AorticNetwork {
   const p = ((phase % 1) + 1) % 1,
     h = 1 / tables.n;
@@ -90,9 +94,9 @@ export function buildAorticNetwork(
   const lo = Math.max(0, p - h),
     hi = Math.min(1 - 1e-8, p + h),
     dtS = (hi - lo) * tables.rrS;
-  const edges = edgesAt(heart, thorax, hp),
-    before = edgesAt(heart, thorax, computeHeartPose(heart, cycleStateAt(tables, lo))),
-    after = edgesAt(heart, thorax, computeHeartPose(heart, cycleStateAt(tables, hi)));
+  const edges = edgesAt(heart, thorax, hp, continuation),
+    before = edgesAt(heart, thorax, computeHeartPose(heart, cycleStateAt(tables, lo)), continuation),
+    after = edgesAt(heart, thorax, computeHeartPose(heart, cycleStateAt(tables, hi)), continuation);
   const storageMlps = Float64Array.from(
     edges,
     (_, i) => (vascularEdgeVolume(after[i]!) - vascularEdgeVolume(before[i]!)) / dtS,
@@ -185,7 +189,7 @@ export function aorticVelocityProfile(relativeRadius: number): number {
 }
 const cache = new WeakMap<
   HeartPose,
-  { tables: BeatTables; phase: number; network: AorticNetwork }
+  { tables: BeatTables; phase: number; aorta: AorticExtension; network: AorticNetwork }
 >();
 const hit: TubeDistance = { distance: Infinity, nx: 0, ny: 0, nz: 1, segment: -1 };
 export function sampleAorticNetwork(
@@ -198,15 +202,17 @@ export function sampleAorticNetwork(
   y: number,
   z: number,
   out: FlowSample,
+  continuation?: AorticContinuation,
 ): boolean {
   const point = { x, y, z },
-    g = hp.aorta.geometry,
+    aorta = continuation?.(hp) ?? hp.aorta,
+    g = aorta.geometry,
     start = g.arch[0]!.p,
-    axis = hp.aorta.joinAxis;
+    axis = aorta.joinAxis;
   let segment = -1;
   if (
     (x - start.x) * axis.x + (y - start.y) * axis.y + (z - start.z) * axis.z >= 0 &&
-    vascularTubeDistance(hp.aorta.tube, x, y, z, hit) &&
+    vascularTubeDistance(aorta.tube, x, y, z, hit) &&
     hit.distance < 0
   )
     segment = hit.segment;
@@ -223,8 +229,8 @@ export function sampleAorticNetwork(
   }
   if (segment < 0) return false;
   let saved = cache.get(hp);
-  if (!saved || saved.tables !== tables || saved.phase !== phase) {
-    saved = { tables, phase, network: buildAorticNetwork(heart, thorax, tables, hp, phase) };
+  if (!saved || saved.tables !== tables || saved.phase !== phase || saved.aorta !== aorta) {
+    saved = { tables, phase, aorta, network: buildAorticNetwork(heart, thorax, tables, hp, phase, continuation) };
     cache.set(hp, saved);
   }
   const n = saved.network,

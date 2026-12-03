@@ -8,12 +8,15 @@ test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider 
   // Physical WebGL2, Rodero severe AR, +4°, ED frame 63. Each gzip contains the acquired
   // polar structure IDs followed by native B-mode intensity; the probe and clock are identical.
   // Tamponade, Rodero at −4°, ED frame 76, retains one visible wall even at 100°.
+  // Severe AR at 100°, ED frame 151 on return to centre. The edge runs along the
+  // root with two noisy cells near one end and previously yielded a 3.42 cm chord.
   for (const [file, degrees, lines, expectedCm] of [
     ['plax-ar-80', 80, 161, null],
     ['plax-ar-100', 100, 202, 3.60],
     ['plax-ar-gap-80', 80, 161, null],
     ['plax-ar-gap-100', 100, 202, 3.68],
     ['plax-tamponade-root-edge-100', 100, 202, null],
+    ['plax-ar-return-edge-100', 100, 202, null],
   ] as const) {
     const samples = 320;
     const bytes = gunzipSync(await readFile(new URL('./fixtures/' + file + '.bin.gz', import.meta.url)));

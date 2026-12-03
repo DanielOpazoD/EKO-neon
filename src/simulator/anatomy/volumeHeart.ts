@@ -14,15 +14,17 @@
  * cusps are drawn over the CT's annulus (decision 373). Where the CT segmentation cut the great vessels they carry on as
  * the analytic heart's (decision 372).
  */
-import { smoothstep, type Vec3 } from '@/core/vec3';
+import { normalize, orthonormalBasis, smoothstep, v3, type Vec3 } from '@/core/vec3';
 import { atlasMarks } from './atlasFrame';
 import { anchorsCached } from './anchors';
 import { rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
+import { registerAorticExtension, type AorticExtension } from './aorticExtension';
 import { ROOT_EXCURSION } from './heartFrame';
 import { hingeHeight } from './mitralValve';
 import { makeSample } from './tissue';
 import { parietalSacDistance, parietalSdf, PERICARDIUM_CM, posteriorColumnDistance } from './classify/pericardium';
 import { classifyGreatVessels } from './greatVessels';
+import { FAR_FROM_HEART_CM } from './classify';
 import { classifyHeart, computeHeartPose, type HeartModel, type HeartPose } from './heartModel';
 import { ivcDistance, classifyInferiorCava, raFreeWallDisplacement } from './classify/atriaVessels';
 import { ctAtrialSeptumDistance, fitCtAtrium, markCtRightAppendage } from './volume/fitAtrium';
@@ -53,6 +55,7 @@ import {
   MITRAL_ANNULUS_MM,
   PULMONARY_VALVE_LABEL,
   ROOT_BLOOD,
+  ROOT_WALL,
   SEPTUM_GAP_MM,
   SEPTUM_MM,
   SEPTUM_REACH_MM,
@@ -291,6 +294,8 @@ export interface VolumeHeart {
   crux(): [number, number, number];
   /** The map of the root onto the analytic aortic valve at `pose` (decision 373); null when the CT has no valve plane. */
   aorticWarp(pose: HeartPose): AorticWarp | null;
+  /** Proximal continuation placed at the registered distal lumen of the segmented aortic root. */
+  aorticContinuation(pose: HeartPose): AorticExtension;
   /** The map of the trunk onto the analytic pulmonary valve at `pose` (decision 375); null without a valve plane. */
   pulmonaryWarp(pose: HeartPose): AorticWarp | null;
   /** The map of the left heart onto the analytic mitral apparatus at `pose` (decision 374); null without an annulus. */
@@ -1172,6 +1177,10 @@ export function volumeHeart(
       refH: V3 = [0, 0, 0];
     const ref: ReferencePoint = { x: 0, y: 0, z: 0, twist: 0 };
     const warp = options.apparatus ? aorticWarp(options.apparatus) : null;
+    const registrationPose = options.motion?.pose ?? endDiastole;
+    const registered = options.apparatus && aorticContinuation(registrationPose);
+    const hasRegisteredAorta = !!registered && registered !== registrationPose.aorta;
+    const continuation = hasRegisteredAorta ? registered : options.apparatus?.aorta;
     const pWarp = options.apparatus ? pulmonaryWarp(options.apparatus) : null;
     const mWarp = options.apparatus ? mitralWarp(options.apparatus) : null;
     const mq: V3 = [0, 0, 0];
@@ -1222,9 +1231,13 @@ export function volumeHeart(
           return false;
         }
       }
+      // Keep the native outer wall and root labels. Only a source wall inside the
+      // distal fitted lumen becomes blood at the overlap.
+      const rootWall = l === ROOT_WALL && hasRegisteredAorta;
+      let de = 0;
       if (l === 0) {
         // beyond the grid: its margin plus the way out to it; inside it, the distance beyond the epicardium
-        const de = outside
+        de = outside
           ? (dEpi[at(clampI(i, nx), clampI(j, ny), clampI(kk, nz))]! +
               Math.hypot(
                 Math.max(0, -fi, fi - nx),
@@ -1234,10 +1247,18 @@ export function volumeHeart(
                 vox) *
             k
           : dEpi[v]! * k;
-        // where the CT has nothing, the great vessels it cut carry on as the analytic heart's (decision 372)
-        q.sdf = de - PERICARDIUM_CM;
-        if (options.apparatus && classifyGreatVessels(heart, options.apparatus, hx, hy, hz, q))
+      }
+      if (l === 0 || rootWall) {
+        q.sdf = l === 0 ? de - PERICARDIUM_CM : FAR_FROM_HEART_CM;
+        if (
+          options.apparatus && classifyGreatVessels(heart, options.apparatus, hx, hy, hz, q, continuation) &&
+          (l === 0 || (q.structure === Structure.AscendingAorta && q.tissue === Tissue.Blood))
+        ) {
+          if (rootWall) q.structure = Structure.AorticRoot;
           return true;
+        }
+      }
+      if (l === 0) {
         if (outside || de >= PERICARDIUM_CM) {
           if (!sac || !envelope) return false;
           // Between the moving native epicardium and the fixed parietal sac of the case.
@@ -1488,6 +1509,60 @@ export function volumeHeart(
       rootRadiusAt(pose.valves.root, 0, 0),
     );
   };
+  /** Sample the native lumen in the ED frame, above the sinuses but still inside the complete segmentation. */
+  const rootSection = (heightCm: number): { centre: V3; radiusCm: number } | null => {
+    if (!aorticPlane) return null;
+    const { centre, axis, radius } = aorticPlane;
+    const scale = rootRadiusAt(endDiastole.valves.root, 0, 0) / radius;
+    const plane = centre.map((c, i) => c + axis[i]! * heightCm / scale) as V3;
+    const { u, v } = orthonormalBasis(v3(...axis));
+    const step = k * h.voxelMm;
+    const reach = Math.ceil(2 * radius / step);
+    let count = 0, sumU = 0, sumV = 0;
+    for (let i = -reach; i <= reach; i++) {
+      for (let j = -reach; j <= reach; j++) {
+        const x = i * step, y = j * step;
+        if (labelAt(
+          plane[0] + u.x * x + v.x * y,
+          plane[1] + u.y * x + v.y * y,
+          plane[2] + u.z * x + v.z * y,
+        ) !== ROOT_BLOOD) continue;
+        count++;
+        sumU += x;
+        sumV += y;
+      }
+    }
+    if (!count) return null;
+    return {
+      centre: [
+        plane[0] + (u.x * sumU + v.x * sumV) / count,
+        plane[1] + (u.y * sumU + v.y * sumV) / count,
+        plane[2] + (u.z * sumU + v.z * sumV) / count,
+      ],
+      radiusCm: step * Math.sqrt(count / Math.PI),
+    };
+  };
+  // Both tangent samples and the inlet lie in the last complete portion of the native
+  // lumen. The farther oblique end of the segmentation would bias the fit to one side.
+  const inlet = rootSection(ROOT_STJ_T + 0.65);
+  const upstream = rootSection(ROOT_STJ_T + 0.25);
+  const downstream = rootSection(ROOT_STJ_T + 0.9);
+  const continuations = new WeakMap<HeartPose, AorticExtension>();
+  const aorticContinuation: VolumeHeart['aorticContinuation'] = pose => {
+    if (!inlet || !upstream || !downstream) return pose.aorta;
+    const cached = continuations.get(pose);
+    if (cached) return cached;
+    const displayed = displayedPoints(pose);
+    const centre = displayed(inlet.centre);
+    const proximal = displayed(upstream.centre);
+    const distal = displayed(downstream.centre);
+    if (!centre || !proximal || !distal) return pose.aorta;
+    const extension = registerAorticExtension(
+      pose.aorta, { p: v3(...centre), radiusCm: inlet.radiusCm }, normalize(v3(...sub(distal, proximal))),
+    );
+    continuations.set(pose, extension);
+    return extension;
+  };
   const aorticTipFrame: VolumeHeart['aorticTipFrame'] = (pose, tipHeightCm) => {
     const warp = aorticWarp(pose);
     if (!warp) return null;
@@ -1636,6 +1711,7 @@ export function volumeHeart(
     crux,
     aorticWarp,
     aorticTipFrame,
+    aorticContinuation,
     pulmonaryWarp,
     mitralWarp,
     mitralImagingPoint,

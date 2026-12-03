@@ -1,6 +1,11 @@
 import type { HeartModel, HeartPose } from './heartModel';
 import { DESC_AORTA_R, descAortaScale } from './thoraxModel';
-import { buildAorticArch, type AorticArchGeometry } from './aorticArch';
+import {
+  buildAorticArch,
+  reconnectAscendingAorta,
+  type AorticArchGeometry,
+  type AorticPathPoint,
+} from './aorticArch';
 import {
   compileVascularTube,
   VASCULAR_JOIN_EPS_CM,
@@ -34,6 +39,18 @@ export function buildAorticExtension(
     DESC_AORTA_R * descAortaScale(heart, hp.state.aorticPressure),
     anchorsCached(heart),
   );
+  return compileAorticExtension(geometry, anchorsCached(heart).avAxis);
+}
+
+export function registerAorticExtension(
+  base: AorticExtension,
+  inlet: AorticPathPoint,
+  axis: Vec3,
+): AorticExtension {
+  return compileAorticExtension(reconnectAscendingAorta(base.geometry, inlet, axis), axis);
+}
+
+function compileAorticExtension(geometry: AorticArchGeometry, joinAxis: Vec3): AorticExtension {
   const paths = [geometry.arch, ...geometry.branches];
   const ids = [
     Structure.AorticArch,
@@ -47,8 +64,7 @@ export function buildAorticExtension(
   // The extra envelope allows the surrounding thorax to leave mediastinal tissue around the vessel.
   structures.fill(Structure.AscendingAorta, 0, AORTIC_ASCENDING_SEGMENTS);
   const tube = compileVascularTube(paths, AORTIC_EXTENSION_WALL_CM + 0.5);
-  const result = { geometry, tube, structures, joinAxis: anchorsCached(heart).avAxis };
-  return result;
+  return { geometry, tube, structures, joinAxis };
 }
 
 const distance: TubeDistance = { distance: Infinity, nx: 0, ny: 0, nz: 1, segment: -1 };

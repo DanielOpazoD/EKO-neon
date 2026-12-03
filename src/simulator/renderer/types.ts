@@ -1,3 +1,4 @@
+import type { AorticExtension } from '@/simulator/anatomy/aorticExtension';
 import type { BeamFrame } from '@/simulator/probe/pose';
 import type { HeartModel, HeartPose } from '@/simulator/anatomy/heartModel';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
@@ -190,6 +191,7 @@ export type { HeartClassifier };
  */
 export interface HeartVolumeGpu {
   readonly key: string;
+  aorticContinuation?(pose: HeartPose): AorticExtension;
   readonly glsl: string;
   upload(gl: WebGL2RenderingContext): void;
   bind(gl: WebGL2RenderingContext, prog: WebGLProgram, firstUnit: number): void;

@@ -814,8 +814,11 @@ function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
   // distal shoulder. Compare only nearly parallel chords within one sinus diameter.
   const resolution = Math.max(g.dr, g.dth * Math.hypot((a.x + b.x) / 2, (a.y + b.y) / 2));
   if (farthest > lengthCm || Math.abs(to - from) < lengthCm - resolution) return false;
-  const first = Math.floor((Math.min(from, to) + resolution) / g.dr);
-  const last = Math.floor((Math.max(from, to) - resolution) / g.dr);
+  // The ends of a bright wall and the polar mask can differ by an axial bin on
+  // either side of the interface. Test continuity on the interior of the chord.
+  const endMargin = resolution + 2 * g.dr;
+  const first = Math.floor((Math.min(from, to) + endMargin) / g.dr);
+  const last = Math.floor((Math.max(from, to) - endMargin) / g.dr);
   for (let sample = first; sample <= last; sample++) if (!isRoot(sample)) return false;
   return first <= last;
 }

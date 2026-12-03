@@ -27,13 +27,15 @@ export interface Fields {
 /** Radius (mm, mesh scale) of the ball that closes the silhouette: what it adds outside the walls is epicardial fat. */
 export const EPI_CLOSING_MM = 4;
 
+export const ROOT_WALL = 5;
+
 /** Tissue and structure of each label of the volume (rodero-voxelize.ts); 0 and unknown labels are outside. */
 export const LABELS: Record<number, [Tissue, Structure]> = {
   1: [Tissue.Myocardium, Structure.LvWallLateral],
   2: [Tissue.Myocardium, Structure.RvWall],
   3: [Tissue.Myocardium, Structure.LaWall],
   4: [Tissue.Myocardium, Structure.RaWall],
-  5: [Tissue.VesselWall, Structure.AorticRoot],
+  [ROOT_WALL]: [Tissue.VesselWall, Structure.AorticRoot],
   6: [Tissue.VesselWall, Structure.PulmonaryArtery],
   7: [Tissue.Blood, Structure.LvCavity],
   8: [Tissue.Blood, Structure.RvCavity],
