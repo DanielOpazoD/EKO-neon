@@ -8,6 +8,8 @@ import { makeSample, Tissue } from '@/simulator/anatomy/tissue';
 import type { Vec3 } from '@/core/vec3';
 import { add, cross, degToRad, dot, normalize, radToDeg, scale, sub, v3 } from '@/core/vec3';
 import type { HeartModel } from '@/simulator/anatomy/heartModel';
+import type { VolumeHeart } from '@/simulator/anatomy/volumeHeart';
+import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { lvProfileG } from '@/simulator/anatomy/lvShape';
 import { AV_COAPTATION_HEIGHT, ROOT_SINUS_T } from '@/simulator/anatomy/aorticValve';
 import {
@@ -47,6 +49,8 @@ export {
   type WindowId,
 } from './viewDefinitions';
 import { getViewTarget, REFERENCE_LV_LENGTH_CM, type ViewTarget } from './viewDefinitions';
+
+export type PresetImagingGeometry = MitralImagingGeometry & Partial<Pick<VolumeHeart, 'aorticTipFrame'>>;
 
 export function skinPointOnPlane(
   thorax: ThoraxModel,
@@ -684,13 +688,28 @@ export function canonicalControl(
   view: ViewTarget,
   heart: HeartModel,
   thorax: ThoraxModel,
-  volume?: MitralImagingGeometry,
+  volume?: PresetImagingGeometry,
 ): ProbeControl {
   const beat = heart.referenceBeat;
   if (view.id === 'psax-mv' && beat) {
     return canonicalSolution(volume ?? heart, thorax, 'mitral-leaflets', () => {
       const initial = aimedControl(view, heart, thorax);
       return mitralShortAxisControl({ ...initial, grip: gripAt(initial) }, heart, thorax, beat, volume);
+    });
+  }
+  const aorticTipFrame = volume?.aorticTipFrame;
+  if (view.id === 'psax-av' && beat && volume && aorticTipFrame) {
+    return canonicalSolution(volume, thorax, 'native-aortic-cusps', () => {
+      const pose = computeHeartPose(heart, cycleStateAt(beat, 0));
+      const native = aorticTipFrame(pose, AV_COAPTATION_HEIGHT + 0.10);
+      if (!native) return canonicalControl(view, heart, thorax);
+      const model = canonicalPlane(view, heart);
+      const axis = heartDirToTorso(heart.frame, native.axis);
+      const normal = dot(axis, model.normal) < 0 ? scale(axis, -1) : axis;
+      const right = normalize(sub(model.right, scale(normal, dot(model.right, normal))));
+      const target = heartToTorso(heart.frame, native.centre);
+      const control = aimedControl(view, heart, thorax, { target, right, normal });
+      return { ...control, grip: gripAt(control) };
     });
   }
   if (view.id === 'a2c' || view.id === 'a5c') {
@@ -738,13 +757,17 @@ export function canonicalControl(
   return { ...control, grip: gripAt(control) };
 }
 
-function aimedControl(view: ViewTarget, heart: HeartModel, thorax: ThoraxModel): ProbeControl {
+function aimedControl(
+  view: ViewTarget,
+  heart: HeartModel,
+  thorax: ThoraxModel,
+  plane: Pick<ReturnType<typeof canonicalPlane>, 'target' | 'normal' | 'right'> = canonicalPlane(view, heart),
+): ProbeControl {
   if (view.window === 'suprasternal') return suprasternalPlane(heart, thorax).control;
   if (view.id === 'subcostal-4c') {
     const sub4 = subcostalFourChamber(heart, thorax);
     return controlAimingAt(thorax, sub4.u, sub4.v, sub4.plane.target, sub4.plane.right, 0.6);
   }
-  const plane = canonicalPlane(view, heart);
   const preferred = view.skin;
   let skin = preferred;
   if (view.window === 'apical') {
@@ -796,9 +819,9 @@ function aimedControl(view: ViewTarget, heart: HeartModel, thorax: ThoraxModel):
 
 /** Canonical beam frame per (heart, thorax, view), cached: the pose a sonographer would reach for this anatomy. */
 export function canonicalBeam(
-  view: ViewTarget, heart: HeartModel, thorax: ThoraxModel, volume?: MitralImagingGeometry,
+  view: ViewTarget, heart: HeartModel, thorax: ThoraxModel, volume?: PresetImagingGeometry,
 ): BeamFrame {
-  const key = view.id === 'psax-mv' ? volume ?? heart : heart;
+  const key = view.id === 'psax-mv' || view.id === 'psax-av' ? volume ?? heart : heart;
   return canonicalSolution(key, thorax, `beam|${view.id}`, () =>
     beamFrameFromPose(poseFromControl(thorax, canonicalControl(view, heart, thorax, volume))),
   );
@@ -911,7 +934,7 @@ export function controlThroughCrux(
   heart: HeartModel,
   thorax: ThoraxModel,
   crux: Vec3 | null,
-  volume?: MitralImagingGeometry,
+  volume?: PresetImagingGeometry,
 ): ProbeControl {
   if (crux && (view.id === 'a2c' || view.id === 'a5c')) {
     return turnFromApicalFour(view.id, controlThroughCrux(getViewTarget('a4c'), heart, thorax, crux));
