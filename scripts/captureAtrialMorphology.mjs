@@ -23,6 +23,7 @@ const [
 ] = process.argv.slice(2);
 assert(destination, 'Indica una carpeta de salida.');
 const quality = process.env.EKO_CINE_QUALITY || 'high';
+const consolePreset = process.env.EKO_CINE_CONSOLE_PRESET === '1';
 assert(['low', 'medium', 'high'].includes(quality), 'Calidad de adquisición desconocida.');
 const depthOverride = process.env.EKO_CINE_DEPTH_CM === undefined ? undefined : Number(process.env.EKO_CINE_DEPTH_CM);
 assert(depthOverride === undefined || (Number.isFinite(depthOverride) && depthOverride >= 6 && depthOverride <= 30), 'Profundidad fuera del intervalo del equipo.');
@@ -75,7 +76,7 @@ try {
       ).split(',')) {
         const folder = join(out, id, anatomy, view);
         const data = await page.evaluate(
-          async ({ id, anatomy, view, replayControl, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, depthOverride, lvotAngles }) => {
+          async ({ id, anatomy, view, replayControl, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, depthOverride, lvotAngles, consolePreset }) => {
             const [catalog, sim, base, models, gpuFactory, pose, shapes, map] = await Promise.all([
               import('/src/cases/index.ts'),
               import('/src/simulator/core/simulatorCore.ts'),
@@ -138,6 +139,32 @@ try {
                 ? pose.manipulateProbe(preset, { ...preset, rockDeg: preset.rockDeg + Number(rockBias) })
                 : preset;
               const ctrl = replayControl ?? (Number(steering) ? pose.steerSectorInPlane(rocked, Number(steering)) : rocked);
+              if (consolePreset) {
+                const [{ useSimStore }, { frameBus }] = await Promise.all([
+                  import('/src/app/store.ts'), import('/src/app/frameBus.ts'),
+                ]);
+                const store = useSimStore.getState();
+                store.loadCase(id);
+                store.setAnatomy(anatomy);
+                store.setSettings(input.settings);
+                const request = frameBus.request;
+                frameBus.request = async (req) => ({
+                  kind: 'canonicalControl',
+                  control: req.viewId === view ? ctrl : core.request(req).control,
+                });
+                try {
+                  // A PLAX control also exercises the return from the papillary preset.
+                  if (view === 'plax') {
+                    await store.startPresetView('psax-pm');
+                    store.tickPresetAnimation(Infinity);
+                  }
+                  await store.startPresetView(view);
+                  store.tickPresetAnimation(Infinity);
+                  input.settings = useSimStore.getState().settings;
+                } finally {
+                  frameBus.request = request;
+                }
+              }
               const frames = [],
                 elapsed = [];
               const rr = 60 / model.rhythm.heartRateBpm;
@@ -349,7 +376,7 @@ try {
               gl.getExtension('WEBGL_lose_context')?.loseContext();
             }
           },
-          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, depthOverride, lvotAngles,
+          { id, anatomy, view, side, motion, apicalWidth, sampling, rockBias, steering, apicalDepthCm, plaxWidth, quality, gainDb, depthOverride, lvotAngles, consolePreset,
             replayControl: process.env.EKO_REPLAY_CINE
               ? JSON.parse(await readFile(join(process.env.EKO_REPLAY_CINE, id, anatomy, view, 'captura.json'), 'utf8')).ctrl : undefined },
         );

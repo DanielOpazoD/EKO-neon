@@ -60,7 +60,7 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
         progress,
         examFinished: false,
         examResult: null,
-        ...(m === 'exam' ? freshSession() : {}),
+        ...(m === 'exam' ? freshSession(s) : {}),
         ui: {
           ...s.ui,
           ...(m === 'exam' ? { measureSection: 'medir' as const } : {}),
@@ -303,7 +303,7 @@ export const createEducationSlice: SimSliceCreator<EducationSlice> = (set, get) 
       saveProgress(typeof localStorage !== 'undefined' ? localStorage : null, progress);
       return {
         caseId,
-        ...freshSession(),
+        ...freshSession(s),
         ui: { ...s.ui, measureSection: 'medir' },
         progress,
         // another case's truth waits for its own core's `ready`

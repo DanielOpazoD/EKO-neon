@@ -77,6 +77,7 @@ export const createReviewSlice: SimSliceCreator<ReviewSlice> = (set, get) => ({
       probe: { ...i.probe },
       patient: { ...i.patient },
       settings: { ...i.settings, tgcDb: [...i.settings.tgcDb] },
+      papillaryFrequencyPose: null,
       modality: i.modality,
       color: { ...i.color },
       colorBoxCustom: true,

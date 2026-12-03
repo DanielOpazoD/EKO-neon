@@ -11,10 +11,12 @@ import {
 } from './store';
 import { DEFAULT_ACQUISITION } from '@/simulator/renderer/types';
 import { SPECTRAL_MODE_DEFAULTS } from '@/simulator/doppler/spectral/spectrum';
-import type { FrameAcquisition, PhaseMarks, SimOutput } from '@/simulator/core/protocol';
+import type { FrameAcquisition, PhaseMarks, SimOutput, SimRequest } from '@/simulator/core/protocol';
 import type { StructuredEchoTruth } from '@/simulator/hemodynamics/groundTruth';
 import { frameOfSession } from './store/helpers';
+import { frameBus } from './frameBus';
 import { buildInput } from './useSimulation';
+import { nudgedControl } from '@/simulator/probe/pose';
 import type { Measurement } from '@/simulator/measurements/types';
 
 describe('UI preferences schema (prefs.ts)', () => {
@@ -175,6 +177,53 @@ describe('SimStore clamping, cine controls, modality memory and exam policy', ()
 
     useSimStore.getState().resetProbe();
     assert.deepEqual(useSimStore.getState().probe, START_PROBE);
+  });
+
+  it('uses penetration in the papillary preset only and restores the same PLAX acquisition on return', async (t) => {
+    const plax = { ...START_PROBE, u: 2.2, v: 4.1442, rotationDeg: 7 };
+    const psax = nudgedControl(plax, 0, 90);
+    t.mock.method(frameBus, 'request', async (request: SimRequest) => request.kind === 'canonicalControl'
+      ? { kind: 'canonicalControl', control: request.viewId === 'psax-pm' ? psax : plax }
+      : null);
+    const sim = useSimStore.getState();
+    const state = useSimStore.getState;
+    const acquire = async (view: string) => {
+      await sim.startPresetView(view);
+      sim.tickPresetAnimation(Infinity);
+    };
+    const frequency = () => state().settings.frequencyMHz;
+    await acquire('psax-pm');
+    assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
+    sim.loadCase('aortic-regurgitation-severe');
+    await acquire('plax');
+    const baseline = state();
+    await acquire('psax-pm');
+    assert.deepEqual(state().probe, psax);
+    assert.deepEqual(state().settings, { ...baseline.settings, frequencyMHz: 2 });
+    for (const tiltDeg of [4, -8, 4]) {
+      sim.nudgeProbe({ tiltDeg });
+      assert.equal(frequency(), 2);
+    }
+    sim.nudgeProbe({ rotationDeg: -90 });
+    assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
+    await acquire('psax-pm');
+    await acquire('plax');
+    assert.deepEqual(state().probe, baseline.probe);
+    assert.deepEqual(state().settings, baseline.settings);
+
+    await acquire('psax-pm');
+    sim.setModality('pw');
+    assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
+    sim.setModality('2d');
+    await acquire('psax-pm');
+    sim.setSettings({ frequencyMHz: 3 });
+    await acquire('plax');
+    await acquire('psax-pm');
+    assert.equal(frequency(), 3);
+    sim.setSettings({ frequencyMHz: DEFAULT_ACQUISITION.frequencyMHz });
+    await acquire('psax-pm');
+    sim.loadCase('normal-excellent-window');
+    assert.equal(frequency(), DEFAULT_ACQUISITION.frequencyMHz);
   });
 
   it('handles freeze, cine offset bounds, stepCine wrap-around and playback speed', () => {
