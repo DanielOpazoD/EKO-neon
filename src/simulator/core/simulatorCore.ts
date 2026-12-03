@@ -774,7 +774,7 @@ export class SimulatorCore {
       this.lastAnalysis = {
         ...analyzeView({
           heart: this.heart,
-          mitralGeometry: this.flow.anatomy,
+          presetGeometry: this.flow.anatomy,
           // The view's reference pose is the patient's at rest, the thorax the presets are solved against; the breath
           // reaches the analysis through the frame, whose transmission carries the lung sliding over the window. Given
           // the frame's thorax, rebuilt every frame in free breathing, each analysis solved the reference poses again
@@ -911,7 +911,8 @@ export class SimulatorCore {
 
   /** A preset selected while the case loads must use the leaflets of the anatomy that will be displayed. */
   async requestForDisplay(req: SimRequest): Promise<SimResponse | null> {
-    if (req.kind === 'canonicalControl' && req.viewId === 'psax-mv' && this.input.anatomy === 'rodero') {
+    if (req.kind === 'canonicalControl' && (req.viewId === 'psax-mv' || req.viewId === 'psax-av')
+      && this.input.anatomy === 'rodero') {
       const session = this.sessionEpoch;
       await this.roderoReady();
       if (this.disposed || this.sessionEpoch !== session) return null;

@@ -10,7 +10,6 @@ import {
   heartRootAxis,
   heartToTorso,
 } from '@/simulator/anatomy/heartModel';
-import type { MitralImagingGeometry } from '@/simulator/windows/mitralShortAxis';
 import type { ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import type { BeamFrame, ProbeControl } from '@/simulator/probe/pose';
 import { beamFrameFromPose, manipulateProbe, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
@@ -18,6 +17,7 @@ import {
   canonicalBeam,
   canonicalPlane,
   VIEW_TARGETS,
+  type PresetImagingGeometry,
   type ViewTarget,
   type WindowId,
   landmarkReachCm,
@@ -199,7 +199,7 @@ function testLandmark(
 
 export interface AnalyzeInput {
   heart: HeartModel;
-  mitralGeometry?: MitralImagingGeometry;
+  presetGeometry?: PresetImagingGeometry;
   /**
    * The patient's thorax at rest, as `buildCaseModels` made it with the heart: the reference poses (the canonical plane
    * and beam, the manipulation hints) are resolved against it. Whatever the breath does to the image reaches the
@@ -352,7 +352,7 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
     const plane = canonicalPlane(view, heart, input.thorax);
     // similarity is measured against the pose an expert can actually reach from this window in this
     // synthetic thorax (canonical beam); obliquity vs the ideal anatomical plane is reported separately
-    const canon = canonicalBeam(view, heart, input.thorax, input.mitralGeometry);
+    const canon = canonicalBeam(view, heart, input.thorax, input.presetGeometry);
     const planeAngle = radToDeg(Math.acos(Math.min(1, Math.abs(dot(canon.normal, beam.normal)))));
     // in-plane rotation: compare the lateral axis with the canonical pose's lateral axis projected on the current plane
     const rightProj = normalize(
@@ -556,7 +556,7 @@ export function analyzeView(input: AnalyzeInput): ViewAnalysis {
       a.planeAngleDeg ?? 0,
       a.inPlaneRotationDeg ?? 0,
       a.offsetCm ?? 0,
-      canonicalBeam(view, heart, input.thorax, input.mitralGeometry),
+      canonicalBeam(view, heart, input.thorax, input.presetGeometry),
     ),
   );
   if (shadowFraction > 0.35)
