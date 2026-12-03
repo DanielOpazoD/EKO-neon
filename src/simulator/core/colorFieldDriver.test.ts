@@ -129,7 +129,7 @@ test('a frozen GPU-deferred colour frame is formed from its own beat, whichever 
 });
 
 /** A fake deferred GPU that presents `shown`: what a frame looked like on screen, recognisable from any CPU estimate. */
-function fakeDeferredGpu(spec: PolarFrameSpec) {
+function fakeDeferredGpu(spec: PolarFrameSpec, archivedId?: number) {
   const n = spec.lines * spec.samples;
   const shown = {
     vel: new Float32Array(n).fill(Number.NaN),
@@ -152,7 +152,9 @@ function fakeDeferredGpu(spec: PolarFrameSpec) {
       vel: Float32Array,
       variance: Float32Array,
       power?: Float32Array,
+      frameId?: number,
     ) => {
+      if (frameId !== undefined && frameId !== archivedId) return false;
       assert.equal(s.lines * s.samples, n);
       readbacks++;
       vel.set(shown.vel);
@@ -232,6 +234,30 @@ test('freezing on the GPU deferred path shows the newest frame as it was on scre
   assert.equal(fake.readbacks, 1);
   internals.gpu = null;
   core.dispose();
+});
+
+test('an older Color Doppler frame retains its presented GPU result when available', () => {
+  const live = apicalColourInput('normal-excellent');
+  const core = new SimulatorCore(loadCaseById('normal-excellent'), live);
+  const cine = cineOf(core);
+  const older = nextFrame(core);
+  asGpuDeferred(older, core);
+  older.formation = { ...older.formation, dopplerPipe: 'gpu-deferred' };
+  nextFrame(core);
+  const fake = fakeDeferredGpu(older.spec, older.frameId);
+  const internals = core as unknown as { gpu: Webgl2Renderer | null };
+  try {
+    internals.gpu = fake.gpu;
+    showFrozen(core, live, offsetOf(cine, older));
+    assert.equal(fake.readbacks, 1);
+    assert.equal(sameField(older.colorVel!, fake.shown.vel), 0);
+    assert.equal(sameField(older.colorVar!, fake.shown.variance), 0);
+    assert.equal(sameField(older.colorPower!, fake.shown.power), 0);
+    assert.equal(older.formation.dopplerPipe, 'gpu-deferred');
+  } finally {
+    internals.gpu = null;
+    core.dispose();
+  }
 });
 
 test('the GPU field is not taken for a frame it was not shaded for', () => {

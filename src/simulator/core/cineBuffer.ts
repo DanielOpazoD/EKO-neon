@@ -29,9 +29,8 @@ export interface FrameFormation {
   /** Where its 2D console and its colour Doppler ran. */
   console: 'gpu' | 'cpu';
   /**
-   * A colour field the GPU presented and nobody read back is estimated again by the CPU from the frame's own beat on its
-   * first frozen display (`ColorFieldDriver.reconstructCineColor`): the colour shown is that estimate from then on, and
-   * the frame says so. Only the newest frame, frozen with the port there, is read back as it was seen.
+   * GPU colour is read from the presented ROI. If the ROI is unavailable (for example after context loss), the CPU
+   * re-estimates it from the same beat on the first frozen display, and the frame says so.
    */
   dopplerPipe: 'gpu-deferred' | 'gpu-deferred (reestimado en CPU)' | 'cpu' | 'off';
   /** The heart and the image formation it was formed with, as the Dev panel names them («cargando…»: not yet there). */
@@ -82,6 +81,8 @@ export interface CineFrame {
   colorVel: Float32Array | null;
   colorVar: Float32Array | null;
   colorPower?: Float32Array | null;
+  /** Noise realization used for this GPU acquisition, for the CPU recovery path. */
+  colorRealization?: number;
   /** Compact G-buffer snapshot for lazy CPU Color Doppler reconstruction when scrubbing frozen GPU-deferred cine. */
   colorTissue?: Uint8Array | null;
   colorTransCode?: Uint8Array | null;
