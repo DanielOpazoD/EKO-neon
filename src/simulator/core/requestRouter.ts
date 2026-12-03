@@ -190,7 +190,11 @@ export function routeSimRequest(req: SimRequest, ctx: RequestRouterCtx): SimResp
         const pose = computeHeartPose(ctx.heart, cycleStateAt(ctx.tables, phase));
         return rodero ? rodero.vh.classifier({ apparatus: pose, motion: { pose, endDiastole: rodero.endDiastole } })
           : (x, y, z, q) => classifyHeart(ctx.heart, pose, x, y, z, q);
-      }, view.id === 'subcostal-4c' ? 'subcostal' : 'apical', rodero?.diaphragm);
+      }, view.id === 'subcostal-4c' ? 'subcostal' : 'apical', rodero?.diaphragm,
+      view.id === 'subcostal-4c' && rodero ? () => Array.from({ length: 12 }, (_, sample) => {
+        const pose = computeHeartPose(ctx.heart, cycleStateAt(ctx.tables, sample / 12));
+        return rodero.vh.classifier({ apparatus: pose, motion: { pose, endDiastole: rodero.endDiastole } });
+      }) : undefined);
     }
     if (view.id === 'plax' && rodero) {
       const { vh, endDiastole } = rodero;
