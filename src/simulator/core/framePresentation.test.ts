@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadCaseById } from '@/cases';
 import { simulatedGpuFactory } from '@/simulator/renderer/gpu/simulatedGl';
+import { nudgedControl } from '@/simulator/probe/pose';
 import { buildScanLut, computeSectorMapping, scanConvertLut } from '@/simulator/renderer/scanConvert';
 import { baseInput } from './baseInput';
 import type { CineBuffer } from './cineBuffer';
@@ -79,6 +80,32 @@ function stepLive(core: SimulatorCore, ticks: number): void {
     if (out) core.recycle(out.rgba);
   }
 }
+
+test('B-mode keeps persistence for short tilts and sheds the previous plane at a window change', () => {
+  const live = baseInput({ modality: '2d', rendererBackend: 'procedural', quality: 'low' });
+  const core = new SimulatorCore(caseDef, { ...live, settings: { ...live.settings, persistence: 0.6 } });
+  try {
+    const apical = core.request({ kind: 'canonicalControl', viewId: 'a4c' });
+    const longAxis = core.request({ kind: 'canonicalControl', viewId: 'plax' });
+    assert.ok(apical?.kind === 'canonicalControl' && longAxis?.kind === 'canonicalControl');
+    const settings = { ...live.settings, persistence: 0.6 };
+    core.setInput({ ...live, settings, probe: apical.control });
+    stepLive(core, 5);
+    core.setInput({ ...live, settings, probe: nudgedControl(apical.control, 4, 0) });
+    stepLive(core, 1);
+    const tilted = internals(core).cine.newest!;
+    assert.ok(tilted.formation.persistence > 0);
+    core.setInput({ ...live, settings, probe: longAxis.control });
+    stepLive(core, 1);
+    const jumped = internals(core).cine.newest!;
+    assert.ok(jumped.frameId > tilted.frameId);
+    assert.equal(jumped.formation.persistence, 0);
+    stepLive(core, 3);
+    assert.ok(internals(core).cine.newest!.formation.persistence > 0);
+  } finally {
+    core.dispose();
+  }
+});
 
 test('frozen, an unchanged image is not composed again; a cine scroll or a resize answers at the next tick', () => {
   const live = baseInput();
