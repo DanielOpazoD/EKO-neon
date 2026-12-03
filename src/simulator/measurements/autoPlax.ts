@@ -65,6 +65,7 @@ export interface AutoPlaxSuccess {
   esFrameId: number | null;
   edOffset: number;
   aorticRootClipped?: boolean;
+  aorticRootClipSide?: -1 | 1;
   lvotLimit?: LvotLimit;
   lvotSweep?: LvotSweep;
 }
@@ -845,7 +846,7 @@ function readPlaxAorticRoot(
   structure: Uint8Array,
   spec: Pick<PolarFrameSpec, 'lines' | 'samples' | 'sectorRad' | 'depthCm'>,
   display?: Uint8ClampedArray,
-): { segment: CmSegment | null; clipped: boolean } {
+): { segment: CmSegment | null; clipped: boolean; side?: -1 | 1 } {
   const axes = detectPlaxFrameAxes(structure, spec, display);
   if (!axes || axes.ao.pts.length < 10) return { segment: null, clipped: false };
   const { grid: g, ao } = axes;
@@ -927,8 +928,14 @@ function readPlaxAorticRoot(
       best = segFromRay(ox, oy, pAo.px, pAo.py, trimmed.s0, trimmed.s1);
     }
   }
-  if (best && rootContinuesAtSectorEdge(g, best)) clipped = true;
-  return { segment: clipped ? null : best, clipped };
+  if (!best) return { segment: null, clipped };
+  const side = best.a.x + best.b.x >= 0 ? 1 : -1;
+  if (rootContinuesAtSectorEdge(g, best)) return { segment: null, clipped: true, side };
+  if (!clipped) return { segment: best, clipped: false };
+  const half = g.sectorRad / 2;
+  const theta = (point: CmPoint) => Math.atan2(side * point.x, point.y);
+  const lateral = Math.max(theta(best.a), theta(best.b)) >= half - 3 * g.dth;
+  return { segment: null, clipped, ...(lateral ? { side } : {}) };
 }
 
 /** Measure LA Anteroposterior diameter along the heart AP axis (perpendicular to LV-LA long axis) behind the aortic root on ES PLAX. */
@@ -1190,7 +1197,7 @@ export function computeAutoPlaxMeasurements(
   return {
     ok: true,
     calipers: visible,
-    ...(rootReading.clipped ? { aorticRootClipped: true } : {}),
+    ...(rootReading.clipped ? { aorticRootClipped: true, aorticRootClipSide: rootReading.side } : {}),
     ...(lvotLimit ? { lvotLimit } : {}),
     ...(lvotSweep ? { lvotSweep } : {}),
     edFrameId: edFrame.frameId,

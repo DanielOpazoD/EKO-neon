@@ -2,6 +2,7 @@ import { useSimStore } from '@/app/store';
 import { acquisitionSettingsKey, patientKey } from '@/simulator/core/acquisitionKeys';
 import { sameCineProbePosition } from '@/simulator/measurements/acquisitionPose';
 import type { AutoPlaxResult, AutoPlaxSuccess } from '@/simulator/measurements/autoPlax';
+import { steerSectorInPlane } from '@/simulator/probe/pose';
 import { widerLvotCut, type LvotCut } from '@/simulator/measurements/lvotSweep';
 
 /** Practice-mode fan. Exploratory cuts are read without freezing or saving any caliper. */
@@ -79,4 +80,48 @@ export async function acquireGuidedPlaxSweep(
     // A learner who changes the controls or the study owns the new pose.
     if (!finished && owned() && !sameCineProbePosition(expected, base, true)) move(base.tiltDeg);
   }
+}
+
+/** Recover a clipped sinus at maximum aperture by steering within the current slice. */
+export async function recoverGuidedPlaxRoot(
+  first: AutoPlaxSuccess,
+  current: () => boolean,
+  acquire: () => Promise<boolean>,
+  preview: () => Promise<AutoPlaxResult>,
+  emit: (message: string) => void,
+): Promise<AutoPlaxResult | null> {
+  const initial = useSimStore.getState();
+  const side = first.aorticRootClipSide;
+  if (!side || initial.settings.sectorDeg < 100 || initial.patient.respiration === 'free-breathing') {
+    return first;
+  }
+  const base = initial.probe;
+  const shifted = steerSectorInPlane(base, side * 14);
+  const settings = acquisitionSettingsKey(initial.settings);
+  const patient = patientKey(initial.patient);
+  const owns = (probe: typeof base) => {
+    const state = useSimStore.getState();
+    return current() && state.caseId === initial.caseId && state.anatomy === initial.anatomy &&
+      state.modality === initial.modality && state.quality === initial.quality &&
+      state.imageFormation === initial.imageFormation && !state.frozen &&
+      acquisitionSettingsKey(state.settings) === settings && patientKey(state.patient) === patient &&
+      sameCineProbePosition(state.probe, probe, true);
+  };
+  if (!owns(base)) return null;
+  emit('Centrando la raíz aórtica en el mismo plano…');
+  useSimStore.setState({ probe: shifted, presetAnim: null });
+  if (await acquire() && owns(shifted)) {
+    const sample = await preview();
+    if (!owns(shifted)) return null;
+    if (sample.ok) {
+      const ids = new Set(sample.calipers.map((c) => c.measurementId));
+      if (ids.has('aortic-root') && first.calipers.every((c) => ids.has(c.measurementId))) return sample;
+    }
+  }
+  if (!owns(shifted)) return null;
+  emit('Volviendo al encuadre inicial de PLAX…');
+  useSimStore.setState({ probe: base, presetAnim: null });
+  if (!(await acquire()) || !owns(base)) return null;
+  const restored = await preview();
+  return owns(base) ? restored : null;
 }
