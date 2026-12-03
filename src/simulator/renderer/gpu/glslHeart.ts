@@ -329,8 +329,8 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float compression = 1.0 - freeRoof;
     vec2 uDome = (p.xy - la.xy) / lr.xy;
     float arch = dot(vec2(LA_DOME_TRANSVERSE, LA_DOME_AP), uDome*uDome);
-    float roofTop = zTop + 0.55 * rzL * compression * (arch - 0.23);
-    float roofBlend = 0.38 * (0.75 + 0.25 * domeFreedom);
+    float roofTop = zTop + 0.10 * rzL * compression * (arch - 0.17);
+    float roofBlend = 0.38 * (0.12 + 0.88 * domeFreedom);
     float rootOuter = rootRr - rootR - AORTIC_ROOT_WALL_CM;
     float boL = bo + (1.0 - bo) * laRootHold(rootT, rootOuter, x - (IAS_X + IAS_LEFT_FACE_CM));
     vec3 bodyP = vec3(p.xy, laEllipsoidZ(z, czL, rzL));
@@ -390,13 +390,15 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float sPost = dot(p - vec3(la.x, la.y, czL), pn);
     float sFront = dot(p.xy - la.xy, pn.xy);
     // in front of the prism's front by more than the union's blend plus the body's distance the prism cannot change it
+    float shoulder = clamp((czL - z) / rzL, 0.0, 1.0);
     float dPost;
     if (-sFront >= max(dFreeLa, 0.0) + 0.6) dPost = dFreeLa + 0.6;
     else {
       vec3 pSil = p - sPost * pn;
       float fp = laFootprintScale(bo);
       float dSil = sdEllipsoid(vec3(pSil.x, max(pSil.y, la.y), min(pSil.z, czL)), vec3(la.x, la.y, czL), vec3(lr.x * fp, lr.y * fp, rzL));
-      dPost = smax(smax(max(max(max(tPost, -sFront), dSil), z - (zHinge - 0.5 * LA_WALL_CM)), LA_FLOOR_Y_CM - y, 0.3), roofTop + 0.15 * rzL - z, 0.5 + 0.25 * compression);
+      float shoulderSilhouette = dSil * (1.0 - 0.75 * compression * shoulder);
+      dPost = smax(smax(max(max(max(tPost, -sFront), shoulderSilhouette), z - (zHinge - 0.5 * LA_WALL_CM)), LA_FLOOR_Y_CM - y, 0.3), roofTop + 0.15 * rzL - z, 0.5);
     }
     // in front of the curtain the body keeps RA_LA_MIN_CM from the septal plane (decision 330)
     float raReach = min(1.0, RA_SEPTAL_RELEASE_CM * relL / tIas);
@@ -405,8 +407,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float faceKeep = rootClearFaceLine > 0.0 ? xFace - x : -1e3;
     // decision 366: the lateral wall stands on the lateral hinge; above its top it adds nothing (decision 381)
     float dLatWall = max(laLateralWallSdf(x, y, zHinge - z, (czL - z) / rzL, la.x, MVL_CX + MVL_R + LA_LATERAL_HINGE_CM, MVL_CY + LA_LATERAL_WALL_AHEAD_CM, LA_LATERAL_WALL_HOLD, LA_LATERAL_WALL_TOP, LA_LATERAL_WALL_FRONT_CM), czL - LA_LATERAL_WALL_TOP * rzL - z);
-    float shoulder = clamp((czL - z) / rzL, 0.0, 1.0);
-    float lateralBlend = laLateralWallBlend(zHinge - z) + 0.8 * compression * shoulder;
+    float lateralBlend = laLateralWallBlend(zHinge - z) + 1.1 * compression * shoulder;
     float dBodyPost = smin(smin(dFreeLa, dPost, 0.6), dLatWall, lateralBlend);
     float dLaBody = max(max(max(smax(min(min(dBodyPost, dCorner), min(dFossaLa, dFlat)), dome, roofBlend), tPost), frontClear), faceKeep);
     laEpi = min(laEpi, dLaBody - LA_WALL_CM);

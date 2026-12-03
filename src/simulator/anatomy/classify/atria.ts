@@ -185,8 +185,8 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const arch = LA_DOME_TRANSVERSE * ux * ux + LA_DOME_AP * uy * uy;
   // Let the compressed roof round into its shoulders, giving back height near the centre.
   // The body and its posterior extension must share this roof to avoid a second edge at their join.
-  const roofTop = zTop + 0.55 * rzL * compression * (arch - 0.23);
-  const roofBlend = 0.38 * (0.75 + 0.25 * domeFreedom);
+  const roofTop = zTop + 0.10 * rzL * compression * (arch - 0.17);
+  const roofBlend = 0.38 * (0.12 + 0.88 * domeFreedom);
   const rootOuter = c.rootRr - c.rootR - AORTIC_ROOT_WALL_CM;
   const boL = bo + (1 - bo) * laRootHold(c.rootT, rootOuter, x - (A.iasX + IAS_LEFT_FACE_CM));
   const dFreeLa = leftAtrialFreeSdf(x, y, z, la.x, la.y, czL, lr.x * boL, lr.y * boL, rzL, roofTop);
@@ -275,6 +275,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const dome = roofTop + rzL * (0.15 + domeFreedom * arch) - z;
   const sPost = (x - la.x) * pn.x + (y - la.y) * pn.y + (z - czL) * pn.z;
   const sFront = (x - la.x) * pn.x + (y - la.y) * pn.y;
+  const shoulder = Math.max(0, Math.min(1, (czL - z) / rzL));
   let dPost: number;
   if (-sFront >= Math.max(dFreeLa, 0) + 0.6) dPost = dFreeLa + 0.6;
   else {
@@ -290,14 +291,15 @@ export function classifyAtria(c: ClassifyCtx): boolean {
       lr.y * fp,
       rzL,
     );
+    const shoulderSilhouette = dSil * (1 - 0.75 * compression * shoulder);
     dPost = smax(
       smax(
-        Math.max(tPost, -sFront, dSil, z - (c.zHinge - 0.5 * LA_WALL_CM)),
+        Math.max(tPost, -sFront, shoulderSilhouette, z - (c.zHinge - 0.5 * LA_WALL_CM)),
         LA_FLOOR_Y_CM - y,
         0.3,
       ),
       roofTop + 0.15 * rzL - z,
-      0.5 + 0.25 * compression,
+      0.5,
     );
   }
   const raReach = Math.min(1, (RA_SEPTAL_RELEASE_CM * relL) / tIas);
@@ -319,8 +321,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
     ),
     czL - LA_LATERAL_WALL_TOP * rzL - z,
   );
-  const shoulder = Math.max(0, Math.min(1, (czL - z) / rzL));
-  const lateralBlend = laLateralWallBlend(c.zHinge - z) + 0.8 * compression * shoulder;
+  const lateralBlend = laLateralWallBlend(c.zHinge - z) + 1.1 * compression * shoulder;
   const dBodyPost = smin(smin(dFreeLa, dPost, 0.6), dLatWall, lateralBlend);
   const dLaBody = Math.max(
     smax(Math.min(dBodyPost, dCorner, dFossaLa, dFlat), dome, roofBlend),
