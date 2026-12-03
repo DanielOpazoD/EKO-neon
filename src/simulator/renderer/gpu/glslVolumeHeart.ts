@@ -6,6 +6,7 @@
  * chords are the analytic heart's of the frame (`classifyHeart`, called once: a shader with two inlined copies of the
  * classifier fails under SwiftShader). Shipped with the volume's code, outside the WebGL2 chunk.
  */
+import { ROOT_WALL } from '@/simulator/anatomy/volume/volumeFields';
 import { ROOT_EXCURSION } from '@/simulator/anatomy/heartFrame';
 import { ROOT_STJ_T, ROOT_ASC_T } from '@/simulator/anatomy/aorticValve';
 import { CT_IVC_OSTIUM_FADE_CM, CT_IVC_OSTIUM_FOLLOW_CM, CT_PULMONARY_FRONT, CT_PULMONARY_RADII, CT_PULMONARY_STEP, CT_ROOT_RADII, MITRAL_SECTORS } from '@/simulator/anatomy/volumeHeart';
@@ -333,13 +334,19 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
     if(classifyInferiorCava(p,d,s)) return true;
     if(l==17 || l==24) {s.sdf=0.12;return false;}
   }
+  float de = 0.0;
   if (l == 0) {
     // beyond the grid: its margin plus the way out to it; inside it, the distance beyond the epicardium
     vec3 o = max(max(vec3(0.0), -f), f - vec3(uVolDims));
-    float de = outside ? (volEpi(c) + length(o) * uVolVox) * uVolK : fld.r * uVolK;
-    // where the CT has nothing, the great vessels it cut carry on as the analytic heart's (decision 372)
-    s.sdf = de - uVolPeri;
-    if (uVolApparatus == 1 && classifyGreatVessels(pH, s)) return true;
+    de = outside ? (volEpi(c) + length(o) * uVolVox) * uVolK : fld.r * uVolK;
+  }
+  // The distal lumen opens the root wall where the CT and its ascending continuation overlap.
+  if (l == 0 || l == ${ROOT_WALL}) {
+    s.sdf = l == 0 ? de - uVolPeri : FAR_FROM_HEART_CM;
+    if (uVolApparatus == 1 && classifyGreatVessels(pH, s) &&
+        (l == 0 || (s.structure == S_ASC_AO && s.tissue == T_BLOOD))) return true;
+  }
+  if (l == 0) {
     if (outside || de >= uVolPeri) {
       if (uVolApparatus == 0 || EFFUSION <= 0.0) return false;
       float column = posteriorColumnDistance(pH.x, pH.y, pH.z, COL_UX, COL_UY, COL_UZ, COL_AX, COL_AY, COL_AZ,

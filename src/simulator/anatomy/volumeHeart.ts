@@ -53,6 +53,7 @@ import {
   MITRAL_ANNULUS_MM,
   PULMONARY_VALVE_LABEL,
   ROOT_BLOOD,
+  ROOT_WALL,
   SEPTUM_GAP_MM,
   SEPTUM_MM,
   SEPTUM_REACH_MM,
@@ -1222,9 +1223,10 @@ export function volumeHeart(
           return false;
         }
       }
+      let de = 0;
       if (l === 0) {
         // beyond the grid: its margin plus the way out to it; inside it, the distance beyond the epicardium
-        const de = outside
+        de = outside
           ? (dEpi[at(clampI(i, nx), clampI(j, ny), clampI(kk, nz))]! +
               Math.hypot(
                 Math.max(0, -fi, fi - nx),
@@ -1234,10 +1236,17 @@ export function volumeHeart(
                 vox) *
             k
           : dEpi[v]! * k;
-        // where the CT has nothing, the great vessels it cut carry on as the analytic heart's (decision 372)
-        q.sdf = de - PERICARDIUM_CM;
-        if (options.apparatus && classifyGreatVessels(heart, options.apparatus, hx, hy, hz, q))
-          return true;
+      }
+      // The extension fills the cut in the CT. Its distal lumen also opens the root wall where the two overlap.
+      if (l === 0 || l === ROOT_WALL) {
+        q.sdf = l === 0 ? de - PERICARDIUM_CM : 1e9;
+        if (
+          options.apparatus &&
+          classifyGreatVessels(heart, options.apparatus, hx, hy, hz, q) &&
+          (l === 0 || (q.structure === Structure.AscendingAorta && q.tissue === Tissue.Blood))
+        ) return true;
+      }
+      if (l === 0) {
         if (outside || de >= PERICARDIUM_CM) {
           if (!sac || !envelope) return false;
           // Between the moving native epicardium and the fixed parietal sac of the case.
