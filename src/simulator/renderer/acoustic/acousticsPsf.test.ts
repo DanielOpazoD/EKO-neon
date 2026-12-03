@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyThorax, leftLungBorderX, leftPosteriorPleuralRecess } from '@/simulator/anatomy/thoraxModel';
+import { classifyThorax, DIAPHRAGM_MAP_N, leftLungBorderX, leftPosteriorPleuralRecess, rightLungBorderX } from '@/simulator/anatomy/thoraxModel';
 import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
 import { lungBoundaryEchoWeight } from './pleuralBoundary';
 import {
@@ -148,6 +148,20 @@ test('lung reaches the posterolateral sac and the precordial fat keeps its subco
   assert.equal(sample.structure, Structure.Liver);
   classifyThorax(subcostal, 5.95, -3.5, -4.33, sample, 0.1);
   assert.equal(sample.structure, Structure.PericardialFat);
+});
+
+test('the fitted right cardiophrenic support fades a pleural seam outside the notch', () => {
+  const { thorax } = buildCaseModels(loadCaseById('normal-excellent-window'), REST_PATIENT);
+  const x = rightLungBorderX(thorax) - 1.2;
+  const fitted = {
+    ...thorax,
+    diaphragmMap: { x0: -10, z0: -15, h: new Float32Array(DIAPHRAGM_MAP_N ** 2).fill(-3.1) },
+  };
+  const y = -2.47, z = -7.32;
+  assert.ok(lungBoundaryEchoWeight(fitted, x, y, z) < 0.35);
+  assert.equal(lungBoundaryEchoWeight(fitted, x, y, -3), 1, 'anterior pleura');
+  assert.equal(lungBoundaryEchoWeight(fitted, x, y + 1, z), 1, 'above the fitted contact');
+  assert.equal(lungBoundaryEchoWeight(fitted, x - 2, y, z), 1, 'beyond the fitted lateral support');
 });
 
 test('the retroaortic support loses its coherent echo only above the descending aorta', () => {
