@@ -432,6 +432,23 @@ function designCourse(
   throw new Error('No course of the ascending aorta and arch that does not fold');
 }
 
+/** Join a registered root to the same arch and fixed supra-aortic branches. */
+export function reconnectAscendingAorta(
+  geometry: AorticArchGeometry,
+  inlet: AorticPathPoint,
+  axis: Vec3,
+): AorticArchGeometry {
+  const onset = geometry.arch[STEPS_PER_CURVE]!;
+  const outgoing = normalize(sub(geometry.arch[STEPS_PER_CURVE + 1]!.p, onset.p));
+  const proximal = ascendingCurve(inlet.p, axis, onset.p, outgoing, 0.48, 0.36);
+  const ascending = proximal.slice(0, -1).map((p, i) => {
+    const t = i / STEPS_PER_CURVE;
+    const blend = t * t * (3 - 2 * t);
+    return { p, radiusCm: inlet.radiusCm + blend * (onset.radiusCm - inlet.radiusCm) };
+  });
+  return { ...geometry, arch: [...ascending, ...geometry.arch.slice(STEPS_PER_CURVE)] };
+}
+
 /** Root-to-arch transition moves with the root; the posterior descending anchor stays with the thorax. */
 export function buildAorticArch(
   heart: HeartModel,

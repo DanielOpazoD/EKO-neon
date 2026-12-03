@@ -1,5 +1,5 @@
 import { anchorsCached, type Anchors } from './anchors';
-import { classifyAorticExtension } from './aorticExtension';
+import { classifyAorticExtension, type AorticExtension } from './aorticExtension';
 import { setSample } from './classify/context';
 import { PA_ANTERIOR_FAT_CM, PERICARDIUM_CM } from './classify/pericardium';
 import type { HeartModel, HeartPose } from './heartModel';
@@ -142,8 +142,9 @@ export function classifyGreatVessels(
   y: number,
   z: number,
   out: TissueSample,
+  aorta: AorticExtension = hp.aorta,
 ): boolean {
-  if (classifyAorticExtension(hp.aorta, x, y, z, out)) return true;
+  if (classifyAorticExtension(aorta, x, y, z, out)) return true;
   const A = anchorsCached(m);
   const d = pulmonaryTrunkDistance(A, hp.pvZ, x, y, z);
   if (d < PA_WALL_CM) {

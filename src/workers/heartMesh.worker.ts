@@ -165,7 +165,8 @@ async function buildAllPhases({ caseDef, patient, stepCm, phases, anatomy }: Mes
     const t0 = performance.now();
     const pose = computeHeartPose(heart, cycleStateAt(tables, phase));
     // Thoracic aorta moves minimally across the beat: extract once on phase 0 and reuse across phases
-    const groups = buildHeartMeshes(heart, pose, {
+    const meshPose = ct ? { ...pose, aorta: ct.aorticContinuation(pose) } : pose;
+    const groups = buildHeartMeshes(heart, meshPose, {
       stepCm,
       heartClassifier: classifierFor?.(pose),
       thorax,

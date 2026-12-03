@@ -98,7 +98,7 @@ export {
  * radial profiles, spreading and turbulence; regurgitant jets exist only when the case defines them.
  */
 export interface FlowFieldParams {
-  anatomy?: Pick<VolumeHeart, 'mitralImagingPoint' | 'ivcOffset'> & Partial<Pick<VolumeHeart, 'classifier' | 'leftAtrialCentre' | 'lvotSection' | 'aorticTipFrame'>>;
+  anatomy?: Pick<VolumeHeart, 'mitralImagingPoint' | 'ivcOffset'> & Partial<Pick<VolumeHeart, 'classifier' | 'leftAtrialCentre' | 'lvotSection' | 'aorticTipFrame' | 'aorticContinuation'>>;
   /** The blood boundary of the anatomy displayed at this phase, in unswung flow coordinates. */
   atrialBloodAt?: (pose: HeartPose) => (x: number, y: number, z: number) => boolean;
   /** Snapshot belonging to the same immutable beat as the other derived flow parameters. */
@@ -313,9 +313,10 @@ export function sampleFlow(
   const aortaEnabled = p.enabled['lvot'] !== false || p.enabled['aortic-valve'] !== false;
   const allowAortaNet = (mask & FLOW_MASK_AORTA_NET) !== 0;
   const allowLvotAv = (mask & FLOW_MASK_LVOT_AV) !== 0;
-  // Aortic arch/descending geometry (`hp.aorta`) already includes `hp.swingX`, matching `classifyHeart`.
-  const inAorta =
-    allowAortaNet && sampleAorticNetwork(p.heart, p.thorax, tables, hp, phase, x0, y, z, AORTA_TMP);
+  // The vessel geometry is already in the moving heart frame, including swing.
+  const inAorta = allowAortaNet && sampleAorticNetwork(
+    p.heart, p.thorax, tables, hp, phase, x0, y, z, AORTA_TMP, p.anatomy?.aorticContinuation,
+  );
   if (inAorta && !aortaEnabled) return;
 
   // All intracardiac chambers and valves live in the un-swung heart frame (`classifyChambers`: x = x0 - hp.swingX).

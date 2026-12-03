@@ -60,6 +60,7 @@ export function volumeHeartGpu(vh: VolumeHeart, endDiastole: HeartPose): HeartVo
   return {
     key,
     glsl: GLSL_VOLUME_HEART,
+    aorticContinuation: vh.aorticContinuation,
     upload(gl) {
       // the renderer a recovery builds after a lost context (core/gpuRecovery.ts) calls this again from its new pass A
       // variant: the textures of the lost context belong neither to the restored context nor to a new one (isTexture is
@@ -200,6 +201,8 @@ export function volumeHeartGpu(vh: VolumeHeart, endDiastole: HeartPose): HeartVo
       gl.uniform2f(u(gl, prog, 'uVolAtrialScale'), m.atrialScales[0] ?? 1, m.atrialScales[1] ?? 1);
       // the analytic cusps over the CT's annulus (decision 373)
       const w = vh.aorticWarp(pose);
+      const continuation = vh.aorticContinuation(pose);
+      gl.uniform1i(u(gl, prog, 'uVolAoSeam'), continuation !== pose.aorta ? 1 : 0);
       gl.uniform1i(u(gl, prog, 'uVolAoLabel'), w ? ROOT_BLOOD : -1);
       if (w) {
         gl.uniform3f(u(gl, prog, 'uVolAoC'), w.centre[0], w.centre[1], w.centre[2]);

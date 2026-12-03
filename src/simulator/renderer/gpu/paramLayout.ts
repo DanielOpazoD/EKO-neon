@@ -719,7 +719,7 @@ export function packScene(
   set('TH_DA_SCALE', descAortaScale(thorax, hp.state.aorticPressure));
   set('TH_COL_SHIFT', thorax.columnShiftCm);
   set('TH_DA_TOP', thorax.descAortaTopY);
-  const aorta = hp.aorta,
+  const aorta = scene.heartVolumeGpu?.aorticContinuation?.(hp) ?? hp.aorta,
     { min, max } = aorta.tube;
   d.set(aorta.tube.segments, PARAM_OFFSET['AO_TUBES']);
   d.set(aorta.structures, PARAM_OFFSET['AO_IDS']);
