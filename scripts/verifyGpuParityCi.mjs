@@ -48,7 +48,7 @@ try {
   await page.goto(URL.replace(/\/$/, '') + '/gpu-parity-ci');
 
   const data = await page.evaluate(async () => {
-    const { compareBackends, compareImageChain, compareDeferredDoppler } = await import('/src/app/debugCompare.ts');
+    const { compareBackends, compareExperimentalBackends, compareImageChain, compareDeferredDoppler } = await import('/src/app/debugCompare.ts');
     const b = await compareBackends('plax', 0.25, 'normal-excellent-window', 'low');
     const img = await compareImageChain('plax', 0.25, 'normal-excellent-window', 'low');
     const dop = await compareDeferredDoppler('plax', 0.22, 'normal-excellent-window', 'low');
@@ -120,10 +120,13 @@ try {
       });
     }
 
-    return { b, img, dop, dopMr, dopAr, dopMs, wiring };
+    const startupRodero = await compareExperimentalBackends(
+      'plax', 0.25, 'rodero', 'lattice', 'normal-excellent-window', 'low',
+    );
+    return { b, img, dop, dopMr, dopAr, dopMs, wiring, startupRodero };
   });
 
-  const { b, img, dop, dopMr, dopAr, dopMs, wiring } = data;
+  const { b, img, dop, dopMr, dopAr, dopMs, wiring, startupRodero } = data;
   const failures = [];
   const check = (cond, msg) => {
     if (!cond) failures.push(msg);
@@ -135,6 +138,10 @@ try {
   check(b.tissueAgreement >= 0.99, `tissueAgreement ${b.tissueAgreement} < 0.99`);
   check(b.ampRelDiff <= 0.015, `ampRelDiff ${b.ampRelDiff} > 0.015`);
   check(b.transDiff <= 0.005, `transDiff ${b.transDiff} > 0.005`);
+  check(
+    !startupRodero.error && startupRodero.gpuFirstFrameDiff <= 0.0001,
+    `Rodero cold frame differs: ${startupRodero.error ?? startupRodero.gpuFirstFrameDiff}`,
+  );
 
   // 2. Console + ScanConvert + Present parity
   check(!img.error, `compareImageChain error: ${img.error}`);
@@ -220,6 +227,7 @@ try {
     displayMaxDiff: img.displayMaxDiff,
     presentFracOver1: +img.presentFracOver1.toFixed(6),
   });
+  console.log('Rodero cold frame:', startupRodero.gpuFirstFrameDiff);
   for (const [label, d] of [
     ['PLAX normal', dop],
     ['A4C MR (+6dB, +0.20m/s)', dopMr],

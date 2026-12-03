@@ -543,6 +543,10 @@ export class Webgl2Renderer implements RendererBackend {
       this.doppler.onGBufferResize();
     }
     this.ensurePsf(scene, spec);
+    // On the first frame of a volume variant, compiling pass A also uploads
+    // its textures on the active unit. Finish setup before binding inputs.
+    const progSide = spec.elevationSamples > 1 ? this.passASideFor(scene) : null;
+    const progA = this.passAFor(scene);
     packScene(scene, beam, spec, this.packed);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.paramsTex);
@@ -555,8 +559,7 @@ export class Webgl2Renderer implements RendererBackend {
     gl.bindVertexArray(this.vao);
 
     // Pass A side planes (lightweight single RGBA16F target)
-    if (spec.elevationSamples > 1) {
-      const progSide = this.passASideFor(scene);
+    if (progSide) {
       gl.useProgram(progSide);
       const uElevKSide =
         progSide === this.progASide ? this.uElevKSide : gl.getUniformLocation(progSide, 'uElevK');
@@ -573,7 +576,6 @@ export class Webgl2Renderer implements RendererBackend {
     }
 
     // Pass A central plane
-    const progA = this.passAFor(scene);
     gl.useProgram(progA);
     const uElevK = progA === this.progA ? this.uElevK : gl.getUniformLocation(progA, 'uElevK');
     if (scene.heartVolumeGpu) {
