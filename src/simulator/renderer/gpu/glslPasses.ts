@@ -4,6 +4,7 @@ import {
   AORTIC_CUFF_REAR_BLEND_CM,
   AORTIC_CUFF_EDGE_BLEND,
   FAT_SUPPORT_ECHO_BLEND_CM,
+  RIGHT_PLEURAL_SUPPORT,
   FAT_SUPPORT_ECHO_MIN,
 } from '../acoustic/pleuralBoundary';
 
@@ -224,12 +225,22 @@ float aorticCuffEchoWeight(vec3 p) {
 }
 float lungBoundaryEchoWeight(vec3 p, float recess) {
   float cuffEcho = aorticCuffEchoWeight(p);
-  float notchClearance = min(leftLungBorderX(p.y) - p.x, p.x - rightLungBorderX());
-  if (notchClearance <= 0.0) return cuffEcho;
+  float rightGap = rightLungBorderX() - p.x;
+  float notchClearance = min(leftLungBorderX(p.y) - p.x, -rightGap);
+  float behindWall = rightGap > 0.0 && rightGap < ${RIGHT_PLEURAL_SUPPORT.lateralEndCm[1]} ?
+    skinZ(p.x, p.y) - p.z - TH_CHESTWALL : 0.0;
+  if (notchClearance <= 0.0 && behindWall <= ${RIGHT_PLEURAL_SUPPORT.depthBehindWallCm[0].toFixed(1)}) return cuffEcho;
   float residualFat = 1.0 - recess;
-  float marginClearance = p.y - cardiacDiaphragmY(p.x, p.z, liverDomeY(p.x, p.z)) - UNDERSIDE_FAT_CM * residualFat;
+  float dome = liverDomeY(p.x, p.z);
+  float contactY = cardiacDiaphragmY(p.x, p.z, dome);
+  float marginClearance = p.y - contactY - UNDERSIDE_FAT_CM * residualFat;
   float blend = ${FAT_SUPPORT_ECHO_BLEND_CM};
-  float support = residualFat * smoothstep(0.0, blend, notchClearance) * (1.0 - smoothstep(0.0, blend, marginClearance));
+  float lateral = notchClearance > 0.0 ? smoothstep(0.0, blend, notchClearance) :
+    smoothstep(0.0, ${RIGHT_PLEURAL_SUPPORT.lateralRampCm}, rightGap) *
+    (1.0 - smoothstep(${RIGHT_PLEURAL_SUPPORT.lateralEndCm.join(', ')}, rightGap)) *
+    smoothstep(${RIGHT_PLEURAL_SUPPORT.depthBehindWallCm.map(n => n.toFixed(1)).join(', ')}, behindWall) *
+    smoothstep(${RIGHT_PLEURAL_SUPPORT.liftedDomeCm.join(', ')}, contactY - dome);
+  float support = residualFat * lateral * (1.0 - smoothstep(0.0, blend, marginClearance));
   return min(cuffEcho, 1.0 - (1.0 - ${FAT_SUPPORT_ECHO_MIN}) * support);
 }
 
