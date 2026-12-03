@@ -10,6 +10,8 @@ test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider 
   // Tamponade, Rodero at −4°, ED frame 76, retains one visible wall even at 100°.
   // Severe AR at 100°, ED frame 151 on return to centre. The edge runs along the
   // root with two noisy cells near one end and previously yielded a 3.42 cm chord.
+  // Primary MR with Rodero, −4°, frame 98. Both centred sectors crop the sinus;
+  // steering the same 100° sector in the same plane acquires both walls.
   for (const [file, degrees, lines, expectedCm] of [
     ['plax-ar-80', 80, 161, null],
     ['plax-ar-100', 100, 202, 3.60],
@@ -17,6 +19,9 @@ test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider 
     ['plax-ar-gap-100', 100, 202, 3.68],
     ['plax-tamponade-root-edge-100', 100, 202, null],
     ['plax-ar-return-edge-100', 100, 202, null],
+    ['plax-mvp-edge-80', 80, 161, null],
+    ['plax-mvp-edge-100', 100, 202, null],
+    ['plax-mvp-centered-100', 100, 202, 3.36],
   ] as const) {
     const samples = 320;
     const bytes = gunzipSync(await readFile(new URL('./fixtures/' + file + '.bin.gz', import.meta.url)));
