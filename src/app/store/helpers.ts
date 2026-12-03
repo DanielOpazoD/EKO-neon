@@ -1,7 +1,7 @@
 import { probeAngleDifferences } from '@/simulator/probe/poseComparison';
 import type { ProbeControl } from '@/simulator/probe/pose';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
-import type { AcquisitionSettings } from '@/simulator/renderer/types';
+import { DEFAULT_ACQUISITION, type AcquisitionSettings } from '@/simulator/renderer/types';
 import { listCases } from '@/cases';
 import { modePolicy } from '../modePolicy';
 import { parsePrefs, pickPrefs } from '../prefs';
@@ -167,13 +167,17 @@ export function drawExamCase(): string {
 /** The sessions started so far: each one's number travels with its frames (`SimInput.sessionEpoch`). */
 let sessionCounter = 0;
 
-/**
- * What a session starts from, when a case is loaded and when an exam begins (decision 235): one list, so that the two
- * cannot drift apart (the exam start left the artifact lab on and the case load the target view).
- */
-export function freshSession() {
+export function restorePapillaryFrequency(s: Pick<SimStore, 'settings' | 'papillaryFrequencyPose'>) {
+  return s.papillaryFrequencyPose
+    ? { settings: { ...s.settings, frequencyMHz: DEFAULT_ACQUISITION.frequencyMHz }, papillaryFrequencyPose: null }
+    : {};
+}
+
+/** What a session starts from, when a case is loaded and when an exam begins (decision 235). */
+export function freshSession(s: Pick<SimStore, 'settings' | 'papillaryFrequencyPose'>) {
   cancelPendingPresets();
   return {
+    ...restorePapillaryFrequency(s),
     sessionEpoch: ++sessionCounter,
     measurements: [],
     wallMotionReadings: [],
