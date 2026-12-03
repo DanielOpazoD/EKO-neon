@@ -89,9 +89,12 @@ try {
             ]);
             const model = catalog.loadCaseById(id);
             const display = { width: 512, height: 424 };
+            const patient = view.startsWith('subcostal-')
+              ? { ...models.REST_PATIENT, position: 'subcostal-supine' }
+              : models.REST_PATIENT;
             const input = base.baseInput({
               display,
-              patient: models.REST_PATIENT,
+              patient,
               quality,
               needStructure: true,
               modality: '2d',
@@ -146,6 +149,7 @@ try {
                 const store = useSimStore.getState();
                 store.loadCase(id);
                 store.setAnatomy(anatomy);
+                store.setPatient(patient);
                 store.setSettings(input.settings);
                 const request = frameBus.request;
                 frameBus.request = async (req) => ({
@@ -270,6 +274,7 @@ try {
                   const start = performance.now();
                   const result = visual ? Object.fromEntries(
                     (view === 'plax' ? [['plax', {kind:'autoPlax'}]]
+                      : view === 'subcostal-ivc' ? [['cava', {kind:'autoIvc'}]]
                       : view === 'a4c' || view === 'a2c' ? [
                         ['vi', {kind:'autoChamberVolume',chamber:'lv'}], ['ai',{kind:'autoLaVolume'}],
                         ...(view === 'a4c' ? [['ad',{kind:'autoRaArea'}]] : []),
@@ -352,6 +357,7 @@ try {
                 anatomy,
                 display,
                 quality,
+                patient,
                 depth,
                 sector,
                 polar,

@@ -59,6 +59,8 @@ export interface DiaphragmMap {
   x0: number;
   z0: number;
   h: Float32Array;
+  /** Local rise of the dome at the anterior right-ventricular contact. */
+  motion?: { lift: Float32Array; rvScaleEd: number; rvScaleEs: number };
 }
 export const DIAPHRAGM_MAP_N = 20;
 export const DIAPHRAGM_MAP_NONE_CM = -100;
@@ -72,6 +74,12 @@ export const NO_DIAPHRAGM_MAP: DiaphragmMap = {
  * interpolated diaphragm dips below the heart between the grid's nodes, or the heart rises from it in systole.
  */
 export const UNDERSIDE_FAT_CM = 0.6;
+// The anterior medial attachment of the pericardium to the diaphragm leaves
+// soft tissue along the central tendon as the contracting heart pulls away.
+// Leave the lateral pleural recesses and the posterior lung against the LV.
+export const CARDIOPHRENIC_SUPPORT_CM = 0.75;
+export const CARDIOPHRENIC_MEDIAL_BLEND_CM = 1;
+export const CARDIOPHRENIC_DEPTH_BLEND_CM = [3.25, 4.5] as const;
 // The fitted contact recedes near the left costal wall. Let it reach the
 // anterior dome centrally, where the subcostal beam enters through the liver.
 export const COSTAL_BLEND_START_CM = 0.45;
@@ -224,8 +232,12 @@ export function leftPosteriorPleuralRecess(hx: number, hy: number, hz: number, l
 /** True under the cardiac contact or its residual fat support. */
 export function isUnderHeart(
   t: ThoraxModel, x: number, y: number, z: number, recess = 0,
+  medialMarginCm = 0, insideDepthCm = 0,
 ): boolean {
-  return y < cardiacDiaphragmY(t, x, z, liverDomeY(t, x, z)) + UNDERSIDE_FAT_CM * (1 - recess);
+  const medial = smoothstep(0, CARDIOPHRENIC_MEDIAL_BLEND_CM, medialMarginCm);
+  const anterior = 1 - smoothstep(...CARDIOPHRENIC_DEPTH_BLEND_CM, insideDepthCm);
+  const fat = UNDERSIDE_FAT_CM + CARDIOPHRENIC_SUPPORT_CM * medial * anterior;
+  return y < cardiacDiaphragmY(t, x, z, liverDomeY(t, x, z)) + fat * (1 - recess);
 }
 
 /** Anterior skin surface height z_s(x, y). */
@@ -712,14 +724,14 @@ export function classifyThorax(
   // Lungs: lateral to the cardiac notch borders (the acoustic windows), and everywhere beyond the pericardial fat pad and
   // the corridor under the chest wall that is not mediastinum (decision 150), except under the heart, which rests on the
   // diaphragm (decision 229)
-  const lungL = x > leftLungBorderX(t, y);
-  const lungR = x < rightLungBorderX(t);
+  const medialMargin = Math.min(leftLungBorderX(t, y) - x, x - rightLungBorderX(t));
   const zc = z - t.columnShiftCm;
   const posteriorMd = posteriorMediastinumDistance(x, y, zc);
   const superiorMd = superiorMediastinumDistance(x, y, zc);
   const outsideMediastinum = Math.min(posteriorMd, superiorMd) > 0;
   const aroundHeart = heartDistCm > PERICARDIAL_FAT_CM * (1 - recess) && depth > T + ANTERIOR_CORRIDOR_CM;
-  if ((lungL || lungR || aroundHeart) && outsideMediastinum && !isUnderHeart(t, x, y, z, recess)) {
+  if ((medialMargin < 0 || aroundHeart) && outsideMediastinum &&
+      !isUnderHeart(t, x, y, z, recess, medialMargin, depth - T)) {
     out.tissue = Tissue.Lung;
     out.structure = Structure.Lung;
     out.sdf = -1;

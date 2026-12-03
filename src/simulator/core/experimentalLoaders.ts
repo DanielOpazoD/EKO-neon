@@ -7,8 +7,8 @@ import type * as RoderoHeartModule from '@/simulator/core/roderoHeart';
 import type * as ColeImageModule from '@/simulator/core/coleImage';
 import { ANATOMY_LOAD_FAILED, type AnatomyChoice, type ImageFormationChoice } from './protocol';
 
-import { fitDiaphragmMap } from '@/simulator/anatomy/diaphragm';
-import type { DiaphragmMap } from '@/simulator/anatomy/thoraxModel';
+import { fitMovingDiaphragm } from '@/simulator/anatomy/diaphragm';
+import type { DiaphragmMap, ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 
 export interface BoundRoderoHeart {
   diaphragm: DiaphragmMap;
@@ -46,6 +46,7 @@ export class ExperimentalLoaders {
     anatomy: AnatomyChoice | undefined,
     heart: HeartModel,
     tables: BeatTables,
+    thorax: ThoraxModel,
   ): BoundRoderoHeart | null {
     if (anatomy !== 'rodero') return null;
     if (!this.roderoLoad) {
@@ -61,14 +62,16 @@ export class ExperimentalLoaders {
     }
     if (!this.roderoLib || !this.roderoVolume) return null;
     if (this.roderoBound?.heart !== heart) {
-      const state = cycleStateAt(tables, 0);
-      const endDiastole = computeHeartPose(heart, state);
+      const endDiastole = computeHeartPose(heart, cycleStateAt(tables, 0));
+      const endSystole = computeHeartPose(heart, cycleStateAt(tables, tables.timings.ejectionEndS / tables.rrS));
       const vh = this.roderoLib.volumeHeart(this.roderoVolume, heart, endDiastole);
       this.roderoBound = {
         heart,
         vh,
         // The liver meets this registered heart at its own diaphragmatic surface.
-        diaphragm: fitDiaphragmMap(heart, state, vh.classifier({ apparatus: endDiastole })),
+        diaphragm: fitMovingDiaphragm(heart, thorax, endDiastole, endSystole, pose =>
+          vh.classifier({ apparatus: pose, ...(pose === endDiastole ? {} : { motion: { pose, endDiastole } }) }),
+        ),
         gpu: this.roderoLib.volumeHeartGpu(vh, endDiastole),
         endDiastole,
       };
@@ -106,8 +109,9 @@ export class ExperimentalLoaders {
     anatomy: AnatomyChoice | undefined,
     heart: HeartModel,
     tables: BeatTables,
+    thorax: ThoraxModel,
   ): Promise<void> {
-    this.roderoHeart(anatomy, heart, tables);
+    this.roderoHeart(anatomy, heart, tables, thorax);
     await this.roderoLoad;
   }
 

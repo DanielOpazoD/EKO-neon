@@ -1,4 +1,5 @@
 import type { CaseDefinition } from '@/cases/schema';
+import { diaphragmAtRvScale } from '@/simulator/anatomy/diaphragm';
 import { computeHeartPose, type HeartModel, type HeartPose } from '@/simulator/anatomy/heartModel';
 import type { PatientState, ThoraxModel } from '@/simulator/anatomy/thoraxModel';
 import { cycleStateAt, type BeatTables } from '@/simulator/cardiac-cycle/cycleModel';
@@ -52,10 +53,11 @@ export function buildCoreScene(
   activeHeart: HeartModel,
   activeTables: BeatTables,
 ): Scene {
-  const rodero = experimental.roderoHeart(input.anatomy, activeHeart, activeTables);
+  const rodero = experimental.roderoHeart(input.anatomy, activeHeart, activeTables, thorax);
   const cole = experimental.coleImage(input.imageFormation);
   const native = rodero?.heart === heart ? rodero : null;
-  const activeThorax = native ? { ...thorax, diaphragmMap: native.diaphragm } : thorax;
+  const movedDiaphragm = diaphragmAtRvScale(native?.diaphragm ?? thorax.diaphragmMap, heartPose.rvScale);
+  const activeThorax = movedDiaphragm === thorax.diaphragmMap ? thorax : { ...thorax, diaphragmMap: movedDiaphragm };
   return {
     heart,
     heartPose,
