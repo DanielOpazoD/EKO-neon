@@ -88,70 +88,113 @@ export function focusRightAtrium(
   atEndSystole: () => HeartClassifier,
   window: 'apical' | 'subcostal' = 'apical',
   diaphragm?: DiaphragmMap,
+  subcostalPhases?: () => readonly HeartClassifier[],
 ): ProbeControl {
   const cache = caches[window];
   const saved = cache.get(anatomy);
   if (saved?.thorax === thorax) return saved.control;
   const classify = atEndSystole();
   const { spec, scan } = rightHeartSampler(heart, thorax, window, diaphragm);
-  const score = (c: ProbeControl) => {
-    const labels = scan(c, classify);
-    if (window === 'subcostal') {
-      const areas = new Float64Array(64);
-      const dr = spec.depthCm / spec.samples,
-        da = spec.sectorRad / spec.lines;
-      for (let i = 0; i < labels.length; i++)
-        areas[labels[i]!]! += ((i % spec.samples) + 0.5) * dr * dr * da;
-      // Keep all four cavities in the section through the transhepatic window. The
-      // smallest chamber cannot be compensated for by a very large neighbouring one.
-      const ra = areas[Structure.RaCavity]!,
-        la = areas[Structure.LaCavity]!;
-      const rv = areas[Structure.RvCavity]!,
-        lv = areas[Structure.LvCavity]!;
-      return Math.min(1, la / 5, rv / 7, lv / 8) * (ra + 0.35 * Math.min(16, la, rv, lv));
+  const dr = spec.depthCm / spec.samples;
+  const da = spec.sectorRad / spec.lines;
+  const areas = new Float64Array(64);
+  const measure = (labels: Uint8Array) => {
+    areas.fill(0);
+    for (let i = 0; i < labels.length; i++) {
+      areas[labels[i]!]! += ((i % spec.samples) + 0.5) * dr * dr * da;
     }
-    const trace = extractRaContour(labels, spec);
-    return trace ? trace.areaCm2 : 0;
+    return {
+      ra: areas[Structure.RaCavity]!,
+      la: areas[Structure.LaCavity]!,
+      rv: areas[Structure.RvCavity]!,
+      lv: areas[Structure.LvCavity]!,
+      mitral: areas[Structure.MitralAnterior]! + areas[Structure.MitralPosterior]!,
+      tricuspid: areas[Structure.TricuspidValve]!,
+    };
   };
-  let best = base,
-    bestScore = score(base);
+  const fourChamberScore = (labels: Uint8Array) => {
+    const { ra, la, rv, lv, mitral, tricuspid } = measure(labels);
+    // Keep both AV junctions in the transhepatic cut when the right atrium dominates the section.
+    const chambers = Math.min(1, ra / 6, la / 5, rv / 7, lv / 8);
+    const junctions = Math.min(1, mitral / 0.25) + Math.min(1, tricuspid / 0.25);
+    return chambers * (Math.min(16, ra) + 0.45 * Math.min(16, la, rv, lv) + 3 * junctions);
+  };
+  const previousScore = (c: ProbeControl) => {
+    const labels = scan(c, classify);
+    if (window === 'apical') return extractRaContour(labels, spec)?.areaCm2 ?? 0;
+    const { ra, la, rv, lv } = measure(labels);
+    return Math.min(1, la / 5, rv / 7, lv / 8) * (ra + 0.35 * Math.min(16, la, rv, lv));
+  };
   const rotations = window === 'apical' ? [0, -8, 8, -16, 16] : [0, -9, 9, -18, 18, -27, 27];
   const tilts =
     window === 'apical' ? [0, -4, 4, -8, 8, -12, 12] : [0, -5, 5, -10, 10, -15, 15, -20, 20];
-  for (const rotation of rotations)
-    for (const tilt of tilts) {
-      if (!rotation && !tilt) continue;
-      const c = nudgedControl(base, tilt, rotation);
-      const value = score(c) - 0.012 * (Math.abs(tilt) + Math.abs(rotation));
+  const search = (score: (c: ProbeControl) => number) => {
+    let best = base;
+    let bestScore = score(base);
+    const consider = (c: ProbeControl, penalty: number) => {
+      const value = score(c) - penalty;
       if (value > bestScore) {
         best = c;
         bestScore = value;
       }
+    };
+    for (const rotation of rotations) {
+      for (const tilt of tilts) {
+        if (!rotation && !tilt) continue;
+        consider(nudgedControl(base, tilt, rotation), 0.012 * (Math.abs(tilt) + Math.abs(rotation)));
+      }
     }
-  if (window === 'subcostal') {
-    // Slide below the costal margin through the liver and re-aim at the same intracardiac target.
-    const beam = beamFrameFromPose(poseFromControl(thorax, best));
-    const target = add(beam.origin, scale(beam.forward, 10));
-    for (const du of [-2, 0, 2])
-      for (const dv of [0, -1.5]) {
-        if (!du && !dv) continue;
-        const c = controlAimingAt(
-          thorax,
-          base.u + du,
-          base.v + dv,
-          target,
-          beam.lateral,
-          base.pressure,
-        );
-        for (const angle of [0, -6, 6]) {
-          const trial = angle ? nudgedControl(c, angle, 0) : c;
-          const value = score(trial) - 0.12 * Math.hypot(du, dv) - 0.012 * Math.abs(angle);
-          if (value > bestScore) {
-            best = trial;
-            bestScore = value;
+    if (window === 'subcostal') {
+      // Slide through the liver and re-aim at the same intracardiac target.
+      const beam = beamFrameFromPose(poseFromControl(thorax, best));
+      const target = add(beam.origin, scale(beam.forward, 10));
+      for (const du of [-2, 0, 2]) {
+        for (const dv of [0, -1.5]) {
+          if (!du && !dv) continue;
+          const c = controlAimingAt(
+            thorax,
+            base.u + du,
+            base.v + dv,
+            target,
+            beam.lateral,
+            base.pressure,
+          );
+          for (const angle of [0, -6, 6]) {
+            const trial = angle ? nudgedControl(c, angle, 0) : c;
+            consider(trial, 0.12 * Math.hypot(du, dv) + 0.012 * Math.abs(angle));
           }
         }
       }
+    }
+    return best;
+  };
+  let best = search(previousScore);
+  const phases = subcostalPhases?.();
+  const diastole = phases?.[0];
+  if (phases && diastole) {
+    const balanced = search((control) => {
+      const es = fourChamberScore(scan(control, classify));
+      const ed = fourChamberScore(scan(control, diastole));
+      return Math.min(es, ed) + 0.2 * Math.max(es, ed);
+    });
+    const junctionCoverage = (control: ProbeControl) => {
+      const coverage = { both: 0, mitral: 0, tricuspid: 0 };
+      for (const phase of phases) {
+        for (const tilt of [0, 4, -4]) {
+          const section = tilt ? nudgedControl(control, tilt, 0) : control;
+          const { mitral, tricuspid, ra, la, rv, lv } = measure(scan(section, phase));
+          const chambers = Math.min(1, ra / 6, la / 5, rv / 7, lv / 8);
+          coverage.both += chambers * Math.min(1, mitral / 0.24, tricuspid / 0.24);
+          coverage.mitral += Math.min(1, mitral / 0.24);
+          coverage.tricuspid += Math.min(1, tricuspid / 0.24);
+        }
+      }
+      return coverage;
+    };
+    const initial = junctionCoverage(best);
+    const candidate = junctionCoverage(balanced);
+    if (candidate.both > initial.both && candidate.mitral >= 0.9 * initial.mitral &&
+        candidate.tricuspid >= 0.9 * initial.tricuspid) best = balanced;
   }
   cache.set(anatomy, { thorax, control: best });
   return best;
