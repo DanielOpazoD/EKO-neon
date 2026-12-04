@@ -31,6 +31,29 @@ export const CUT_MAP_RGB: Partial<Record<Structure, Rgb>> = Object.fromEntries(
   Object.entries(STRUCTURE_RGB).map(([k, c]) => [k, muted(c)]),
 );
 
+export const CUT_AIR_SHADOW = 255;
+export const CUT_AIR_SHADOW_RGB: Rgb = [31, 43, 54];
+
+/** The marcher fills each ray behind its first air interface with Lung (including
+ * rays that enter gastric air). Only the first sample names an acquired surface.
+ * Use a display-only value for the blocked tail so no hidden anatomy is implied.
+ */
+export function sectionStructures(
+  acquired: Uint8Array,
+  samples: number,
+  section: Uint8Array = new Uint8Array(acquired.length),
+): Uint8Array {
+  section.set(acquired);
+  for (let base = 0; base < acquired.length; base += samples) {
+    const end = base + samples;
+    let firstAir = end;
+    while (firstAir > base && acquired[firstAir - 1] === Structure.Lung) firstAir--;
+    if (firstAir > base && acquired[firstAir - 1] === Structure.Stomach) firstAir--;
+    if (firstAir + 1 < end) section.fill(CUT_AIR_SHADOW, firstAir + 1, end);
+  }
+  return section;
+}
+
 function muted([r, g, b]: Rgb): Rgb {
   const lum = 0.299 * r + 0.587 * g + 0.114 * b;
   const mix = (v: number, ink: number) => Math.round((v * 0.75 + lum * 0.25) * 0.88 + ink * 0.12);
@@ -139,7 +162,9 @@ const CONTINUOUS_FILL: Partial<Record<Structure, Structure>> = {
   [Structure.DescendingAorta]: Structure.AorticRoot,
 };
 const CUT_MAP_FILL = Array.from({ length: 256 }, (_, id) =>
-  CUT_MAP_RGB[CONTINUOUS_FILL[id as Structure] ?? id as Structure] ?? NONE_RGB,
+  id === CUT_AIR_SHADOW
+    ? CUT_AIR_SHADOW_RGB
+    : CUT_MAP_RGB[CONTINUOUS_FILL[id as Structure] ?? id as Structure] ?? NONE_RGB,
 );
 
 /** The drawing samples four positions per output pixel. A valve can cross a pixel
