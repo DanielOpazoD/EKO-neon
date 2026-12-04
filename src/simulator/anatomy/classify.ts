@@ -45,8 +45,10 @@ export function classifyHeart(
   ctx.aaOuter = vascularDistance;
   const hit = classifyChambers(m, hp, x0, y, z, out);
   ctx.aaOuter = FAR_FROM_HEART_CM;
-  if (hit) joinMitralHinge(m, hp, x0 - hp.swingX, y, z, out, classifyChambers);
-  else out.sdf = Math.min(out.sdf, vascularDistance);
+  if (!hit) out.sdf = Math.min(out.sdf, vascularDistance);
+  // The native CT carries its own junction. Its volume-registration reference must keep
+  // the intrinsic chamber boundaries used to fit the native atria and valve apparatus.
+  else if (!m.atrialVolumeReference) joinMitralHinge(m, hp, x0 - hp.swingX, y, z, out, classifyChambers);
   return hit;
 }
 
