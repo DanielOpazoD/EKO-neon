@@ -13,3 +13,11 @@ En el corte a −3,9 mm se encontraron dos trayectos que pasaban de sangre auric
 ![Sangre, músculo auricular, pericardio y pulmón antes y después en el mismo corte 3D](pared-auricular-nativa.png)
 
 En los diez atlas ajustados, el número de caras de vóxel que enfrentan sangre auricular y exterior pasó de 1.591 a 52, y en la insuficiencia aórtica severa de 356 a 19. Las 52 caras restantes carecían de soporte muscular recuperable con este criterio. Se mantuvieron los vóxeles de sangre de ambas aurículas y los contactos de la AI con cada vena pulmonar. El test usa un espécimen del volumen nativo y comprueba también el ostium y el espacio exterior.
+
+## Control de la raíz en PLAX
+
+Al recuperar pared auricular, el brillo de un borde varió lo suficiente para ofrecer un diámetro de raíz de 2,68 cm en el taponamiento Rodero. En el cuadro 9, al ampliar la apertura de 80° a 100° con la misma sonda, se ve que los dos extremos del diámetro máximo quedan fuera del sector estrecho. En el sector amplio se miden 2,76 cm.
+
+![Mismo cuadro de PLAX a 80° y 100°. En la imagen amplia los extremos del calibrador quedan más allá del límite de 80°](pared-auricular-control-raiz.jpg)
+
+El medidor comprueba ahora si el seno en el último haz abarca ambas paredes a la resolución adquirida. Se repitieron 320 intentos de telediástole sobre los datos polares de ambas revisiones. En cada revisión se obtuvieron 48 medidas completas de 80 intentos a 80° y 70 de 80 a 100°. El rechazo del cuadro recortado se reproduce al invertir el sector y variar su brillo.
