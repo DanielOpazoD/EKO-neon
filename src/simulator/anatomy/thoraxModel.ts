@@ -524,8 +524,8 @@ export function superiorMediastinumDistance(x: number, y: number, z: number): nu
     1,
     Math.max(0, (y - SUPERIOR_MEDIASTINUM_FADE_FROM_Y) / SUPERIOR_MEDIASTINUM_FADE_CM),
   );
-  const halfWidth =
-    2.5 * Math.max(u * u * (3 - 2 * u), v * v * (3 - 2 * v) * (1 - w * w * (3 - 2 * w)));
+  const rootWidth = 2.5 * v * v * (3 - 2 * v);
+  const halfWidth = Math.max(2.5 * u * u * (3 - 2 * u), rootWidth * (1 - w * w * (3 - 2 * w)));
   let superior = 1;
   if (halfWidth > 0.05) {
     const sx = (x + 0.5) / halfWidth,
@@ -538,7 +538,9 @@ export function superiorMediastinumDistance(x: number, y: number, z: number): nu
   // Idealized transverse capsule, using the existing cuff radius and superior taper;
   // no dependence on probe, view label or case identity (decision 294).
   let bridge = 1;
-  const radius = Math.min(rs, halfWidth);
+  // The lateral column tapers above the root. Its connecting sleeve follows the vessels
+  // through that transition, where tapering it a second time admitted a tongue of lung.
+  const radius = Math.min(rs, rootWidth);
   if (radius > 0.05) {
     const bx = DESC_AORTA_X + 0.5,
       bz = DESC_AORTA_Z + DESC_AORTA_SLEEVE_REACH + 8;

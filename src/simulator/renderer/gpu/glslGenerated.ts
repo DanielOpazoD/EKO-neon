@@ -238,7 +238,8 @@ float superiorMediastinumDistance(float x, float y, float z) {
   float u = min(1.0, max(0.0, (y - 2.0) / 4.0));
   float v = min(1.0, max(0.0, (y - SUPERIOR_MEDIASTINUM_FROM_Y) / SUPERIOR_MEDIASTINUM_RISE_CM));
   float w = min(1.0, max(0.0, (y - SUPERIOR_MEDIASTINUM_FADE_FROM_Y) / SUPERIOR_MEDIASTINUM_FADE_CM));
-  float halfWidth = 2.5 * max(u * u * (3.0 - 2.0 * u), v * v * (3.0 - 2.0 * v) * (1.0 - w * w * (3.0 - 2.0 * w)));
+  float rootWidth = 2.5 * v * v * (3.0 - 2.0 * v);
+  float halfWidth = max(2.5 * u * u * (3.0 - 2.0 * u), rootWidth * (1.0 - w * w * (3.0 - 2.0 * w)));
   float superior = 1.0;
   if (halfWidth > 0.05) {
     float sx = (x + 0.5) / halfWidth;
@@ -247,7 +248,7 @@ float superiorMediastinumDistance(float x, float y, float z) {
   }
   float rs = DESC_AORTA_R + DESC_AORTA_WALL + DESC_AORTA_SLEEVE;
   float bridge = 1.0;
-  float radius = min(rs, halfWidth);
+  float radius = min(rs, rootWidth);
   if (radius > 0.05) {
     float bx = DESC_AORTA_X + 0.5;
     float bz = DESC_AORTA_Z + DESC_AORTA_SLEEVE_REACH + 8.0;
