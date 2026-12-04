@@ -61,6 +61,7 @@ import {
   HETERO_DB_CARDIAC_FIBROUS,
   MITRAL_ANNULUS_BLOOD_SPECULAR,
   mitralAnnulusBackscatter,
+  mitralInsertionShare,
   softMitralAnnulusShare,
   FIBROUS_CENTRE_DB,
   RIGHT_WALL_DIFFUSE,
@@ -468,6 +469,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
     const steer = steeringGain(Math.fround(Math.sin(theta)), ctx.steerKTx, ctx.steerKRx);
     // the LV myocardium's backscatter over normal, as an amplitude (decision 267)
     const myoIb = Math.pow(10, heart.anatomy.lv.myocardialBackscatterDb / 20);
+    const softMitral = softMitralAnnulusShare(heart.anatomy.mitral.calcification);
     const s = this.sample;
     const s2 = this.sample2;
     const acA = this.acA;
@@ -614,15 +616,17 @@ export class ProceduralSliceRenderer implements RendererBackend {
       const rightWall = q.structure === Structure.RvWall || q.structure === Structure.RaWall;
       const annulus = q.structure === Structure.MitralAnnulus;
       if (cardiacB && (rightWall || q.tissue === Tissue.Valve || annulus)) {
-        const incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+        let incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+        if (q.structure === Structure.MitralPosterior) {
+          incidence += mitralInsertionShare(q.mz, softMitral) * (1 - incidence);
+        }
         sigma *= rightWall
           ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1 - incidence)
           : LEAFLET_DIFFUSE_FLOOR + (1 - LEAFLET_DIFFUSE_FLOOR) * incidence;
         if (annulus) {
-          const soft = softMitralAnnulusShare(heart.anatomy.mitral.calcification);
           const collar = mitralAnnulusBackscatter(q.sdf, TISSUE_PROPS[Tissue.Myocardium]!.reflect, props.reflect);
-          sigma += soft * (collar - sigma);
-          reflection += soft * (MITRAL_ANNULUS_BLOOD_SPECULAR - reflection);
+          sigma += softMitral * (collar - sigma);
+          reflection += softMitral * (MITRAL_ANNULUS_BLOOD_SPECULAR - reflection);
         }
       }
       if (cardiacB && q.structure === Structure.LaWall && q.ctSeptalWeight) {
@@ -774,7 +778,11 @@ export class ProceduralSliceRenderer implements RendererBackend {
           ? coaptationWeight(s.membraneCm, 2 * halfWidth, nn, s.nx * dhx + s.ny * dhy + s.nz * dhz,
             spec.depthCm / spec.samples, r * dTheta)
           : membraneWeight(nn, halfWidth);
-        sigma *= w;
+        // This central sample replaces the elevation sum. Diffuse amplitude in the basal
+        // tissue follows the square root of occupied volume. The interface stays coherent.
+        const mitral = !line && (s.structure === Structure.MitralAnterior || s.structure === Structure.MitralPosterior);
+        const diffuseFill = mitral ? w + mitralInsertionShare(s.mz, softMitral) * (Math.sqrt(w) - w) : w;
+        sigma *= diffuseFill;
         specular *= w;
       } else if (tissue === Tissue.Chordae) {
         // a cord thinner than the slice reads by the fraction of the slice it fills, and takes no elevation average

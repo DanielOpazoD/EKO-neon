@@ -480,6 +480,11 @@ float chestWallNearEnvelope(float rCm, float chestWallCm, float harm) {
 float softMitralAnnulusShare(float calcification) {
   return 1.0 - clamp(calcification / CALCIUM_ATTEN_THRESHOLD, 0.0, 1.0);
 }
+// src/simulator/renderer/acoustic/acoustics.ts: mitralInsertionShare
+float mitralInsertionShare(float distanceCm, float soft) {
+  float basal = 1.0 - smoothstep(0.0, 1.0, distanceCm);
+  return soft * basal * smoothstep(-MITRAL_ANNULUS_RADIUS_CM, MITRAL_ANNULUS_RADIUS_CM, distanceCm);
+}
 // src/simulator/renderer/acoustic/acoustics.ts: mitralAnnulusBackscatter
 float mitralAnnulusBackscatter(float sdf, float muscle, float fibrous) {
   float core = clamp(-sdf / MITRAL_ANNULUS_RADIUS_CM, 0.0, 1.0);
