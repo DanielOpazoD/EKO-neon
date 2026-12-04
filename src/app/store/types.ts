@@ -125,7 +125,7 @@ export interface AcquisitionSlice {
   patient: PatientState;
   settings: AcquisitionSettings;
   /** Probe pose at which the papillary preset temporarily lowered the default frequency. */
-  papillaryFrequencyPose: ProbeControl | null;
+  presetFrequency: { viewId: 'psax-pm' | 'subcostal-4c'; pose: ProbeControl } | null;
   modality: ImagingModality;
   frozen: boolean;
   cineOffset: number;

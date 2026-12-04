@@ -167,17 +167,17 @@ export function drawExamCase(): string {
 /** The sessions started so far: each one's number travels with its frames (`SimInput.sessionEpoch`). */
 let sessionCounter = 0;
 
-export function restorePapillaryFrequency(s: Pick<SimStore, 'settings' | 'papillaryFrequencyPose'>) {
-  return s.papillaryFrequencyPose
-    ? { settings: { ...s.settings, frequencyMHz: DEFAULT_ACQUISITION.frequencyMHz }, papillaryFrequencyPose: null }
+export function restorePresetFrequency(s: Pick<SimStore, 'settings' | 'presetFrequency'>) {
+  return s.presetFrequency
+    ? { settings: { ...s.settings, frequencyMHz: DEFAULT_ACQUISITION.frequencyMHz }, presetFrequency: null }
     : {};
 }
 
 /** What a session starts from, when a case is loaded and when an exam begins (decision 235). */
-export function freshSession(s: Pick<SimStore, 'settings' | 'papillaryFrequencyPose'>) {
+export function freshSession(s: Pick<SimStore, 'settings' | 'presetFrequency'>) {
   cancelPendingPresets();
   return {
-    ...restorePapillaryFrequency(s),
+    ...restorePresetFrequency(s),
     sessionEpoch: ++sessionCounter,
     measurements: [],
     wallMotionReadings: [],

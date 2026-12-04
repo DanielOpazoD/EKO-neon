@@ -64,7 +64,7 @@ export function useSimulation(
         next.probe === prev.probe &&
         next.patient === prev.patient &&
         next.settings === prev.settings &&
-        next.papillaryFrequencyPose === prev.papillaryFrequencyPose &&
+        next.presetFrequency === prev.presetFrequency &&
         next.modality === prev.modality &&
         next.frozen === prev.frozen &&
         next.cineOffset === prev.cineOffset &&
@@ -129,7 +129,7 @@ export function buildInput(display: { width: number; height: number }): SimInput
   const s = useSimStore.getState();
   // Keep Rodero's papillary preset registered to the same plane. Match its lattice
   // texture to the narrower harmonic beam only while the preset is active.
-  const harmonicPapillary = s.papillaryFrequencyPose && s.anatomy === 'rodero' &&
+  const harmonicPapillary = s.presetFrequency?.viewId === 'psax-pm' && s.anatomy === 'rodero' &&
     s.modality === '2d' && s.settings.harmonics && s.imageFormation === 'lattice';
   return {
     probe: s.probe,

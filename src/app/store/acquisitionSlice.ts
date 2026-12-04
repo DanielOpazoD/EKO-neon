@@ -24,30 +24,33 @@ import {
   clampSettings,
   currentPresetToken,
   nextPresetToken,
-  restorePapillaryFrequency,
+  restorePresetFrequency,
 } from './helpers';
 import { useHudStore } from './uiSlice';
 import type { AcquisitionSlice, SimSliceCreator, SimStore } from './types';
 
-function papillaryPresetFrequency(s: SimStore, viewId: string, probe: ProbeControl) {
-  if (viewId !== 'psax-pm' || s.caseId !== 'aortic-regurgitation-severe' || s.modality !== '2d' ||
-      s.settings.frequencyMHz !== DEFAULT_ACQUISITION.frequencyMHz) return {};
-  // The posterior wall lies behind costal cartilage in this window. Lower transmit
-  // frequency improves penetration while retaining the same cut and harmonic mode.
-  return { settings: { ...s.settings, frequencyMHz: 2 }, papillaryFrequencyPose: probe };
+function usePresetFrequency(s: SimStore, viewId: string, pose: ProbeControl) {
+  if (s.modality !== '2d' || s.settings.frequencyMHz !== DEFAULT_ACQUISITION.frequencyMHz) return {};
+  // The subcostal path crosses the liver. The papillary view of severe AR crosses
+  // longer costal paths. Both benefit from lower transmit frequency behind the window.
+  if (viewId !== 'subcostal-4c' && !(viewId === 'psax-pm' && s.caseId === 'aortic-regurgitation-severe')) return {};
+  return {
+    settings: { ...s.settings, frequencyMHz: 2 },
+    presetFrequency: { viewId, pose },
+  } satisfies Partial<SimStore>;
 }
 
 function moveProbe(s: SimStore, control: ProbeControl) {
   cancelPendingPresets();
   const probe = manipulateProbe(s.probe, clampProbe(control));
-  const anchor = s.papillaryFrequencyPose;
+  const anchor = s.presetFrequency?.pose;
   if (anchor) {
     const angle = probeAngleDifferences(anchor, probe);
     // Keep the setting while fine-tuning the view, and release it when the
     // learner slides to a new window or turns back toward the long axis.
     if (Math.hypot(anchor.u - probe.u, anchor.v - probe.v) > 1.5 ||
         Math.hypot(angle.twist, angle.fan, angle.rock) > 25)
-      return { probe, presetAnim: null, ...restorePapillaryFrequency(s) };
+      return { probe, presetAnim: null, ...restorePresetFrequency(s) };
   }
   return { probe, presetAnim: null };
 }
@@ -56,7 +59,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
   probe: { ...START_PROBE },
   patient: { position: 'left-lateral', respiration: 'expiration', headElevationDeg: 0 },
   settings: { ...DEFAULT_ACQUISITION, tgcDb: [...DEFAULT_ACQUISITION.tgcDb] },
-  papillaryFrequencyPose: null,
+  presetFrequency: null,
   modality: '2d',
   frozen: false,
   cineOffset: 0,
@@ -84,13 +87,13 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
     }),
   setPatient: (p) => set((s) => ({
     patient: { ...s.patient, ...p },
-    ...(p.position !== undefined && p.position !== s.patient.position ? restorePapillaryFrequency(s) : {}),
+    ...(p.position !== undefined && p.position !== s.patient.position ? restorePresetFrequency(s) : {}),
   })),
   setSettings: (st) =>
     set((s) => constrainAcquisition({
       ...s,
       settings: clampSettings({ ...s.settings, ...st }),
-      ...(st.frequencyMHz === undefined ? {} : { papillaryFrequencyPose: null }),
+      ...(st.frequencyMHz === undefined ? {} : { presetFrequency: null }),
     })),
   setTgc: (band, db) =>
     set((s) => {
@@ -119,7 +122,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
       // a modality acquires live: a finished exam keeps the frozen image it was finished on
       if (examClosed(s)) return s;
       const out: Partial<SimStore> = {
-        ...(m === '2d' ? {} : restorePapillaryFrequency(s)),
+        ...(m === '2d' ? {} : restorePresetFrequency(s)),
         modality: m,
         frozen: false,
         cineOffset: 0,
@@ -162,7 +165,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
     if (isSpectralModality(s.modality)) memory[s.modality as SpectralModality] = spectralVelocitySetup(s.spectral);
     memory.pw = spectralVelocitySetup(a.spectral);
     set(constrainAcquisition<SimStore>({ ...s, modality: 'pw', anatomy: a.anatomy ?? s.anatomy,
-      probe: a.probe, patient: a.patient, settings: a.settings, papillaryFrequencyPose: null, color: a.color, spectral: a.spectral,
+      probe: a.probe, patient: a.patient, settings: a.settings, presetFrequency: null, color: a.color, spectral: a.spectral,
       spectralByMode: memory, cursorThetaRad: a.cursorThetaRad, gateDepthCm: a.gateDepthCm,
       ui: { ...s.ui, screen: 'simulator', consoleTab: 'medir', measureSection: 'medir' },
       targetViewId: measurement.sourceViewId, presetAnim: null, frozen: false, cineOffset: 0, cinePlaying: false,
@@ -272,7 +275,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
       postureChanged = nextPos !== curPos;
       set((s) => ({
         targetViewId: viewId,
-        ...(viewId === 'psax-pm' ? {} : restorePapillaryFrequency(s)),
+        ...(viewId === s.presetFrequency?.viewId ? {} : restorePresetFrequency(s)),
         ...(postureChanged ? { patient: { ...s.patient, position: nextPos } } : {}),
         ...(!s.presetViews.includes(viewId) ? { presetViews: [...s.presetViews, viewId] } : {}),
       }));
@@ -283,7 +286,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
         // the pose arrives asynchronously: a session started or a preset cancelled meanwhile does not get it, even if it
         // went back to practice by then
         if (token !== currentPresetToken() || s.mode === 'exam') return s;
-        if (viewId !== 'psax-pm') s = { ...s, ...restorePapillaryFrequency(s) };
+        if (viewId !== s.presetFrequency?.viewId) s = { ...s, ...restorePresetFrequency(s) };
         const overview = viewId === 'a4c' && s.modality === '2d' && !s.activeMeasurementId &&
           (s.settings.sectorDeg === DEFAULT_ACQUISITION.sectorDeg || s.settings.sectorDeg === 100) &&
           s.settings.zoom === 1;
@@ -311,7 +314,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
             ? constrainAcquisition({
                 ...s,
                 settings,
-                ...papillaryPresetFrequency(s, viewId, to),
+                ...usePresetFrequency(s, viewId, to),
                 probe: to,
                 presetAnim: null,
                 targetViewId: viewId,
@@ -385,7 +388,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
       const t = (nowMs - a.startMs) / a.durationMs;
       const probe = lerpControl(a.from, a.to, easeInOut(t));
       return t >= 1
-        ? { probe: a.to, presetAnim: null, ...papillaryPresetFrequency(s, a.viewId, a.to) }
+        ? { probe: a.to, presetAnim: null, ...usePresetFrequency(s, a.viewId, a.to) }
         : { probe };
     }),
   resetProbe: () => {
@@ -394,7 +397,7 @@ export const createAcquisitionSlice: SimSliceCreator<AcquisitionSlice> = (set, g
     // the frames on their way carry them
     cancelPendingPresets();
     set((s) => ({
-      ...restorePapillaryFrequency(s),
+      ...restorePresetFrequency(s),
       probe: { ...START_PROBE },
       presetAnim: null,
       openingView: s.openingView && { ...s.openingView, released: true },
