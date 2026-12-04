@@ -11,7 +11,7 @@ import {
 } from '@/app/store';
 import type { SimOutput } from '@/simulator/core/protocol';
 import { computeSectorMapping, type SectorMapping } from '@/simulator/renderer/scanConvert';
-import { nearestSampleLut, paintCutMap, placeLabels, withoutOverlaps } from './cutMap';
+import { computeStructureStats, CutMapPainter, nearestSampleLut, placeLabels, withoutOverlaps } from './cutMap';
 import { cutMapStoreChanged } from './cutMapInvalidation';
 import { SegmentAnchors } from './segmentAnchors';
 import { paintSegmentMap, segmentIds, segmentNames } from './segmentMap';
@@ -69,6 +69,7 @@ export function CutMapView() {
     let latest: SimOutput | null = useHudStore.getState().hud;
     let lut: Int32Array | null = null;
     let lutKey = '';
+    let cutPainter: CutMapPainter | null = null;
     let mapping: SectorMapping | null = null;
     let backImg: ImageData | null = null;
     let raf = 0;
@@ -119,6 +120,7 @@ export function CutMapView() {
           st.settings.zoom,
         );
         lut = nearestSampleLut(p, mapping);
+        cutPainter = null;
         lutKey = key;
         if (back.width !== cssW || back.height !== cssH || !backImg) {
           back.width = cssW;
@@ -133,15 +135,14 @@ export function CutMapView() {
       const segIds = segmentLayerOn(st) ? segmentIdsNow(out) : null;
       const stats = segIds
         ? paintSegmentMap(
-            img.data,
-            lut,
-            out.structure,
-            segIds,
-            cssW,
-            st.ui.selectedSegment,
+            img.data, lut, out.structure, segIds, cssW, st.ui.selectedSegment,
             useSegmentHover.getState().id,
           )
-        : paintCutMap(img.data, lut, out.structure, cssW, useStructureHover.getState().id);
+        : null;
+      if (!segIds) {
+        cutPainter ??= new CutMapPainter(p, mapping);
+        cutPainter.paint(img.data, out.structure, useStructureHover.getState().id);
+      }
       backCtx.putImageData(img, 0, 0);
       const dpr = canvas.width / cssW;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -163,7 +164,7 @@ export function CutMapView() {
             segKey,
             out,
             placeLabels(
-              stats,
+              stats!,
               lut,
               segIds,
               cssW,
@@ -193,7 +194,7 @@ export function CutMapView() {
             structKey,
             out,
             placeLabels(
-              stats,
+              computeStructureStats(lut, out.structure, cssW),
               lut,
               out.structure,
               cssW,
