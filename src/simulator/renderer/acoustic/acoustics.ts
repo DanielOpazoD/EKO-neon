@@ -1,6 +1,7 @@
 import { MITRAL_ANNULUS_RADIUS_CM } from '@/simulator/anatomy/mitralValve';
 import { Tissue, TISSUE_IMPEDANCE_MRAYL } from '@/simulator/anatomy/tissue';
 import { SPEED_OF_SOUND_MPS } from '@/core/units';
+import { smoothstep } from '@/core/vec3';
 
 /**
  * Acoustic constants shared by the CPU tracer and its WebGL2 port (acoustic image formation, decision 52).
@@ -573,6 +574,12 @@ export const MITRAL_ANNULUS_BLOOD_SPECULAR = echoOverLung(
  * case's calcific end of the scale, and keep local leaflet deposits independent. */
 export function softMitralAnnulusShare(calcification: number): number {
   return 1 - Math.min(1, Math.max(0, calcification / CALCIUM_ATTEN_THRESHOLD));
+}
+/** Soft basal leaflet share. Material distance is measured along the fibre from its hinge.
+ * Blend across the existing ring radius, then taper over the proximal centimetre of the leaflet. */
+export function mitralInsertionShare(distanceCm: number, soft: number): number {
+  const basal = 1 - smoothstep(0, 1, distanceCm);
+  return soft * basal * smoothstep(-MITRAL_ANNULUS_RADIUS_CM, MITRAL_ANNULUS_RADIUS_CM, distanceCm);
 }
 /** Fibromuscular insertion at the surface, dense collagen towards the core of the ring.
  * The signed distance comes from the analytic tube or the registered volume. */

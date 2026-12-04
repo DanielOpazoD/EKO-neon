@@ -54,7 +54,7 @@ import { makeDifficultWindowTestCase } from '@/cases/testFixtures';
 import { buildCaseModels, REST_PATIENT } from '@/simulator/anatomy/caseModels';
 import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
-import { beamFrameFromPose, poseFromControl } from '@/simulator/probe/pose';
+import { beamFrameFromPose, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
 import { beamMarch, ProceduralSliceRenderer } from '../procedural/sliceRenderer';
 import { scenePhysicsFor } from '../scenePhysics';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
@@ -112,6 +112,38 @@ test('A2C opening keeps the soft mitral insertion visible without a nodular annu
     const echo = p90(ring);
     assert.ok(echo > 3 * p90(blood) && echo < upper, `right mitral hinge at phase ${phase}: ${echo}`);
   }
+});
+
+test('A2C at −4° keeps the short posterior leaflet above the local blood echo', () => {
+  const c = loadCaseById('hfref-severe-mr');
+  const settings = { ...DEFAULT_ACQUISITION, depthCm: 20, sectorDeg: 80 };
+  const { heart, thorax, tables } = buildCaseModels(c, REST_PATIENT);
+  const core = new SimulatorCore(c, baseInput({ settings, patient: REST_PATIENT }));
+  const preset = core.request({ kind: 'canonicalControl', viewId: 'a2c' });
+  assert.ok(preset?.kind === 'canonicalControl');
+  const beam = beamFrameFromPose(poseFromControl(thorax, nudgedControl(preset.control, -4, 0)), 1);
+  core.dispose();
+  const phase = 0.9056126539652235; // Frame 91 in the registered cine.
+  const spec = polarSpecFor(settings, 'high');
+  const out = allocPolarFrame(spec);
+  const heartPose = computeHeartPose(heart, cycleStateAt(tables, phase));
+  new ProceduralSliceRenderer().render({ heart, thorax, heartPose, physics: scenePhysicsFor(c, settings) }, beam, spec, phase, out);
+
+  // The co-registered 3D section places these three native range samples on the basal
+  // posterior leaflet. The anterior leaflet leaves this section near the commissure.
+  const basal = [212, 213, 214].map(sample => 92 * spec.samples + sample);
+  assert.ok(basal.every(i => out.structure[i] === Structure.MitralPosterior));
+  const blood: number[] = [];
+  for (let line = 85; line <= 89; line++) {
+    for (let sample = 205; sample <= 215; sample++) {
+      const i = line * spec.samples + sample;
+      if (out.structure[i] === Structure.LvCavity) blood.push(out.amplitude[i]!);
+    }
+  }
+  assert.ok(blood.length >= 45);
+  blood.sort((a, b) => a - b);
+  const medianBlood = blood[Math.floor(blood.length / 2)]!;
+  assert.ok(basal.every(i => out.amplitude[i]! > 5.5 * medianBlood), 'posterior insertion fades into ventricular blood');
 });
 
 test('chest-wall haze falls with delay and harmonic reception while retaining a deep echo', () => {

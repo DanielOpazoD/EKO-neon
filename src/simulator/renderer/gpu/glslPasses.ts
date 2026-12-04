@@ -117,6 +117,10 @@ void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, f
   bool annulus = structure == S_MV_ANN;
   if (inHeart && (rightWall || tissue == T_VALVE || annulus)) {
     float incidence = sc > 0.0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
+    // The posterior leaflet inserts in the mural annulus. Its soft basal tissue scatters
+    // diffusely even when the laminar free leaflet turns away from the beam.
+    if (structure == S_MV_POST)
+      incidence = mix(incidence, 1.0, mitralInsertionShare(m.z, softMitralAnnulusShare(MV_CALC)));
     sigma *= rightWall ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1.0 - incidence)
                        : mix(LEAFLET_DIFFUSE_FLOOR, 1.0, incidence);
     if (annulus) {
@@ -231,7 +235,12 @@ const GLSL_PASS_A_ECHO = /* glsl */ `
     float wm = s.membraneCm > 0.0
       ? coaptationWeight(s.membraneCm, 2.0 * e, nn, dot(s.n, dirH), dr, r * SECTOR / LINES)
       : membraneWeight(nn, e);
-    sigma *= wm;
+    // A central leaflet sample substitutes for the elevation sum. Independent scatterer
+    // powers add in its occupied volume. Coherent interface amplitude still scales with fill.
+    bool centralMitral = uElevK == 0.0 && (s.structure == S_MV_ANT || s.structure == S_MV_POST);
+    float diffuseFill = centralMitral
+      ? mix(wm, sqrt(wm), mitralInsertionShare(s.m.z, softMitralAnnulusShare(MV_CALC))) : wm;
+    sigma *= diffuseFill;
     specular *= wm;
   }
   // and a cord by the fraction it fills (decision 227)
