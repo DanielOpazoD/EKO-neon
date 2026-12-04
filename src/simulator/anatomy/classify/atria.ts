@@ -20,8 +20,12 @@ import {
   LA_DOME_TRANSVERSE,
   laEllipsoidZ,
   LA_DOME_AP,
+  LA_POSTERIOR_GROOVE_CURVATURE,
   LA_POSTERIOR_TRANSVERSE_CURVATURE,
   LA_POSTERIOR_VERTICAL_CURVATURE,
+  LA_POSTERIOR_GROOVE_HOLD_CM,
+  LA_POSTERIOR_GROOVE_BLEND_CM,
+  LA_POSTERIOR_AORTIC_RELEASE_CM,
   LA_POSTERIOR_CONTACT_HALF_HEIGHT,
   laFootprintScale,
   laRootHold,
@@ -267,19 +271,23 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const faceOff = laMedialFaceOffset(gap, LA_SEPTAL_FLAT_CM);
   const dFlat = Math.max(xFace + faceOff - x, x - la.x, dCrossLa);
   const pn = A.laPostN;
-  // Keep a small tangent patch beside the descending aorta. Above, below and across it the wall
-  // rounds away from the posterior mediastinum. Both directions are measured in the torso frame.
+  // The free posterior wall rounds away from its tangent patch beside the descending aorta.
+  // Ease the curvature into the atrioventricular groove, where the coronary sinus follows the hinge.
   const frame = m.frame;
   const lateral = frame.origin.x + x * frame.ex.x + y * frame.ey.x + z * frame.ez.x - DESC_AORTA_X;
   const across = Math.max(0, Math.abs(lateral) - 0.7 * DESC_AORTA_MAX_OUTER_R);
-  const height = (x - la.x) * frame.ex.y + (y - la.y) * frame.ey.y + (z - czL) * frame.ez.y;
-  const vertical = Math.max(0, Math.abs(height) - LA_POSTERIOR_CONTACT_HALF_HEIGHT * rzL);
+  const height = (x - la.x) * frame.ex.y + (y - la.y) * frame.ey.y + (z - la.z) * frame.ez.y;
+  const vertical = Math.max(0, Math.abs(height) - LA_POSTERIOR_CONTACT_HALF_HEIGHT * lr.z);
+  const u = Math.min(1, Math.max(0, (zAnn - z - LA_POSTERIOR_GROOVE_HOLD_CM) / LA_POSTERIOR_GROOVE_BLEND_CM));
+  const body = u * u * (3 - 2 * u);
+  const v = Math.min(1, across / LA_POSTERIOR_AORTIC_RELEASE_CM);
+  const flank = v * v * (3 - 2 * v);
+  const transverse = LA_POSTERIOR_GROOVE_CURVATURE +
+    body * (LA_POSTERIOR_TRANSVERSE_CURVATURE - LA_POSTERIOR_GROOVE_CURVATURE);
   const curve = (
-    LA_POSTERIOR_TRANSVERSE_CURVATURE * across * across +
-    LA_POSTERIOR_VERTICAL_CURVATURE * vertical * vertical
+    transverse * across * across + body * flank * LA_POSTERIOR_VERTICAL_CURVATURE * vertical * vertical
   ) / lr.y;
-  // Soften the slope toward the shoulders while keeping the profile convex.
-  const bend = (2 * curve) / (1 + Math.sqrt(1 + (8 * curve) / lr.y));
+  const bend = curve / (1 + (1 - body) * 2 * curve / lr.y);
   const tPost = x * pn.x + y * pn.y + z * pn.z - A.laPostD + domeFreedom * bend;
   const dome = roofTop + rzL * (0.15 + domeFreedom * arch) - z;
   const sPost = (x - la.x) * pn.x + (y - la.y) * pn.y + (z - czL) * pn.z;

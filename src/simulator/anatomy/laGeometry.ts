@@ -284,26 +284,9 @@ export function laMedialFaceOffset(gap: number, flatCm: number): number {
 }
 
 /**
- * The posterior wall of the left atrium rests on the descending aorta (decision 330). The wall is a plane fixed in the
- * thorax: vertical, perpendicular to the sagittal plane, tangent to the aorta at its systolic maximum plus the
- * pericardium and the atrial wall (`laPostN`, `laPostD` in the anchors). Behind its centre the body is the prism of its
- * own section (the silhouette along the wall's normal) up to that plane, so the wall is flat across the atrium's whole
- * width and down to the floor behind the annulus, and it does not move with the beat or the annulus: the ellipsoid
- * curved away from the aorta toward the atrioventricular groove (in the long axis of the normal case 4-16 mm of
- * mediastinal fat lay between the atrial wall and the aorta, and the wall moved 4-5 mm back from end-diastole to
- * end-systole), while on M-mode the posterior atrial wall is almost immobile and on CT the descending aorta lies
- * against the atrium or its left veins (50 of 65, Cury et al., Heart Rhythm 2005;2:1317). The dilated atria crossed the
- * plane into the aorta (up to 2 mL and 7 mm deep); clipped by it they are flat against the column, and the volume fit
- * gives them their size across, in height and in front. Their centre does not move: in this heart frame the torso's
- * anterior is medial, toward the root and toward the annulus at once, and drawing a dilated atrium forward by what the
- * column takes behind it (1.8 cm in the heart failure case) ran it 1 cm into the septal plane and the aortic root.
- */
-/**
- * The posterior prism's floor lies this (cm) under the body's inferoposterior clip (decision 330): the posterior wall
- * runs down to the top of the coronary sinus (the atrial wall and the sinus's, CS_GROOVE_OFFSET_CM less its radius),
- * where the long axis shows the descending aorta behind the groove. The prism keeps the body's full section whatever
- * the radial scale of the moment, so the posterior wall and its footprint do not move with the beat, as on M-mode; the
- * reservoir's radial scale moves the anterior wall, the roof and the sides.
+ * The posterior extension reaches the atrioventricular groove above the coronary sinus (decision 330).
+ * Its wall meets the descending aorta near the fixed tangent plane and rounds into the surrounding free wall.
+ * The reservoir is expressed mostly by motion of the anterior wall, roof and sides.
  */
 export const LA_POSTERIOR_FLOOR_DROP_CM = 0.35;
 /**
@@ -388,8 +371,13 @@ export function laEllipsoidZ(z: number, cz: number, rz: number): number {
 
 export const LA_DOME_TRANSVERSE = 0.26;
 export const LA_DOME_AP = 0.23;
-export const LA_POSTERIOR_TRANSVERSE_CURVATURE = 0.28;
-export const LA_POSTERIOR_VERTICAL_CURVATURE = 0.38;
+export const LA_POSTERIOR_GROOVE_CURVATURE = 0.13;
+export const LA_POSTERIOR_TRANSVERSE_CURVATURE = 0.2;
+export const LA_POSTERIOR_VERTICAL_CURVATURE = 0.32;
+export const LA_POSTERIOR_GROOVE_HOLD_CM = 0.65;
+export const LA_POSTERIOR_GROOVE_BLEND_CM = 1.0;
+/** The vertical curvature starts on the flanks of the contact with the descending aorta. */
+export const LA_POSTERIOR_AORTIC_RELEASE_CM = 0.7;
 /** Half height of the tangent patch facing the descending aorta, as a share of the atrial half length. */
 export const LA_POSTERIOR_CONTACT_HALF_HEIGHT = 0.14;
 /**

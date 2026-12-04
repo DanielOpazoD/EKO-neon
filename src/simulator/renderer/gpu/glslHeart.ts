@@ -380,15 +380,18 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float faceOff = laMedialFaceOffset(gap, LA_SEPTAL_FLAT_CM);
     float dFlat = max(max(xFace + faceOff - x, x - la.x), dCross);
     // the body with its fills, before the septal clip
-    // The posterior wall rounds away from its small tangent patch beside the descending aorta.
+    // Round the posterior free wall and keep its contact patch and atrioventricular groove.
     vec3 pn = vec3(LA_PNX, LA_PNY, LA_PNZ);
     float lateral = HF_OX + dot(p, vec3(HF_EXX, HF_EYX, HF_EZX)) - DESC_AORTA_X;
     float across = max(0.0, abs(lateral) - 0.7 * DESC_AORTA_MAX_OUTER_R);
-    float height = dot(p - vec3(la.xy, czL), vec3(HF_EXY, HF_EYY, HF_EZY));
-    float vertical = max(0.0, abs(height) - LA_POSTERIOR_CONTACT_HALF_HEIGHT * rzL);
-    float curve = (LA_POSTERIOR_TRANSVERSE_CURVATURE * across * across +
-      LA_POSTERIOR_VERTICAL_CURVATURE * vertical * vertical) / lr.y;
-    float bend = 2.0 * curve / (1.0 + sqrt(1.0 + 8.0 * curve / lr.y));
+    float height = dot(p - la, vec3(HF_EXY, HF_EYY, HF_EZY));
+    float vertical = max(0.0, abs(height) - LA_POSTERIOR_CONTACT_HALF_HEIGHT * lr.z);
+    float body = smoothstep(LA_POSTERIOR_GROOVE_HOLD_CM,
+      LA_POSTERIOR_GROOVE_HOLD_CM + LA_POSTERIOR_GROOVE_BLEND_CM, zAnn - z);
+    float flank = smoothstep(0.0, LA_POSTERIOR_AORTIC_RELEASE_CM, across);
+    float transverse = mix(LA_POSTERIOR_GROOVE_CURVATURE, LA_POSTERIOR_TRANSVERSE_CURVATURE, body);
+    float curve = (transverse * across * across + body * flank * LA_POSTERIOR_VERTICAL_CURVATURE * vertical * vertical) / lr.y;
+    float bend = curve / (1.0 + (1.0 - body) * 2.0 * curve / lr.y);
     float tPost = dot(p, pn) - LA_PD + domeFreedom * bend;
     float dome = roofTop + rzL * (0.15 + domeFreedom * arch) - z;
     float sPost = dot(p - vec3(la.x, la.y, czL), pn);
