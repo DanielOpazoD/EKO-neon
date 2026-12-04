@@ -1,3 +1,4 @@
+import { MITRAL_JUNCTION_SECTORS } from '@/simulator/anatomy/mitralJunction';
 import {
   AORTIC_CUFF_ECHO_MIN,
   AORTIC_CUFF_HEIGHT_BLEND_CM,
@@ -31,6 +32,37 @@ void main() {
  * incidence and slice weights. Inserted as text into both programs, so each compiles exactly the code it did.
  */
 const GLSL_PASS_A_SHARED = /* glsl */ `
+#ifndef VOLUME_HEART
+// Refine only a sample classified as chamber blood by the intrinsic heart.
+void joinMitralHinge(vec3 p, inout Sample s) {
+  if (s.structure != S_LV_CAV && s.structure != S_LA_CAV) return;
+  if (abs(p.z - MVL_CZ) > abs(MVL_LIFT) + MVL_SADDLE + LV_WALL_BASAL_OVERHANG_CM) return;
+  vec2 d = p.xy - vec2(MVL_CX, MVL_CY);
+  float r = length(d);
+  if (r == 0.0) return;
+  vec2 dir = d / r;
+  float v = dot(dir, vec2(MVL_UX, MVL_UY)), u = dot(dir, vec2(-MVL_UY, MVL_UX));
+  float hinge = v > 0.0 ? min(MVL_R, MVL_D / v) : MVL_R;
+  float dist = r - hinge;
+  if (dist <= 0.0 || dist >= MVL_R) return;
+  float slope = MVL_SADDLE / MVL_R;
+  float h = p.z - mvHingeZ(p.xy) + slope * dist;
+  if (abs(h) >= LV_WALL_BASAL_OVERHANG_CM) return;
+  const int bins = ${MITRAL_JUNCTION_SECTORS};
+  float f = (atan(u, v) / 6.28318530718 + 1.0) * float(bins);
+  int i = int(floor(f));
+  float reach = mix(P(MV_JUNCTION_BASE + i % bins), P(MV_JUNCTION_BASE + (i + 1) % bins), fract(f));
+  if (dist > reach) return;
+  bool front = hinge < MVL_R;
+  float theta = atan(abs(u), v), corner = acos(MVL_D / MVL_R);
+  float lift = theta > corner && theta < corner + AML_ARC_EXTENSION ? -sign(u) * MVL_LIFT / AML_ARC_EXTENSION : 0.0;
+  float dRing = front ? MVL_D * u / (v * v) : 0.0;
+  float tangent = (2.0 * MVL_SADDLE * u * v + lift + slope * dRing) / r;
+  float sg = h < 0.0 ? -1.0 : 1.0;
+  setSample(s, front ? T_FIBROUS : T_MYO, abs(h) - LV_WALL_BASAL_OVERHANG_CM,
+    sg * vec3(slope * dir + tangent * vec2(dir.y, -dir.x), 1.0), vec3(d * MV_R / MVL_R, h), 0.0, front ? S_AM_CURTAIN : S_LA_WALL);
+}
+#endif
 uniform vec4 uTissue[20]; // reflect, specular, attenuation, grain per tissue id
 uniform float uElevK;     // elevation plane: -1 / 0 / +1 (slice-thickness passes)
 
@@ -161,6 +193,7 @@ const GLSL_PASS_A_CLASSIFY = /* glsl */ `
     inHeart = classifyVolumeHeart(pH, s);
 #else
     inHeart = classifyHeart(pH, s);
+    if (inHeart) joinMitralHinge(pH - vec3(SWING_X, 0.0, 0.0), s);
 #endif
     if (!inHeart) {
       float heartDist = s.sdf;
