@@ -137,6 +137,24 @@ test('Rodero uses its calibrated atrial geometry for labels and for motion throu
   }
 });
 
+test('fitting the native posterior LA wall keeps muscle between blood and pleura and the adjacent venous ostium open', async () => {
+  const volume = await loadRoderoVolume(async path =>
+    Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer);
+  const { heart, tables } = buildCaseModels(loadCaseById('aortic-regurgitation-severe'), REST_PATIENT);
+  const { labels, dims } = volumeHeart(volume, heart, computeHeartPose(heart, cycleStateAt(tables, 0))).gpu();
+  const at = (x: number, y: number, z: number) => labels[(z * dims[1] + y) * dims[0] + x];
+  // Native voxels registered to the A4C free wall at +4°. In the 3D plane 3.9 mm
+  // behind the sector these two faces jumped directly from atrial blood to exterior.
+  for (const x of [40, 41]) {
+    assert.equal(at(x, 90, 97), 33, 'atrial blood');
+    assert.equal(at(x, 91, 97), 3, 'posterior muscle');
+    assert.equal(at(x, 90, 98), 3, 'posterior muscle');
+  }
+  assert.equal(at(40, 92, 99), 0, 'space external to the native wall');
+  assert.equal(at(46, 95, 88), 14, 'pulmonary venous blood');
+  assert.equal(at(47, 95, 88), 33, 'mouth open to the LA');
+});
+
 test('the native diaphragm supports the dilated right heart and recedes at the left costal margin', async () => {
   const { heart, thorax, tables } = buildCaseModels(
     loadCaseById('pulmonary-hypertension-rv'),
