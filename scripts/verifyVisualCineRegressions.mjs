@@ -11,7 +11,7 @@ const load = (file) => import(pathToFileURL(resolve(root, 'src', file + '.ts')))
 const fixture = (file) => new URL('./fixtures/visual-cine/' + file, import.meta.url);
 const scenes = JSON.parse(await readFile(fixture('scenes.json'), 'utf8'));
 
-// Rebuild the native atlas at the phase of the recorded beam; the tissue answers
+// Rebuild the anatomy at the phase of the recorded beam; the tissue answers
 // must originate in the implementation under test, independently of the old B-mode gray.
 async function sectionAt(scene) {
   const [
@@ -20,7 +20,7 @@ async function sectionAt(scene) {
     { loadRoderoVolume },
     { volumeHeart },
     { cycleStateAt },
-    { computeHeartPose },
+    { classifyHeart, computeHeartPose },
     { torsoToHeart },
     { makeSample },
   ] = await Promise.all([
@@ -34,16 +34,19 @@ async function sectionAt(scene) {
     load('simulator/anatomy/tissue'),
   ]);
   const { heart, tables } = models.buildCaseModels(loadCaseById(scene.caseId), models.REST_PATIENT);
-  const volume = await loadRoderoVolume(
-    async (file) => Uint8Array.from(await readFile(resolve(root, 'public', file))).buffer,
-  );
   const at = (phase) => computeHeartPose(heart, cycleStateAt(tables, phase));
-  const endDiastole = at(0),
-    pose = at(scene.phase);
-  const tissue = volumeHeart(volume, heart, endDiastole).classifier({
-    apparatus: pose,
-    motion: { pose, endDiastole },
-  });
+  const pose = at(scene.phase);
+  let tissue = (x, y, z, q) => classifyHeart(heart, pose, x, y, z, q);
+  if (scene.anatomy === 'rodero') {
+    const volume = await loadRoderoVolume(
+      async (file) => Uint8Array.from(await readFile(resolve(root, 'public', file))).buffer,
+    );
+    const endDiastole = at(0);
+    tissue = volumeHeart(volume, heart, endDiastole).classifier({
+      apparatus: pose,
+      motion: { pose, endDiastole },
+    });
+  }
   const { beam, sector } = scene,
     sample = makeSample();
   return (x, y) => {
@@ -190,7 +193,22 @@ async function cusps() {
   console.log('Aortic blood at prior projections', tips, '; cusp body support', bodies);
 }
 
-const checks = { apex, caliper, cusps };
+async function posteriorAtrium() {
+  const scene = scenes.posteriorAtrium;
+  const tissue = await sectionAt(scene);
+  const { Structure } = await load('simulator/anatomy/tissue');
+  const [left, middle, right] = scene.columnsPx.map((x) => {
+    for (let y = scene.depthBandPx[1]; y >= scene.depthBandPx[0]; y -= 0.25) {
+      if (tissue(x, y) === Structure.LaCavity) return y;
+    }
+    throw Error('Left atrial cavity absent from the recorded section');
+  });
+  const bowMm = (10 * (middle - (left + right) / 2)) / scene.sector.pxPerCm;
+  assert.ok(bowMm >= 2 && bowMm <= 6, 'Posterior left atrial sagitta ' + bowMm.toFixed(2) + ' mm');
+  console.log('Posterior left atrial sagitta', bowMm.toFixed(2), 'mm over the recorded 4 cm span');
+}
+
+const checks = { apex, caliper, cusps, posteriorAtrium };
 for (const name of selected.length ? selected : Object.keys(checks)) {
   assert.ok(Object.hasOwn(checks, name), 'Unknown acquisition ' + name);
   await checks[name]();

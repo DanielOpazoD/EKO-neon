@@ -12,6 +12,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ctAtrialSeptumDistance, fitCtAtrium } from './volume/fitAtrium';
 import type { LabelVolumeHeader } from './volume/volumeFields';
+import { loadRoderoVolume } from './roderoAsset';
+import { analyticAtrialVolumes, volumeHeart } from './volumeHeart';
+import { atrialReferenceHeart } from './anchors';
 
 test('CT atrial fitting resizes only the atrial family and preserves the mitral insertion', () => {
   const n = 52;
@@ -115,6 +118,23 @@ test('shrinking both CT reservoirs retains their native shared septum and both v
     // The solver counts eight 1-mm³ voxels per calibration sample.
     assert(Math.abs(measured - target) <= 0.05 * target + 0.008, `reservoir ${side}: ${measured} vs ${target} mL`);
   });
+});
+
+test('Rodero uses its calibrated atrial geometry for labels and for motion throughout the beat', async () => {
+  const { heart, tables } = buildCaseModels(loadCaseById('aortic-stenosis-severe'), REST_PATIENT);
+  const reference = atrialReferenceHeart(heart);
+  const ed = computeHeartPose(heart, cycleStateAt(tables, 0));
+  assert.notEqual(analyticAtrialVolumes(heart, ed).la, analyticAtrialVolumes(reference, ed).la);
+  const volume = await loadRoderoVolume(
+    async (path) => Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer,
+  );
+  const actual = volumeHeart(volume, heart, ed);
+  const expected = volumeHeart(volume, reference, ed);
+  assert.deepEqual(actual.gpu().labels, expected.gpu().labels);
+  for (const phase of [0, 0.34, 0.58, 0.82]) {
+    const pose = computeHeartPose(heart, cycleStateAt(tables, phase));
+    assert.deepEqual(actual.motionParams(pose, ed), expected.motionParams(pose, ed));
+  }
 });
 
 test('the native diaphragm supports the dilated right heart and recedes at the left costal margin', async () => {

@@ -59,7 +59,7 @@ export function buildCoreScene(
   const movedDiaphragm = diaphragmAtRvScale(native?.diaphragm ?? thorax.diaphragmMap, heartPose.rvScale);
   const activeThorax = movedDiaphragm === thorax.diaphragmMap ? thorax : { ...thorax, diaphragmMap: movedDiaphragm };
   return {
-    heart,
+    heart: native?.vh.referenceHeart ?? heart,
     heartPose,
     thorax: thoraxAtTime(activeThorax, input.patient.respiration, timeS),
     physics,

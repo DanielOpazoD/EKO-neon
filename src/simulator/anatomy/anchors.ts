@@ -118,10 +118,9 @@ export interface Anchors {
   /** The same for the right atrium (decision 149's value, kept apart in decision 330). */
   raReservoir: number;
   /**
-   * The posterior wall of the left atrium (decision 330): a plane fixed in the thorax, vertical and perpendicular to the
-   * sagittal plane, tangent to the descending aorta at its systolic maximum plus the pericardium and the atrial wall.
-   * `laPostN` is its unit normal in the heart frame (the torso's posterior), and a point lies behind the wall where
-   * `dot(p, laPostN) > laPostD`.
+   * Tangent plane of the posterior left atrial wall, fixed in the thorax beside the descending aorta at its systolic
+   * maximum plus the pericardium and the atrial wall. The atrial body curves anteriorly away from this plane.
+   * `laPostN` is the unit normal in the heart frame, toward the torso's posterior.
    */
   laPostN: Vec3;
   laPostD: number;
@@ -569,8 +568,17 @@ export interface AnchorsCached extends Anchors {
   parietal: ParietalSac | null;
 }
 
+type AnchoredHeart = HeartModel & { _anchors?: AnchorsCached };
+
+/** Refit the calibrated profile from the case dimensions and its own adjoining structures. */
+export function atrialReferenceHeart(m: HeartModel): HeartModel {
+  const { _anchors, ...dimensions } = m as AnchoredHeart;
+  return { ...dimensions, atrialVolumeReference: true };
+}
+
 export function anchorsCached(m: HeartModel): AnchorsCached {
-  let a = (m as HeartModel & { _anchors?: AnchorsCached })._anchors;
+  const heart = m as AnchoredHeart;
+  let a = heart._anchors;
   if (!a) {
     const base = anchors(m);
     const ax = base.avAxis;
@@ -600,7 +608,7 @@ export function anchorsCached(m: HeartModel): AnchorsCached {
       colSpine,
       parietal: null,
     };
-    (m as HeartModel & { _anchors?: AnchorsCached })._anchors = a;
+    heart._anchors = a;
     fitOccupiedAtrium(m, a, extremeState(m, true));
     placePulmonaryRoot(m, a);
     // Bound root descent and both directions of the tamponade swing independently.

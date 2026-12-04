@@ -15,6 +15,12 @@ export function sizedRightAtrialBody(
 ): number {
   const kept = byCase.get(c);
   if (kept !== undefined) return kept;
+  const scale = fitRightAtrialBody(heart, endSystole);
+  byCase.set(c, scale);
+  return scale;
+}
+
+export function fitRightAtrialBody(heart: HeartModel, endSystole: CycleState): number {
   const h = 0.31,
     q = makeSample();
   const a = heartAnchors(heart);
@@ -36,13 +42,12 @@ export function sizedRightAtrialBody(
             count++;
     return count * h ** 3;
   }
-  const target = c.anatomy.ra.volumeMl;
+  const target = heart.anatomy.ra.volumeMl;
   let scale = 1;
   for (let i = 0; i < 4; i++) {
     const measured = volume(scale);
     if (measured <= 0 || Math.abs(measured - target) < 0.7) break;
     scale = Math.max(0.75, Math.min(1.25, scale * Math.sqrt(target / measured)));
   }
-  byCase.set(c, scale);
   return scale;
 }
