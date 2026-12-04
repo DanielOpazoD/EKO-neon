@@ -13,6 +13,7 @@ import type { SimOutput } from '@/simulator/core/protocol';
 import { canvasFont } from '../canvasFonts';
 import {
   computeStructureStats,
+  labelsOnCurrentSection,
   nearestSampleLut,
   paintStructureOutline,
   placeLabels,
@@ -355,7 +356,8 @@ export function drawAnatomyLabelsLayer(
   const lut = getSharedSectorLut(hud, w, h, key);
   const segOn = imageSegmentsOn(st);
   const pr = hud.frozen && hud.acquisition ? hud.acquisition.probe : st.probe;
-  const layoutKey = `${key}|anat|${segOn ? 1 : 0}|${st.caseId}|${probeKey(pr)}`;
+  const acq = hud.acquisition;
+  const layoutKey = `${key}|anat|${segOn ? 1 : 0}|${st.caseId}|${acq?.anatomy}|${acq?.modelVersion}|${acq?.sessionEpoch}|${probeKey(pr)}`;
 
   ctx.save();
   ctx.beginPath();
@@ -386,15 +388,15 @@ export function drawAnatomyLabelsLayer(
     anatomyAnchors.add(layoutKey, hud, labels, null);
   }
 
-  const labelsShown = withoutOverlaps(anatomyAnchors.view().labels, measure);
+  const labelsShown = labelsOnCurrentSection(anatomyAnchors.view().labels, lut, hud.structure, w, m.pxPerCm, measure);
   const padX = 5;
   const pillH = 16;
   const r = 4;
   for (const l of labelsShown) {
     const tw = ctx.measureText(l.text).width;
     const pw = tw + padX * 2;
-    const x = Math.max(m.x + pw / 2 + 4, Math.min(m.x + m.width - pw / 2 - 4, m.x + l.x));
-    const y = Math.max(m.y + pillH / 2 + 4, Math.min(m.y + m.height - pillH / 2 - 4, m.y + l.y));
+    const x = m.x + l.x;
+    const y = m.y + l.y;
     const x0 = x - pw / 2;
     const y0 = y - pillH / 2;
     ctx.beginPath();
