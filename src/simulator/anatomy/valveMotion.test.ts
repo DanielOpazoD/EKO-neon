@@ -21,7 +21,40 @@ import {
 import { fitOpenRotation, openProfile, openWallGap } from './openLeafletFit';
 import { skirtOffset, skirtTip, skirtWarpScale } from './valveSkirt';
 import { classifyHeart } from './classify';
-import { makeSample, Structure } from './tissue';
+import { makeSample, Structure, Tissue } from './tissue';
+
+test('the external mitral hinge joins the dilated ventricular base without closing the outflow tract', () => {
+  const { heart, tables } = buildCaseModels(loadCaseById('hfref-severe-mr'), REST_PATIENT);
+  const hit = makeSample();
+  for (const phase of [0.08, 0.38, 0.63, 0.78, 0.92]) {
+    const pose = computeHeartPose(heart, cycleStateAt(tables, phase));
+    const mv = pose.valves.mitral;
+    // In the recorded A2C sweep the right hinge crosses the trigone at −49°, the
+    // commissural arc at −78°, and the outflow side of the straight edge at 0°.
+    for (const degrees of [-49, -78, 0]) {
+      const angle = degrees * Math.PI / 180;
+      const v = Math.cos(angle), u = Math.sin(angle);
+      const dx = mv.ux * v - mv.uy * u, dy = mv.uy * v + mv.ux * u;
+      const radius = Math.min(mv.R, mv.D / v);
+      const x = mv.cx + dx * radius, y = mv.cy + dy * radius;
+      const z = mitralHingeZ(x, y, mv);
+      function sample(radial: number, height: number) {
+        assert.ok(classifyHeart(heart, pose, x + dx * radial + pose.swingX, y + dy * radial, z + height, hit));
+        return hit;
+      }
+      assert.equal(sample(0, 0).tissue, Tissue.Valve);
+      for (const radial of [0.25, 0.35, 0.50]) {
+        const material = sample(radial, 0);
+        if (degrees === 0) assert.equal(material.structure, Structure.Lvot);
+        else assert.equal(material.tissue, Tissue.Fibrous, `phase ${phase}, ${degrees}°, ${radial} cm`);
+      }
+      if (degrees !== 0) {
+        assert.equal(sample(0.35, 0.22).structure, Structure.LvCavity);
+        assert.equal(sample(0.35, -0.30).structure, Structure.LaCavity);
+      }
+    }
+  }
+});
 
 test('a moving mitral fibre samples the same material from closed through open', () => {
   const { heart, tables } = buildCaseModels(loadCaseById('normal-excellent-window'), REST_PATIENT);

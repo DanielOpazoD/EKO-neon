@@ -69,9 +69,6 @@ export function classifyLeftVentricle(c: ClassifyCtx): boolean {
           latticeNoise3(mxW * 2.6 + 11.3, myW * 2.6 + 2.9, mzW * 1.1 + 6.1, m.wallNoise) - 0.5,
         )
       : 0;
-  // Radial regional motion cannot displace the basal clipping plane into the atrium.
-  // Apply deformation before intersecting the ventricular half-space (decision 291).
-  const dCavR = smax(dProf - regional + trab, zAnn - z, 0.6);
   const tFull = wallThicknessAt(m, hp.thickK, az, levelFrac, motion);
   // the septum narrows under the membranous septum (decision 223); the atrium and the ventricle take the space
   const tNow = tFull * septalCrestFactor(az, z - zAnn);
@@ -86,6 +83,14 @@ export function classifyLeftVentricle(c: ClassifyCtx): boolean {
   const inRootTube = rootT > -1.6 && rootRr < rootR + 0.2;
   const zHinge = mitralHingeZ(x, y, V.mitral);
   c.zHinge = zHinge;
+  // Where the hinge rises apically, stop the ventricular profile at the local saddle and
+  // leave both faces of the fibrous junction around it. A flat base lets ventricular blood
+  // extend behind the anterolateral hinge of a dilated LV, outside the mitral orifice.
+  const atJunction = !inRootTube && Math.abs(z - zHinge) < LV_WALL_BASAL_OVERHANG_CM &&
+    !insideMitralOutline(x, y, V.mitral);
+  const localBase = atJunction ? Math.max(zAnn, zHinge + LV_WALL_BASAL_OVERHANG_CM) : zAnn;
+  // Apply regional deformation before intersecting the ventricular half-space (decision 291).
+  const dCavR = smax(dProf - regional + trab, localBase - z, 0.6);
   const dInflow = inRootTube ? 1e3 : mitralInflowSdf(x, y, z, V.mitral);
   const dLvBlood = smin(dCavR, dInflow, 0.3);
   // these are read by the aortic root, atria and pericardium blocks even when this one classifies nothing
@@ -96,7 +101,7 @@ export function classifyLeftVentricle(c: ClassifyCtx): boolean {
   const dEllR = smin(dProf - regional, dInflow, 0.3);
   c.wallT = wallT;
   c.dEllR = dEllR;
-  c.inAnnularRegion = dEllR < 0 && z < zAnn && !inRootLumen;
+  c.inAnnularRegion = dEllR < 0 && z < localBase && !inRootLumen;
   // Papillary muscles inside the cavity (round cones rooted in the wall, see computeHeartPose)
   if (dLvBlood < 0) {
     const P = hp.paps;
