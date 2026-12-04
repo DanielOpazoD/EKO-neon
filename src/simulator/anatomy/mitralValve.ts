@@ -34,6 +34,8 @@ export interface MitralParams {
 
 /** Bins per leaflet across its angular span, as seen from its focus. */
 export const MV_BINS = 32;
+/** Nominal cross-sectional radius of the fibrous ring, before the mural and trigone adjustments. */
+export const MITRAL_ANNULUS_RADIUS_CM = 0.11;
 
 export interface MitralLeaflet {
   /** Focus on the anteroposterior axis (v coordinate from the centre). */

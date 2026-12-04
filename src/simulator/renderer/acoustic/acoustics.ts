@@ -1,4 +1,5 @@
-import { Tissue } from '@/simulator/anatomy/tissue';
+import { MITRAL_ANNULUS_RADIUS_CM } from '@/simulator/anatomy/mitralValve';
+import { Tissue, TISSUE_IMPEDANCE_MRAYL } from '@/simulator/anatomy/tissue';
 import { SPEED_OF_SOUND_MPS } from '@/core/units';
 
 /**
@@ -560,6 +561,25 @@ export function interfaceReflection(z1: number, z2: number): number {
 export function echoOverLung(z: number, zBacking: number, zLung: number): number {
   return Math.min(1, interfaceReflection(z, zBacking) / interfaceReflection(z, zLung));
 }
+/** Blood gives this fibrous insertion a stronger soft-tissue interface than muscle or leaflet.
+ * Keep that upper bound on its coherent echo. Calcium contributes its own backscatter and shadow. */
+export const MITRAL_ANNULUS_BLOOD_SPECULAR = echoOverLung(
+  TISSUE_IMPEDANCE_MRAYL[Tissue.Fibrous]!,
+  TISSUE_IMPEDANCE_MRAYL[Tissue.Blood]!,
+  TISSUE_IMPEDANCE_MRAYL[Tissue.Lung]!,
+);
+/** Only apply the soft-collagen model to the non-mineralized share of the mitral apparatus.
+ * The registered annulus has no voxel-level mineral map. Keep its existing response at the
+ * case's calcific end of the scale, and keep local leaflet deposits independent. */
+export function softMitralAnnulusShare(calcification: number): number {
+  return 1 - Math.min(1, Math.max(0, calcification / CALCIUM_ATTEN_THRESHOLD));
+}
+/** Fibromuscular insertion at the surface, dense collagen towards the core of the ring.
+ * The signed distance comes from the analytic tube or the registered volume. */
+export function mitralAnnulusBackscatter(sdf: number, muscle: number, fibrous: number): number {
+  const core = Math.min(1, Math.max(0, -sdf / MITRAL_ANNULUS_RADIUS_CM));
+  return muscle + core * (fibrous - muscle);
+}
 /**
  * Fraction of the slice a membrane fills: 1 when it stands across the plane (|n·N| = 0) and its thickness over the
  * slice thickness (2 × half width) when it lies in the plane.
@@ -732,6 +752,8 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   GRAIN_THRESHOLD,
   GRAIN_OFFSET,
   MEMBRANE_CM,
+  MITRAL_ANNULUS_RADIUS_CM,
+  MITRAL_ANNULUS_BLOOD_SPECULAR,
   CORD_CM,
   MYO_ANISO_FLOOR,
   RV_SEPTAL_DIFFUSE_SHARE,
