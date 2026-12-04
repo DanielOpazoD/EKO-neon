@@ -11,7 +11,7 @@ import {
 } from '@/app/store';
 import type { SimOutput } from '@/simulator/core/protocol';
 import { computeSectorMapping, type SectorMapping } from '@/simulator/renderer/scanConvert';
-import { computeStructureStats, CutMapPainter, nearestSampleLut, placeLabels, withoutOverlaps } from './cutMap';
+import { computeStructureStats, CutMapPainter, labelsOnCurrentSection, nearestSampleLut, placeLabels } from './cutMap';
 import { cutMapStoreChanged } from './cutMapInvalidation';
 import { SegmentAnchors } from './segmentAnchors';
 import { paintSegmentMap, segmentIds, segmentNames } from './segmentMap';
@@ -133,6 +133,7 @@ export function CutMapView() {
       }
       const img = backImg!;
       const segIds = segmentLayerOn(st) ? segmentIdsNow(out) : null;
+      const anatomyKey = out.acquisition ? `${out.acquisition.anatomy}|${out.acquisition.modelVersion}|${out.acquisition.sessionEpoch}` : '';
       const stats = segIds
         ? paintSegmentMap(
             img.data, lut, out.structure, segIds, cssW, st.ui.selectedSegment,
@@ -158,7 +159,7 @@ export function CutMapView() {
         ctx.font = canvasFont(12, 'ui', 700);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const segKey = `${key}|seg|${st.ui.segmentModel}|${st.caseId}|${restKey()}|${fontsReady}`;
+        const segKey = `${key}|seg|${st.ui.segmentModel}|${st.caseId}|${anatomyKey}|${restKey()}|${fontsReady}`;
         if (segAnchors.wants(segKey, out))
           segAnchors.add(
             segKey,
@@ -175,7 +176,7 @@ export function CutMapView() {
             ),
             null,
           );
-        const labelsShown = withoutOverlaps(segAnchors.view().labels, labelBox(ctx));
+        const labelsShown = labelsOnCurrentSection(segAnchors.view().labels, lut, segIds, cssW, mapping.pxPerCm, labelBox(ctx));
         ctx.lineJoin = 'round';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
@@ -188,7 +189,7 @@ export function CutMapView() {
         ctx.font = canvasFont(11, 'ui', 600);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const structKey = `${key}|${st.caseId}|${restKey()}|${fontsReady}`;
+        const structKey = `${key}|${st.caseId}|${anatomyKey}|${restKey()}|${fontsReady}`;
         if (structAnchors.wants(structKey, out))
           structAnchors.add(
             structKey,
@@ -204,7 +205,7 @@ export function CutMapView() {
             ),
             null,
           );
-        const labelsShown = withoutOverlaps(structAnchors.view().labels, labelBox(ctx));
+        const labelsShown = labelsOnCurrentSection(structAnchors.view().labels, lut, out.structure, cssW, mapping.pxPerCm, labelBox(ctx));
         ctx.lineJoin = 'round';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';

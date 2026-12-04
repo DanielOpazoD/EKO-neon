@@ -316,6 +316,53 @@ export function withoutOverlaps<T extends { text: string; x: number; y: number }
 }
 
 /**
+ * Stabilization is a preference for a location, not an anatomical assignment.
+ * Keep its centre on the observed structure, or hide the label if that structure
+ * moved farther than a short local correction could explain.
+ */
+export function labelsOnCurrentSection(
+  labels: readonly CutMapLabel[],
+  lut: Int32Array,
+  ids: Uint8Array,
+  width: number,
+  pixelsPerCm: number,
+  measure: (text: string) => { w: number; h: number },
+): CutMapLabel[] {
+  const height = lut.length / width;
+  const radius = Math.min(14, Math.max(2, Math.ceil(0.7 * pixelsPerCm)));
+  const placed: CutMapLabel[] = [];
+  for (const label of labels) {
+    const box = measure(label.text);
+    const left = Math.ceil(box.w / 2 + 2);
+    const right = width - 1 - left;
+    const top = Math.ceil(box.h / 2 + 1);
+    const bottom = height - 1 - top;
+    const x = Math.round(label.x);
+    const y = Math.round(label.y);
+    const contains = (px: number, py: number) => {
+      const sample = lut[py * width + px]!;
+      return sample >= 0 && ids[sample] === label.id;
+    };
+    if (x >= left && x <= right && y >= top && y <= bottom && contains(x, y)) {
+      placed.push(label);
+      continue;
+    }
+    let closest = radius * radius + 1;
+    let anchor: CutMapLabel | undefined;
+    for (let py = Math.max(top, y - radius); py <= Math.min(bottom, y + radius); py++) {
+      for (let px = Math.max(left, x - radius); px <= Math.min(right, x + radius); px++) {
+        const d = (px - x) ** 2 + (py - y) ** 2;
+        if (d >= closest || !contains(px, py)) continue;
+        closest = d;
+        anchor = { ...label, x: px, y: py };
+      }
+    }
+    if (anchor) placed.push(anchor);
+  }
+  return withoutOverlaps(placed, measure);
+}
+
+/**
  * The outline of one structure of the frame on a transparent layer the image overlay draws (decision 202): the
  * pixels of `id` that touch another structure, the outside of the sector or the sector's edge, two pixels wide.
  */
