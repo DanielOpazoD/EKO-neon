@@ -1,3 +1,5 @@
+import { classifyChambers } from '@/simulator/anatomy/classify';
+import { MITRAL_JUNCTION_SECTORS, mitralJunctionRadii } from '@/simulator/anatomy/mitralJunction';
 import { CHORD_SEGMENTS, CHORD_STRIDE } from '@/simulator/anatomy/chordae';
 import { AORTIC_EXTENSION_SEGMENTS } from '@/simulator/anatomy/aorticExtension';
 import type { HeartModel, HeartPose } from '@/simulator/anatomy/heartModel';
@@ -341,6 +343,7 @@ const ARRAYS: [string, number][] = [
   ['SAC_R', PARIETAL_AZ_BINS * PARIETAL_POLAR_BINS],
   ['LINE_DROP', MAX_GPU_LINES],
   ['LINE_TRIG', MAX_GPU_LINES * 2],
+  ['MV_JUNCTION', MITRAL_JUNCTION_SECTORS],
 ];
 
 export const PARAM_OFFSET: Record<string, number> = {};
@@ -635,6 +638,7 @@ export function packScene(
   set('TV_RING_Z', V.tvRing[2]);
   set('TV_RING_R', V.tvRing[3]);
   const mv = V.mitral;
+  if (!scene.heartVolumeGpu) d.set(mitralJunctionRadii(heart, hp, classifyChambers), PARAM_OFFSET.MV_JUNCTION!);
   set('MVL_CX', mv.cx);
   set('MVL_CY', mv.cy);
   set('MVL_CZ', mv.cz);

@@ -64,6 +64,16 @@ describe('the thorax tissue no organ fills is named by region', () => {
     }
   });
 
+  it('keeps the periaortic sleeve continuous through the root-to-arch transition and the lateral pleural recess open', () => {
+    // Torso coordinates at the posterior edge of the ascending aorta in the suprasternal long axis.
+    // The central beam crosses this sleeve before it reaches the descending aorta.
+    for (let i = 0; i <= 24; i++) {
+      const y = 3 + i / 12;
+      assert.ok(superiorMediastinumDistance(1.22, y, -8.3) < 0, `periaortic sleeve at y=${y}`);
+      assert.ok(mediastinumDistance(3.4, y, -8.3) > 0, `lateral recess at y=${y}`);
+    }
+  });
+
   it('the short axis at the valve shows pericardial fat and posterior mediastinum, and the suprasternal arch shows the superior mediastinum', () => {
     const psax = sectorCounts('normal-excellent-window', 'psax-av');
     assert.ok(
