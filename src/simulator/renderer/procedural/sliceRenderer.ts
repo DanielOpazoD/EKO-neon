@@ -618,7 +618,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
       if (cardiacB && (rightWall || q.tissue === Tissue.Valve || annulus)) {
         let incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
         if (q.structure === Structure.MitralPosterior) {
-          incidence += mitralInsertionShare(q.mz, softMitral) * (1 - incidence);
+          incidence += mitralInsertionShare(q.mz) * softMitral * (1 - incidence);
         }
         sigma *= rightWall
           ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1 - incidence)
@@ -779,9 +779,9 @@ export class ProceduralSliceRenderer implements RendererBackend {
             spec.depthCm / spec.samples, r * dTheta)
           : membraneWeight(nn, halfWidth);
         // This central sample replaces the elevation sum. Diffuse amplitude in the basal
-        // tissue follows the square root of occupied volume. The interface stays coherent.
+        // tissue, including its mineral scatterers, follows the square root of occupied volume.
         const mitral = !line && (s.structure === Structure.MitralAnterior || s.structure === Structure.MitralPosterior);
-        const diffuseFill = mitral ? w + mitralInsertionShare(s.mz, softMitral) * (Math.sqrt(w) - w) : w;
+        const diffuseFill = mitral ? w + mitralInsertionShare(s.mz) * (Math.sqrt(w) - w) : w;
         sigma *= diffuseFill;
         specular *= w;
       } else if (tissue === Tissue.Chordae) {

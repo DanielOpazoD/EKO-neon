@@ -4,7 +4,7 @@ import { Structure, Tissue } from '../tissue';
 import { sdCapsule, sdSegmentChain, sdTorusZ, type ChainHit } from '../sdf';
 import { fastAtan2 } from '@/core/noise';
 import { aorticContactBand, aorticCuspDistance, aorticHit, cuspCalciumPatch, AV_COAPT_HALF } from '../aorticValve';
-import { MITRAL_ANNULUS_RADIUS_CM, mitralAnnulusDistance, mitralDistance, mitralHit, mitralLeafletCalcium } from '../mitralValve';
+import { MITRAL_ANNULUS_CALCIUM_SHARE, MITRAL_ANNULUS_RADIUS_CM, mitralAnnulusDistance, mitralDistance, mitralHit, mitralLeafletCalcium } from '../mitralValve';
 import { TWO_PI, skirtDistance, skirtHit, skirtOffset, skirtWarpScale } from '../valveSkirt';
 import { setSample, type ClassifyCtx } from './context';
 
@@ -203,7 +203,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
         A.mvCenter.x + (x - V.mitral.cx) * scale,
         A.mvCenter.y + (y - V.mitral.cy) * scale,
         ringNormal.z,
-        0.15 * m.anatomy.mitral.calcification,
+        MITRAL_ANNULUS_CALCIUM_SHARE * m.anatomy.mitral.calcification,
         Structure.MitralAnnulus,
       );
       return true;

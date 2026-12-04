@@ -1,4 +1,4 @@
-import { MITRAL_ANNULUS_RADIUS_CM } from '@/simulator/anatomy/mitralValve';
+import { MITRAL_ANNULUS_CALCIUM_SHARE, MITRAL_ANNULUS_RADIUS_CM } from '@/simulator/anatomy/mitralValve';
 import { Tissue, TISSUE_IMPEDANCE_MRAYL } from '@/simulator/anatomy/tissue';
 import { SPEED_OF_SOUND_MPS } from '@/core/units';
 import { smoothstep } from '@/core/vec3';
@@ -569,17 +569,16 @@ export const MITRAL_ANNULUS_BLOOD_SPECULAR = echoOverLung(
   TISSUE_IMPEDANCE_MRAYL[Tissue.Blood]!,
   TISSUE_IMPEDANCE_MRAYL[Tissue.Lung]!,
 );
-/** Only apply the soft-collagen model to the non-mineralized share of the mitral apparatus.
- * The registered annulus has no voxel-level mineral map. Keep its existing response at the
- * case's calcific end of the scale, and keep local leaflet deposits independent. */
+/** Soft-collagen angular response fades as the case mineralization increases.
+ * Local deposits and the diffuse contribution of occupied tissue are handled separately. */
 export function softMitralAnnulusShare(calcification: number): number {
   return 1 - Math.min(1, Math.max(0, calcification / CALCIUM_ATTEN_THRESHOLD));
 }
-/** Soft basal leaflet share. Material distance is measured along the fibre from its hinge.
+/** Basal leaflet share. Material distance is measured along the fibre from its hinge.
  * Blend across the existing ring radius, then taper over the proximal centimetre of the leaflet. */
-export function mitralInsertionShare(distanceCm: number, soft: number): number {
+export function mitralInsertionShare(distanceCm: number): number {
   const basal = 1 - smoothstep(0, 1, distanceCm);
-  return soft * basal * smoothstep(-MITRAL_ANNULUS_RADIUS_CM, MITRAL_ANNULUS_RADIUS_CM, distanceCm);
+  return basal * smoothstep(-MITRAL_ANNULUS_RADIUS_CM, MITRAL_ANNULUS_RADIUS_CM, distanceCm);
 }
 /** Fibromuscular insertion at the surface, dense collagen towards the core of the ring.
  * The signed distance comes from the analytic tube or the registered volume. */
@@ -760,6 +759,7 @@ export const ACOUSTIC_GLSL_CONSTANTS: Readonly<
   GRAIN_OFFSET,
   MEMBRANE_CM,
   MITRAL_ANNULUS_RADIUS_CM,
+  MITRAL_ANNULUS_CALCIUM_SHARE,
   MITRAL_ANNULUS_BLOOD_SPECULAR,
   CORD_CM,
   MYO_ANISO_FLOOR,

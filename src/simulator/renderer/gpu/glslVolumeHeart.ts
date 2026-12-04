@@ -411,7 +411,8 @@ bool classifyVolumeHeart(vec3 pH, inout Sample s) {
       : abs(phi) > 3.0 * PI / 4.0 ? S_LV_SEPT
       : phi > 0.0 ? S_LV_ANT : S_LV_INF;
   }
-  setSample(s, ts.x, -fld.g * uVolK, volToHeart(volOcta(fld.ba), normalTwist), ref, 0.0, structure);
+  float calcium = structure == S_MV_ANN ? MITRAL_ANNULUS_CALCIUM_SHARE * MV_CALC : 0.0;
+  setSample(s, ts.x, -fld.g * uVolK, volToHeart(volOcta(fld.ba), normalTwist), ref, calcium, structure);
   if (l == 3) s.ctSeptalWeight = max(0.0, -fld.r);
   if (structure == S_LV_SEPT) {
     float z = a.z * uVolK;

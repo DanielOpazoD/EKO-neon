@@ -22,7 +22,7 @@ import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
 import { registerAorticExtension, type AorticExtension } from './aorticExtension';
 import { ROOT_EXCURSION } from './heartFrame';
-import { hingeHeight } from './mitralValve';
+import { hingeHeight, MITRAL_ANNULUS_CALCIUM_SHARE } from './mitralValve';
 import { makeSample } from './tissue';
 import { parietalSacDistance, parietalSdf, PERICARDIUM_CM, posteriorColumnDistance } from './classify/pericardium';
 import { classifyGreatVessels } from './greatVessels';
@@ -383,6 +383,7 @@ export function volumeHeart(
       ctSeptalWeight[v] = Math.round(255 * nearSharedWall * nearSharedWall * (3 - 2 * nearSharedWall));
     }
   });
+  const annularCalcium = MITRAL_ANNULUS_CALCIUM_SHARE * heart.anatomy.mitral.calcification;
   const mitralRing = takeMitralRing(h, label, M, F, k, endDiastole);
   const dims = h.dims;
   const [nx, ny, nz] = dims;
@@ -1373,6 +1374,8 @@ export function volumeHeart(
       }
       q.tissue = lab ? lab[0] : Tissue.Fat;
       q.structure = lab ? lab[1] : Structure.EpicardialFat;
+      // The CT supplies the fibrous ring itself. The case supplies its mineral content.
+      if (q.structure === Structure.MitralAnnulus) q.extraReflect = annularCalcium;
       if (l === 3) q.ctSeptalWeight = ctSeptalWeight[v]! / 255;
       if (l === 1) {
         // the LV wall by its sector around the long axis, the apex beyond 85 % of the length
