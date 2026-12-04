@@ -151,6 +151,7 @@ const SCALARS = [
   'LA_PNY',
   'LA_PNZ',
   'LA_PD',
+  'LA_FREE_WALL_CURVE',
   'COL_UX',
   'COL_UY',
   'COL_UZ',
@@ -530,6 +531,7 @@ export function packScene(
   set('LA_PNY', A.laPostN.y);
   set('LA_PNZ', A.laPostN.z);
   set('LA_PD', A.laPostD);
+  set('LA_FREE_WALL_CURVE', Number(!heart.atrialVolumeReference));
   // the posterior column in the heart frame (decision 273)
   set('COL_UX', A.colU.x);
   set('COL_UY', A.colU.y);

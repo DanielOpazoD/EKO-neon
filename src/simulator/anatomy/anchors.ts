@@ -568,8 +568,17 @@ export interface AnchorsCached extends Anchors {
   parietal: ParietalSac | null;
 }
 
+type AnchoredHeart = HeartModel & { _anchors?: AnchorsCached };
+
+/** Refit the calibrated profile from the case dimensions and its own adjoining structures. */
+export function atrialReferenceHeart(m: HeartModel): HeartModel {
+  const { _anchors, ...dimensions } = m as AnchoredHeart;
+  return { ...dimensions, atrialVolumeReference: true };
+}
+
 export function anchorsCached(m: HeartModel): AnchorsCached {
-  let a = (m as HeartModel & { _anchors?: AnchorsCached })._anchors;
+  const heart = m as AnchoredHeart;
+  let a = heart._anchors;
   if (!a) {
     const base = anchors(m);
     const ax = base.avAxis;
@@ -599,7 +608,7 @@ export function anchorsCached(m: HeartModel): AnchorsCached {
       colSpine,
       parietal: null,
     };
-    (m as HeartModel & { _anchors?: AnchorsCached })._anchors = a;
+    heart._anchors = a;
     fitOccupiedAtrium(m, a, extremeState(m, true));
     placePulmonaryRoot(m, a);
     // Bound root descent and both directions of the tamponade swing independently.

@@ -386,7 +386,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float across = max(0.0, abs(lateral) - 0.7 * DESC_AORTA_MAX_OUTER_R);
     float height = dot(p - la, vec3(HF_EXY, HF_EYY, HF_EZY));
     float vertical = max(0.0, abs(height) - LA_POSTERIOR_CONTACT_HALF_HEIGHT * lr.z);
-    float body = smoothstep(LA_POSTERIOR_GROOVE_HOLD_CM,
+    float body = LA_FREE_WALL_CURVE * smoothstep(LA_POSTERIOR_GROOVE_HOLD_CM,
       LA_POSTERIOR_GROOVE_HOLD_CM + LA_POSTERIOR_GROOVE_BLEND_CM, zAnn - z);
     float flank = smoothstep(0.0, LA_POSTERIOR_AORTIC_RELEASE_CM, across);
     float transverse = mix(LA_POSTERIOR_GROOVE_CURVATURE, LA_POSTERIOR_TRANSVERSE_CURVATURE, body);

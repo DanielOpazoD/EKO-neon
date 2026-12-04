@@ -50,6 +50,8 @@ export interface HeartModel {
   anatomy: AnatomyConfig;
   /** Scale of the RA body at the case's maximal reservoir phase. */
   raBodyScale?: number;
+  /** Calibrated atrial profile used internally to fit the Rodero label volume and its motion. */
+  atrialVolumeReference?: boolean;
   physiology: PhysiologyConfig;
   /** Resting beat for the anatomical presets, independent of the current RR in atrial fibrillation. */
   referenceBeat?: BeatTables;

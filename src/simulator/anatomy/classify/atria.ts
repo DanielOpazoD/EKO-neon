@@ -279,7 +279,7 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const height = (x - la.x) * frame.ex.y + (y - la.y) * frame.ey.y + (z - la.z) * frame.ez.y;
   const vertical = Math.max(0, Math.abs(height) - LA_POSTERIOR_CONTACT_HALF_HEIGHT * lr.z);
   const u = Math.min(1, Math.max(0, (zAnn - z - LA_POSTERIOR_GROOVE_HOLD_CM) / LA_POSTERIOR_GROOVE_BLEND_CM));
-  const body = u * u * (3 - 2 * u);
+  const body = m.atrialVolumeReference ? 0 : u * u * (3 - 2 * u);
   const v = Math.min(1, across / LA_POSTERIOR_AORTIC_RELEASE_CM);
   const flank = v * v * (3 - 2 * v);
   const transverse = LA_POSTERIOR_GROOVE_CURVATURE +

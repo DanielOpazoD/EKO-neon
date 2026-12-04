@@ -62,14 +62,15 @@ export class ExperimentalLoaders {
     }
     if (!this.roderoLib || !this.roderoVolume) return null;
     if (this.roderoBound?.heart !== heart) {
-      const endDiastole = computeHeartPose(heart, cycleStateAt(tables, 0));
-      const endSystole = computeHeartPose(heart, cycleStateAt(tables, tables.timings.ejectionEndS / tables.rrS));
-      const vh = this.roderoLib.volumeHeart(this.roderoVolume, heart, endDiastole);
+      const caseEd = computeHeartPose(heart, cycleStateAt(tables, 0));
+      const vh = this.roderoLib.volumeHeart(this.roderoVolume, heart, caseEd);
+      const { referenceHeart, endDiastole } = vh;
+      const endSystole = computeHeartPose(referenceHeart, cycleStateAt(tables, tables.timings.ejectionEndS / tables.rrS));
       this.roderoBound = {
         heart,
         vh,
         // The liver meets this registered heart at its own diaphragmatic surface.
-        diaphragm: fitMovingDiaphragm(heart, thorax, endDiastole, endSystole, pose =>
+        diaphragm: fitMovingDiaphragm(referenceHeart, thorax, endDiastole, endSystole, pose =>
           vh.classifier({ apparatus: pose, ...(pose === endDiastole ? {} : { motion: { pose, endDiastole } }) }),
         ),
         gpu: this.roderoLib.volumeHeartGpu(vh, endDiastole),

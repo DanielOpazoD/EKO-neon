@@ -16,7 +16,9 @@
  */
 import { normalize, orthonormalBasis, smoothstep, v3, type Vec3 } from '@/core/vec3';
 import { atlasMarks } from './atlasFrame';
-import { anchorsCached } from './anchors';
+import { anchorsCached, atrialReferenceHeart } from './anchors';
+import { fitRightAtrialBody } from './raGeometry';
+import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { rootRadiusAt, ROOT_STJ_T, ROOT_ASC_T } from './aorticValve';
 import { registerAorticExtension, type AorticExtension } from './aorticExtension';
 import { ROOT_EXCURSION } from './heartFrame';
@@ -254,6 +256,9 @@ export interface ReferencePoint {
 }
 
 export interface VolumeHeart {
+  /** Companion geometry for the native atlas, including the synthetic attachments. */
+  referenceHeart: HeartModel;
+  endDiastole: HeartPose;
   /** Fitted end-diastolic LA blood centroid in heart coordinates (cm). */
   leftAtrialCentre: V3;
   rightAtrialCentre: V3;
@@ -307,9 +312,19 @@ export interface VolumeHeart {
 /** A label volume in the frame of `heart`, aligned by its end-diastolic pose `endDiastole`. */
 export function volumeHeart(
   vol: LabelVolume,
-  heart: HeartModel,
-  endDiastole: HeartPose,
+  caseHeart: HeartModel,
+  caseEd: HeartPose,
 ): VolumeHeart {
+  // Keep the CT fit and its volume curve on their calibrated atrial geometry.
+  const heart = atrialReferenceHeart(caseHeart);
+  const beat = heart.referenceBeat;
+  if (beat && heart.raBodyScale !== undefined) {
+    heart.raBodyScale = undefined;
+    heart.raBodyScale = fitRightAtrialBody(
+      heart, cycleStateAt(beat, (beat.timings.tricuspidOpenS - 0.004) / beat.rrS),
+    );
+  }
+  const endDiastole = computeHeartPose(heart, caseEd.state);
   const h0 = vol.header;
   const M = meshFrame(h0);
   const marks = atlasMarks(heart, endDiastole);
@@ -1698,6 +1713,8 @@ export function volumeHeart(
     return p;
   };
   return {
+    referenceHeart: heart,
+    endDiastole,
     classifier,
     toReference,
     motionParams,

@@ -125,17 +125,19 @@ self.onmessage = async (ev: MessageEvent<MeshRequest>) => {
 
 async function buildAllPhases({ caseDef, patient, stepCm, phases, anatomy }: MeshRequest): Promise<void> {
   const caseId = caseDef.id;
-  const { heart, thorax, tables } = buildCaseModels(caseDef, patient);
-  const edPose = computeHeartPose(heart, cycleStateAt(tables, 0));
-  const sysPose = computeHeartPose(heart, cycleStateAt(tables, 0.28));
+  const { heart: caseHeart, thorax, tables } = buildCaseModels(caseDef, patient);
+  const caseEd = computeHeartPose(caseHeart, cycleStateAt(tables, 0));
   let ct: VolumeHeart | undefined;
   if (anatomy === 'rodero') {
     const [{ loadRoderoVolume }, { volumeHeart }] = await Promise.all([
       import('@/simulator/anatomy/roderoAsset'),
       import('@/simulator/anatomy/volumeHeart'),
     ]);
-    ct = volumeHeart(await loadRoderoVolume(fetchFromAppBase), heart, edPose);
+    ct = volumeHeart(await loadRoderoVolume(fetchFromAppBase), caseHeart, caseEd);
   }
+  const heart = ct?.referenceHeart ?? caseHeart;
+  const edPose = ct?.endDiastole ?? caseEd;
+  const sysPose = computeHeartPose(heart, cycleStateAt(tables, 0.28));
   const classifierFor = ct && ((pose: HeartPose) =>
     ct.classifier({ apparatus: pose, motion: { pose, endDiastole: edPose } }));
   const ribClearanceCm = computeAnteriorRibClearanceCm(heart, thorax, [edPose, sysPose], classifierFor);
