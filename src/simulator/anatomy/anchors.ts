@@ -118,10 +118,9 @@ export interface Anchors {
   /** The same for the right atrium (decision 149's value, kept apart in decision 330). */
   raReservoir: number;
   /**
-   * The posterior wall of the left atrium (decision 330): a plane fixed in the thorax, vertical and perpendicular to the
-   * sagittal plane, tangent to the descending aorta at its systolic maximum plus the pericardium and the atrial wall.
-   * `laPostN` is its unit normal in the heart frame (the torso's posterior), and a point lies behind the wall where
-   * `dot(p, laPostN) > laPostD`.
+   * Tangent plane of the posterior left atrial wall, fixed in the thorax beside the descending aorta at its systolic
+   * maximum plus the pericardium and the atrial wall. The atrial body curves anteriorly away from this plane.
+   * `laPostN` is the unit normal in the heart frame, toward the torso's posterior.
    */
   laPostN: Vec3;
   laPostD: number;

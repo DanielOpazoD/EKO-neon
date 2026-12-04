@@ -388,7 +388,10 @@ export function laEllipsoidZ(z: number, cz: number, rz: number): number {
 
 export const LA_DOME_TRANSVERSE = 0.26;
 export const LA_DOME_AP = 0.23;
-export const LA_POSTERIOR_CURVATURE = 0.13;
+export const LA_POSTERIOR_TRANSVERSE_CURVATURE = 0.28;
+export const LA_POSTERIOR_VERTICAL_CURVATURE = 0.38;
+/** Half height of the tangent patch facing the descending aorta, as a share of the atrial half length. */
+export const LA_POSTERIOR_CONTACT_HALF_HEIGHT = 0.14;
 /**
  * The atrium's AP span is drawn whole in front of the posterior wall (decision 330): the groove's floor at the centre's
  * own x and height keeps at least this (cm) in front of the wall, so the chord from the groove to the anterior pole,

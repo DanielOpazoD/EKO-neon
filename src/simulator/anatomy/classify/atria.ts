@@ -20,7 +20,9 @@ import {
   LA_DOME_TRANSVERSE,
   laEllipsoidZ,
   LA_DOME_AP,
-  LA_POSTERIOR_CURVATURE,
+  LA_POSTERIOR_TRANSVERSE_CURVATURE,
+  LA_POSTERIOR_VERTICAL_CURVATURE,
+  LA_POSTERIOR_CONTACT_HALF_HEIGHT,
   laFootprintScale,
   laRootHold,
   LA_SEPTAL_FLAT_CM,
@@ -265,13 +267,20 @@ export function classifyAtria(c: ClassifyCtx): boolean {
   const faceOff = laMedialFaceOffset(gap, LA_SEPTAL_FLAT_CM);
   const dFlat = Math.max(xFace + faceOff - x, x - la.x, dCrossLa);
   const pn = A.laPostN;
-  // Limit free-wall remodelling as the pericardial space constrains the posterior reflection.
-  // This taper is a geometric assumption; the sac and clinical volume are fitted separately.
+  // Keep a small tangent patch beside the descending aorta. Above, below and across it the wall
+  // rounds away from the posterior mediastinum. Both directions are measured in the torso frame.
   const frame = m.frame;
   const lateral = frame.origin.x + x * frame.ex.x + y * frame.ey.x + z * frame.ez.x - DESC_AORTA_X;
   const across = Math.max(0, Math.abs(lateral) - 0.7 * DESC_AORTA_MAX_OUTER_R);
-  const curve = LA_POSTERIOR_CURVATURE * across * across / lr.y;
-  const tPost = x * pn.x + y * pn.y + z * pn.z - A.laPostD + domeFreedom * curve / (1 + 2 * curve / lr.y);
+  const height = (x - la.x) * frame.ex.y + (y - la.y) * frame.ey.y + (z - czL) * frame.ez.y;
+  const vertical = Math.max(0, Math.abs(height) - LA_POSTERIOR_CONTACT_HALF_HEIGHT * rzL);
+  const curve = (
+    LA_POSTERIOR_TRANSVERSE_CURVATURE * across * across +
+    LA_POSTERIOR_VERTICAL_CURVATURE * vertical * vertical
+  ) / lr.y;
+  // Soften the slope toward the shoulders while keeping the profile convex.
+  const bend = (2 * curve) / (1 + Math.sqrt(1 + (8 * curve) / lr.y));
+  const tPost = x * pn.x + y * pn.y + z * pn.z - A.laPostD + domeFreedom * bend;
   const dome = roofTop + rzL * (0.15 + domeFreedom * arch) - z;
   const sPost = (x - la.x) * pn.x + (y - la.y) * pn.y + (z - czL) * pn.z;
   const sFront = (x - la.x) * pn.x + (y - la.y) * pn.y;
