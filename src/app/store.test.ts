@@ -179,6 +179,39 @@ describe('SimStore clamping, cine controls, modality memory and exam policy', ()
     assert.deepEqual(useSimStore.getState().probe, START_PROBE);
   });
 
+  it('opens subcostal four-chamber at 2 MHz and retains manual settings and other presets', async (t) => {
+    t.mock.method(frameBus, 'request', async (request: SimRequest) => request.kind === 'canonicalControl'
+      ? { kind: 'canonicalControl', control: START_PROBE }
+      : null);
+    const sim = useSimStore.getState();
+    const acquire = async (view: string) => {
+      await sim.startPresetView(view);
+      sim.tickPresetAnimation(Infinity);
+    };
+    const current = () => buildInput({ width: 512, height: 424 }).settings;
+    const baseline = current();
+    sim.setAnatomy('rodero');
+    await acquire('subcostal-4c');
+    assert.deepEqual(current(), { ...baseline, frequencyMHz: 2 });
+    for (const tiltDeg of [4, -8, 4]) {
+      sim.nudgeProbe({ tiltDeg });
+      assert.equal(current().frequencyMHz, 2);
+    }
+    await acquire('subcostal-ivc');
+    assert.deepEqual(current(), baseline);
+    await acquire('subcostal-4c');
+    sim.setSettings({ frequencyMHz: 3 });
+    await acquire('plax');
+    assert.deepEqual(current(), { ...baseline, frequencyMHz: 3 });
+    await acquire('subcostal-4c');
+    assert.equal(current().frequencyMHz, 3);
+    sim.setSettings({ frequencyMHz: baseline.frequencyMHz });
+    await acquire('subcostal-4c');
+    sim.setModality('color');
+    assert.deepEqual(current(), baseline);
+    sim.setAnatomy('analytic');
+  });
+
   it('uses penetration in the papillary preset only and restores the same PLAX acquisition on return', async (t) => {
     const plax = { ...START_PROBE, u: 2.2, v: 4.1442, rotationDeg: 7 };
     const psax = nudgedControl(plax, 0, 90);
