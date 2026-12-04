@@ -921,10 +921,11 @@ export class SimulatorCore {
     return this.heart.lv.lengthCm;
   }
 
-  /** A preset selected while the case loads must use the leaflets of the anatomy that will be displayed. */
+  /** Compute fitted teaching planes from the native anatomy that will be displayed. */
   async requestForDisplay(req: SimRequest): Promise<SimResponse | null> {
-    if (req.kind === 'canonicalControl' && (req.viewId === 'psax-mv' || req.viewId === 'psax-av')
-      && this.input.anatomy === 'rodero') {
+    if (req.kind === 'canonicalControl' &&
+        ['psax-mv', 'psax-av', 'subcostal-4c'].includes(req.viewId) &&
+        this.input.anatomy === 'rodero') {
       const session = this.sessionEpoch;
       await this.roderoReady();
       if (this.disposed || this.sessionEpoch !== session) return null;
