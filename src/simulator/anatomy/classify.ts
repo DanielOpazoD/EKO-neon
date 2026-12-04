@@ -1,3 +1,4 @@
+import { joinMitralHinge } from './mitralJunction';
 import { classifyAorticExtension } from './aorticExtension';
 import type { TissueSample } from './tissue';
 import { anchorsCached } from './anchors';
@@ -44,7 +45,8 @@ export function classifyHeart(
   ctx.aaOuter = vascularDistance;
   const hit = classifyChambers(m, hp, x0, y, z, out);
   ctx.aaOuter = FAR_FROM_HEART_CM;
-  if (!hit) out.sdf = Math.min(out.sdf, vascularDistance);
+  if (hit) joinMitralHinge(m, hp, x0 - hp.swingX, y, z, out, classifyChambers);
+  else out.sdf = Math.min(out.sdf, vascularDistance);
   return hit;
 }
 

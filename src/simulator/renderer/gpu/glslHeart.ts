@@ -212,6 +212,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
   float rsWall = rs + (1.0 - motion) * (1.0 - rs);
   vec3 mWall = vec3(x / rsWall, y / rsWall, (z - LV_LEN) / ls);
   float trab = levelFrac > 0.45 ? lvTrabecularRelief(az, mWall.z, levelFrac, lat(vec3(mWall.x * 2.6 + 11.3, mWall.y * 2.6 + 2.9, mWall.z * 1.1 + 6.1), 3) - 0.5) : 0.0;
+  float dCavR = smax(dProf - regional + trab, zAnn - z, 0.6);
   float tFull = wallThicknessAt(az, levelFrac, motion);
   // decision 223
   float tNow = tFull * septalCrestFactor(az, z - zAnn);
@@ -219,9 +220,6 @@ bool classifyHeart(vec3 p0, out Sample s) {
   // mitral inflow: cavity and wall are the smooth union of the profile with the narrowing annular outline
   bool inRootTube = rootT > -1.6 && rootRr < rootR + 0.2;
   float zHinge = mvHingeZ(p.xy);
-  bool atJunction = !inRootTube && abs(z - zHinge) < LV_WALL_BASAL_OVERHANG_CM && !mvInsideOutline(p.xy);
-  float localBase = atJunction ? max(zAnn, zHinge + LV_WALL_BASAL_OVERHANG_CM) : zAnn;
-  float dCavR = smax(dProf - regional + trab, localBase - z, 0.6);
   float dInflow = inRootTube ? 1e3 : mvOutlineSdf(p.xy) + 0.04 + mvInflowTaper(z - zHinge);
   float dLvBlood = smin(dCavR, dInflow, 0.3);
   if (dLvBlood < 0.0) {
@@ -254,7 +252,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
     s.segment = int(segCode + 0.5);
     return true;
   }
-  bool inAnnularRegion = dEllR < 0.0 && z < localBase && !inRootLumen;
+  bool inAnnularRegion = dEllR < 0.0 && z < zAnn && !inRootLumen;
   if (inAnnularRegion) {
     if (mvInsideOutline(p.xy)) {
       setSample(s, T_BLOOD, -0.3, vec3(0.0, 0.0, 1.0), p, 0.0, S_LA_CAV);

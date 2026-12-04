@@ -20,37 +20,50 @@ import {
 } from './mitralValve';
 import { fitOpenRotation, openProfile, openWallGap } from './openLeafletFit';
 import { skirtOffset, skirtTip, skirtWarpScale } from './valveSkirt';
-import { classifyHeart } from './classify';
+import { classifyChambers, classifyHeart } from './classify';
 import { makeSample, Structure, Tissue } from './tissue';
 
-test('the external mitral hinge joins the dilated ventricular base without closing the outflow tract', () => {
+test('the dilated mitral hinge reaches the native wall across chamber blood and leaves the outflow patent', () => {
   const { heart, tables } = buildCaseModels(loadCaseById('hfref-severe-mr'), REST_PATIENT);
-  const hit = makeSample();
+  const native = makeSample(), acquired = makeSample();
   for (const phase of [0.08, 0.38, 0.63, 0.78, 0.92]) {
     const pose = computeHeartPose(heart, cycleStateAt(tables, phase));
     const mv = pose.valves.mitral;
-    // In the recorded A2C sweep the right hinge crosses the trigone at −49°, the
-    // commissural arc at −78°, and the outflow side of the straight edge at 0°.
+    // Right insertion in the central A2C plane, its mural side at −4°, and its outflow side at +4°.
     for (const degrees of [-49, -78, 0]) {
       const angle = degrees * Math.PI / 180;
       const v = Math.cos(angle), u = Math.sin(angle);
       const dx = mv.ux * v - mv.uy * u, dy = mv.uy * v + mv.ux * u;
       const radius = Math.min(mv.R, mv.D / v);
       const x = mv.cx + dx * radius, y = mv.cy + dy * radius;
-      const z = mitralHingeZ(x, y, mv);
-      function sample(radial: number, height: number) {
-        assert.ok(classifyHeart(heart, pose, x + dx * radial + pose.swingX, y + dy * radial, z + height, hit));
-        return hit;
+      const hinge = mitralHingeZ(x, y, mv);
+      let firstWall = false, newTissue = 0, farthestNewCm = 0;
+      for (let i = 0; i <= 32; i++) {
+        const radial = i * 0.04;
+        const px = x + dx * radial + pose.swingX, py = y + dy * radial;
+        const pz = hinge - radial * mv.saddle / mv.R;
+        assert.ok(classifyChambers(heart, pose, px, py, pz, native));
+        assert.ok(classifyHeart(heart, pose, px, py, pz, acquired));
+        if (i === 0) assert.equal(acquired.tissue, Tissue.Valve);
+        if (degrees === 0 && radial >= 0.2 && radial <= 0.6) assert.equal(acquired.structure, Structure.Lvot);
+        if (native.tissue === Tissue.Myocardium || (native.tissue === Tissue.Fibrous && native.structure !== Structure.MitralAnnulus)) {
+          if (!firstWall && newTissue) assert.ok(radial - farthestNewCm <= 0.081, `gap at native support, ${phase}, ${degrees}°`);
+          firstWall = true;
+        }
+        if (native.structure === acquired.structure) continue;
+        assert.equal(native.tissue, Tissue.Blood);
+        assert.ok(!firstWall, `extended beyond native tissue, ${phase}, ${degrees}°`);
+        assert.equal(acquired.structure, degrees === -49 ? Structure.AortomitralCurtain : Structure.LaWall);
+        farthestNewCm = radial;
+        newTissue++;
       }
-      assert.equal(sample(0, 0).tissue, Tissue.Valve);
-      for (const radial of [0.25, 0.35, 0.50]) {
-        const material = sample(radial, 0);
-        if (degrees === 0) assert.equal(material.structure, Structure.Lvot);
-        else assert.equal(material.tissue, Tissue.Fibrous, `phase ${phase}, ${degrees}°, ${radial} cm`);
-      }
-      if (degrees !== 0) {
-        assert.equal(sample(0.35, 0.22).structure, Structure.LvCavity);
-        assert.equal(sample(0.35, -0.30).structure, Structure.LaCavity);
+      if (degrees === 0) assert.equal(newTissue, 0);
+      else {
+        assert.ok(firstWall && newTissue >= 3, `no attachment at ${phase}, ${degrees}°`);
+        for (const [height, chamber] of [[0.22, Structure.LvCavity], [-0.30, Structure.LaCavity]] as const) {
+          assert.ok(classifyHeart(heart, pose, x + 0.35 * dx + pose.swingX, y + 0.35 * dy, hinge + height, acquired));
+          assert.equal(acquired.structure, chamber);
+        }
       }
     }
   }
