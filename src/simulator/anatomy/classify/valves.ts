@@ -4,7 +4,7 @@ import { Structure, Tissue } from '../tissue';
 import { sdCapsule, sdSegmentChain, sdTorusZ, type ChainHit } from '../sdf';
 import { fastAtan2 } from '@/core/noise';
 import { aorticContactBand, aorticCuspDistance, aorticHit, cuspCalciumPatch, AV_COAPT_HALF } from '../aorticValve';
-import { mitralAnnulusDistance, mitralDistance, mitralHit, mitralLeafletCalcium } from '../mitralValve';
+import { MITRAL_ANNULUS_RADIUS_CM, mitralAnnulusDistance, mitralDistance, mitralHit, mitralLeafletCalcium } from '../mitralValve';
 import { TWO_PI, skirtDistance, skirtHit, skirtOffset, skirtWarpScale } from '../valveSkirt';
 import { setSample, type ClassifyCtx } from './context';
 
@@ -190,7 +190,7 @@ export function classifyValves(c: ClassifyCtx): boolean {
   }
   // fibrous annuli (bright hinge points in long-axis views)
   {
-    const dR = mitralAnnulusDistance(x, y, z, V.mitral, 0.11, ringNormal);
+    const dR = mitralAnnulusDistance(x, y, z, V.mitral, MITRAL_ANNULUS_RADIUS_CM, ringNormal);
     if (dR < 0) {
       const scale = A.mvR / V.mitral.R;
       setSample(

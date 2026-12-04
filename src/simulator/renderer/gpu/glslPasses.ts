@@ -114,11 +114,16 @@ void acoustic(int tissue, int structure, bool inHeart, float sdf, float extra, f
   bool vascular = tissue == T_VESSEL && structure != S_AO_ROOT;
   bool connective = inHeart && (tissue == T_VALVE || vascular || tissue == T_FIBROUS);
   bool rightWall = structure == S_RV_WALL || structure == S_RA_WALL;
-  bool sheet = tissue == T_VALVE || structure == S_MV_ANN;
-  if (inHeart && (rightWall || sheet)) {
+  bool annulus = structure == S_MV_ANN;
+  if (inHeart && (rightWall || tissue == T_VALVE || annulus)) {
     float incidence = sc > 0.0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
     sigma *= rightWall ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1.0 - incidence)
                        : mix(LEAFLET_DIFFUSE_FLOOR, 1.0, incidence);
+    if (annulus) {
+      float soft = softMitralAnnulusShare(MV_CALC);
+      sigma = mix(sigma, mitralAnnulusBackscatter(sdf, uTissue[T_MYO].x, props.x), soft);
+      props.y = mix(props.y, MITRAL_ANNULUS_BLOOD_SPECULAR, soft);
+    }
   }
 #ifdef VOLUME_HEART
   if (structure == S_LA_WALL && ctSeptalWeight > 0.0) {

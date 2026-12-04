@@ -59,6 +59,9 @@ import {
   CLUTTER_RE_B,
   HETERO_FREQ,
   HETERO_DB_CARDIAC_FIBROUS,
+  MITRAL_ANNULUS_BLOOD_SPECULAR,
+  mitralAnnulusBackscatter,
+  softMitralAnnulusShare,
   FIBROUS_CENTRE_DB,
   RIGHT_WALL_DIFFUSE,
   RIGHT_WALL_OBLIQUE,
@@ -552,7 +555,9 @@ export class ProceduralSliceRenderer implements RendererBackend {
         ndP = q.tissue === Tissue.Chordae ? cordAlignment(ndP0) : ndP0;
         ndM = q.tissue === Tissue.Chordae ? cordAlignment(ndM0) : ndM0;
       }
+      const cardiacB = inH && !line;
       let sigma = props.reflect;
+      let reflection = props.specular;
       if (q.tissue === Tissue.Blood && harm) sigma *= BLOOD_HARMONIC_SIGMA;
       if (q.tissue === Tissue.Myocardium) {
         if (
@@ -603,17 +608,22 @@ export class ProceduralSliceRenderer implements RendererBackend {
           sigma *= MYO_ANISO_FLOOR + (1 - MYO_ANISO_FLOOR) * nd2;
         }
       }
-      const cardiacB = inH && !line;
       // The PLAX root caliper locates lumen edges by displayed brightness within AorticRoot.
       const vascular = q.tissue === Tissue.VesselWall && q.structure !== Structure.AorticRoot;
       const connective = cardiacB && (q.tissue === Tissue.Valve || vascular || q.tissue === Tissue.Fibrous);
       const rightWall = q.structure === Structure.RvWall || q.structure === Structure.RaWall;
-      const sheet = q.tissue === Tissue.Valve || q.structure === Structure.MitralAnnulus;
-      if (cardiacB && (rightWall || sheet)) {
+      const annulus = q.structure === Structure.MitralAnnulus;
+      if (cardiacB && (rightWall || q.tissue === Tissue.Valve || annulus)) {
         const incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
         sigma *= rightWall
           ? RIGHT_WALL_DIFFUSE + RIGHT_WALL_OBLIQUE * (1 - incidence)
           : LEAFLET_DIFFUSE_FLOOR + (1 - LEAFLET_DIFFUSE_FLOOR) * incidence;
+        if (annulus) {
+          const soft = softMitralAnnulusShare(heart.anatomy.mitral.calcification);
+          const collar = mitralAnnulusBackscatter(q.sdf, TISSUE_PROPS[Tissue.Myocardium]!.reflect, props.reflect);
+          sigma += soft * (collar - sigma);
+          reflection += soft * (MITRAL_ANNULUS_BLOOD_SPECULAR - reflection);
+        }
       }
       if (cardiacB && q.structure === Structure.LaWall && q.ctSeptalWeight) {
         const incidence = sc > 0 ? 0.5 * nd * nd + 0.25 * (ndP * ndP + ndM * ndM) : nd * nd;
@@ -649,8 +659,8 @@ export class ProceduralSliceRenderer implements RendererBackend {
                 latB,
               ));
       let specular = 0;
-      if (props.specular > 0) {
-        const sScale = props.specular * interfaceGain * SPECULAR_GAIN * (harm ? SPECULAR_HARMONIC : 1);
+      if (reflection > 0) {
+        const sScale = reflection * interfaceGain * SPECULAR_GAIN * (harm ? SPECULAR_HARMONIC : 1);
         const absSdf = Math.abs(q.sdf);
         const sp0 = sScale * interfaceEcho(absSdf, nd, dr);
         if (sc > 0) {

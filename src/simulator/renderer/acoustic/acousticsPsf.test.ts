@@ -24,6 +24,7 @@ import {
   pleuralIncidenceCos,
   refractionEdgeLossNp,
   sliceHalfWidthCm,
+  softMitralAnnulusShare,
   softTissueTransmission,
   SPECULAR_TENT_NORM,
   tissueSpeedRel,
@@ -70,6 +71,48 @@ const SPEC: PolarFrameSpec = {
   focusCm: 8,
   elevationSamples: 1,
 };
+
+test('the soft annular response preserves the mineralized mitral apparatus', () => {
+  const share = (caseId: string) => softMitralAnnulusShare(loadCaseById(caseId).anatomy.mitral.calcification);
+  assert.equal(share('hfref-severe-mr'), 1);
+  assert.equal(share('mitral-stenosis-severe'), 0);
+  const basal = share('aortic-stenosis-severe');
+  assert.ok(basal > 0 && basal < 1);
+});
+
+test('A2C opening keeps the soft mitral insertion visible without a nodular annular echo', () => {
+  const c = loadCaseById('hfref-severe-mr');
+  const settings = { ...DEFAULT_ACQUISITION, depthCm: 20, sectorDeg: 80 };
+  const { heart, thorax, tables } = buildCaseModels(c, REST_PATIENT);
+  const core = new SimulatorCore(c, baseInput({ settings, patient: REST_PATIENT }));
+  const preset = core.request({ kind: 'canonicalControl', viewId: 'a2c' });
+  assert.ok(preset?.kind === 'canonicalControl');
+  const beam = beamFrameFromPose(poseFromControl(thorax, preset.control), 1);
+  core.dispose();
+  const spec = polarSpecFor(settings, 'high');
+  const renderer = new ProceduralSliceRenderer();
+  // First two open frames of the recorded physical cine. Bounds are in linear envelope
+  // units before gain and compression, for the right-hand insertion and adjacent LA.
+  for (const [phase, upper] of [[0.6738862745144785, 0.024], [0.7734408199446353, 0.012]] as const) {
+    const out = allocPolarFrame(spec);
+    const heartPose = computeHeartPose(heart, cycleStateAt(tables, phase));
+    renderer.render({ heart, thorax, heartPose, physics: scenePhysicsFor(c, settings) }, beam, spec, phase, out);
+    const ring: number[] = [], blood: number[] = [];
+    for (let line = Math.ceil(spec.lines / 2); line < spec.lines; line++) {
+      for (let s = 0; s < spec.samples; s++) {
+        const depth = (s + 0.5) * spec.depthCm / spec.samples;
+        if (depth < 9.5 || depth > 14) continue;
+        const i = line * spec.samples + s;
+        if (out.structure[i] === Structure.MitralAnnulus) ring.push(out.amplitude[i]!);
+        if (out.structure[i] === Structure.LaCavity) blood.push(out.amplitude[i]!);
+      }
+    }
+    const p90 = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(0.9 * (v.length - 1))]!;
+    assert.ok(ring.length >= 6 && blood.length >= 50, 'missing the recorded annular section');
+    const echo = p90(ring);
+    assert.ok(echo > 3 * p90(blood) && echo < upper, `right mitral hinge at phase ${phase}: ${echo}`);
+  }
+});
 
 test('chest-wall haze falls with delay and harmonic reception while retaining a deep echo', () => {
   for (const wall of [1.2, 2.6, 4.3]) {

@@ -476,6 +476,15 @@ float chestWallNearEnvelope(float rCm, float chestWallCm, float harm) {
   float arcGain = isHarm ? CLUTTER_ARC_THI_GAIN : CLUTTER_ARC_FUND_GAIN;
   return exp(-rCm / CLUTTER_DECAY_CM) * baseScale + exp(-rCm / CLUTTER_ARC_DECAY_CM) * arcGain * arc;
 }
+// src/simulator/renderer/acoustic/acoustics.ts: softMitralAnnulusShare
+float softMitralAnnulusShare(float calcification) {
+  return 1.0 - clamp(calcification / CALCIUM_ATTEN_THRESHOLD, 0.0, 1.0);
+}
+// src/simulator/renderer/acoustic/acoustics.ts: mitralAnnulusBackscatter
+float mitralAnnulusBackscatter(float sdf, float muscle, float fibrous) {
+  float core = clamp(-sdf / MITRAL_ANNULUS_RADIUS_CM, 0.0, 1.0);
+  return muscle + core * (fibrous - muscle);
+}
 // src/simulator/renderer/acoustic/acoustics.ts: membraneWeight
 float membraneWeight(float normalDotPlane, float sliceHalfWidthCm) {
   float along = abs(normalDotPlane);
