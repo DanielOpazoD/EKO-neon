@@ -49,8 +49,10 @@ export function useSimulation(
     clientRef.current = client;
     frameBus.recycle = (b) => client.recycle(b);
     frameBus.request = (req) => {
-      // The native RV and mitral planes require the CT to finish loading and fitting after a case switch.
-      const fitting = req.kind === 'canonicalControl' && (req.viewId === 'rv-focused' || req.viewId === 'psax-mv') &&
+      // The native right-heart and mitral presets need time to fit, including
+      // after rebuilding the heart when the patient turns for the subcostal view.
+      const fitting = req.kind === 'canonicalControl' &&
+        ['rv-focused', 'psax-mv', 'subcostal-4c'].includes(req.viewId) &&
         useSimStore.getState().anatomy === 'rodero';
       return client.request(req, fitting ? 20000 : undefined);
     };
