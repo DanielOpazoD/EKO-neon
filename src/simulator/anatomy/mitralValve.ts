@@ -36,6 +36,8 @@ export interface MitralParams {
 export const MV_BINS = 32;
 /** Nominal cross-sectional radius of the fibrous ring, before the mural and trigone adjustments. */
 export const MITRAL_ANNULUS_RADIUS_CM = 0.11;
+/** Basal annular deposit relative to the case's leaflet calcium, in either anatomy. */
+export const MITRAL_ANNULUS_CALCIUM_SHARE = 0.15;
 
 export interface MitralLeaflet {
   /** Focus on the anteroposterior axis (v coordinate from the centre). */

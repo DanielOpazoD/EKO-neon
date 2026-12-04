@@ -155,7 +155,7 @@ bool classifyHeart(vec3 p0, out Sample s) {
     float dR = mvAnnulusDistance(p, MITRAL_ANNULUS_RADIUS_CM, ringNormal);
     if (dR < 0.0) {
       vec2 hinge = vec2(MV_CX, MV_CY) + (p.xy - vec2(MVL_CX, MVL_CY)) * (MV_R / MVL_R);
-      setSample(s, T_FIBROUS, dR, ringNormal, vec3(hinge, ringNormal.z), 0.15 * MV_CALC, S_MV_ANN);
+      setSample(s, T_FIBROUS, dR, ringNormal, vec3(hinge, ringNormal.z), MITRAL_ANNULUS_CALCIUM_SHARE * MV_CALC, S_MV_ANN);
       return true;
     }
     vec3 q = vec3(TV_RING_X, TV_RING_Y, TV_RING_Z);

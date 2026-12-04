@@ -1,4 +1,8 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { v3 } from '@/core/vec3';
+import { loadRoderoVolume } from '@/simulator/anatomy/roderoAsset';
+import { volumeHeart } from '@/simulator/anatomy/volumeHeart';
 import assert from 'node:assert/strict';
 import { classifyThorax, DIAPHRAGM_MAP_N, leftLungBorderX, leftPosteriorPleuralRecess, rightLungBorderX } from '@/simulator/anatomy/thoraxModel';
 import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
@@ -60,7 +64,7 @@ import { scenePhysicsFor } from '../scenePhysics';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { baseInput } from '@/simulator/core/baseInput';
 import { makeSample, Structure, Tissue } from '@/simulator/anatomy/tissue';
-import { canonicalControl, getViewTarget } from '@/simulator/windows/viewTargets';
+import { canonicalControl, controlThroughCrux, getViewTarget } from '@/simulator/windows/viewTargets';
 import { applyConsole, createConsoleState, NO_ARTIFACTS } from '../postprocess/consolePipeline';
 
 const SPEC: PolarFrameSpec = {
@@ -144,6 +148,46 @@ test('A2C at −4° keeps the short posterior leaflet above the local blood echo
   blood.sort((a, b) => a - b);
   const medianBlood = blood[Math.floor(blood.length / 2)]!;
   assert.ok(basal.every(i => out.amplitude[i]! > 5.5 * medianBlood), 'posterior insertion fades into ventricular blood');
+});
+
+test('the calcified anterior mitral insertion stays visible in the registered oblique Rodero A2C beam', async () => {
+  const patientCase = loadCaseById('mitral-stenosis-severe');
+  const { heart, thorax, tables } = buildCaseModels(patientCase, REST_PATIENT);
+  const settings = { ...DEFAULT_ACQUISITION, depthCm: 20, sectorDeg: 80 };
+  const spec = polarSpecFor(settings, 'high');
+  const endDiastole = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const native = await loadRoderoVolume(async path =>
+    Uint8Array.from(await readFile(new URL('../../../../public/' + path, import.meta.url))).buffer);
+  const volume = volumeHeart(native, heart, endDiastole);
+  const control = controlThroughCrux(getViewTarget('a2c'), heart, thorax, v3(...volume.crux()), volume);
+  const beam = beamFrameFromPose(poseFromControl(thorax, nudgedControl(control, 4, 0)), 1);
+  const phase = 0.6685571528453611; // Frame 46 of the registered A2C sweep.
+  const pose = computeHeartPose(heart, cycleStateAt(tables, phase));
+  const classifier = volume.classifier({ apparatus: pose, motion: { pose, endDiastole } });
+  const frame = allocPolarFrame(spec);
+  new ProceduralSliceRenderer().render({
+    heart, thorax, heartPose: pose, heartClassifier: classifier, physics: scenePhysicsFor(patientCase, settings),
+  }, beam, spec, phase, frame);
+
+  const atrialBlood: number[] = [];
+  for (let line = 77; line <= 83; line++) {
+    for (let range = 184; range <= 202; range++) {
+      const index = line * spec.samples + range;
+      if (frame.structure[index] === Structure.LaCavity) atrialBlood.push(frame.amplitude[index]!);
+    }
+  }
+  assert.ok(atrialBlood.length > 80);
+  atrialBlood.sort((a, b) => a - b);
+  const reference = atrialBlood[Math.floor(atrialBlood.length / 2)]!;
+  // Adjacent range gates hit the basal anterior leaflet and its native ring on both beams.
+  for (const [line, range] of [[80, 184], [81, 183]] as const) {
+    const index = line * spec.samples + range;
+    assert.equal(frame.structure[index], Structure.MitralAnterior);
+    assert.equal(frame.structure[index + 1], Structure.MitralAnnulus);
+    for (const echo of [frame.amplitude[index]!, frame.amplitude[index + 1]!]) {
+      assert.ok(echo > 22 * reference, `weak mitral insertion on beam ${line}: ${echo / reference} times blood`);
+    }
+  }
 });
 
 test('chest-wall haze falls with delay and harmonic reception while retaining a deep echo', () => {
