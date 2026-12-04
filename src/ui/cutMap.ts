@@ -1,4 +1,4 @@
-import type { Structure } from '@/simulator/anatomy/tissue';
+import { Structure } from '@/simulator/anatomy/tissue';
 import { CUT_MAP_LABELS, STRUCTURE_RGB, type Rgb } from '@/simulator/anatomy/structurePalette';
 import type { SectorMapping } from '@/simulator/renderer/scanConvert';
 
@@ -124,80 +124,88 @@ export function computeStructureStats(
   return stats;
 }
 
-/**
- * Paints the structure colours into `rgba` (w×h, premultiplied nothing) and returns the regions found. A thin dark
- * outline separates neighbouring structures, and the structure under the pointer (`hovered`) is lit and outlined in
- * the accent (decision 202).
+// These are regions of a continuous tissue or lumen. Individual labels remain
+// available to the pointer and the LV segment mode keeps its own colours.
+const CONTINUOUS_FILL: Partial<Record<Structure, Structure>> = {
+  [Structure.LvWallAnterior]: Structure.LvWallSeptal,
+  [Structure.LvWallInferior]: Structure.LvWallSeptal,
+  [Structure.LvWallLateral]: Structure.LvWallSeptal,
+  [Structure.LvApex]: Structure.LvWallSeptal,
+  [Structure.AscendingAorta]: Structure.AorticRoot,
+  [Structure.AorticArch]: Structure.AorticRoot,
+  [Structure.BrachiocephalicArtery]: Structure.AorticRoot,
+  [Structure.LeftCommonCarotid]: Structure.AorticRoot,
+  [Structure.LeftSubclavian]: Structure.AorticRoot,
+  [Structure.DescendingAorta]: Structure.AorticRoot,
+};
+const CUT_MAP_FILL = Array.from({ length: 256 }, (_, id) =>
+  CUT_MAP_RGB[CONTINUOUS_FILL[id as Structure] ?? id as Structure] ?? NONE_RGB,
+);
+
+/** The drawing samples four positions per output pixel. A valve can cross a pixel
+ * without covering its centre. Area averaging preserves that contribution without
+ * assigning the underlying sample to a different structure or discarding thin tissue.
  */
-export function paintCutMap(
-  rgba: Uint8ClampedArray,
-  lut: Int32Array,
-  structure: Uint8Array,
-  width: number,
-  hovered: number | null = null,
-): RegionStat[] {
-  const n = lut.length;
-  const ids = new Uint8Array(n);
-  const count = new Float64Array(256);
-  const sx = new Float64Array(256);
-  const sy = new Float64Array(256);
-  const minY = new Int32Array(256).fill(0x7fffffff);
-  const maxY = new Int32Array(256).fill(-1);
-  for (let i = 0; i < n; i++) {
-    const k = lut[i]!;
-    const o = i * 4;
-    if (k < 0) {
-      rgba[o + 3] = 0;
-      continue;
+export class CutMapPainter {
+  private readonly coverage: Int32Array;
+  private readonly rasterWidth: number;
+
+  constructor(polar: PolarGeometry, private readonly mapping: SectorMapping) {
+    this.rasterWidth = mapping.width * 2;
+    this.coverage = nearestSampleLut(polar, {
+      ...mapping,
+      width: this.rasterWidth,
+      height: mapping.height * 2,
+      apexX: mapping.apexX * 2,
+      apexY: mapping.apexY * 2,
+      pxPerCm: mapping.pxPerCm * 2,
+    });
+  }
+
+  paint(
+    rgba: Uint8ClampedArray,
+    structure: Uint8Array,
+    hovered: number | null,
+  ): void {
+    const { width, height } = this.mapping;
+    const stride = this.rasterWidth;
+    const lut = this.coverage;
+    for (let y = 0; y < height; y++) {
+      let top = y * stride * 2;
+      let o = y * width * 4;
+      for (let x = 0; x < width; x++, top += 2, o += 4) {
+        const a = lut[top]!;
+        const b = lut[top + 1]!;
+        const c = lut[top + stride]!;
+        const d = lut[top + stride + 1]!;
+        const alpha = Number(a >= 0) + Number(b >= 0) + Number(c >= 0) + Number(d >= 0);
+        rgba[o + 3] = alpha * 63.75;
+        if (!alpha) continue;
+        const ia = a < 0 ? -1 : structure[a] ?? 0;
+        const ib = b < 0 ? -1 : structure[b] ?? 0;
+        const ic = c < 0 ? -1 : structure[c] ?? 0;
+        const id = d < 0 ? -1 : structure[d] ?? 0;
+        const mixed = ia !== ib || ia !== ic || ia !== id;
+        if (hovered !== null && mixed && (ia === hovered || ib === hovered || ic === hovered || id === hovered)) {
+          rgba[o] = ACCENT_RGB[0];
+          rgba[o + 1] = ACCENT_RGB[1];
+          rgba[o + 2] = ACCENT_RGB[2];
+          continue;
+        }
+        const ca = CUT_MAP_FILL[ia];
+        const cb = CUT_MAP_FILL[ib];
+        const cc = CUT_MAP_FILL[ic];
+        const cd = CUT_MAP_FILL[id];
+        const lit = hovered !== null && ia === hovered;
+        for (let channel = 0; channel < 3; channel++) {
+          const v = mixed
+            ? ((ca?.[channel] ?? 0) + (cb?.[channel] ?? 0) + (cc?.[channel] ?? 0) + (cd?.[channel] ?? 0)) / alpha
+            : ca![channel]!;
+          rgba[o + channel] = lit ? v + (255 - v) * 0.28 : v;
+        }
+      }
     }
-    const id: Structure = structure[k] ?? 0;
-    ids[i] = id;
-    const c = CUT_MAP_RGB[id] ?? NONE_RGB;
-    const lit = hovered !== null && id === hovered;
-    rgba[o] = lit ? c[0] + (255 - c[0]) * 0.28 : c[0];
-    rgba[o + 1] = lit ? c[1] + (255 - c[1]) * 0.28 : c[1];
-    rgba[o + 2] = lit ? c[2] + (255 - c[2]) * 0.28 : c[2];
-    rgba[o + 3] = 255;
-    const y = (i / width) | 0;
-    count[id]! += 1;
-    sx[id]! += i % width;
-    sy[id]! += y;
-    if (y < minY[id]!) minY[id] = y;
-    if (y > maxY[id]!) maxY[id] = y;
   }
-  // outlines: a pixel whose right or lower neighbour belongs to another structure darkens; beside the hovered one it
-  // takes the accent
-  for (let i = 0; i < n; i++) {
-    if (lut[i]! < 0) continue;
-    const id = ids[i]!;
-    const right = i % width < width - 1 && lut[i + 1]! >= 0 ? ids[i + 1]! : id;
-    const below = i + width < n && lut[i + width]! >= 0 ? ids[i + width]! : id;
-    if (right === id && below === id) continue;
-    const o = i * 4;
-    if (hovered !== null && (id === hovered || right === hovered || below === hovered)) {
-      rgba[o] = ACCENT_RGB[0];
-      rgba[o + 1] = ACCENT_RGB[1];
-      rgba[o + 2] = ACCENT_RGB[2];
-    } else {
-      rgba[o] = rgba[o]! * 0.45 + INK_RGB[0] * 0.55;
-      rgba[o + 1] = rgba[o + 1]! * 0.45 + INK_RGB[1] * 0.55;
-      rgba[o + 2] = rgba[o + 2]! * 0.45 + INK_RGB[2] * 0.55;
-    }
-  }
-  const stats: RegionStat[] = [];
-  for (let id = 1; id < 256; id++) {
-    const c = count[id]!;
-    if (c > 0)
-      stats.push({
-        id,
-        count: c,
-        cx: sx[id]! / c,
-        cy: sy[id]! / c,
-        minY: minY[id]!,
-        maxY: maxY[id]!,
-      });
-  }
-  return stats;
 }
 
 export interface CutMapLabel {
