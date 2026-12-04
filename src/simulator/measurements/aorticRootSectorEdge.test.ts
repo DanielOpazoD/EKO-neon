@@ -12,7 +12,11 @@ test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider 
   // root with two noisy cells near one end and previously yielded a 3.42 cm chord.
   // Primary MR with Rodero, −4°, frame 98. Both centred sectors crop the sinus;
   // steering the same 100° sector in the same plane acquires both walls.
-  for (const [file, degrees, lines, expectedCm] of [
+  // Tamponade, Rodero at centre and 20 cm, ED frame 9. The wider scan places
+  // both walls of the widest sinus chord beyond the 40° half-aperture.
+  for (const [file, degrees, lines, expectedCm, samples = 320, depthCm = 16] of [
+    ['plax-tamponade-center-80', 80, 161, null, 358, 20],
+    ['plax-tamponade-center-100', 100, 202, 2.76, 358, 20],
     ['plax-ar-80', 80, 161, null],
     ['plax-ar-100', 100, 202, 3.60],
     ['plax-ar-gap-80', 80, 161, null],
@@ -23,11 +27,10 @@ test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider 
     ['plax-mvp-edge-100', 100, 202, null],
     ['plax-mvp-centered-100', 100, 202, 3.36],
   ] as const) {
-    const samples = 320;
     const bytes = gunzipSync(await readFile(new URL('./fixtures/' + file + '.bin.gz', import.meta.url)));
     const size = samples * lines;
     assert.equal(bytes.length, 2 * size);
-    const spec = { lines, samples, sectorRad: degrees * Math.PI / 180, depthCm: 16 };
+    const spec = { lines, samples, sectorRad: degrees * Math.PI / 180, depthCm };
     const structure = Uint8Array.from(bytes.subarray(0, size));
     const display = Uint8ClampedArray.from(bytes.subarray(size));
     for (const mirrored of [false, true]) {
@@ -41,9 +44,16 @@ test('Auto PLAX withholds the marginal sinus chord and recovers it on the wider 
           }
         }
       }
-      const segment = extractPlaxAorticRoot(structure, spec, display);
-      if (expectedCm === null) assert.equal(segment, null, file);
-      else assert.ok(segment && Math.abs(segment.lengthCm - expectedCm) < 0.04, file);
+      // Changing the echo of the walls moves the best lumen chord to a different
+      // station in the tamponade cine. Its largely unobserved sinus stays clipped.
+      const images = file.startsWith('plax-tamponade-center')
+        ? [display, Uint8ClampedArray.from(display, value => value * 0.85)]
+        : [display];
+      for (const image of images) {
+        const segment = extractPlaxAorticRoot(structure, spec, image);
+        if (expectedCm === null) assert.equal(segment, null, file);
+        else assert.ok(segment && Math.abs(segment.lengthCm - expectedCm) < 0.04, file);
+      }
     }
   }
 });

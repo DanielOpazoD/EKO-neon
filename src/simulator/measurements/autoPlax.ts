@@ -775,10 +775,14 @@ export function extractPlaxAorticRoot(
   return readPlaxAorticRoot(structure, spec, display).segment;
 }
 
+const ROOT_MIN_DIAMETER_CM = 1.8;
+const ROOT_MAX_DIAMETER_CM = 5.8;
+const ROOT_WALL_TRIM_CM = 0.36;
+
 /** Both endpoints can lie inside the sector while the scan still cuts off the sinus
  * along its long axis. Look for the middle half of the same chord on the terminal
  * scan line before treating a diameter parallel to that edge as the sinus maximum. */
-function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
+function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment, widest: CmSegment): boolean {
   const { a, b, lengthCm } = segment;
   const side = a.x + b.x >= 0 ? 1 : -1;
   const sin = Math.sin(g.sectorRad / 2), cos = Math.cos(g.sectorRad / 2);
@@ -795,6 +799,30 @@ function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
     const tissue = g.structure[line * g.samples + sample];
     return tissue === Structure.AorticRoot || tissue === Structure.AorticValve;
   };
+  const edgeRunAt = (sample: number) => {
+    let first = sample, last = sample;
+    while (isRoot(first - 1)) first--;
+    while (isRoot(last + 1)) last++;
+    return { first, last };
+  };
+
+  // The largest outer-wall chord can touch the aperture while the wall echoes
+  // place the inner-edge caliper more proximally. If the terminal beam still spans
+  // that full diameter, the sinus maximum is unresolved across the last scan line.
+  const outerDepth = Math.max(Math.hypot(widest.a.x, widest.a.y), Math.hypot(widest.b.x, widest.b.y));
+  const outerResolution = Math.max(g.dr, g.dth * outerDepth);
+  if (Math.min(clearance(widest.a), clearance(widest.b)) <= outerResolution) {
+    const fromWall = distanceAlongEdge(widest.a), toWall = distanceAlongEdge(widest.b);
+    const middle = Math.floor((fromWall + toWall) / (2 * g.dr));
+    if (isRoot(middle)) {
+      const edge = edgeRunAt(middle);
+      const low = (edge.first + 0.5) * g.dr, high = (edge.last + 0.5) * g.dr;
+      const transverse = (high - low) * Math.abs(toWall - fromWall) / widest.lengthCm;
+      const spansWalls = low <= Math.min(fromWall, toWall) + outerResolution &&
+        high >= Math.max(fromWall, toWall) - outerResolution;
+      if (spansWalls && transverse >= widest.lengthCm - outerResolution) return true;
+    }
+  }
   const farthest = Math.max(clearance(a), clearance(b));
   if (farthest <= shoulder) {
     return [0.25, 0.5, 0.75].every(f => isRoot(Math.floor((from + f * (to - from)) / g.dr)));
@@ -834,12 +862,10 @@ function rootContinuesAtSectorEdge(g: PolarGrid, segment: CmSegment): boolean {
   if (first > last) return false;
   for (let sample = first; sample <= last; sample++) if (!isRoot(sample)) return false;
   if (Math.abs(to - from) >= lengthCm - resolution) return true;
-  let start = first, end = last;
-  while (isRoot(start - 1)) start--;
-  while (isRoot(end + 1)) end++;
-  // Require a substantial surplus over the complete chord so wall thickness
-  // and a modest variation between neighbouring sections cannot hide a root reading.
-  return (end - start + 1) * g.dr >= lengthCm + 0.8;
+  const edge = edgeRunAt(first);
+  // Both walls are included on the terminal beam. Allow their full permitted
+  // brightness trim and one axial bin before accepting a surplus as resolved.
+  return (edge.last - edge.first + 1) * g.dr >= lengthCm + 2 * ROOT_WALL_TRIM_CM + g.dr;
 }
 
 function readPlaxAorticRoot(
@@ -885,6 +911,7 @@ function readPlaxAorticRoot(
   if (tMax - tMin < 0.5) return { segment: null, clipped: false };
 
   const stepCm = 0.02;
+  let widest: CmSegment | null = null;
   let best: CmSegment | null = null;
   let clipped = false;
   // Scan through the sinus bulge between aortic annulus and sinotubular junction
@@ -908,10 +935,16 @@ function readPlaxAorticRoot(
     let run = runs[0]!;
     for (const r of runs) if (r.s1 - r.s0 > run.s1 - run.s0) run = r;
 
+    const outerLength = run.s1 - run.s0;
+    const plausible = outerLength >= ROOT_MIN_DIAMETER_CM && outerLength <= ROOT_MAX_DIAMETER_CM + 2 * ROOT_WALL_TRIM_CM;
+    if (plausible && (!widest || outerLength > widest.lengthCm + 1e-8)) {
+      widest = segFromRay(ox, oy, pAo.px, pAo.py, run.s0, run.s1);
+    }
+
     // Trim bright anterior & posterior aortic root walls (`Tissue.VesselWall` shares `Structure.AorticRoot`)
-    const trimmed = trimBrightVesselWall(g, ox, oy, pAo.px, pAo.py, run.s0, run.s1, 0.36, stepCm);
+    const trimmed = trimBrightVesselWall(g, ox, oy, pAo.px, pAo.py, run.s0, run.s1, ROOT_WALL_TRIM_CM, stepCm);
     const len = trimmed.s1 - trimmed.s0;
-    if (len < 1.8 || len > 5.8) continue;
+    if (len < ROOT_MIN_DIAMETER_CM || len > ROOT_MAX_DIAMETER_CM) continue;
 
     // The ray must leave the root into an acquired cell, or already show a resolved
     // bright wall inside the sector. The edge of the wedge alone cannot close the lumen.
@@ -928,9 +961,9 @@ function readPlaxAorticRoot(
       best = segFromRay(ox, oy, pAo.px, pAo.py, trimmed.s0, trimmed.s1);
     }
   }
-  if (!best) return { segment: null, clipped };
+  if (!best || !widest) return { segment: null, clipped };
   const side = best.a.x + best.b.x >= 0 ? 1 : -1;
-  if (rootContinuesAtSectorEdge(g, best)) return { segment: null, clipped: true, side };
+  if (rootContinuesAtSectorEdge(g, best, widest)) return { segment: null, clipped: true, side };
   if (!clipped) return { segment: best, clipped: false };
   const half = g.sectorRad / 2;
   const theta = (point: CmPoint) => Math.atan2(side * point.x, point.y);

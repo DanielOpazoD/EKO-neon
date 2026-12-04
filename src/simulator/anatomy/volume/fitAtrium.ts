@@ -141,5 +141,46 @@ export function fitCtAtrium(
           w = weight[v]!;
         if (w) result[v] = sample(i, j, k, d * w);
       }
+  if (left) {
+    // Nearest-centre resampling can jump over a thin muscular wall. Only inspect holes
+    // that expose blood to exterior across a voxel face. At an oblique surface, a missed
+    // wall can occupy the corner of the next exterior voxel as well as its face.
+    const slice = nx * ny;
+    const faces = [-1, 1, -nx, nx, -slice, slice];
+    const offsets = [-1, 0, 1].flatMap(dz =>
+      [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => ({
+        dx, dy, dz, index: dx + dy * nx + dz * slice, isFace: Math.abs(dx) + Math.abs(dy) + Math.abs(dz) === 1,
+      }))),
+    ).filter(offset => offset.index !== 0);
+    const missingWall = new Set<number>();
+    for (let v = 0; v < result.length; v++) {
+      if (result[v] !== body) continue;
+      const i = v % nx, j = Math.floor(v / nx) % ny, k = Math.floor(v / slice);
+      if (i < 1 || i >= nx - 1 || j < 1 || j >= ny - 1 || k < 1 || k >= nz - 1) continue;
+      if (!faces.some(offset => result[v + offset] === 0)) continue;
+      const displacement = d * weight[v]!;
+      for (const { dx, dy, dz, index, isFace } of offsets) {
+        const neighbor = v + index;
+        if (result[neighbor] !== 0 || missingWall.has(neighbor)) continue;
+        const delta = d * (weight[neighbor]! - weight[v]!);
+        const span = Math.max(
+          Math.abs(dx * (1 + displacement) + (i + dx - hinge[0]!) * delta),
+          Math.abs(dy * (1 + displacement) + (j + dy - hinge[1]!) * delta),
+          Math.abs(dz * (1 + displacement) + (k + dz - hinge[2]!) * delta),
+        );
+        const steps = Math.max(4, 2 * Math.ceil(2 * span));
+        // For diagonal neighbors require source muscle on their own half of the segment.
+        const first = isFace ? 1 : steps / 2;
+        for (let n = first; n < steps; n++) {
+          const t = n / steps;
+          if (sample(i + t * dx, j + t * dy, k + t * dz, displacement + t * delta) === 3) {
+            missingWall.add(neighbor);
+            break;
+          }
+        }
+      }
+    }
+    for (const v of missingWall) result[v] = 3;
+  }
   labels.set(result);
 }
