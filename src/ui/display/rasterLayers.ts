@@ -17,6 +17,7 @@ import {
   nearestSampleLut,
   paintStructureOutline,
   placeLabels,
+  sectionStructures,
   withoutOverlaps,
 } from '../cutMap';
 import { imageUpOnPolarMap, rvInsertionPoints, SegmentAnchors, type RvInsertions } from '../segmentAnchors';
@@ -140,7 +141,8 @@ export function drawStructureOutline(ctx: CanvasRenderingContext2D, hud: SimOutp
   const { canvas, img } = ensureOffscreenSurface(structLayer, key, w, h);
 
   img.data.fill(0);
-  if (!paintStructureOutline(img.data, lut, hud.structure, w, id)) return;
+  const structures = id === Structure.Lung ? sectionStructures(hud.structure, hud.polar.samples) : hud.structure;
+  if (!paintStructureOutline(img.data, lut, structures, w, id)) return;
   const off = canvas.getContext('2d');
   if (!off) return;
   off.putImageData(img, 0, 0);

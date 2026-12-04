@@ -11,7 +11,15 @@ import {
 } from '@/app/store';
 import type { SimOutput } from '@/simulator/core/protocol';
 import { computeSectorMapping, type SectorMapping } from '@/simulator/renderer/scanConvert';
-import { computeStructureStats, CutMapPainter, labelsOnCurrentSection, nearestSampleLut, placeLabels } from './cutMap';
+import {
+  computeStructureStats,
+  CUT_AIR_SHADOW,
+  CutMapPainter,
+  labelsOnCurrentSection,
+  nearestSampleLut,
+  placeLabels,
+  sectionStructures,
+} from './cutMap';
 import { cutMapStoreChanged } from './cutMapInvalidation';
 import { SegmentAnchors } from './segmentAnchors';
 import { paintSegmentMap, segmentIds, segmentNames } from './segmentMap';
@@ -101,6 +109,17 @@ export function CutMapView() {
       return ids;
     };
 
+    let section: Uint8Array | undefined;
+    let sectionOf: SimOutput | null = null;
+    const structuresNow = (out: SimOutput): Uint8Array => {
+      if (out !== sectionOf || !section) {
+        if (section?.length !== out.structure.length) section = new Uint8Array(out.structure.length);
+        sectionStructures(out.structure, out.polar.samples, section);
+        sectionOf = out;
+      }
+      return section;
+    };
+
     const draw = () => {
       raf = 0;
       const out = latest;
@@ -132,17 +151,18 @@ export function CutMapView() {
         }
       }
       const img = backImg!;
+      const structures = structuresNow(out);
       const segIds = segmentLayerOn(st) ? segmentIdsNow(out) : null;
       const anatomyKey = out.acquisition ? `${out.acquisition.anatomy}|${out.acquisition.modelVersion}|${out.acquisition.sessionEpoch}` : '';
       const stats = segIds
         ? paintSegmentMap(
-            img.data, lut, out.structure, segIds, cssW, st.ui.selectedSegment,
+            img.data, lut, structures, segIds, cssW, st.ui.selectedSegment,
             useSegmentHover.getState().id,
           )
         : null;
       if (!segIds) {
         cutPainter ??= new CutMapPainter(p, mapping);
-        cutPainter.paint(img.data, out.structure, useStructureHover.getState().id);
+        cutPainter.paint(img.data, structures, useStructureHover.getState().id);
       }
       backCtx.putImageData(img, 0, 0);
       const dpr = canvas.width / cssW;
@@ -195,9 +215,9 @@ export function CutMapView() {
             structKey,
             out,
             placeLabels(
-              computeStructureStats(lut, out.structure, cssW),
+              computeStructureStats(lut, structures, cssW),
               lut,
-              out.structure,
+              structures,
               cssW,
               Math.max(60, 0.004 * cssW * cssH),
               labelBox(ctx),
@@ -205,7 +225,7 @@ export function CutMapView() {
             ),
             null,
           );
-        const labelsShown = labelsOnCurrentSection(structAnchors.view().labels, lut, out.structure, cssW, mapping.pxPerCm, labelBox(ctx));
+        const labelsShown = labelsOnCurrentSection(structAnchors.view().labels, lut, structures, cssW, mapping.pxPerCm, labelBox(ctx));
         ctx.lineJoin = 'round';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
@@ -293,7 +313,12 @@ export function CutMapView() {
         hover.textContent = `${seg} · ${n.es} (${n.en})`;
         return;
       }
-      const id = k >= 0 ? (out.structure[k] ?? 0) : -1;
+      const id = k >= 0 ? (structuresNow(out)[k] ?? 0) : -1;
+      if (id === CUT_AIR_SHADOW) {
+        useStructureHover.getState().setHover(null);
+        hover.textContent = 'Zona oculta por aire';
+        return;
+      }
       // the structure under the pointer lights up here and is outlined on the image (decision 202); with the segment
       // layer on, the map paints segments and the structure is not lit, so the image does not outline it either
       useStructureHover

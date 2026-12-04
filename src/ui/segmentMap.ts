@@ -1,7 +1,7 @@
 import { aha17Info, type SegmentWall } from '@/clinical/segmentation/catalog';
 import { aha17FromCode, lv16FromCode } from '@/simulator/anatomy/lvSegments';
 import { STRUCTURE_RGB, type Rgb } from '@/simulator/anatomy/structurePalette';
-import type { RegionStat } from './cutMap';
+import { CUT_AIR_SHADOW, CUT_AIR_SHADOW_RGB, type RegionStat } from './cutMap';
 
 /**
  * The LV segments on the cut map and the polar map (decision 152). The ids come from the frame's segment channel — the
@@ -120,7 +120,8 @@ export function paintSegmentMap(
       sy[id]! += y;
       if (y < minY[id]!) minY[id] = y;
       if (y > maxY[id]!) maxY[id] = y;
-    } else c = mix(STRUCTURE_RGB[structure[k] as never] ?? NONE_RGB, NONE_RGB, STRUCTURE_FADE);
+    } else if (structure[k] === CUT_AIR_SHADOW) c = CUT_AIR_SHADOW_RGB;
+    else c = mix(STRUCTURE_RGB[structure[k] as never] ?? NONE_RGB, NONE_RGB, STRUCTURE_FADE);
     rgba[o] = c[0];
     rgba[o + 1] = c[1];
     rgba[o + 2] = c[2];
