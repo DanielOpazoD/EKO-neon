@@ -10,6 +10,8 @@ La revisión presenta tres alternativas con letras aleatorias sobre un mismo lat
 
 El deslizador distingue el cuadro dentro del latido y el identificador del registro de la adquisición. Al avanzar desde un cuadro marcado, **Volver al trazo** recupera ese instante en un clic.
 
+El PNG incluye el significado del color y el comentario del trazo seleccionado en el pie de la imagen, además de los trazos visibles.
+
 Con la ronda local instalada, abre `scripts/preferencias/Abrir revisión.command`. El visor funciona en `127.0.0.1:43724` y utiliza Python 3 y los cines locales. También admite `python3 scripts/preferencias/revision.py servir`. Una elección hecha en conversación se registra con `python3 scripts/preferencias/revision.py elegir r002 B --motivo "texto"`, sustituyendo el identificador, la letra y el motivo por la respuesta real.
 
 El primer voto de cada ronda queda registrado en `.eko-revision-visual/preferencias.sqlite3`. El visor actualiza `.eko-revision-visual/memoria.md` al recibirlo. El marcador divide aciertos entre rondas votadas. Un empate o un rechazo cuenta como una ronda con cero aciertos. Las propuestas descartadas en el desarrollo y las pendientes quedan fuera del denominador. El recibo permite verificar con SHA-256 la apuesta previa y los archivos de la ronda.

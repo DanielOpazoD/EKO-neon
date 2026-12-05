@@ -311,28 +311,54 @@ function createMarkTools({video, frame, pause, navigate, caseName}) {
   choose.addEventListener('change', () => visit(choose.value));
   $('volver-marca').addEventListener('click', () => visit(selected));
 
+  function captionLines(ctx, text, maxWidth) {
+    const lines = [];
+    let line = '';
+    for (const word of text.split(/\s+/)) {
+      if (!word) continue;
+      if (line && ctx.measureText(line+' '+word).width > maxWidth) {
+        lines.push(line); line = '';
+      }
+      line += (line ? ' ' : '') + word;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
   $('descargar-cuadro').addEventListener('click', () => {
     const c = context();
     if (!c || !canvas.width) return;
     paint(true);
+    const still = image;
     const panels = panelCount(c);
     const single = panels === 3 && c.columna !== 'todas';
     const sx = single ? letters.indexOf(c.columna)*canvas.width/3 : 0;
     const w = single ? canvas.width/3 : canvas.width, h = canvas.height;
-    const out = document.createElement('canvas'), footer = 54;
-    out.width = Math.max(w,320); out.height = Math.round(h*out.width/w) + footer;
-    const ctx = out.getContext('2d'), height = out.height-footer;
+    const out = document.createElement('canvas');
+    out.width = Math.max(w,320);
+    const height = Math.round(h*out.width/w), ctx = out.getContext('2d');
+    ctx.font = '14px system-ui';
+    const here = visible ? listFor(c) : [];
+    const focus = here.find(m => m.uid === selected) || here.at(-1);
+    const noteLines = focus ? captionLines(ctx,
+      [panels === 3 ? focus.variante : '', meanings[focus.color], focus.comentario].filter(Boolean).join(' · '), out.width-28) : [];
+    out.height = height + 54 + 18*noteLines.length;
     ctx.fillStyle = '#122025'; ctx.fillRect(0,0,out.width,out.height);
-    for (const layer of [image ? photo : video, canvas]) ctx.drawImage(layer, sx,0,w,h,0,0,out.width,height);
+    for (const layer of [still ? photo : video, canvas]) ctx.drawImage(layer, sx,0,w,h,0,0,out.width,height);
     ctx.fillStyle = '#e9edef'; ctx.font = '14px system-ui';
-    const label = image ? image.nombre : c.nombre;
+    const label = still ? still.nombre : c.nombre;
     ctx.fillText(label,8,height+20,out.width-16);
-    const detail = image ? 'Imagen anotada' : [c.modelo,angles[c.etapa],modes[c.vista],c.columna,'cuadro '+(c.cuadroFuente ?? c.cuadro)].join(' · ');
+    const detail = still ? 'Imagen anotada' : [c.modelo,angles[c.etapa],modes[c.vista],
+      panels === 3 ? c.columna : '', c.cuadroFuente == null ? 'Cuadro '+c.cuadro : 'Registro '+c.cuadroFuente].filter(Boolean).join(' · ');
     ctx.fillText(rid+' · '+detail,8,height+41,out.width-16);
+    if (focus) {
+      ctx.fillStyle = colors[focus.color]; ctx.fillRect(8,height+52,4,16*noteLines.length);
+      ctx.fillStyle = '#e9edef';
+      noteLines.forEach((line,i) => ctx.fillText(line,18,height+64+i*18,out.width-26));
+    }
     out.toBlob(blob => {
       if (!blob) { status.textContent = 'No se pudo preparar el PNG.'; return; }
       const link = document.createElement('a'), url = URL.createObjectURL(blob);
-      link.href = url; link.download = (image ? rid+'-imagen-'+image.uid.slice(0,8) :
+      link.href = url; link.download = (still ? rid+'-imagen-'+still.uid.slice(0,8) :
         [rid,c.caso,c.modelo,c.vista,c.columna,'etapa'+c.etapa,'cuadro'+(c.cuadroFuente ?? c.cuadro)].join('-'))+'.png';
       link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
     });
