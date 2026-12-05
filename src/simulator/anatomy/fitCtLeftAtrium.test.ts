@@ -11,6 +11,7 @@ import { ExperimentalLoaders } from '../core/experimentalLoaders';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ctAtrialSeptumDistance, fitCtAtrium } from './volume/fitAtrium';
+import { fitCtLeftAtrialShoulder } from './volume/leftAtrialShoulder';
 import type { LabelVolumeHeader } from './volume/volumeFields';
 import { loadRoderoVolume } from './roderoAsset';
 import { analyticAtrialVolumes, volumeHeart } from './volumeHeart';
@@ -153,6 +154,20 @@ test('fitting the native posterior LA wall keeps muscle between blood and pleura
   assert.equal(at(40, 92, 99), 0, 'space external to the native wall');
   assert.equal(at(46, 95, 88), 14, 'pulmonary venous blood');
   assert.equal(at(47, 95, 88), 33, 'mouth open to the LA');
+});
+
+test('the selected Rodero shoulder joins blood to muscle at the lateral recess and leaves custom volumes alone', async () => {
+  const source = await loadRoderoVolume(async path =>
+    Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer);
+  const { heart, tables } = buildCaseModels(loadCaseById('hfref-severe-mr'), REST_PATIENT);
+  const { dims, labels } = volumeHeart(source, heart, computeHeartPose(heart, cycleStateAt(tables, 0))).gpu();
+  // Native 1 mm section through the former notch on the atrial side of the lateral mitral hinge.
+  const start = (97 * dims[1] + 95) * dims[0];
+  assert.deepEqual(Array.from(labels.slice(start + 88, start + 94)), [33, 33, 33, 3, 3, 0]);
+  // A different fitted field of the same dimensions must never accept an atlas edit.
+  const different = new Uint8Array(labels.length).fill(3);
+  assert.equal(fitCtLeftAtrialShoulder(source.header, different), different);
+  assert.ok(different.every(value => value === 3));
 });
 
 test('the native diaphragm supports the dilated right heart and recedes at the left costal margin', async () => {

@@ -83,6 +83,7 @@ import {
   type AorticWarp,
   type MitralWarp,
 } from './volume/volumeWarps';
+import { fitCtLeftAtrialShoulder } from './volume/leftAtrialShoulder';
 
 export type { AorticWarp, LabelVolume, LabelVolumeHeader, MitralWarp };
 export {
@@ -369,6 +370,7 @@ export function volumeHeart(
   const pulmonaryAxis: V3 = pulmonaryPlane
     ? [dot(pulmonaryPlane.axis, F.ex), dot(pulmonaryPlane.axis, F.ey), dot(pulmonaryPlane.axis, F.ez)]
     : [0, 0, 1];
+  let motionLabels = label;
   const ctSeptalWeight = new Uint8Array(label.length);
   const { h, dEpi, dIf } = volumeFields(h0, label, () => {
     fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
@@ -377,6 +379,7 @@ export function volumeHeart(
     fitCtAtrium(h0, label, k, target.la, 'la', septum);
     markCtRightAppendage(h0, label);
     fitCtAtrium(h0, label, k, target.ra, 'ra', septum);
+    motionLabels = fitCtLeftAtrialShoulder(h0, label);
     for (let v = 0; v < label.length; v++) {
       if (label[v] !== 3) continue;
       const nearSharedWall = Math.max(0, 1 - septum[v]! * h0.voxelMm / SEPTUM_MM);
@@ -526,7 +529,7 @@ export function volumeHeart(
     for (let kk = 0; kk < nz; kk++)
       for (let j = 0; j < ny; j++)
         for (let i = 0; i < nx; i++) {
-          const l = label[at(i, j, kk)]!;
+          const l = motionLabels[at(i, j, kk)]!;
           if (!want.has(l)) continue;
           const m: V3 = [
             h.origin[0] + (i + 0.5) * vox - M.o[0],
