@@ -20,9 +20,9 @@ def execute(args, path, env=None):
     subprocess.run(args, cwd=path, env=env, check=True)
 
 
-def checkout(output, name):
+def checkout(output, name, revision=REVISION):
     path = output / ("fuente-" + name)
-    execute(["git", "worktree", "add", "--detach", str(path), REVISION], ROOT)
+    execute(["git", "worktree", "add", "--detach", str(path), revision], ROOT)
     (path / "node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
     execute(["git", "apply", str(RECIPES / "captura-consola.patch")], path)
     return path
