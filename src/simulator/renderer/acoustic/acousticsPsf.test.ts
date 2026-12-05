@@ -9,6 +9,7 @@ import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
 import { lungBoundaryEchoWeight } from './pleuralBoundary';
 import {
   chestWallDiffuseHaze,
+  lvWallClutterMix,
   chestWallNearEnvelope,
   CLUTTER_HAZE,
   ELEVATION_FOCUS_CM,
@@ -205,6 +206,84 @@ test('chest-wall haze falls with delay and harmonic reception while retaining a 
     const deepReference = CLUTTER_HAZE * (1 - 0.72 * 0.75);
     assert.ok(Math.abs(chestWallDiffuseHaze(4 * wall, wall, 1) - deepReference) < 1e-12);
   }
+});
+
+test('the delayed LV return follows myocardial travel and conserves diffuse power', () => {
+  const mix = { fixed: 0, re: 0, im: 0 };
+  for (const fraction of [0, 0.2, 0.5, 0.8, 1]) {
+    lvWallClutterMix(0, fraction, mix);
+    assert.deepEqual(mix, { fixed: 1, re: 1, im: 0 });
+    for (const phase of [-Math.PI, -0.7, 0.7, Math.PI]) {
+      lvWallClutterMix(phase, fraction, mix);
+      assert.ok(Math.abs(mix.fixed ** 2 + mix.re ** 2 + mix.im ** 2 - 2) < 1e-12);
+      if (fraction === 0) assert.equal(mix.re, 1);
+    }
+  }
+  lvWallClutterMix(Math.PI / 2, 1, mix);
+  assert.ok(Math.abs(mix.re) < 1e-12);
+  assert.equal(mix.im, 1);
+  assert.equal(mix.fixed, 1);
+});
+
+test('only LV blood behind a contiguous moving wall receives its delayed echo', () => {
+  const c = loadCaseById('hfref-severe-mr');
+  const { heart, thorax, tables } = buildCaseModels(c, REST_PATIENT);
+  const core = new SimulatorCore(c, baseInput({ patient: REST_PATIENT }));
+  const preset = core.request({ kind: 'canonicalControl', viewId: 'a2c' });
+  assert.ok(preset?.kind === 'canonicalControl');
+  const beam = beamFrameFromPose(poseFromControl(thorax, preset.control), 1);
+  core.dispose();
+  const origin = torsoToHeart(heart.frame, beam.origin);
+  const forward = [heart.frame.ex, heart.frame.ey, heart.frame.ez].map(axis =>
+    axis.x * beam.forward.x + axis.y * beam.forward.y + axis.z * beam.forward.z);
+  const spec = { ...SPEC, lines: 25, samples: 160, depthCm: 10, sectorRad: 0.26 };
+  const heartPose = computeHeartPose(heart, cycleStateAt(tables, 0));
+  const physics = { ...scenePhysicsFor(c, DEFAULT_ACQUISITION), clutterLevel: 0.8 };
+  const renderer = new ProceduralSliceRenderer();
+  // A planar myocardial slab in reference coordinates. An optional intervening
+  // layer breaks the path. Compare only far enough into blood to exclude the axial PSF.
+  function acquisition(travelCm: number, interrupted: boolean) {
+    const out = allocPolarFrame(spec);
+    const heartClassifier = (x: number, y: number, z: number, q: ReturnType<typeof makeSample>) => {
+      const r = (x - origin.x) * forward[0]! + (y - origin.y) * forward[1]! + (z - origin.z) * forward[2]!;
+      const wall = r >= 3 && r <= 4;
+      q.tissue = wall ? Tissue.Myocardium : Tissue.Blood;
+      const atrialLayer = interrupted && r > 4 && r < 4.3;
+      q.structure = wall ? Structure.LvWallAnterior : (atrialLayer ? Structure.LaCavity : Structure.LvCavity);
+      q.mx = x - (wall ? travelCm * forward[0]! : 0);
+      q.my = y - (wall ? travelCm * forward[1]! : 0);
+      q.mz = z - (wall ? travelCm * forward[2]! : 0);
+      q.sdf = -1;
+      q.nx = 0;
+      q.ny = 0;
+      q.nz = 1;
+      q.extraReflect = 0;
+      q.segment = 0;
+      q.transmural = -1;
+      q.ctSeptalWeight = 0;
+      q.membraneCm = 0;
+      return true;
+    };
+    renderer.render({ heart, thorax, heartPose, physics, heartClassifier }, beam, spec, 0, out);
+    return out;
+  }
+  const change = (interrupted: boolean) => {
+    const fixed = acquisition(0, interrupted);
+    const moved = acquisition(0.01, interrupted);
+    let sum = 0, count = 0;
+    for (let line = 6; line < 19; line++) {
+      for (let sample = 83; sample <= 93; sample++) { // 5.2–5.8 cm
+        const i = line * spec.samples + sample;
+        if (fixed.structure[i] !== Structure.LvCavity) continue;
+        sum += Math.abs(fixed.amplitude[i]! - moved.amplitude[i]!);
+        count++;
+      }
+    }
+    assert.ok(count >= 100);
+    return sum / count;
+  };
+  assert.ok(change(false) > 0.0001);
+  assert.ok(change(true) < 0.000001);
 });
 
 test('myoHelixGain reflects transmural fibre helix orientation (+60° endo, 0° mid, -60° epi)', () => {

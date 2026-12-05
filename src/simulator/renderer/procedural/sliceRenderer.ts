@@ -1,6 +1,7 @@
 import type { BeamFrame } from '@/simulator/probe/pose';
 import type { ImageFormation, PolarFrame, PolarFrameSpec, RendererBackend, Scene } from '../types';
 import type { Phasor } from '../acoustic/scatterers';
+import { wavenumberRadPerCm } from '../acoustic/scatterers';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
 import { leftPosteriorPleuralRecess } from '@/simulator/anatomy/thoraxModel';
@@ -52,6 +53,9 @@ import {
   CALCIUM_GAIN,
   CALCIUM_OFFSET,
   CLUTTER_FREQ,
+  LV_WALL_CLUTTER_DECAY_CM,
+  chestWallDiffuseHaze,
+  lvWallClutterMix,
   CLUTTER_IM_A,
   CLUTTER_IM_B,
   CLUTTER_LINE_FREQ,
@@ -531,6 +535,23 @@ export class ProceduralSliceRenderer implements RendererBackend {
     // the wall, not through the tissue on the beam's axis (decision 263)
     let softTransmission = lineDrop;
     // the chest wall's reverberation at the heart's surface over the soft-tissue loss there: −1 until the line reaches it
+    // Signed wall travel along this ray, measured against the same 3D material point at rest.
+    const emitter = torsoToHeart(heart.frame, beam.origin);
+    const emitterRange = emitter.x * dhx + emitter.y * dhy + emitter.z * dhz;
+    // Rodero supplies the 3D reference point directly. Analytic myocardial z is relative to the apex.
+    const materialZOrigin = ctx.scene.heartClassifier ? 0 : heart.lv.lengthCm;
+    const wallPhasePerCm = 2 * wavenumberRadPerCm(ctx.scene.physics.frequencyMHz, harm);
+    let lastLvWall = -1, wallPhase = 0;
+    const mix = { fixed: 1, re: 1, im: 0 };
+    let clutterRe = 0, clutterIm = 0;
+    function sampleClutter(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) {
+      const ar = latticeNoise3(cx + CLUTTER_RE_A_X + sx, cy + sy, cz + sz, latA) - 0.5;
+      const ai = latticeNoise3(cx + CIA_X + sx, cy + CIA_Y + sy, cz + CIA_Z + sz, latC) - 0.5;
+      const br = latticeNoise3(cx * R + CRB_X + sx, cy + CRB_Y + sy, cz * R + sz, latB) - 0.5;
+      const bi = latticeNoise3(cx * R + CIB_X + sx, cy + CIB_Y + sy, cz * R + CIB_Z + sz, latA) - 0.5;
+      clutterRe = (mix.fixed * ar + mix.re * br - mix.im * bi) * PHASOR_NORM;
+      clutterIm = (mix.fixed * ai + mix.im * br + mix.re * bi) * PHASOR_NORM;
+    }
     let clutterWall = -1;
     let lungEntryR = -1;
     let lungEntryT = 0;
@@ -701,6 +722,7 @@ export class ProceduralSliceRenderer implements RendererBackend {
         pz = oz + dz * r;
       const kind = classifyAt(px, py, pz, s);
       if (kind === 0) {
+        lastLvWall = -1;
         for (let k = 0; k < looks; k++) {
           re[k * nFrame + idx] = 0;
           im[k * nFrame + idx] = 0;
@@ -946,6 +968,20 @@ export class ProceduralSliceRenderer implements RendererBackend {
       let cm = 0;
       if (clutter > 0) {
         cm = chestWallClutter(ctx, li, r);
+        mix.fixed = 1;
+        mix.re = 1;
+        mix.im = 0;
+        if (s.structure >= Structure.LvWallSeptal && s.structure <= Structure.LvApex) {
+          lastLvWall = si;
+          const restRange = s.mx * dhx + s.my * dhy + (s.mz + materialZOrigin) * dhz;
+          wallPhase = (emitterRange + r - restRange) * wallPhasePerCm;
+        } else if (s.structure !== Structure.LvCavity) {
+          lastLvWall = -1;
+        } else if (lastLvWall >= 0 && cm > 0) {
+          const diffuse = chestWallDiffuseHaze(r, ctx.scene.thorax.chestWall, harm ? 1 : 0) * clutter;
+          const fraction = Math.exp(-(si - lastLvWall) * dr / LV_WALL_CLUTTER_DECAY_CM) * diffuse / cm;
+          lvWallClutterMix(wallPhase, fraction, mix);
+        }
         // The reverberation of the chest wall lives in the wall: it pays the wall's own loss, at most the soft-tissue loss of
         // its depth (decision 263: it is not reinforced behind fluid or blood). Past the heart's surface it is an echo of
         // the wall that arrives late, not sound that crossed the heart, so it carries on with the soft-tissue loss from
@@ -965,20 +1001,9 @@ export class ProceduralSliceRenderer implements RendererBackend {
       const ringDown = r < RINGDOWN_CM ? RINGDOWN_GAIN * (1 - r / RINGDOWN_CM) : 0; // transducer ring-down
       if (line && lk) {
         if (cm > 0) {
-          sRe +=
-            cm *
-            (latticeNoise3(cx + CLUTTER_RE_A_X, cy, cz, latA) +
-              latticeNoise3(cx * R + CRB_X, cy + CRB_Y, cz * R, latB) -
-              1) *
-            PHASOR_NORM *
-            incAxial;
-          sIm +=
-            cm *
-            (latticeNoise3(cx + CIA_X, cy + CIA_Y, cz + CIA_Z, latC) +
-              latticeNoise3(cx * R + CIB_X, cy + CIB_Y, cz * R + CIB_Z, latA) -
-              1) *
-            PHASOR_NORM *
-            incAxial;
+          sampleClutter(cx, cy, cz, 0, 0, 0);
+          sRe += cm * clutterRe * incAxial;
+          sIm += cm * clutterIm * incAxial;
         }
         if (ringDown > 0) sRe += ringDown * lk.smooth;
         // an M-mode line scales its echoes by its own transmission (no lateral neighbours)
@@ -1030,18 +1055,9 @@ export class ProceduralSliceRenderer implements RendererBackend {
           re[k * nFrame + idx] = sigma * zr + specular + grain + ringDown;
           im[k * nFrame + idx] = sigma * zi;
           if (cm > 0 && clutRe && clutIm) {
-            clutRe[k * nFrame + idx] =
-              cm *
-              (latticeNoise3(cx + CLUTTER_RE_A_X + sx, cy + sy, cz + sz, latA) +
-                latticeNoise3(cx * R + CRB_X + sx, cy + CRB_Y + sy, cz * R + sz, latB) -
-                1) *
-              PHASOR_NORM;
-            clutIm[k * nFrame + idx] =
-              cm *
-              (latticeNoise3(cx + CIA_X + sx, cy + CIA_Y + sy, cz + CIA_Z + sz, latC) +
-                latticeNoise3(cx * R + CIB_X + sx, cy + CIB_Y + sy, cz * R + CIB_Z + sz, latA) -
-                1) *
-              PHASOR_NORM;
+            sampleClutter(cx, cy, cz, sx, sy, sz);
+            clutRe[k * nFrame + idx] = cm * clutterRe;
+            clutIm[k * nFrame + idx] = cm * clutterIm;
           }
         }
       }
