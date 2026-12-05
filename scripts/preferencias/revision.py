@@ -25,7 +25,7 @@ from registro import (
 )
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_HOME = HERE.parents[1] / ".eko-preferencias"
+DEFAULT_HOME = HERE.parents[1] / ".eko-revision-visual"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -192,7 +192,7 @@ def main():
     parser.add_argument("--datos", type=Path, default=DEFAULT_HOME)
     sub = parser.add_subparsers(dest="accion", required=True)
     serve = sub.add_parser("servir")
-    serve.add_argument("--puerto", type=int, default=43723)
+    serve.add_argument("--puerto", type=int, default=43724)
     seal = sub.add_parser("sellar")
     seal.add_argument("publica", type=Path)
     seal.add_argument("privada", type=Path)

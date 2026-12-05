@@ -4,9 +4,9 @@ La revisión presenta tres alternativas con letras aleatorias sobre un mismo lat
 
 ## Abrir y votar
 
-Con la ronda local instalada, abre `scripts/preferencias/Abrir revisión.command`. El visor funciona en `127.0.0.1:43723` y utiliza Python 3 y los cines locales. También admite `python3 scripts/preferencias/revision.py servir`. Una elección hecha en conversación se registra con `python3 scripts/preferencias/revision.py elegir r001 B --motivo "texto"`, sustituyendo el identificador, la letra y el motivo por la respuesta real.
+Con la ronda local instalada, abre `scripts/preferencias/Abrir revisión.command`. El visor funciona en `127.0.0.1:43724` y utiliza Python 3 y los cines locales. También admite `python3 scripts/preferencias/revision.py servir`. Una elección hecha en conversación se registra con `python3 scripts/preferencias/revision.py elegir r002 B --motivo "texto"`, sustituyendo el identificador, la letra y el motivo por la respuesta real.
 
-El primer voto de cada ronda queda registrado en `.eko-preferencias/preferencias.sqlite3`. El visor actualiza `.eko-preferencias/memoria.md` al recibirlo. El marcador divide aciertos entre rondas votadas. Un empate o un rechazo cuenta como una ronda con cero aciertos. Las propuestas descartadas en el desarrollo y las pendientes quedan fuera del denominador. El recibo permite verificar con SHA-256 la apuesta previa y los archivos de la ronda.
+El primer voto de cada ronda queda registrado en `.eko-revision-visual/preferencias.sqlite3`. El visor actualiza `.eko-revision-visual/memoria.md` al recibirlo. El marcador divide aciertos entre rondas votadas. Un empate o un rechazo cuenta como una ronda con cero aciertos. Las propuestas descartadas en el desarrollo y las pendientes quedan fuera del denominador. El recibo permite verificar con SHA-256 la apuesta previa y los archivos de la ronda.
 
 ## Preparar otra ronda
 
@@ -15,7 +15,7 @@ El primer voto de cada ronda queda registrado en `.eko-preferencias/preferencias
 3. Sortear la presentación. Escribir la letra prevista y su motivo antes de la primera lectura externa. Mostrar al segundo lector solo los sectores y los fotogramas consecutivos bajo identificadores propios. Recoger su descripción de lugar, forma y fase antes de compartir la clave.
 4. Sellar las huellas de los cines, la predicción, las alternativas y la lectura independiente. La preferencia explícita del autor aporta el antecedente de la ronda siguiente. Revisar la concordancia por estructura, vista y anatomía antes de generalizar una regla.
 
-La primera ronda estudia la pared anterolateral de la aurícula izquierda en A4C. El ejemplo principal es la insuficiencia cardíaca con VI dilatado e IM funcional, Rodero a +4°. La reconstrucción CT actúa sobre la pared antes de recalcular sus distancias y normales. Las etiquetas vecinas y las referencias cinemáticas originales permanecen protegidas. En la anatomía analítica, una deformación tridimensional local transporta la pared y sus uniones. Las tres alternativas se pueden inspeccionar en el corte anatómico y en modo B.
+La primera ronda estudia la pared anterolateral de la aurícula izquierda en A4C. El ejemplo principal es la insuficiencia cardíaca con VI dilatado e IM funcional, Rodero a +4°. La reconstrucción CT actúa sobre la pared antes de recalcular sus distancias y normales. La verificación identifica la mayor masa conectada de sangre. Comprueba que siga tocando las mismas caras nativas de las cuatro venas pulmonares, la orejuela y la inserción mitral después de reconstruir la pared. Si una boca queda en un bolsillo aislado, la superficie gana espacio alrededor del trayecto y se repite la comprobación. Las referencias cinemáticas se toman del volumen original. En la anatomía analítica, una deformación tridimensional local transporta la pared y sus uniones. Las tres alternativas se pueden inspeccionar en el corte anatómico y en modo B.
 
 ## Reproducir los cines de la primera ronda
 
@@ -27,7 +27,7 @@ python3 scripts/preferencias/cines_ai.py \
   --base /ruta/de/trabajo/ronda/capturas/original \
   --variants /ruta/de/trabajo/ronda/capturas \
   --key /ruta/de/trabajo/ronda/orden-privado.json \
-  --media /ruta/de/trabajo/datos/medios/r001 \
+  --media /ruta/de/trabajo/datos/medios/r002 \
   --meta /ruta/de/trabajo/ronda/matriz.json
 ```
 

@@ -10,11 +10,69 @@ from scipy import ndimage as ndi
 from scipy.interpolate import PchipInterpolator
 
 NAMES = ("envolvente", "hombro", "ovoide")
+PROTECTED_JUNCTIONS = (7, 11, 12, 13, 14, 15, 37)
 
 
 def ramp(x):
     u = np.clip(x, 0, 1)
     return u * u * (3 - 2 * u)
+
+
+def main_lumen(blood):
+    components, _ = ndi.label(blood)
+    return components == np.bincount(components.ravel())[1:].argmax() + 1
+
+
+def keep_inlets(body, candidate, labels, signed, target, weight, eligible, voxel_mm):
+    # An unchanged ostial label may border an isolated pocket. Test the major
+    # connected blood pool itself, not just tissue identifiers at the ostium.
+    native = main_lumen(body)
+    proposed = main_lumen(candidate)
+    ports = []
+    for code in PROTECTED_JUNCTIONS:
+        faces = native & ndi.binary_dilation(labels == code)
+        if np.any(faces & ~proposed):
+            ports.append(labels == code)
+    if not ports:
+        return candidate
+    distance = ndi.distance_transform_edt(~np.logical_or.reduce(ports)) * voxel_mm
+    original_faces = native & ndi.binary_dilation(np.isin(labels, PROTECTED_JUNCTIONS))
+    # Admit the native blood sleeve under a broad, smooth fold of the proposed
+    # surface before restoring any detailed native surface. A tight mask around
+    # the orifice alone reproduces the original scallop in the central A4C plane.
+    shoulder = np.exp(-np.square(distance / 16.0))
+    for clearance_mm in (2, 4, 6, 8, 10, 14):
+        trial = body.copy()
+        lifted = target - clearance_mm * shoulder
+        trial[eligible] = ((1 - weight) * signed + weight * lifted)[eligible] < 0
+        core = main_lumen(trial)
+        if np.all(core[original_faces]) and np.all(trial[native & (distance <= 4)]):
+            return trial
+    for radius in (5, 8, 12, 16, 24):
+        # Keep the native inlet sleeve, with a four-millimetre transition to the body.
+        blend = weight * ramp((distance - radius) / 4)
+        trial = body.copy()
+        trial[eligible] = ((1 - blend) * signed + blend * target)[eligible] < 0
+        core = main_lumen(trial)
+        if np.all(core[original_faces]) and np.all(trial[native & (distance <= 5)]):
+            return trial
+    raise ValueError("La propuesta interrumpe una desembocadura nativa")
+
+
+def verify_junctions(before, after):
+    old_pool = main_lumen(before == 33)
+    new_pool = main_lumen(after == 33)
+    for code in PROTECTED_JUNCTIONS:
+        port = before == code
+        near = ndi.binary_dilation(port)
+        if not np.array_equal(old_pool[near], new_pool[near]) or not np.array_equal(
+            ndi.binary_dilation(old_pool)[port], ndi.binary_dilation(new_pool)[port]
+        ):
+            raise ValueError(f"Cambió la conexión del tejido {code} con la aurícula")
+    old_exposure = (before == 33) & ndi.binary_dilation(before == 0)
+    new_exposure = (after == 33) & ndi.binary_dilation(after == 0)
+    if np.any(new_exposure & ~old_exposure):
+        raise ValueError("La nueva luz auricular alcanza el exterior sin pared")
 
 
 def build(d, volume):
@@ -126,6 +184,9 @@ def build(d, volume):
         new = (1 - weight) * signed + weight * (oldlat - dx)
         blood = body.copy()
         blood[eligible] = new[eligible] < 0
+        blood = keep_inlets(
+            body, blood, lab, signed, oldlat - dx, weight, eligible, d["voxelMm"]
+        )
         beyond = ndi.distance_transform_edt(~blood) * d["voxelMm"]
         part = lab.copy()
         changed = blood != body
@@ -138,6 +199,7 @@ def build(d, volume):
         part[move & ~blood] = 0
         part[move & ~blood & (beyond <= 2.1)] = 3
         part[move & blood] = 33
+        verify_junctions(lab, part)
         dest = labels.copy()
         dest[roi] = part
         flat = np.flatnonzero(dest != labels)

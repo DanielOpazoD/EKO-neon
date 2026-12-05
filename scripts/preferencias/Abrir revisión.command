@@ -2,8 +2,8 @@
 set -eu
 carpeta=${0:A:h}
 raiz=${carpeta:h:h}
-datos="$raiz/.eko-preferencias"
-url=http://127.0.0.1:43723
+datos="$raiz/.eko-revision-visual"
+url=http://127.0.0.1:43724
 if [[ ! -s "$datos/preferencias.sqlite3" ]]; then
   echo "Esta copia aún no tiene una ronda sellada."
   exit 1
