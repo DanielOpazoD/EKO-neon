@@ -47,3 +47,5 @@ La matriz recoge el área de AI y AD, FE del VI y FAC del VD, el cuadro de cada 
 El operador prepara un manifiesto público con `id`, `numero`, `titulo`, `tarea`, `fps`, `inicio` y los `tracks` de la matriz, y un manifiesto privado con `opciones`, `prediccion`, `medios` y la lectura de Fable, si se realizó. `python3 scripts/preferencias/revision.py --datos /ruta/de/trabajo/datos sellar publica.json privada.json` verifica los archivos antes de aceptar el voto. Las respuestas y su clave viven en el equipo del revisor.
 
 La segunda ronda examina por qué el techo de la AI se afila al inclinar la apical sana de Rodero a −4°. Incluye tres superficies posteriores, un control analítico readquirido y la comparación con el volumen que abrió la ronda. [Reproducir la revisión del techo posterior](techo-posterior.md)
+
+La tercera ronda parte del hombro posterior elegido y sigue la unión del tabique con el techo. El cuadro de apertura pertenece a la insuficiencia aórtica severa de Rodero a −4°. [Reproducir el estudio de la unión septal](union-septal.md)

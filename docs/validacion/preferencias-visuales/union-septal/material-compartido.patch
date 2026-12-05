@@ -1,0 +1,87 @@
+--- a/src/simulator/anatomy/volumeHeart.ts
++++ b/src/simulator/anatomy/volumeHeart.ts
+@@ -1,6 +1,7 @@
+ import wallDeltas from './atrialWallReview.json';
+-
+-function applyReviewWall(label: Uint8Array): void {
++import junctionFrames from './septalFrames.json';
++
++function applyReviewWall(label: Uint8Array): number[] {
+   let count = 0, sum = 0;
+   for (let i=0; i<label.length; i++) {
+     if (label[i] === 33) { count++; sum += i; }
+@@ -17,9 +18,12 @@
+       shift += 7;
+     } while (next & 128);
+     index += delta;
+-    if (![0, 3, 33].includes(label[index]!)) throw new Error('Una superficie invade otro tejido.');
++    if (![0, 3, 4, 33, 34].includes(label[index]!) || ![0, 3, 4, 33, 34].includes(data.charCodeAt(cursor))) throw new Error('Una superficie invade otro tejido.');
+     label[index] = data.charCodeAt(cursor++);
+   }
++  const frame = (junctionFrames as Record<string, number[]>)[count + '-' + sum];
++  if (!frame || frame.length !== 5) throw new Error('Falta la referencia del tabique auricular.');
++  return frame;
+ }
+ /**
+  * A heart read from a label volume (decision 346), for the CPU tracer's `Scene.heartClassifier`: the mean heart of Rodero
+@@ -393,7 +397,7 @@
+     ? [dot(pulmonaryPlane.axis, F.ex), dot(pulmonaryPlane.axis, F.ey), dot(pulmonaryPlane.axis, F.ez)]
+     : [0, 0, 1];
+   let calibratedLabels = label;
+-  const ctSeptalWeight = new Uint8Array(label.length);
++  const ctSeptalWeight = new Float32Array(label.length);
+   const { h, dEpi, dIf } = volumeFields(h0, label, () => {
+     fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
+     const target = analyticAtrialVolumes(heart, endDiastole, true);
+@@ -402,11 +406,30 @@
+     markCtRightAppendage(h0, label);
+     fitCtAtrium(h0, label, k, target.ra, 'ra', septum);
+     calibratedLabels = label.slice();
+-    applyReviewWall(label);
++    const [centreX, centreY, width, length, depth] = applyReviewWall(label);
++    const movedSeptum = edt(h0.dims, (i) => label[i] !== calibratedLabels[i] &&
++      (label[i] === 4 || label[i] === 34 || calibratedLabels[i] === 4 || calibratedLabels[i] === 34));
++    const currentSeptum = ctAtrialSeptumDistance(h0, label);
+     for (let v = 0; v < label.length; v++) {
+       if (label[v] !== 3) continue;
+-      const nearSharedWall = Math.max(0, 1 - septum[v]! * h0.voxelMm / SEPTUM_MM);
+-      ctSeptalWeight[v] = Math.round(255 * nearSharedWall * nearSharedWall * (3 - 2 * nearSharedWall));
++      const blend = 1 - smoothstep(2, 9, movedSeptum[v]! * h0.voxelMm);
++      const distance = septum[v]! * (1 - blend) + currentSeptum[v]! * blend;
++      const nearSharedWall = Math.max(0, 1 - distance * h0.voxelMm / SEPTUM_MM);
++      const priorWeight = Math.round(255 * nearSharedWall * nearSharedWall * (3 - 2 * nearSharedWall)) / 255;
++      const [nx, ny] = h0.dims;
++      const m: V3 = [
++        h0.origin[0] + (v % nx + 0.5) * h0.voxelMm - M.o[0],
++        h0.origin[1] + (Math.floor(v / nx) % ny + 0.5) * h0.voxelMm - M.o[1],
++        h0.origin[2] + (Math.floor(v / (nx * ny)) + 0.5) * h0.voxelMm - M.o[2],
++      ];
++      const side = (dot(m, M.ex) - centreX) / width;
++      const front = (dot(m, M.ey) - centreY) / length;
++      const level = -dot(m, M.ez) / depth;
++      // Diffuse return of the posterior septal insertion when the beam grazes it.
++      // The acoustic pass still applies the incidence, material speckle, PSF and attenuation.
++      const support = Math.exp(-0.5 * (((side + 0.23) / 0.24) ** 2 + ((front + 0.37) / 0.26) ** 2));
++      const longitudinal = smoothstep(0.06, 0.30, level) * (1 - smoothstep(0.92, 1.16, level));
++      ctSeptalWeight[v] = priorWeight + 4.8 * support * longitudinal;
+     }
+   });
+   const annularCalcium = MITRAL_ANNULUS_CALCIUM_SHARE * heart.anatomy.mitral.calcification;
+@@ -1402,7 +1425,7 @@
+       q.structure = lab ? lab[1] : Structure.EpicardialFat;
+       // The CT supplies the fibrous ring itself. The case supplies its mineral content.
+       if (q.structure === Structure.MitralAnnulus) q.extraReflect = annularCalcium;
+-      if (l === 3) q.ctSeptalWeight = ctSeptalWeight[v]! / 255;
++      if (l === 3) q.ctSeptalWeight = ctSeptalWeight[v]!;
+       if (l === 1) {
+         // the LV wall by its sector around the long axis, the apex beyond 85 % of the length
+         const phi = Math.atan2(ay, ax);
+@@ -1459,7 +1482,7 @@
+               oy = ty;
+             }
+           }
+-          fields[4 * v] = ctSeptalWeight[v] ? -ctSeptalWeight[v]! / 255 : dEpi[v]!;
++          fields[4 * v] = ctSeptalWeight[v] ? -ctSeptalWeight[v]! : dEpi[v]!;
+           fields[4 * v + 1] = dIf[v]!;
+           fields[4 * v + 2] = ox;
+           fields[4 * v + 3] = oy;
