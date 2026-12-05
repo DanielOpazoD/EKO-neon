@@ -1,3 +1,4 @@
+import { LV_WALL_CLUTTER_DECAY_CM } from '../acoustic/acoustics';
 import { MITRAL_JUNCTION_SECTORS } from '@/simulator/anatomy/mitralJunction';
 import {
   AORTIC_CUFF_ECHO_MIN,
@@ -255,7 +256,7 @@ export const GLSL_PASS_A_MAIN = /* glsl */ `${GLSL_PASS_A_SHARED}
 layout(location = 0) out vec4 outA; // backscatter σ (or lung-entry echo weight), attenNp, lungFlag, inBody
 layout(location = 1) out vec4 outB; // structure/255, tissue/255, extra, LV segment code/255 (decision 152)
 layout(location = 2) out vec4 outC; // specular echo, scatterer phasor re, im, grain coefficient (0–1)
-layout(location = 3) out vec4 outD; // scatterer phasor of the second compounding look re, im, 0, 0
+layout(location = 3) out vec4 outD; // scatterer phasor of the second compounding look re, im, LV wall travel along beam (cm), 0
 
 // Matches lungBoundaryEchoWeight on the CPU. Only the coherent echo uses it.
 float aorticCuffEchoWeight(vec3 p) {
@@ -359,7 +360,15 @@ ${GLSL_PASS_A_ECHO}
   outA = vec4(echo, attenNp, lungFlag, region);
   outB = vec4(float(s.structure) / 255.0, float(s.tissue) / 255.0, s.extra, float(s.segment) / 255.0);
   outC = vec4(specular, zr, zi, gcoef);
-  outD = vec4(zr1, zi1, 0.0, 0.0);
+  float wallMotion = 0.0;
+  if (s.structure >= S_LV_SEPT && s.structure <= S_LV_APEX) {
+    vec3 reference = s.m;
+#ifndef VOLUME_HEART
+    reference.z += LV_LEN; // analytic myocardial material is measured from the apex
+#endif
+    wallMotion = dot(pH - reference, dirH);
+  }
+  outD = vec4(zr1, zi1, wallMotion, 0.0);
 }
 `;
 
@@ -404,8 +413,9 @@ uniform sampler2D uPassB;
 uniform sampler2D uPassC;
 uniform sampler2D uSideA;   // pass A side (sigma, specular, lungFlag, inBody) on elevation plane −e
 uniform sampler2D uSideB;   // pass A side (sigma, specular, lungFlag, inBody) on elevation plane +e
-uniform sampler2D uDead;    // pass L: (dead, pencil, lungEntryK or -1, bodyCountBeforeSi)
-uniform sampler2D uPassD;   // pass A attachment D: the second look's phasor
+uniform sampler2D uDead;    // pass L: (dead, pencil, lungEntryK or negative LV wall index, bodyCountBeforeSi)
+uniform float uWallPhasePerCm;
+uniform sampler2D uPassD;   // second look and myocardial travel along the beam
 layout(location = 0) out vec4 outSig;   // complex signal of the first look re, transmission, im, 1
 layout(location = 1) out vec4 outIds;   // structure/255, tissue/255, extra, LV segment code/255
 layout(location = 2) out vec4 outSig2;  // complex signal of the second look re, im, 0, 1
@@ -665,9 +675,10 @@ void main() {
   // the parenchymal grains: their coefficient from pass A over the σ of the slice (decision 145)
   float grain = sigma * GRAIN_GAIN * c.w;
   // near-field clutter: reverberation in the chest wall under the footprint, incoherent, fixed to the probe position
-  float cm = 0.0;
+  float cm = 0.0, sourceClutter = 0.0;
   if (CLUTTER > 0.0) {
     cm = chestWallClutter(li, r);
+    sourceClutter = cm;
     // the wall's reverberation pays the wall's loss, at most the soft-tissue one, and past the heart's surface carries on
     // with the soft-tissue loss from what it had there (decision 312)
     if (a.w > 1.0 && clutterWall < 0.0) clutterWall = min(1.0, transmission / softTransmission);
@@ -683,10 +694,28 @@ void main() {
   float sRe2 = sigma * d.x + coh;
   float sIm2 = sigma * d.y;
   if (cm > 0.0) {
-    sRe += cm * (lat(vec3(cc.x + CLUTTER_RE_A_X, cc.y, cc.z), 0) + lat(vec3(cc.x * SCATTER_FREQ_RATIO, cc.y, cc.z * SCATTER_FREQ_RATIO) + vec3(CLUTTER_RE_B, 0.0), 1) - 1.0) * PHASOR_NORM;
-    sIm += cm * (lat(cc + CLUTTER_IM_A, 2) + lat(vec3(cc.x * SCATTER_FREQ_RATIO, cc.y, cc.z * SCATTER_FREQ_RATIO) + CLUTTER_IM_B, 0) - 1.0) * PHASOR_NORM;
-    sRe2 += cm * (lat(vec3(cc.x + CLUTTER_RE_A_X, cc.y, cc.z) + LOOK_SHIFT_1, 0) + lat(vec3(cc.x * SCATTER_FREQ_RATIO, cc.y, cc.z * SCATTER_FREQ_RATIO) + vec3(CLUTTER_RE_B, 0.0) + LOOK_SHIFT_1, 1) - 1.0) * PHASOR_NORM;
-    sIm2 += cm * (lat(cc + CLUTTER_IM_A + LOOK_SHIFT_1, 2) + lat(vec3(cc.x * SCATTER_FREQ_RATIO, cc.y, cc.z * SCATTER_FREQ_RATIO) + CLUTTER_IM_B + LOOK_SHIFT_1, 0) - 1.0) * PHASOR_NORM;
+    vec3 cf = vec3(cc.x * SCATTER_FREQ_RATIO, cc.y, cc.z * SCATTER_FREQ_RATIO);
+    vec2 secondary = vec2(lat(cf + vec3(CLUTTER_RE_B, 0.0), 1), lat(cf + CLUTTER_IM_B, 0)) - 0.5;
+    vec2 secondary2 = vec2(lat(cf + vec3(CLUTTER_RE_B, 0.0) + LOOK_SHIFT_1, 1), lat(cf + CLUTTER_IM_B + LOOK_SHIFT_1, 0)) - 0.5;
+    // Two independent complex fields. Only a delayed path reaching the LV through its wall
+    // follows that reflector. See lvWallClutterMix for the receive phase and power normalization.
+    float fixedGain = 1.0;
+    if (dL.z <= -2.0 && int(b.x * 255.0 + 0.5) == S_LV_CAV) {
+      int wall = int(-dL.z - 2.0);
+      float travel = float(si - wall) * dr;
+      float fraction = exp(-travel / ${LV_WALL_CLUTTER_DECAY_CM.toFixed(1)}) * chestWallDiffuseHaze(r, TH_CHESTWALL, HARM) * CLUTTER / sourceClutter;
+      float phase = texelFetch(uPassD, ivec2(wall, li), 0).z * uWallPhasePerCm;
+      float cosine = cos(phase), sine = sin(phase);
+      float cr = 1.0 + fraction * (cosine - 1.0), ci = fraction * sine;
+      fixedGain = sqrt(max(1.0, 2.0 - cr * cr - ci * ci));
+      mat2 mixture = mat2(cr, ci, -ci, cr);
+      secondary = mixture * secondary;
+      secondary2 = mixture * secondary2;
+    }
+    sRe += cm * (fixedGain * (lat(vec3(cc.x + CLUTTER_RE_A_X, cc.y, cc.z), 0) - 0.5) + secondary.x) * PHASOR_NORM;
+    sIm += cm * (fixedGain * (lat(cc + CLUTTER_IM_A, 2) - 0.5) + secondary.y) * PHASOR_NORM;
+    sRe2 += cm * (fixedGain * (lat(vec3(cc.x + CLUTTER_RE_A_X, cc.y, cc.z) + LOOK_SHIFT_1, 0) - 0.5) + secondary2.x) * PHASOR_NORM;
+    sIm2 += cm * (fixedGain * (lat(cc + CLUTTER_IM_A + LOOK_SHIFT_1, 2) - 0.5) + secondary2.y) * PHASOR_NORM;
   }
   float sigRe1 = sRe * transmission;
   float sigIm1 = sIm * transmission;
@@ -753,7 +782,7 @@ void main() {
 export const GLSL_PASS_L_MAIN = /* glsl */ `
 uniform sampler2D uPassA;
 uniform sampler2D uPassB;
-layout(location = 0) out vec4 outDead;   // (dead, pencil, lungEntryK or -1, bodyCountBeforeSi)
+layout(location = 0) out vec4 outDead;   // (dead, pencil, lungEntryK or negative LV wall index, bodyCountBeforeSi)
 
 // src/simulator/renderer/acoustic/acoustics.ts: tissueSpeedRel
 float tissueSpeedRel(int tissue) {
@@ -791,6 +820,7 @@ void main() {
   float pencil = 1.0;
   float lungEntryK = -1.0;
   float bodyCount = 0.0;
+  int lastLvWall = -1;
   bool deadL = false;
   bool deadR = false;
   for (int k = 0; k < 1024; k++) {
@@ -800,9 +830,13 @@ void main() {
     vec4 aR = texelFetch(uPassA, ivec2(k, liR), 0);
     if (aL.w >= 0.5 && aL.z > 0.5) deadL = true;
     if (aR.w >= 0.5 && aR.z > 0.5) deadR = true;
-    if (a.w < 0.5) continue; // outside the body: no attenuation
+    if (a.w < 0.5) { lastLvWall = -1; continue; } // no acoustic path across an exterior gap
     if (a.z > 0.5) { dead = 1.0; lungEntryK = float(k); break; }
-    int tCur = int(texelFetch(uPassB, ivec2(k, li), 0).y * 255.0 + 0.5);
+    vec2 ids = texelFetch(uPassB, ivec2(k, li), 0).xy;
+    int structure = int(ids.x * 255.0 + 0.5);
+    int tCur = int(ids.y * 255.0 + 0.5);
+    if (structure >= S_LV_SEPT && structure <= S_LV_APEX) lastLvWall = k;
+    else if (structure != S_LV_CAV) lastLvWall = -1;
     int tLeft = deadL ? T_LUNG : (aL.w < 0.5 ? T_NONE : int(texelFetch(uPassB, ivec2(k, liL), 0).y * 255.0 + 0.5));
     int tRight = deadR ? T_LUNG : (aR.w < 0.5 ? T_NONE : int(texelFetch(uPassB, ivec2(k, liR), 0).y * 255.0 + 0.5));
     float refNp = refractionEdgeLossNp(tCur, tLeft, tRight, dr, SPATIAL_COMP);
@@ -810,7 +844,9 @@ void main() {
     if (pencil < TRANSMISSION_FLOOR) pencil = TRANSMISSION_FLOOR;
     bodyCount += 1.0;
   }
-  outDead = vec4(dead, pencil, lungEntryK, bodyCount);
+  // Only one index can apply: lung entry on a dead ray, otherwise the last contiguous LV wall, or -1.
+  float pathIndex = dead > 0.5 ? lungEntryK : -2.0 - float(lastLvWall);
+  outDead = vec4(dead, pencil, pathIndex, bodyCount);
 }
 `;
 

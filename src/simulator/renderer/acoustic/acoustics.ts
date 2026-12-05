@@ -439,6 +439,21 @@ export function chestWallDiffuseHaze(rCm: number, chestWallCm: number, harm: num
   const excess = Math.max(0, envelope - (CLUTTER_THI_NEAR_SCALE - knee));
   return CLUTTER_HAZE * (envelope - excess * excess / (knee + excess));
 }
+// Assumed length scale for an unresolved secondary return beyond the LV endocardium.
+export const LV_WALL_CLUTTER_DECAY_CM = 2;
+
+/**
+ * A delayed path that includes moving myocardium acquires a two-way phase 2 k Δr.
+ * The chest-wall paths remain fixed. Of two independent unit-power complex fields,
+ * only the secondary field mixes with the wall return. The complementary gain keeps
+ * their combined expected power at two. A stationary wall gives the original echo.
+ */
+export function lvWallClutterMix(phase: number, fraction: number, out: { fixed: number; re: number; im: number }): void {
+  out.re = 1 + fraction * (Math.cos(phase) - 1);
+  out.im = fraction * Math.sin(phase);
+  out.fixed = Math.sqrt(Math.max(1, 2 - out.re * out.re - out.im * out.im));
+}
+
 export const CLUTTER_FREQ = 25;
 export const CLUTTER_LINE_FREQ = 0.9;
 export const CLUTTER_RE_A_X = 3.1;
