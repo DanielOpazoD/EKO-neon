@@ -150,7 +150,7 @@ export function parietalSdf(dSac: number, colDist: number): number {
  *
  * The sac is tabulated once per case (anchors.ts) as its radius from the centre of the heart's bounding sphere along
  * PARIETAL_AZ_BINS azimuths (around z, from +x toward +y) by PARIETAL_POLAR_BINS polar angles (from +z, the apex, to −z,
- * poles included), and read bilinearly at the point before the swing. In the tamponade case the full-effusion sac is
+ * poles included), and reconstructed at the point before the swing. In the tamponade case the full-effusion sac is
  * star-shaped from that centre but for one direction that grazes a 0.2 mm crease; the table puts the parietal within
  * 0.6 mm of the analytic surface on the rays from the left ventricle, 1.0-1.3 mm outside it behind the left atrium (the
  * oblique sinus holds 0.4 cm instead of 0.3), and within 0.2-0.5 mm (median) and 4 mm (worst) around the great vessels,
@@ -405,7 +405,7 @@ export function buildParietalSac(
 
 /**
  * Signed distance (cm, negative inside) to the full-effusion sac at a point before the swing: the distance from the
- * centre less the bilinearly read radius of its direction, tilted by the slope of the table (first order, as the left
+ * centre less the interpolated radius of its direction, tilted by the slope of the table (first order, as the left
  * ventricle's polar profile, lvShape.ts). Mirrored by `parietalSacDistance` in glslHeartChambers.ts.
  */
 export function parietalSacDistance(sac: ParietalSac, x: number, y: number, z: number): number {
@@ -432,13 +432,30 @@ export function parietalSacDistance(sac: ParietalSac, x: number, y: number, z: n
     r11 = T[row1 + i1]!;
   const r0 = r00 + (r10 - r00) * u,
     r1 = r01 + (r11 - r01) * u;
-  const R = r0 + (r1 - r0) * v;
+  // Round outward ridges between polar rows. Filling inward folds would expand the
+  // sac into a neighbouring lung window. Keep those folds and the pole caps interpolatory.
+  const mid = v - 0.5;
+  let bend0 = 0, bend1 = 0;
+  if (mid < 0 && j0 > 0) {
+    const previous = row0 - PARIETAL_AZ_BINS;
+    bend0 = T[previous + i0]! - 2 * r00 + r01;
+    bend1 = T[previous + i1]! - 2 * r10 + r11;
+  } else if (mid >= 0 && j0 + 2 < PARIETAL_POLAR_BINS) {
+    const next = row1 + PARIETAL_AZ_BINS;
+    bend0 = r00 - 2 * r01 + T[next + i0]!;
+    bend1 = r10 - 2 * r11 + T[next + i1]!;
+  }
+  bend0 = Math.min(0, bend0);
+  bend1 = Math.min(0, bend1);
+  const weight = 0.5 * mid * mid;
+  const bend = bend0 + (bend1 - bend0) * u;
+  const R = r0 + (r1 - r0) * v + weight * bend;
   // the slope along the azimuth and the polar angle, per unit length of the surface
   const sa =
-    ((r10 - r00 + (r11 - r01 - r10 + r00) * v) * PARIETAL_AZ_BINS) /
+    ((r10 - r00 + (r11 - r01 - r10 + r00) * v + weight * (bend1 - bend0)) * PARIETAL_AZ_BINS) /
     (2 * Math.PI) /
     (R * Math.max(rho / Math.max(rad, 1e-6), 1e-3));
-  const sp = ((r1 - r0) * (PARIETAL_POLAR_BINS - 1)) / Math.PI / R;
+  const sp = ((r1 - r0 + mid * bend) * (PARIETAL_POLAR_BINS - 1)) / Math.PI / R;
   return (rad - R) / Math.sqrt(1 + Math.min(9, sa * sa + sp * sp));
 }
 

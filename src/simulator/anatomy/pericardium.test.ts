@@ -504,6 +504,39 @@ test('the sac is built once per case with an effusion, around the centre the sha
   assert.equal(heartAnchors(modelsOf('normal-excellent-window').heart).parietal, null);
 });
 
+test('effusion: the posterior sac has a continuous tangent behind the LV in PLAX', () => {
+  const sac = heartAnchors(modelsOf('pericardial-effusion-tamponade').heart).parietal!;
+  // Direction of the posterior reflection, before contact with the descending aorta.
+  const theta = (41.43 * 2 * Math.PI) / 48;
+  const phi = (15 * Math.PI) / 24;
+  function radius(angle: number): number {
+    const dx = Math.sin(angle) * Math.cos(theta), dy = Math.sin(angle) * Math.sin(theta), dz = Math.cos(angle);
+    let inner = 0, outer = 15;
+    for (let i = 0; i < 30; i++) {
+      const r = (outer + inner) / 2;
+      if (parietalSacDistance(sac, sac.cx + dx * r, sac.cy + dy * r, sac.cz + dz * r) < 0) inner = r;
+      else outer = r;
+    }
+    return (inner + outer) / 2;
+  }
+  const step = 0.002;
+  const centre = radius(phi);
+  const left = Math.atan2(centre - radius(phi - step), centre * step);
+  const right = Math.atan2(radius(phi + step) - centre, centre * step);
+  const turn = Math.abs((right - left) * 180 / Math.PI);
+  assert.ok(turn < 3, `polar row changes the local tangent by ${turn.toFixed(1)} degrees`);
+});
+
+test('effusion: rounding an outward ridge leaves the bottom of an inward pleural recess in place', () => {
+  const r = new Float64Array(PARIETAL_AZ_BINS * PARIETAL_POLAR_BINS).fill(6);
+  const row = Math.floor(PARIETAL_POLAR_BINS / 2);
+  r.fill(5.8, row * PARIETAL_AZ_BINS, (row + 1) * PARIETAL_AZ_BINS);
+  const sac = { cx: 0, cy: 0, cz: 0, r };
+  const phi = row * Math.PI / (PARIETAL_POLAR_BINS - 1);
+  const d = parietalSacDistance(sac, 5.8 * Math.sin(phi), 0, 5.8 * Math.cos(phi));
+  assert.ok(Math.abs(d) < 1e-10);
+});
+
 test('GLSL mirror: parietalSacDistance and parietalSdf evaluate as the TypeScript ones', () => {
   const sac = heartAnchors(modelsOf('pericardial-effusion-tamponade').heart).parietal!;
   const body = /float parietalSacDistance\(float x, float y, float z\) \{([\s\S]*?)\n\}/.exec(GLSL_HEART_CHAMBERS);

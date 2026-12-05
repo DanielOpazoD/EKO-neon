@@ -1,0 +1,226 @@
+[
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 9,
+    "etapa": 0,
+    "giroMaxGrados": 34.307
+  },
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 13,
+    "etapa": 0,
+    "giroMaxGrados": 34.307
+  },
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 43,
+    "etapa": 1,
+    "giroMaxGrados": 30.594
+  },
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 47,
+    "etapa": 1,
+    "giroMaxGrados": 30.594
+  },
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 76,
+    "etapa": 2,
+    "giroMaxGrados": 39.21
+  },
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 80,
+    "etapa": 2,
+    "giroMaxGrados": 39.21
+  },
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 101,
+    "etapa": 3,
+    "giroMaxGrados": 34.307
+  },
+  {
+    "version": "antes",
+    "anatomia": "analytic",
+    "cuadro": 105,
+    "etapa": 3,
+    "giroMaxGrados": 34.307
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 9,
+    "etapa": 0,
+    "giroMaxGrados": 38.158
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 13,
+    "etapa": 0,
+    "giroMaxGrados": 38.158
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 43,
+    "etapa": 1,
+    "giroMaxGrados": 30.648
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 47,
+    "etapa": 1,
+    "giroMaxGrados": 30.648
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 76,
+    "etapa": 2,
+    "giroMaxGrados": 34.945
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 80,
+    "etapa": 2,
+    "giroMaxGrados": 34.945
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 101,
+    "etapa": 3,
+    "giroMaxGrados": 38.158
+  },
+  {
+    "version": "antes",
+    "anatomia": "rodero",
+    "cuadro": 105,
+    "etapa": 3,
+    "giroMaxGrados": 38.158
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 9,
+    "etapa": 0,
+    "giroMaxGrados": 2.111
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 13,
+    "etapa": 0,
+    "giroMaxGrados": 2.111
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 43,
+    "etapa": 1,
+    "giroMaxGrados": 2.753
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 47,
+    "etapa": 1,
+    "giroMaxGrados": 2.753
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 76,
+    "etapa": 2,
+    "giroMaxGrados": 1.099
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 80,
+    "etapa": 2,
+    "giroMaxGrados": 1.099
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 101,
+    "etapa": 3,
+    "giroMaxGrados": 2.111
+  },
+  {
+    "version": "final",
+    "anatomia": "analytic",
+    "cuadro": 105,
+    "etapa": 3,
+    "giroMaxGrados": 2.111
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 9,
+    "etapa": 0,
+    "giroMaxGrados": 1.988
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 13,
+    "etapa": 0,
+    "giroMaxGrados": 1.988
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 43,
+    "etapa": 1,
+    "giroMaxGrados": 2.793
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 47,
+    "etapa": 1,
+    "giroMaxGrados": 2.793
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 76,
+    "etapa": 2,
+    "giroMaxGrados": 1.113
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 80,
+    "etapa": 2,
+    "giroMaxGrados": 1.113
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 101,
+    "etapa": 3,
+    "giroMaxGrados": 1.988
+  },
+  {
+    "version": "final",
+    "anatomia": "rodero",
+    "cuadro": 105,
+    "etapa": 3,
+    "giroMaxGrados": 1.988
+  }
+]
