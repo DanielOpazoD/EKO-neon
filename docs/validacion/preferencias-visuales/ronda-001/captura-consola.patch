@@ -1,0 +1,34 @@
+--- a/scripts/captureAtrialMorphology.mjs
++++ b/scripts/captureAtrialMorphology.mjs
+@@ -141,7 +141,7 @@
+               const rocked = Number(rockBias)
+                 ? pose.manipulateProbe(preset, { ...preset, rockDeg: preset.rockDeg + Number(rockBias) })
+                 : preset;
+-              const ctrl = replayControl ?? (Number(steering) ? pose.steerSectorInPlane(rocked, Number(steering)) : rocked);
++              let ctrl = replayControl ?? (Number(steering) ? pose.steerSectorInPlane(rocked, Number(steering)) : rocked);
+               if (consolePreset) {
+                 const [{ useSimStore }, { frameBus }, { buildInput }] = await Promise.all([
+                   import('/src/app/store.ts'), import('/src/app/frameBus.ts'), import('/src/app/useSimulation.ts'),
+@@ -152,10 +152,7 @@
+                 store.setPatient(patient);
+                 store.setSettings(input.settings);
+                 const request = frameBus.request;
+-                frameBus.request = async (req) => ({
+-                  kind: 'canonicalControl',
+-                  control: req.viewId === view ? ctrl : core.request(req).control,
+-                });
++                frameBus.request = async req => core.request(req);
+                 try {
+                   // A PLAX control also exercises the return from the papillary preset.
+                   if (view === 'plax') {
+@@ -164,7 +161,9 @@
+                   }
+                   await store.startPresetView(view);
+                   store.tickPresetAnimation(Infinity);
+-                  input.settings = buildInput(display).settings;
++                  const selected = buildInput(display);
++                  ctrl = replayControl ?? selected.probe;
++                  input.settings = selected.settings;
+                 } finally {
+                   frameBus.request = request;
+                 }

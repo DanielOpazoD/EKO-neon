@@ -1,0 +1,57 @@
+diff --git a/src/simulator/anatomy/volumeHeart.ts b/src/simulator/anatomy/volumeHeart.ts
+index c181291..46eb21e 100644
+--- a/src/simulator/anatomy/volumeHeart.ts
++++ b/src/simulator/anatomy/volumeHeart.ts
+@@ -1,3 +1,26 @@
++import wallDeltas from './atrialWallReview.json';
++
++function applyReviewWall(label: Uint8Array): void {
++  let count = 0, sum = 0;
++  for (let i=0; i<label.length; i++) {
++    if (label[i] === 33) { count++; sum += i; }
++  }
++  const packed = (wallDeltas as Record<string, string>)[count + '-' + sum];
++  if (!packed) throw new Error('El volumen auricular no corresponde a la ronda.');
++  const data = atob(packed);
++  let cursor = 0, index = -1;
++  while (cursor < data.length) {
++    let delta = 0, shift = 0, next;
++    do {
++      next = data.charCodeAt(cursor++);
++      delta += (next & 127) * 2 ** shift;
++      shift += 7;
++    } while (next & 128);
++    index += delta;
++    if (![0, 3, 33].includes(label[index]!)) throw new Error('Una superficie invade otro tejido.');
++    label[index] = data.charCodeAt(cursor++);
++  }
++}
+ /**
+  * A heart read from a label volume (decision 346), for the CPU tracer's `Scene.heartClassifier`: the mean heart of Rodero
+  * et al. 2021 voxelised by `tools/offline/anatomy2/rodero-voxelize.ts` (the data stay outside the repository), placed in the model's heart frame by the anatomical frame both share
+@@ -369,6 +392,7 @@ export function volumeHeart(
+   const pulmonaryAxis: V3 = pulmonaryPlane
+     ? [dot(pulmonaryPlane.axis, F.ex), dot(pulmonaryPlane.axis, F.ey), dot(pulmonaryPlane.axis, F.ez)]
+     : [0, 0, 1];
++  let calibratedLabels = label;
+   const ctSeptalWeight = new Uint8Array(label.length);
+   const { h, dEpi, dIf } = volumeFields(h0, label, () => {
+     fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
+@@ -377,6 +401,8 @@ export function volumeHeart(
+     fitCtAtrium(h0, label, k, target.la, 'la', septum);
+     markCtRightAppendage(h0, label);
+     fitCtAtrium(h0, label, k, target.ra, 'ra', septum);
++    calibratedLabels = label.slice();
++    applyReviewWall(label);
+     for (let v = 0; v < label.length; v++) {
+       if (label[v] !== 3) continue;
+       const nearSharedWall = Math.max(0, 1 - septum[v]! * h0.voxelMm / SEPTUM_MM);
+@@ -526,7 +552,7 @@ export function volumeHeart(
+     for (let kk = 0; kk < nz; kk++)
+       for (let j = 0; j < ny; j++)
+         for (let i = 0; i < nx; i++) {
+-          const l = label[at(i, j, kk)]!;
++          const l = calibratedLabels[at(i, j, kk)]!;
+           if (!want.has(l)) continue;
+           const m: V3 = [
+             h.origin[0] + (i + 0.5) * vox - M.o[0],

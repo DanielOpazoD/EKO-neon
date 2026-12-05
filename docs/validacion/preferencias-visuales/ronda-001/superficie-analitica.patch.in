@@ -1,0 +1,84 @@
+diff --git a/src/simulator/anatomy/classify.ts b/src/simulator/anatomy/classify.ts
+--- a/src/simulator/anatomy/classify.ts
++++ b/src/simulator/anatomy/classify.ts
+@@ -29,7 +29,33 @@ export const FAR_FROM_HEART_CM = 99;
+  * right ventricle with its outflow, and last the pericardial sac around everything. `gpu/glslHeart.ts`
+  * mirrors the same order; `e2e/gpu-equivalence.spec.ts` compares the two.
+  */
+-export function classifyHeart(
++function reviewShift(m: HeartModel, hp: HeartPose, px:number, py:number, pz:number) {
++  const a=anchorsCached(m), c=a.laCenter, r=a.laR;
++  const x=(px-hp.swingX-c.x)/r.x, y=(py-c.y)/r.y;
++  const depth=(hp.zAnn-pz)/(hp.zAnn-c.z+r.z);
++  if (depth<=0.10||depth>=1.16||x<=0.12||x>=2.9||Math.abs(y)>=1.90) return [0,0];
++  const ease=(lo:number,hi:number,v:number) => {const t=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return t*t*(3-2*t);};
++  const band=ease(.12,.93,x)*(1-ease(1.85,2.90,x))*(1-ease(.65,1.90,Math.abs(y)));
++  const weight=band*ease(.10,.32,depth)*(1-ease(.92,1.16,depth));
++  const f=(depth-@LEVEL@)/@HALF@;
++  return [@SIDE@*r.x*Math.exp(-f*f)*weight, @CROWN@*r.z*ease(.38,.85,depth)*weight];
++}
++export function classifyHeart(m:HeartModel,hp:HeartPose,x:number,y:number,z:number,out:TissueSample):boolean {
++  if (m.atrialVolumeReference || hp.zAnn-z < .12) return classifyNativeHeart(m,hp,x,y,z,out);
++  const [dx,dz]=reviewShift(m,hp,x,y,z);
++  if (!dx&&!dz) return classifyNativeHeart(m,hp,x,y,z,out);
++  const hit=classifyNativeHeart(m,hp,x-dx!,y,z-dz!,out);
++  if (hit) {
++    const nx=out.nx, ny=out.ny, nz=out.nz, h=.01;
++    const grad=(u:number,v:number,w:number) => {const a=reviewShift(m,hp,x+u,y+v,z+w),b=reviewShift(m,hp,x-u,y-v,z-w);return (nx*(a[0]!-b[0]!)+nz*(a[1]!-b[1]!))/(2*h);};
++    const gx=nx-grad(h,0,0), gy=ny-grad(0,h,0), gz=nz-grad(0,0,h);
++    const norm=Math.hypot(gx,gy,gz)||1;
++    out.nx=gx/norm;out.ny=gy/norm;out.nz=gz/norm;
++  }
++  return hit;
++}
++
++function classifyNativeHeart(
+   m: HeartModel,
+   hp: HeartPose,
+   x0: number,
+diff --git a/src/simulator/renderer/gpu/glslHeart.ts b/src/simulator/renderer/gpu/glslHeart.ts
+--- a/src/simulator/renderer/gpu/glslHeart.ts
++++ b/src/simulator/renderer/gpu/glslHeart.ts
+@@ -33,7 +33,20 @@ bool classifyInferiorCava(vec3 p, float dIvc, inout Sample s) {
+       if (dHv < 0.08) { setSample(s, T_VESSEL, -min(dHv, 0.08 - dHv), vec3(0.0, 0.0, 1.0), p, 0.0, S_HV); return true; }
+   return false;
+ }
+-bool classifyHeart(vec3 p0, out Sample s) {
++vec3 atrialReviewReference(vec3 q) {
++    float rx=LA_RX, ry=LA_RY, rz=LA_RZ;
++    float x=(q.x - SWING_X - LA_CX)/rx;
++    float y=(q.y - LA_CY)/ry;
++    float depth=(ZANN-q.z)/(ZANN-LA_CZ+rz);
++    if (depth <= 0.10 || depth >= 1.16 || x <= 0.12 || x >= 2.9 || abs(y) >= 1.90) return q;
++    float band=smoothstep(0.12,0.93,x)*(1.0-smoothstep(1.85,2.90,x))*(1.0-smoothstep(0.65,1.90,abs(y)));
++    float longWeight=smoothstep(0.10,0.32,depth)*(1.0-smoothstep(0.92,1.16,depth));
++    float f=(depth-@LEVEL@)/@HALF@;
++    float bow=exp(-f*f);
++    float cap=smoothstep(0.38,0.85,depth);
++    return q-vec3(@SIDE@*rx*bow,0.0,@CROWN@*rz*cap)*band*longWeight;
++}
++bool classifyNativeHeart(vec3 p0, out Sample s) {
+   s.segment = 0; s.membraneCm = 0.0;
+   s.sdf = FAR_FROM_HEART_CM;
+ #ifndef VOLUME_HEART
+@@ -743,4 +756,20 @@ bool classifyHeart(vec3 p0, out Sample s) {
+ #endif
+   return false;
+ }
++bool classifyHeart(vec3 p, out Sample s) {
++#ifdef VOLUME_HEART
++  return classifyNativeHeart(p,s);
++#else
++  vec3 ref=atrialReviewReference(p);
++  bool hit=classifyNativeHeart(ref,s);
++  if (hit && any(notEqual(ref,p))) {
++    vec3 n=s.n;
++    const float h=0.01;
++    s.n=normalize(vec3(dot(n,atrialReviewReference(p+vec3(h,0,0))-atrialReviewReference(p-vec3(h,0,0))),
++                        dot(n,atrialReviewReference(p+vec3(0,h,0))-atrialReviewReference(p-vec3(0,h,0))),
++                        dot(n,atrialReviewReference(p+vec3(0,0,h))-atrialReviewReference(p-vec3(0,0,h)))) + vec3(0.0,0.0,1e-10));
++  }
++  return hit;
++#endif
++}
+ `;
