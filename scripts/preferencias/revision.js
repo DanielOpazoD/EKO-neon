@@ -6,6 +6,30 @@ const position = byId('plano');
 const slider = byId('posicion');
 const alertBox = byId('aviso');
 let round, track, mode = 'detalle', column = 'todas', sourceVersion = 0, animation = 0;
+const ink = createMarkTools({
+  video: cine,
+  caseName(key) { return round?.tracks.find(t => t.caso === key)?.nombre || key; },
+  frame(n = activeFrame()) {
+    if (!track || cine.seeking || cine.readyState < 2) return null;
+    return {caso: track.caso, modelo: track.modelo, etapa: position.selectedIndex,
+      vista: mode, cuadro: n + 1, cuadroFuente: stage().ids?.[n] ?? null,
+      columna: mode === 'original' ? 'original' : column, nombre: track.nombre};
+  },
+  pause() { cine.pause(); if (track && cine.readyState >= 2 && !cine.seeking) seekFrame(activeFrame()); },
+  navigate(mark) {
+    const target = round.tracks.find(t => t.caso === mark.caso && t.modelo === mark.modelo);
+    if (!target) return;
+    selector.value = target.caso;
+    placeOptions(model, round.tracks.filter(t => t.caso === target.caso).map(t =>
+      [t.modelo, t.modelo === 'analytic' ? 'Analítica' : 'Rodero']), target.modelo);
+    position.selectedIndex = mark.etapa;
+    mode = mark.vista;
+    column = mode === 'original' ? 'todas' : mark.variante;
+    byId('pantalla').dataset.col = column;
+    document.querySelectorAll('button[data-col]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.col === column)));
+    loadTrack((mark.cuadro - 1) / Math.max(1, target.etapas[mark.etapa].frames - 1), false);
+  }
+});
 
 function placeOptions(select, pairs, value) {
   select.replaceChildren(...pairs.map(([key, name]) => new Option(name, key)));
@@ -46,16 +70,21 @@ function activeFrame() {
   if (!track || cine.readyState < 1) return 0;
   return Math.max(0, Math.min(stage().frames-1, Math.floor((cine.currentTime - stage().start)*round.fps + .0001)));
 }
-function paintFrame() {
-  const n = activeFrame();
+function showFrameNumber(n) {
   slider.value = n;
   byId('tiempo').textContent = (n+1)+' / '+stage().frames;
+  const id = stage().ids?.[n];
+  byId('cuadro-registro').textContent = id == null ? '' : ' · Registro '+id;
+}
+function paintFrame() {
+  if (!track) return;
+  showFrameNumber(activeFrame());
+  if (cine.paused || !('requestVideoFrameCallback' in cine)) ink.paint();
 }
 function seekFrame(n) {
   n = Math.max(0, Math.min(stage().frames-1, n));
   if (cine.readyState >= 1) cine.currentTime = stage().start + (n + .04)/round.fps;
-  slider.value = n;
-  byId('tiempo').textContent = (n+1)+' / '+stage().frames;
+  showFrameNumber(n);
 }
 function loop() {
   if (!cine.paused && !cine.seeking && cine.currentTime >= stage().start + stage().frames/round.fps - .012) seekFrame(0);
@@ -63,9 +92,11 @@ function loop() {
   if (!cine.paused) animation = requestAnimationFrame(loop);
 }
 async function play() {
+  ink.endDrawing();
   try { await cine.play(); } catch { alertBox.textContent = 'Usa Reproducir para iniciar el cine.'; }
 }
 cine.addEventListener('play', () => {
+  ink.endDrawing();
   byId('play').textContent = 'Pausar';
   cancelAnimationFrame(animation);
   animation=requestAnimationFrame(loop);
@@ -76,6 +107,18 @@ cine.addEventListener('pause', () => {
 });
 cine.addEventListener('ended', () => { seekFrame(0); play(); });
 cine.addEventListener('seeked', paintFrame);
+cine.addEventListener('loadeddata', () => ink.paint(true));
+cine.addEventListener('seeking', () => ink.paint(true));
+if ('requestVideoFrameCallback' in cine) {
+  const rendered = (_, {mediaTime}) => {
+    if (track && !cine.paused) {
+      const frame = Math.floor((mediaTime - stage().start) * round.fps + .001);
+      ink.paint(false, frame);
+    }
+    cine.requestVideoFrameCallback(rendered);
+  };
+  cine.requestVideoFrameCallback(rendered);
+}
 cine.addEventListener('error', () => { alertBox.textContent = 'No se pudo abrir este cine.'; });
 byId('play').addEventListener('click', () => cine.paused ? play() : cine.pause());
 byId('atras').addEventListener('click', () => { cine.pause(); seekFrame(activeFrame()-1); });
@@ -87,6 +130,7 @@ function loadTrack(phase = 0, resume = !cine.paused) {
   track = round.tracks.find(t => t.caso === selector.value && t.modelo === model.value);
   slider.max = stage().frames-1;
   cine.pause();
+  ink.resetFrame();
   if (!track[mode]) mode = 'detalle';
   document.querySelectorAll('[data-mode]').forEach(b => {
     b.hidden = !track[b.dataset.mode];
@@ -94,7 +138,7 @@ function loadTrack(phase = 0, resume = !cine.paused) {
   });
   byId('pantalla').classList.toggle('individual', mode !== 'original' && column !== 'todas');
   byId('pantalla').classList.toggle('original', mode === 'original');
-  document.querySelectorAll('[data-col]').forEach(b => b.disabled = mode === 'original');
+  document.querySelectorAll('button[data-col]').forEach(b => b.disabled = mode === 'original');
   const file = track[mode];
   cine.onloadedmetadata = () => {
     if (sourceVersion !== version) return;
@@ -126,6 +170,7 @@ document.querySelectorAll('button[data-col]').forEach(b=>b.addEventListener('cli
   screen.dataset.col=column;
   cine.setAttribute('aria-label',column==='todas'?'Opciones A, B y C del mismo latido':'Opción '+column+' del mismo latido');
   document.querySelectorAll('button[data-col]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  ink.paint(true);
 }));
 
 byId('votacion').addEventListener('submit', async event => {
@@ -160,5 +205,6 @@ async function start() {
   placeOptions(model,data.tracks.filter(t=>t.caso===selector.value).map(t=>[t.modelo,t.modelo==='analytic'?'Analítica':'Rodero']),data.inicio.modelo);
   position.selectedIndex=data.inicio.etapa;
   loadTrack(data.inicio.fraccion ?? 0,false);
+  await ink.openRound(data.id);
 }
 start().catch(e=>{alertBox.textContent=e.message;});

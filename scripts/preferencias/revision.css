@@ -112,19 +112,27 @@ video {
   width: 100%;
   height: auto;
 }
+#fotograma { position: relative; width: 100%; }
+#foto { display: block; width: 100%; height: auto; }
+#tinta { width: 100%; height: 100%; position: absolute; inset: 0; pointer-events: none; }
+#pantalla.dibujando #tinta {
+  pointer-events: auto; touch-action: none; cursor: crosshair;
+  -webkit-user-select: none; user-select: none;
+}
 #pantalla.individual {
   display: block;
+  justify-items: start;
   width: min(100%,440px);
   margin: auto;
 }
-#pantalla.individual video {
+#pantalla.individual #fotograma {
   width: 300%;
   max-width: none;
 }
-#pantalla[data-col=B] video {
+#pantalla.individual:not(.con-foto)[data-col=B] #fotograma {
   transform: translateX(-33.3333333%);
 }
-#pantalla[data-col=C] video {
+#pantalla.individual:not(.con-foto)[data-col=C] #fotograma {
   transform: translateX(-66.6666667%);
 }
 .transport {
@@ -238,7 +246,35 @@ a {
     align-items: start;
   }
 }
-#pantalla.original video {
+#pantalla.original #fotograma {
   max-width: min(100%,480px);
   transform: none;
+}
+#pantalla.con-foto { display: grid; justify-items: center; width: 100%; }
+#pantalla.con-foto #fotograma { width: min(100%,650px); max-width: none; transform: none; }
+main.viendo-foto #votacion { display: none; }
+[hidden] { display: none !important; }
+#barra-marcas, #herramientas, .tintas, .acciones-marca, #nota-marca, .estado-marca {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .55rem;
+}
+#barra-marcas { margin: .45rem 0; }
+#lista-marcas { min-width: 0; max-width: 100%; color: #bdcdd0; font-size: .85rem; }
+#mis-marcas { max-width: min(100%,23rem); }
+#herramientas { justify-content: space-between; margin: .4rem 0 .65rem; }
+#herramientas button, #anotar, #al-cine { font-size: .86rem; }
+[data-tinta]::before {
+  content: ''; display: inline-block; width: .68rem; height: .68rem;
+  border: 1px solid #263339; border-radius: 50%; vertical-align: baseline; margin-right: .35rem;
+}
+[data-tinta=rojo]::before { background: #ff655e; }
+[data-tinta=azul]::before { background: #4da5ff; }
+[data-tinta=verde]::before { background: #52df98; }
+[data-tinta=amarillo]::before { background: #ffce4a; }
+#nota-marca { padding-top: .5rem; }
+#nota-marca label, .estado-marca { font-size: .85rem; color: #bfcdd0; }
+.cuadros { font-size: .85rem; color: #bdcdd0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#comentario-marca { flex: 1; min-width: 12rem; border: 1px solid #52646a; border-radius: 6px; color: inherit; background: #1b252a; font: inherit; padding: .36rem .55rem; }
+.estado-marca:has(output:not(:empty)) { margin: .3rem 0; }
+@media (pointer: coarse) {
+  #herramientas button, #barra-marcas button, #mis-marcas, #comentario-marca { min-height: 44px; }
 }

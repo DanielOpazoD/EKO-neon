@@ -21,6 +21,12 @@ CREATE TABLE IF NOT EXISTS votes(
  round_id TEXT PRIMARY KEY REFERENCES rounds(id), choice TEXT NOT NULL
  CHECK(choice IN ('A','B','C','empate','ninguna')),
  reason TEXT NOT NULL, context TEXT NOT NULL, recorded TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS still_images(
+ round_id TEXT NOT NULL REFERENCES rounds(id), uid TEXT NOT NULL, name TEXT NOT NULL,
+ png BLOB NOT NULL, PRIMARY KEY(round_id,uid));
+CREATE TABLE IF NOT EXISTS marks(
+ round_id TEXT NOT NULL REFERENCES rounds(id), uid TEXT NOT NULL, drawing TEXT NOT NULL,
+ comment TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, PRIMARY KEY(round_id,uid));
 CREATE TRIGGER IF NOT EXISTS keep_round BEFORE UPDATE ON rounds BEGIN SELECT RAISE(ABORT,'ronda sellada'); END;
 CREATE TRIGGER IF NOT EXISTS keep_round_delete BEFORE DELETE ON rounds BEGIN SELECT RAISE(ABORT,'ronda sellada'); END;
 CREATE TRIGGER IF NOT EXISTS keep_vote BEFORE UPDATE ON votes BEGIN SELECT RAISE(ABORT,'primo voto registrado'); END;
