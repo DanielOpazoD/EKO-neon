@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+/.eko-preferencias/
+/scripts/preferencias/__pycache__/
