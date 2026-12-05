@@ -129,7 +129,13 @@ function createMarkTools({video, frame, pause, navigate, caseName}) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
     const here = listFor(c);
-    if (c && selected) choose.value = here.some(m => m.uid === selected) ? selected : '';
+    const previous = marks.find(m => m.uid === selected);
+    const onSelected = previous && here.some(m => m.uid === selected);
+    if (c && selected) choose.value = onSelected ? selected : '';
+    const back = $('volver-marca');
+    back.hidden = !previous || onSelected || !c || !visible || !video.paused || Boolean(image);
+    if (!back.hidden) back.textContent = previous.vista === 'imagen' ? 'Volver a la imagen marcada' :
+      'Volver al trazo · '+previous.variante+' · '+(previous.cuadroFuente != null ? 'Registro '+previous.cuadroFuente : 'Cuadro '+previous.cuadro);
     if (draft && (!c || signature(c) !== signature(draft.mark))) draft = null;
     if (c && visible && w && h) {
       for (const m of here) renderStroke(ctx, m, w, h, panelCount(c));
@@ -303,6 +309,7 @@ function createMarkTools({video, frame, pause, navigate, caseName}) {
     } catch (err) { status.textContent = err.message; }
   }
   choose.addEventListener('change', () => visit(choose.value));
+  $('volver-marca').addEventListener('click', () => visit(selected));
 
   $('descargar-cuadro').addEventListener('click', () => {
     const c = context();

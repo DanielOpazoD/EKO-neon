@@ -70,18 +70,21 @@ function activeFrame() {
   if (!track || cine.readyState < 1) return 0;
   return Math.max(0, Math.min(stage().frames-1, Math.floor((cine.currentTime - stage().start)*round.fps + .0001)));
 }
-function paintFrame() {
-  if (!track) return;
-  const n = activeFrame();
+function showFrameNumber(n) {
   slider.value = n;
   byId('tiempo').textContent = (n+1)+' / '+stage().frames;
+  const id = stage().ids?.[n];
+  byId('cuadro-registro').textContent = id == null ? '' : ' · Registro '+id;
+}
+function paintFrame() {
+  if (!track) return;
+  showFrameNumber(activeFrame());
   if (cine.paused || !('requestVideoFrameCallback' in cine)) ink.paint();
 }
 function seekFrame(n) {
   n = Math.max(0, Math.min(stage().frames-1, n));
   if (cine.readyState >= 1) cine.currentTime = stage().start + (n + .04)/round.fps;
-  slider.value = n;
-  byId('tiempo').textContent = (n+1)+' / '+stage().frames;
+  showFrameNumber(n);
 }
 function loop() {
   if (!cine.paused && !cine.seeking && cine.currentTime >= stage().start + stage().frames/round.fps - .012) seekFrame(0);

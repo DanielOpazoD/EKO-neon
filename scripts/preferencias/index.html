@@ -30,8 +30,8 @@
 </div>
 <div id="pantalla"><div id="fotograma"><video id="cine" muted playsinline preload="auto" aria-label="Opciones A, B y C del mismo latido ecográfico"></video><img id="foto" alt="Captura abierta para revisión" hidden><canvas id="tinta" aria-label="Superficie para dibujar sobre el cuadro"></canvas></div></div>
 <div id="nota-marca" hidden><label for="comentario-marca">Comentario del trazo</label><input id="comentario-marca" type="text" maxlength="1200" placeholder="Opcional"></div>
-<div class="estado-marca"><output id="estado-marcas" role="status"></output><button id="reintentar-marca" type="button" hidden>Reintentar</button></div>
-<div class="transport"><button type="button" id="play">Reproducir</button><button type="button" id="atras" aria-label="Cuadro anterior">−1 cuadro</button><button type="button" id="adelante" aria-label="Cuadro siguiente">+1 cuadro</button><input type="range" id="posicion" min="0" max="1" value="0" aria-label="Cuadro del latido"><output id="tiempo" for="posicion"></output></div>
+<div class="estado-marca"><output id="estado-marcas" role="status"></output><button id="reintentar-marca" type="button" hidden>Reintentar</button><button id="volver-marca" type="button" hidden>Volver al trazo</button></div>
+<div class="transport"><button type="button" id="play">Reproducir</button><button type="button" id="atras" aria-label="Cuadro anterior">−1 cuadro</button><button type="button" id="adelante" aria-label="Cuadro siguiente">+1 cuadro</button><input type="range" id="posicion" min="0" max="1" value="0" aria-label="Cuadro del latido"><span class="cuadros">Latido <output id="tiempo" for="posicion"></output><span id="cuadro-registro"></span></span></div>
 </section>
 <form id="votacion"><fieldset><legend>¿Qué representación prefieres?</legend><div class="choices">
 <input type="radio" id="a" name="eleccion" value="A" required><label for="a">A</label>

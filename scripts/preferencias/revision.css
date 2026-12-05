@@ -272,6 +272,7 @@ main.viendo-foto #votacion { display: none; }
 [data-tinta=amarillo]::before { background: #ffce4a; }
 #nota-marca { padding-top: .5rem; }
 #nota-marca label, .estado-marca { font-size: .85rem; color: #bfcdd0; }
+.cuadros { font-size: .85rem; color: #bdcdd0; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #comentario-marca { flex: 1; min-width: 12rem; border: 1px solid #52646a; border-radius: 6px; color: inherit; background: #1b252a; font: inherit; padding: .36rem .55rem; }
 .estado-marca:has(output:not(:empty)) { margin: .3rem 0; }
 @media (pointer: coarse) {
