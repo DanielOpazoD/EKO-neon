@@ -11,6 +11,7 @@ import re
 import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
+from marcas import MAX_PNG, change_mark, image_data, list_marks, store_image
 from registro import (
     CHOICES,
     FILE,
@@ -39,7 +40,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; object-src 'none'; frame-ancestors 'none'",
+            "default-src 'self'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'",
         )
         for key, value in (headers or {}).items():
             self.send_header(key, value)
@@ -63,6 +64,7 @@ class Handler(BaseHTTPRequestHandler):
         files = {
             "/": ("index.html", "text/html; charset=utf-8"),
             "/revision.js": ("revision.js", "text/javascript; charset=utf-8"),
+            "/marcas.js": ("marcas.js", "text/javascript; charset=utf-8"),
             "/revision.css": ("revision.css", "text/css; charset=utf-8"),
         }
         try:
@@ -71,6 +73,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, (HERE / name).read_bytes(), mime)
                 return
             with closing(connect(self.server.home)) as db:
+                if request.path in ("/api/marcas", "/api/imagen"):
+                    query = parse_qs(request.query)
+                    rid = query.get("id", [None])[0]
+                    if request.path == "/api/marcas":
+                        self.send(200, list_marks(db, rid))
+                    else:
+                        self.send(200, image_data(db, rid, query.get("uid", [None])[0]), "image/png")
+                    return
                 if request.path == "/api/ronda":
                     self.send(
                         200, view(db, parse_qs(request.query).get("id", [None])[0])
@@ -154,19 +164,27 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid_host():
             return
-        if self.path != "/api/eleccion":
+        request = urlsplit(self.path)
+        if request.path not in ("/api/eleccion", "/api/marcas", "/api/imagen"):
             self.send(404, {"error": "Acción desconocida"})
             return
         if (
             self.headers.get("Origin") != "http://" + self.server.authority
-            or self.headers.get_content_type() != "application/json"
+            or self.headers.get_content_type() != ("image/png" if request.path == "/api/imagen" else "application/json")
         ):
-            self.send(403, {"error": "La elección se guarda desde la revisión local"})
+            self.send(403, {"error": "Guarda los cambios desde el visor local"})
             return
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 < size <= 8192:
+            limit = {"/api/imagen": MAX_PNG, "/api/marcas": 131072, "/api/eleccion": 8192}[request.path]
+            if not 0 < size <= limit:
                 raise ValueError("Formulario de tamaño inválido")
+            if request.path == "/api/imagen":
+                query = parse_qs(request.query)
+                with closing(connect(self.server.home)) as db:
+                    result = store_image(db, query.get("id", [None])[0], query.get("nombre", [None])[0], self.rfile.read(size))
+                self.send(200, result)
+                return
             data = json.loads(self.rfile.read(size))
             if not isinstance(data, dict) or not isinstance(data.get("id"), str):
                 raise ValueError("Formulario incompleto")
@@ -174,6 +192,9 @@ class Handler(BaseHTTPRequestHandler):
             if ctx is not None and not isinstance(ctx, dict):
                 raise ValueError("Contexto inválido")
             with closing(connect(self.server.home)) as db:
+                if request.path == "/api/marcas":
+                    self.send(200, change_mark(db, data["id"], data))
+                    return
                 vote(db, data["id"], data.get("eleccion"), data.get("motivo", ""), ctx)
                 export_memory(db, self.server.home)
                 self.send(200, view(db, data["id"]))
@@ -183,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send(400, {"error": str(err)})
         except sqlite3.OperationalError:
             self.send(
-                503, {"error": "Registro ocupado. Puedes reintentar la misma elección."}
+                503, {"error": "Registro ocupado. Vuelve a intentar guardar."}
             )
 
 
@@ -201,9 +222,14 @@ def main():
     choose.add_argument("eleccion", choices=CHOICES)
     choose.add_argument("--motivo", default="")
     sub.add_parser("memoria")
+    marks = sub.add_parser("marcas", help="Lee los trazos y comentarios de una ronda")
+    marks.add_argument("ronda")
     args = parser.parse_args()
     home = args.datos.resolve()
     with closing(connect(home)) as db:
+        if args.accion == "marcas":
+            print(json.dumps(list_marks(db, args.ronda), ensure_ascii=False, indent=2))
+            return
         if args.accion == "sellar":
             print(
                 register(
