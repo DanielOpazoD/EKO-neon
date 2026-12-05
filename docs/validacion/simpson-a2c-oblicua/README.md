@@ -1,0 +1,11 @@
+# Simpson y la salida aórtica en A2C
+
+En el sano analítico a +4°, el cuadro 56 parece incluir una tercera estructura en la base del VI. El mapa del mismo corte muestra el TSVI conectado a la raíz. Antes, la consola aceptaba los cuadros 56 y 62 y daba 111,1 y 41,9 mL. Ahora pide centrar la sonda. Al volver, mide 115,2 y 45,4 mL en los cuadros 138 y 144. [Cine del sano](a2c-sano.mp4) · [Cuadro 56](cuadro-56.jpg)
+
+La decisión utiliza la sección de salida visible en el sector polar del latido adquirido. Para descartar unos pocos ecos tangenciales se exige un área de TSVI de 0,20 cm² y de raíz de 0,40 cm² dentro de un mismo componente conectado. El TSVI debe tocar la sangre del VI. Una cúspide cerrada puede separar las dos luces. Son umbrales de visibilidad del simulador. La distinción anatómica entre A2C y el eje largo apical se ilustra en las tablas 2.21 y 2.23 del protocolo de la ASE. [Protocolo de adquisición de la ASE](https://www.asecho.org/wp-content/uploads/2025/07/Guidelines-for-Performing-a-Comprehensive-Transthoracic-Echocardiographic-Examination-in-Adults.pdf#page=23)
+
+Se adquirieron 6.032 pares de cuadros reales WebGL2 en los diez casos, con las anatomías analítica y Rodero, en A2C y A4C. La sonda recorrió el centro, +4°, −4° y el regreso. El modo B y el mapa de cada cuadro coincidieron antes y después. La referencia se midió de forma independiente en el mapa cartesiano. La comparación incluyó el botón en modo examen, el informe biplano con una A4C central fija y clics reproducibles en el trazado manual de TD y TS. [Resultados por posición](simpson.csv)
+
+Los diez analíticos a +4° quedan bloqueados por salida aórtica. Antes se aceptaban nueve y la estenosis mitral ya se rechazaba por contorno. Los diez Rodero a +4° siguen siendo medibles. Los veinte estudios vuelven a medir al centrar con cuadros nuevos. A −4°, el prolapso Rodero conserva su rechazo previo por contorno incompleto.
+
+Fable 5.2 xhigh leyó ocho latidos anónimos como series de cuadros nativos. Rechazó el sano y el taponamiento analíticos a +4°, y calificó de dudoso el VI dilatado a +4°. Aceptó los tres controles centrales de la muestra. En el sano Rodero a −4° rechazó la visualización de la base y la aurícula, pese a que la consola acepta el VI. Este último reparo queda fuera del criterio de salida aórtica.

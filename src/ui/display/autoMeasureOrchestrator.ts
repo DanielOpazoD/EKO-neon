@@ -1725,7 +1725,7 @@ export async function runGuidedAutoMeasure(
           : { ok: false, message: res.message };
       }
       if (actionId === 'lv-a4c' || actionId === 'lv-a2c') {
-        const res = await deps.runAutoChamberVolume('lv', current);
+        const res = await deps.runAutoChamberVolume('lv', current, actionId === 'lv-a2c' ? 'a2c' : undefined);
         return res.ok
           ? { ok: true, message: `VI trazado (FEVI ${res.efPct.toFixed(0)} %).` }
           : { ok: false, message: examChamberWarning(res.reason, res.message) };

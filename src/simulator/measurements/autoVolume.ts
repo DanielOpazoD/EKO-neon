@@ -14,6 +14,7 @@ import {
 } from '@/simulator/renderer/scanConvert';
 import type { AcquisitionSettings, PolarFrameSpec } from '@/simulator/renderer/types';
 import { cutBySectorDepth, discProfileFromContour, volumeFromProfileMl } from './simpson';
+import { OBLIQUE_A2C, showsAorticOutflow } from './simpsonPlane';
 
 export type ChamberId = 'lv' | 'rv';
 export type ChamberView = 'a4c' | 'a2c' | 'rv-focused';
@@ -119,6 +120,7 @@ export type AutoChamberFailureReason =
   | 'incomplete-cycle'
   | 'chamber-not-visible'
   | 'invalid-contour'
+  | typeof OBLIQUE_A2C.reason
   | FramingReason;
 
 export interface AutoChamberVolumeFailure {
@@ -660,11 +662,24 @@ export function computeAutoChamberVolume(
   };
   // A well-sampled beat after the probe has stopped takes precedence over a
   // better-timed ED acquired during the last degree of the approach.
-  let matcher = chamberCineRun(cine, displayed, chamber === 'rv' || !!expectedView);
+  const measuringA2c = chamber === 'lv' && (expectedView ?? displayed.analysis?.bestViewId) === 'a2c';
+  let matcher = chamberCineRun(cine, displayed, chamber === 'rv' || !!expectedView || measuringA2c);
   let pair = phasePair(matcher);
   if (!pair && chamber === 'rv' && !expectedView) {
     matcher = chamberCineRun(cine, displayed);
     pair = phasePair(matcher);
+  }
+  if (measuringA2c) {
+    if (showsAorticOutflow(displayed.structure, displayed.spec)) return { ok: false, chamber, ...OBLIQUE_A2C };
+    // The outlet can open into the slice in mid-ejection even if both contour frames look like two chambers.
+    if (pair) {
+      for (let offset = 1 - cine.length; offset <= 0; offset++) {
+        const f = cine.select(offset)!;
+        if (f !== displayed && f.beatIndex === pair.ed.frame.beatIndex && matcher(f) && showsAorticOutflow(f.structure, f.spec)) {
+          return { ok: false, chamber, ...OBLIQUE_A2C };
+        }
+      }
+    }
   }
   if (!pair) {
     return {

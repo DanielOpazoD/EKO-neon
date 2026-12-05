@@ -6,6 +6,7 @@ import type { SimOutput } from '@/simulator/core/protocol';
 import { polygonAreaCm2 } from '@/simulator/measurements/autoVolume';
 import { reprojectGeometry } from '@/simulator/measurements/geometry';
 import { discProfileFromContour, volumeFromProfileMl } from '@/simulator/measurements/simpson';
+import { OBLIQUE_A2C, showsAorticOutflow } from '@/simulator/measurements/simpsonPlane';
 import type { Measurement } from '@/simulator/measurements/types';
 import { summarizeEnvelope } from '@/simulator/measurements/vti';
 import { MODALITIES } from '@/simulator/renderer/modality';
@@ -61,6 +62,20 @@ export interface PendingMeasurement {
   points: { x: number; y: number }[];
   captureSector?: SectorMapping;
   context?: string;
+}
+
+function rejectObliqueSimpson(hud: SimOutput, pend: PendingMeasurement, redraw: () => void): boolean {
+  const st = useSimStore.getState();
+  const id = st.activeMeasurementId;
+  if (id && id !== 'lv-edv-simpson' && id !== 'lv-esv-simpson') return false;
+  if (hud.view?.bestViewId === 'a2c' && showsAorticOutflow(hud.structure, hud.polar)) {
+    pend.points = [];
+    st.setError(OBLIQUE_A2C.message);
+    redraw();
+    return true;
+  }
+  if (st.error === OBLIQUE_A2C.message) st.setError(null);
+  return false;
 }
 
 /** Handles clicks on the ultrasound canvas when any measurement tool is armed. */
@@ -258,6 +273,7 @@ export function handleMeasurementToolClick(
   }
   if (st.activeTool === 'simpson') {
     if (p.y >= m.height) return;
+    if (!pend.points.length && rejectObliqueSimpson(hud, pend, redrawOverlay)) return;
     if (detail >= 2 && pend.points.length >= 5) {
       finalizePendingMeasurement(hud, pend, redrawOverlay);
       return;
@@ -419,6 +435,7 @@ export function finalizePendingMeasurement(
   };
 
   if (st.activeTool === 'simpson' && pend.points.length >= 5) {
+    if (rejectObliqueSimpson(hud, pend, redrawOverlay)) return false;
     const pts = reprojectGeometry([...pend.points], pend.captureSector, m);
     if (spec?.id === 'ra-area') {
       const area = polygonAreaCm2(pts, m.pxPerCm);

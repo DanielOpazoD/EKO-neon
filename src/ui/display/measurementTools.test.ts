@@ -15,6 +15,7 @@ import {
   computeDecelerationTime,
   computeLinearCm,
   computeMModeExcursionCm,
+  finalizePendingMeasurement,
   handleMeasurementToolClick,
   pressureHalfTimeFromDtMs,
   resampleManualVti,
@@ -33,6 +34,35 @@ describe('measurement tools on the live image', () => {
       sector: { height: 200 },
       strip: { kind: 'spectral', y: 210, height: 150 },
     }) as unknown as SimOutput;
+
+  it('blocks manual LV Simpson on the frozen oblique A2C and allows points again on recentering', () => {
+    const previous = useSimStore.getState();
+    try {
+      previous.loadCase('normal-excellent-window');
+      useSimStore.getState().setActiveMeasurement('lv-edv-simpson');
+      const polar = { lines: 32, samples: 64, sectorRad: 1.4, depthCm: 16 };
+      const structure = new Uint8Array(polar.lines * polar.samples);
+      for (let line = 12; line < 16; line++) {
+        const start = line * polar.samples;
+        structure.fill(Structure.LvCavity, start + 20, start + 28);
+        structure.fill(Structure.Lvot, start + 28, start + 34);
+        structure.fill(Structure.AorticRoot, start + 34, start + 42);
+      }
+      const hud = { ...pwFrame(true), view: { bestViewId: 'a2c' }, polar, structure } as SimOutput;
+      const point = { x: 50, y: 70 };
+      const pending = { points: [] as typeof point[] };
+      handleMeasurementToolClick(point, 1, hud, pending, () => {});
+      assert.equal(pending.points.length, 0);
+      assert.match(useSimStore.getState().error ?? '', /TSVI.*raíz aórtica/);
+      pending.points = Array(5).fill(point);
+      assert.equal(finalizePendingMeasurement(hud, pending, () => {}), false);
+      assert.equal(useSimStore.getState().measurements.length, 0);
+      structure.fill(Structure.LvCavity);
+      handleMeasurementToolClick(point, 1, hud, pending, () => {});
+      assert.equal(pending.points.length, 1);
+      assert.equal(useSimStore.getState().error, null);
+    } finally { useSimStore.setState(previous, true); }
+  });
 
   it('acts where its tool measures: the sector for calipers, its own strip for the others', () => {
     const hud = pwFrame(false);
