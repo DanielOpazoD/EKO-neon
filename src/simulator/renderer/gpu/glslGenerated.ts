@@ -455,7 +455,11 @@ float chestWallDiffuseHaze(float rCm, float chestWallCm, float harm) {
   float wall = max(0.1, chestWallCm);
   float delay = max(0.0, rCm - wall);
   float loss = harm > 0.5 ? 0.72 : 0.36;
-  return CLUTTER_HAZE * (1.0 - loss * delay / (wall + delay));
+  float envelope = 1.0 - loss * delay / (wall + delay);
+  if (harm <= 0.5) return CLUTTER_HAZE * envelope;
+  float knee = 0.05;
+  float excess = max(0.0, envelope - (CLUTTER_THI_NEAR_SCALE - knee));
+  return CLUTTER_HAZE * (envelope - excess * excess / (knee + excess));
 }
 
 // src/simulator/renderer/acoustic/acoustics.ts: chestWallNearEnvelope

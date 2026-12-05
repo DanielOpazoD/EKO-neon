@@ -426,14 +426,18 @@ export function chestWallNearEnvelope(rCm: number, chestWallCm: number, harm: nu
  * end-diastolic cavity contrast of CAMUS Good (49 against 33-47).
  */
 export const CLUTTER_HAZE = 0.07;
-/** Diffuse chest-wall echoes delayed beyond the wall have progressively less coherent
- * energy within the receive band. Scale the delay by the thickness of this patient's
- * wall. The remaining diffuse fraction is larger at the fundamental frequency. */
+/** Short paths in the chest wall have little harmonic energy. Limit those
+ * returns at their source. Delayed echoes already below the knee retain their
+ * calibrated amplitude. The transition has continuous slope across depths. */
 export function chestWallDiffuseHaze(rCm: number, chestWallCm: number, harm: number): number {
   const wall = Math.max(0.1, chestWallCm);
   const delay = Math.max(0, rCm - wall);
   const loss = harm > 0.5 ? 0.72 : 0.36;
-  return CLUTTER_HAZE * (1 - loss * delay / (wall + delay));
+  const envelope = 1 - loss * delay / (wall + delay);
+  if (harm <= 0.5) return CLUTTER_HAZE * envelope;
+  const knee = 0.05;
+  const excess = Math.max(0, envelope - (CLUTTER_THI_NEAR_SCALE - knee));
+  return CLUTTER_HAZE * (envelope - excess * excess / (knee + excess));
 }
 export const CLUTTER_FREQ = 25;
 export const CLUTTER_LINE_FREQ = 0.9;

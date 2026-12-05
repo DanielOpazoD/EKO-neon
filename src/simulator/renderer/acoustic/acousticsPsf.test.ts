@@ -192,12 +192,18 @@ test('the calcified anterior mitral insertion stays visible in the registered ob
 
 test('chest-wall haze falls with delay and harmonic reception while retaining a deep echo', () => {
   for (const wall of [1.2, 2.6, 4.3]) {
-    assert.equal(chestWallDiffuseHaze(wall, wall, 1), CLUTTER_HAZE);
+    assert.equal(chestWallDiffuseHaze(wall, wall, 0), CLUTTER_HAZE);
+    const shallowHarmonic = chestWallDiffuseHaze(wall, wall, 1);
+    assert.ok(shallowHarmonic < 0.6 * CLUTTER_HAZE && shallowHarmonic > 0.3 * CLUTTER_HAZE);
+    assert.equal(chestWallDiffuseHaze(0.5 * wall, wall, 1), shallowHarmonic);
     const fundamental = chestWallDiffuseHaze(11, wall, 0);
     const harmonic = chestWallDiffuseHaze(11, wall, 1);
     assert.ok(harmonic < fundamental && fundamental < CLUTTER_HAZE);
     assert.ok(chestWallDiffuseHaze(8, wall, 1) > harmonic);
+    assert.ok(harmonic < shallowHarmonic);
     assert.ok(chestWallDiffuseHaze(20, wall, 1) > 0);
+    const deepReference = CLUTTER_HAZE * (1 - 0.72 * 0.75);
+    assert.ok(Math.abs(chestWallDiffuseHaze(4 * wall, wall, 1) - deepReference) < 1e-12);
   }
 });
 
