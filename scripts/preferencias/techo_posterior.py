@@ -16,7 +16,7 @@ SHAPES = ("hombro", "cupula", "sesgado")
 ATRIAL_LABELS = (0, 3, 33)
 
 
-def apply_delta(labels, payload):
+def apply_delta(labels, payload, allowed=ATRIAL_LABELS):
     """Apply the previous round's monotonically indexed material edits."""
     out = labels.copy()
     flat = out.reshape(-1)
@@ -36,8 +36,8 @@ def apply_delta(labels, payload):
         if (
             step <= 0
             or index >= flat.size
-            or value not in ATRIAL_LABELS
-            or flat[index] not in ATRIAL_LABELS
+            or value not in allowed
+            or flat[index] not in allowed
         ):
             raise ValueError(
                 "El cambio de superficie no corresponde al volumen auricular"
