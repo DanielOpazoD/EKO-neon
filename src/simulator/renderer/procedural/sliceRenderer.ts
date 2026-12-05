@@ -4,6 +4,7 @@ import type { Phasor } from '../acoustic/scatterers';
 import { wavenumberRadPerCm } from '../acoustic/scatterers';
 import { sceneClassifier } from '@/simulator/anatomy/sceneClassifier';
 import { torsoToHeart } from '@/simulator/anatomy/heartFrame';
+import { smoothstep } from '@/core/vec3';
 import { leftPosteriorPleuralRecess } from '@/simulator/anatomy/thoraxModel';
 import { lungBoundaryEchoWeight } from '../acoustic/pleuralBoundary';
 import {
@@ -107,6 +108,7 @@ import {
   TRANSMISSION_FLOOR,
   ELEVATION_SIGMA_PER_HALF_WIDTH,
   elevSideWeight,
+  beamHalfWidthCm,
   STRONG_SCATTERER_FRACTION,
   VALVE_SNAP_DIFFUSE_BOOST,
   VALVE_SNAP_SPEC_DROP,
@@ -503,6 +505,10 @@ export class ProceduralSliceRenderer implements RendererBackend {
       dhy = fwdH.y * ct + latH.y * sn,
       dhz = fwdH.z * ct + latH.z * sn;
     // Multi-angle spatial compounding (SonoCT-style): ±14°·sc virtual steered beams in the scan plane
+    // The registered root axis is shared with the native ascending-aorta junction on both backends.
+    const rootAxis = (ctx.scene.heartVolumeGpu?.aorticContinuation?.(ctx.scene.heartPose) ?? ctx.scene.heartPose.aorta).joinAxis;
+    const alongRoot = dhx * rootAxis.x + dhy * rootAxis.y + dhz * rootAxis.z;
+    const endOn = smoothstep(0.5, 0.75, alongRoot * alongRoot);
     const sc = line ? 0 : ctx.spatialCompound;
     const scAlpha = sc * COMPOUND_STEER_RAD;
     const scCos = Math.cos(scAlpha);
@@ -827,6 +833,16 @@ export class ProceduralSliceRenderer implements RendererBackend {
           const kk = classifyAt(px + nX * k * e, py + nY * k * e, pz + nZ * k * e, s2);
           if (kk > 0 && s2.tissue !== Tissue.Lung) {
             acoustic(s2, kk === 2, acB);
+            if (endOn > 0 && tissue === Tissue.Blood && (s.structure === Structure.AorticRoot || s.structure === Structure.Lvot)
+                && s2.tissue === Tissue.VesselWall && s2.structure === Structure.AorticRoot) {
+              const axial = (spec.depthCm / spec.samples) * (s2.nx * dhx + s2.ny * dhy + s2.nz * dhz);
+              const lateral = Math.max(r * dTheta, beamHalfWidthCm(r, focus)) * (s2.nx * pxH + s2.ny * pyH + s2.nz * pzH);
+              const cell = Math.max(0.0001, Math.hypot(axial, lateral));
+              const parallax = e * Math.abs(s2.nx * nrmH.x + s2.ny * nrmH.y + s2.nz * nrmH.z);
+              const detached = endOn * smoothstep(cell, 2 * cell, parallax);
+              acB.sigma += detached * (sigma - acB.sigma);
+              acB.spec += detached * (specular - acB.spec);
+            }
             accS += wSide * acB.sigma;
             accP += wSide * acB.spec;
             wsum += wSide;

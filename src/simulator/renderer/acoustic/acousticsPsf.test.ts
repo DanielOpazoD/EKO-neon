@@ -85,6 +85,41 @@ test('the soft annular response preserves the mineralized mitral apparatus', () 
   assert.ok(basal > 0 && basal < 1);
 });
 
+test('a grazing root wall does not create a second rim in the registered A2C outflow lumen', () => {
+  const c = loadCaseById('normal-excellent-window');
+  const settings = { ...DEFAULT_ACQUISITION, depthCm: 20, sectorDeg: 80 };
+  const { heart, thorax, tables } = buildCaseModels(c, REST_PATIENT);
+  const core = new SimulatorCore(c, baseInput({ settings, patient: REST_PATIENT }));
+  const preset = core.request({ kind: 'canonicalControl', viewId: 'a2c' });
+  assert.ok(preset?.kind === 'canonicalControl');
+  const beam = beamFrameFromPose(poseFromControl(thorax, nudgedControl(preset.control, 4, 0)), 1);
+  core.dispose();
+  const phase = 0.022401566530025906; // Frame 56. The off-axis section crosses the posterior sinus wall here.
+  const spec = polarSpecFor(settings, 'high');
+  const frame = allocPolarFrame(spec);
+  const heartPose = computeHeartPose(heart, cycleStateAt(tables, phase));
+  new ProceduralSliceRenderer().render({ heart, thorax, heartPose, physics: scenePhysicsFor(c, settings) }, beam, spec, phase, frame);
+
+  function meanEnvelope(first: number, last: number, tissue: Tissue, structure: Structure): number {
+    let total = 0, count = 0;
+    for (let line = 91; line <= 94; line++) {
+      for (let sample = first; sample <= last; sample++) {
+        const i = line * spec.samples + sample;
+        if (frame.tissue[i] !== tissue || frame.structure[i] !== structure) continue;
+        total += frame.amplitude[i]!;
+        count++;
+      }
+    }
+    assert.ok(count >= 5);
+    return total / count;
+  }
+  const lumen = meanEnvelope(235, 240, Tissue.Blood, Structure.AorticRoot);
+  const wall = meanEnvelope(246, 253, Tissue.VesselWall, Structure.AorticRoot);
+  const cusp = meanEnvelope(214, 230, Tissue.Valve, Structure.AorticValve);
+  assert.ok(lumen < 0.16 * wall, `intracavitary arc / central wall = ${lumen / wall}`);
+  assert.ok(wall > 0.004 && cusp > 0.005, 'the true wall and leaflet remain echogenic');
+});
+
 test('A2C opening keeps the soft mitral insertion visible without a nodular annular echo', () => {
   const c = loadCaseById('hfref-severe-mr');
   const settings = { ...DEFAULT_ACQUISITION, depthCm: 20, sectorDeg: 80 };

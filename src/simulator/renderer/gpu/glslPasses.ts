@@ -375,10 +375,10 @@ ${GLSL_PASS_A_ECHO}
 /**
  * Lightweight elevation side-plane pass A (uElevK = ±1): evaluates anatomy classification and local
  * backscatter σ + specular echo only, skipping all scatterer phasor/grain noise lookups and second-look
- * computations. Writes a single RGBA16F target (sigma, specular, lungFlag, inBody).
+ * computations. Writes one RGBA16F target. Positive z marks lung and negative z a displaced root-wall return.
  */
 export const GLSL_PASS_A_SIDE_MAIN = /* glsl */ `${GLSL_PASS_A_SHARED}
-layout(location = 0) out vec4 outSide; // sigma, specular, lungFlag, inBody
+layout(location = 0) out vec4 outSide; // sigma, specular, lung or displaced wall, inBody
 
 void main() {
 ${GLSL_PASS_A_CLASSIFY}
@@ -391,7 +391,20 @@ ${GLSL_PASS_A_CLASSIFY}
     return;
   }
 ${GLSL_PASS_A_ECHO}
-  outSide = vec4(sigma, specular, 0.0, inHeart ? 2.0 : 1.0);
+  // For a laminar root wall, compare elevation parallax against one on-plane resolution cell.
+  // Positive z still marks lung. A negative value flags a separated off-plane wall return.
+  float detached = 0.0;
+  if (inHeart && s.structure == S_AO_ROOT && s.tissue == T_VESSEL) {
+    float axial = dr * dot(s.n, dirH);
+    float lateral = max(r * SECTOR / LINES, beamHalfWidthCm(r, FOCUS)) * dot(s.n, perpH);
+    float cell = max(0.0001, length(vec2(axial, lateral)));
+    vec3 rootAxis = vec3(P(AO_JOIN_BASE + 3), P(AO_JOIN_BASE + 4), P(AO_JOIN_BASE + 5));
+    float alongRoot = dot(dirH, rootAxis);
+    // Only the end-on lumen is vulnerable to a second sinus rim. A transverse beam resolves its two wall transitions.
+    float endOn = smoothstep(0.5, 0.75, alongRoot * alongRoot);
+    detached = endOn * smoothstep(cell, 2.0 * cell, e * abs(dot(s.n, nrm)));
+  }
+  outSide = vec4(sigma, specular, -detached, inHeart ? 2.0 : 1.0);
 }
 `;
 
@@ -585,9 +598,15 @@ void main() {
   if (ELEV_N > 1.0 && tid != T_VALVE && tid != T_CHORDAE) { // three elevation samples (high tier); one otherwise
     // slice thickness: weighted mean of σ and specular over the three elevation planes (0.25/0.50/0.25 fundamental,
     // 0.20/0.60/0.20 THI); side samples outside the body or in lung are dropped and weights renormalised.
-    // uSideA/uSideB pack (sigma, specular, lungFlag, inBody) in a single RGBA16F target.
+    // A side-plane wall seen through blood contributes only where its return overlaps the resolution cell.
     vec4 sa = texelFetch(uSideA, ivec2(si, li), 0);
     vec4 sb = texelFetch(uSideB, ivec2(si, li), 0);
+    int sid = int(b.x * 255.0 + 0.5);
+    if (tid == T_BLOOD && (sid == S_AO_ROOT || sid == S_LVOT)) {
+      vec2 central = vec2(sigma, specular);
+      sa.xy = mix(sa.xy, central, max(0.0, -sa.z));
+      sb.xy = mix(sb.xy, central, max(0.0, -sb.z));
+    }
     float wSide = elevSideWeight(HARM);
     float wCenter = 1.0 - 2.0 * wSide;
     float accS = sigma * wCenter, accP = specular * wCenter, wsum = wCenter;
