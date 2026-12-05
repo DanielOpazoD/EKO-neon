@@ -7,6 +7,7 @@ import { computeHeartPose } from '@/simulator/anatomy/heartModel';
 import { Structure } from '@/simulator/anatomy/tissue';
 import { cycleStateAt } from '@/simulator/cardiac-cycle/cycleModel';
 import { baseInput } from '@/simulator/core/baseInput';
+import type { CineBuffer } from '@/simulator/core/cineBuffer';
 import { SimulatorCore } from '@/simulator/core/simulatorCore';
 import { computeGroundTruth } from '@/simulator/hemodynamics/groundTruth';
 import { beamFrameFromPose, nudgedControl, poseFromControl } from '@/simulator/probe/pose';
@@ -62,6 +63,45 @@ function measurePairOnView(caseId: string, viewId: string, chamber: ChamberId) {
 }
 
 describe('Automatic 2D LV and RV volume & ejection fraction', () => {
+  it('rejects an oblique A2C and acquires fresh Simpson contours on return to the two-chamber plane', () => {
+    const c = loadCaseById('normal-excellent-window');
+    const input = baseInput({ quality: 'low', rendererBackend: 'procedural' });
+    const core = new SimulatorCore(c, input);
+    try {
+      const preset = core.request({ kind: 'canonicalControl', viewId: 'a2c' });
+      assert.ok(preset?.kind === 'canonicalControl');
+      const acquire = (tilt: number, steps: number) => {
+        core.setInput({ ...input, probe: nudgedControl(preset.control, tilt, 0) });
+        for (let i = 0; i < steps; i++) core.step(1 / 15);
+        const reply = core.request({ kind: 'autoChamberVolume', chamber: 'lv', expectedView: 'a2c' });
+        assert.ok(reply?.kind === 'autoChamberVolume');
+        return reply.result;
+      };
+      const first = acquire(0, 28);
+      assert.ok(first.ok);
+      const oblique = acquire(4, 28);
+      assert.ok(!oblique.ok && oblique.reason === 'oblique-a2c');
+      const cine = (core as unknown as { cine: CineBuffer }).cine;
+      const outflowSlice = cine.newest!.structure.slice();
+      const generic = core.request({ kind: 'autoChamberVolume', chamber: 'lv' });
+      assert.ok(generic?.kind === 'autoChamberVolume' && !generic.result.ok && generic.result.reason === 'oblique-a2c');
+      assert.ok(acquire(-4, 28).ok);
+      const waiting = acquire(0, 1);
+      assert.ok(!waiting.ok && waiting.reason === 'incomplete-cycle');
+      const returned = acquire(0, 28);
+      assert.ok(returned.ok && returned.ed.frameId > first.es.frameId);
+      // Isolate a commissure that only enters the acquired slice during ejection.
+      const middle = cine.findNearestPhaseOffsetMatching(0.22, f => f.beatIndex === returned.ed.beatIndex);
+      assert.ok(middle);
+      const frame = cine.select(middle.offset)!;
+      assert.ok(frame.frameId > returned.ed.frameId && frame.frameId < returned.es.frameId);
+      frame.structure.set(outflowSlice);
+      const hiddenAtBothEnds = core.request({ kind: 'autoChamberVolume', chamber: 'lv', expectedView: 'a2c' });
+      assert.ok(hiddenAtBothEnds?.kind === 'autoChamberVolume' && !hiddenAtBothEnds.result.ok &&
+        hiddenAtBothEnds.result.reason === 'oblique-a2c');
+    } finally { core.dispose(); }
+  });
+
   it('distinguishes a small visible RV section from an adequate section without tricuspid contacts', () => {
     const labels = new Uint8Array(SPEC.lines * SPEC.samples);
     const trace = () => traceChamberContour(labels, SPEC, 'rv');

@@ -3,6 +3,7 @@ import { LVOT_GATE_LENGTH_CM } from '@/simulator/doppler/lvotSection';
 import { loadCaseById } from '@/cases';
 import { displayedUltrasound } from '@/app/measurementEvidence';
 import { sameAcquisitionPose } from '@/simulator/measurements/acquisitionPose';
+import { OBLIQUE_A2C } from '@/simulator/measurements/simpsonPlane';
 import { compareLvotCuts, type LvotCut } from '@/simulator/measurements/lvotSweep';
 import type { FrameAcquisition } from '@/simulator/core/protocol';
 import { circularArea } from '@/clinical/formulas';
@@ -61,6 +62,7 @@ async function freezeAndAwaitStripSync(st: ReturnType<typeof useSimStore.getStat
 export function commitAutoChamberVolume(res: AutoChamberVolumeSuccess): void {
   const st = useSimStore.getState();
   const isLv = res.chamber === 'lv';
+  if (isLv && st.error === OBLIQUE_A2C.message) st.setError(null);
   const edSpec = specFor(isLv ? 'lv-edv-simpson' : 'rv-edv');
   const esSpec = specFor(isLv ? 'lv-esv-simpson' : 'rv-esv');
   const now = new Date().toISOString();
