@@ -1,6 +1,6 @@
 {
  "source": "Rodero C, Strocchi M, Marciniak M, et al. Linking statistical shape models and simulated function in the healthy adult human heart. PLoS Comput Biol 2021;17:e1008851. Mean shape: Zenodo 4593739, average.vtk.",
- "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Derived: voxelised and reduced (tools/offline/anatomy2/rodero-voxelize.ts 0.5, rodero-asset.ts 2), labels of src/simulator/anatomy/volumeHeart.ts.",
+ "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Derived: voxelised and reduced (tools/offline/anatomy2/rodero-voxelize.ts 0.5, rodero-asset.ts 2), labels of src/simulator/anatomy/volumeHeart.ts. EKO-OPENAI also reconstructed the left atrial anterolateral surface for ten fitted volumes. Those sparse surface edits (ctLeftAtrialShoulder.json) derive from the same mean shape and retain CC BY 4.0.",
  "units": "mm, mesh (CT, LPS) coordinates",
  "voxelMm": 1,
  "origin": [
