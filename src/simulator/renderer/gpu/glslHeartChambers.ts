@@ -323,9 +323,22 @@ float parietalSacDistance(float x, float y, float z) {
   int row0 = SAC_R_BASE + j0 * SAC_AZ_BINS, row1 = row0 + SAC_AZ_BINS;
   float r00 = P(row0 + i0), r10 = P(row0 + i1), r01 = P(row1 + i0), r11 = P(row1 + i1);
   float r0 = r00 + (r10 - r00) * u, r1 = r01 + (r11 - r01) * u;
-  float R = r0 + (r1 - r0) * v;
-  float sa = ((r10 - r00 + (r11 - r01 - r10 + r00) * v) * float(SAC_AZ_BINS)) / TWO_PI / (R * max(rho / max(rad, 1e-6), 1e-3));
-  float sp = ((r1 - r0) * float(SAC_POLAR_BINS - 1)) / PI / R;
+  float mid = v - 0.5, bend0 = 0.0, bend1 = 0.0;
+  if (mid < 0.0 && j0 > 0) {
+    int previous = row0 - SAC_AZ_BINS;
+    bend0 = P(previous + i0) - 2.0 * r00 + r01;
+    bend1 = P(previous + i1) - 2.0 * r10 + r11;
+  } else if (mid >= 0.0 && j0 + 2 < SAC_POLAR_BINS) {
+    int next = row1 + SAC_AZ_BINS;
+    bend0 = r00 - 2.0 * r01 + P(next + i0);
+    bend1 = r10 - 2.0 * r11 + P(next + i1);
+  }
+  bend0 = min(0.0, bend0);
+  bend1 = min(0.0, bend1);
+  float weight = 0.5 * mid * mid, bend = bend0 + (bend1 - bend0) * u;
+  float R = r0 + (r1 - r0) * v + weight * bend;
+  float sa = ((r10 - r00 + (r11 - r01 - r10 + r00) * v + weight * (bend1 - bend0)) * float(SAC_AZ_BINS)) / TWO_PI / (R * max(rho / max(rad, 1e-6), 1e-3));
+  float sp = ((r1 - r0 + mid * bend) * float(SAC_POLAR_BINS - 1)) / PI / R;
   return (rad - R) / sqrt(1.0 + min(9.0, sa * sa + sp * sp));
 }
 /** Beyond the mediastinal fat in front of the pulmonary trunk (greatVessels.ts trunkFrontDistance, decision 336). */

@@ -1,0 +1,114 @@
+[
+  {
+    "anatomia": "analytic",
+    "etapa": 0,
+    "cuadros": 9,
+    "espesorModoBmm": [
+      20.964,
+      20.964
+    ],
+    "espesorMapaMm": [
+      24.022,
+      24.022
+    ],
+    "diferenciaMaxModoBmm": 0.617
+  },
+  {
+    "anatomia": "analytic",
+    "etapa": 1,
+    "cuadros": 8,
+    "espesorModoBmm": [
+      19.567,
+      19.604
+    ],
+    "espesorMapaMm": [
+      22.067,
+      21.508
+    ],
+    "diferenciaMaxModoBmm": 1.25
+  },
+  {
+    "anatomia": "analytic",
+    "etapa": 2,
+    "cuadros": 8,
+    "espesorModoBmm": [
+      21.118,
+      21.118
+    ],
+    "espesorMapaMm": [
+      24.022,
+      23.743
+    ],
+    "diferenciaMaxModoBmm": 0.5
+  },
+  {
+    "anatomia": "analytic",
+    "etapa": 3,
+    "cuadros": 8,
+    "espesorModoBmm": [
+      20.405,
+      20.221
+    ],
+    "espesorMapaMm": [
+      23.464,
+      23.464
+    ],
+    "diferenciaMaxModoBmm": 0.485
+  },
+  {
+    "anatomia": "rodero",
+    "etapa": 0,
+    "cuadros": 9,
+    "espesorModoBmm": [
+      22.831,
+      22.831
+    ],
+    "espesorMapaMm": [
+      24.581,
+      24.581
+    ],
+    "diferenciaMaxModoBmm": 0.5
+  },
+  {
+    "anatomia": "rodero",
+    "etapa": 1,
+    "cuadros": 8,
+    "espesorModoBmm": [
+      22.302,
+      22.206
+    ],
+    "espesorMapaMm": [
+      24.302,
+      24.022
+    ],
+    "diferenciaMaxModoBmm": 0.441
+  },
+  {
+    "anatomia": "rodero",
+    "etapa": 2,
+    "cuadros": 8,
+    "espesorModoBmm": [
+      22.61,
+      22.243
+    ],
+    "espesorMapaMm": [
+      24.302,
+      23.743
+    ],
+    "diferenciaMaxModoBmm": 0.617
+  },
+  {
+    "anatomia": "rodero",
+    "etapa": 3,
+    "cuadros": 8,
+    "espesorModoBmm": [
+      22.14,
+      22.331
+    ],
+    "espesorMapaMm": [
+      24.302,
+      24.302
+    ],
+    "diferenciaMaxModoBmm": 0.441
+  }
+]
