@@ -93,7 +93,12 @@ def register(db, home, public, private):
             raise ValueError("El cine no corresponde al manifiesto")
     with db:
         db.execute("BEGIN IMMEDIATE")
-        if db.execute(
+        parent = public.get("continua")
+        if parent is not None:
+            latest = db.execute("SELECT id FROM rounds ORDER BY rowid DESC LIMIT 1").fetchone()
+            if latest is None or latest["id"] != parent:
+                raise ValueError("La continuación debe identificar la última ronda registrada")
+        elif db.execute(
             "SELECT 1 FROM rounds LEFT JOIN votes ON votes.round_id=rounds.id WHERE votes.round_id IS NULL"
         ).fetchone():
             raise ValueError("Hay una elección pendiente")

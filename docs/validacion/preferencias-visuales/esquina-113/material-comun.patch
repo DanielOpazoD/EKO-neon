@@ -1,0 +1,35 @@
+--- a/src/simulator/anatomy/volumeHeart.ts
++++ b/src/simulator/anatomy/volumeHeart.ts
+@@ -371,7 +371,7 @@
+     ? [dot(pulmonaryPlane.axis, F.ex), dot(pulmonaryPlane.axis, F.ey), dot(pulmonaryPlane.axis, F.ez)]
+     : [0, 0, 1];
+   let motionLabels = label;
+-  const ctSeptalWeight = new Uint8Array(label.length);
++  const ctSeptalWeight = new Uint16Array(label.length);
+   const { h, dEpi, dIf } = volumeFields(h0, label, () => {
+     fitCtRightVentricle(h0, label, k, heart.anatomy.rv.basalDiameterCm, heart.anatomy.rv.lengthCm);
+     const target = analyticAtrialVolumes(heart, endDiastole, true);
+@@ -380,10 +380,22 @@
+     markCtRightAppendage(h0, label);
+     fitCtAtrium(h0, label, k, target.ra, 'ra', septum);
+     motionLabels = fitCtLeftAtrialShoulder(h0, label);
++    // Backscatter follows the fitted shared wall and its insertion into the
++    // roof. The raw septum is still used to anchor the atrial volume fit.
++    const fittedSeptum = ctAtrialSeptumDistance(h0, label);
++    const [sx, sy] = h0.dims;
+     for (let v = 0; v < label.length; v++) {
+       if (label[v] !== 3) continue;
+       const nearSharedWall = Math.max(0, 1 - septum[v]! * h0.voxelMm / SEPTUM_MM);
+-      ctSeptalWeight[v] = Math.round(255 * nearSharedWall * nearSharedWall * (3 - 2 * nearSharedWall));
++      const offset: V3 = [
++        h0.origin[0] + (v % sx + 0.5) * h0.voxelMm - M.o[0],
++        h0.origin[1] + (Math.floor(v / sx) % sy + 0.5) * h0.voxelMm - M.o[1],
++        h0.origin[2] + (Math.floor(v / (sx * sy)) + 0.5) * h0.voxelMm - M.o[2],
++      ];
++      const fromHinge = smoothstep(4, 16, -dot(offset, M.ez));
++      const nearInsertion = 1 - smoothstep(3, 21, fittedSeptum[v]! * h0.voxelMm);
++      const native = nearSharedWall * nearSharedWall * (3 - 2 * nearSharedWall);
++      ctSeptalWeight[v] = Math.round(255 * (native + 3.35 * fromHinge * nearInsertion));
+     }
+   });
+   const annularCalcium = MITRAL_ANNULUS_CALCIUM_SHARE * heart.anatomy.mitral.calcification;

@@ -6,6 +6,13 @@ import json
 from pathlib import Path
 
 
+def surface_key(fitted, meta):
+    fingerprint = 2166136261
+    for label in fitted:
+        fingerprint = (fingerprint ^ label) * 16777619 & 0xFFFFFFFF
+    return f"{len(fitted)}-{meta['count']}-{fingerprint:08x}"
+
+
 def pack(source, table, output):
     profiles = json.loads(table.read_text())
     surfaces = {}
@@ -16,10 +23,7 @@ def pack(source, table, output):
         )
         # Exported GPU labels include groove fat. At the point the wall is fitted
         # those voxels still contain background. All other labels are identical.
-        fingerprint = 2166136261
-        for label in fitted:
-            fingerprint = (fingerprint ^ label) * 16777619 & 0xFFFFFFFF
-        key = f"{len(fitted)}-{meta['count']}-{fingerprint:08x}"
+        key = surface_key(fitted, meta)
         if key in surfaces:
             raise ValueError("Hay dos entradas para una misma geometría")
         surfaces[key] = profiles[f"{meta['count']}-{meta['sum']}"]

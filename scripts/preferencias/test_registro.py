@@ -17,7 +17,7 @@ class BlindRoundTest(unittest.TestCase):
         self.db = connect(self.home)
         self.addCleanup(self.db.close)
 
-    def new(self, rid="r001", predicted="B"):
+    def new(self, rid="r001", predicted="B", parent=None):
         path = self.home / "medios" / rid
         path.mkdir(parents=True, exist_ok=True)
         hashes = {}
@@ -37,6 +37,8 @@ class BlindRoundTest(unittest.TestCase):
                 }
             ],
         }
+        if parent is not None:
+            public["continua"] = parent
         private = {
             "opciones": {
                 x: {"mecanismo": x + "-interno", "descripcion": "algoritmo"}
@@ -67,6 +69,26 @@ class BlindRoundTest(unittest.TestCase):
         with closing(connect(self.home)) as fresh:
             self.assertEqual(view(fresh)["marcador"]["aciertos"], 1)
         self.assertIn("borde lateral", (self.home / "memoria.md").read_text())
+
+    def test_follow_up_preserves_two_blind_ballots_and_scores_only_real_votes(self):
+        first = self.new()
+        with self.assertRaises(ValueError):
+            self.new("r002", parent="desconocida")
+        second = self.new("r002", parent="r001")
+        with self.assertRaises(ValueError):
+            self.new("r003", parent="r001")
+        for rid in ("r001", "r002"):
+            self.assertIsNone(view(self.db, rid)["resultado"])
+            with self.assertRaises(LookupError):
+                receipt(self.db, rid)
+        self.assertEqual(view(self.db)["marcador"]["pendientes"], 2)
+        vote(self.db, "r002", "B", "curva continua")
+        self.assertIsNone(view(self.db, "r001")["resultado"])
+        vote(self.db, "r001", "A", "")
+        self.assertEqual(view(self.db)["marcador"]["aciertos"], 1)
+        self.assertEqual(view(self.db)["marcador"]["votadas"], 2)
+        self.assertEqual(digest(receipt(self.db, "r001")), first)
+        self.assertEqual(digest(receipt(self.db, "r002")), second)
 
     def test_score_includes_ties_and_rejections_once_and_excludes_pending(self):
         for n, choice in enumerate(["B", "A", "empate", "ninguna", None], 1):
