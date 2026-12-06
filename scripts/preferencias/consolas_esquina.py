@@ -9,7 +9,7 @@ from capturar_ai import execute
 from capturar_esquina import RECIPE, REVISION, ROOT, TABLE
 
 
-def build(source, captures, tables, order, destination, prefix):
+def build(source, captures, tables, order, destination, prefix, frame_id=113):
     entry = source / "src/main.tsx"
     source_text = entry.read_text()
     insertion = "createRoot(document.getElementById('root')!).render("
@@ -17,7 +17,7 @@ def build(source, captures, tables, order, destination, prefix):
         raise ValueError("No se reconoce la entrada de la consola")
     case = "aortic-regurgitation-severe"
     capture = json.loads((captures / case / "rodero/a4c/captura.json").read_text())
-    target = next(f for f in capture["frames"] if f["id"] == 113 and f["tilt"] == -4)
+    target = next(f for f in capture["frames"] if f["id"] == frame_id)
     # Study builds start in the exact pose. Later interaction uses the normal
     # store, controls and workers, including native 3D and live measurements.
     setup = f"""

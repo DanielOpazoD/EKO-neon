@@ -1,0 +1,41 @@
+--- a/src/simulator/anatomy/volume/leftAtrialShoulder.ts
++++ b/src/simulator/anatomy/volume/leftAtrialShoulder.ts
+@@ -2,7 +2,7 @@
+ import type { LabelVolumeHeader } from './volumeFields';
+ 
+ const surfacesByVolume: Record<string, string> = surfaces;
+-const atrialMaterial = (label: number): boolean => label === 0 || label === 3 || label === 33;
++const atrialMaterial = (label: number): boolean => (label === 0 || label === 3 || label === 33 || (label >= 12 && label <= 15) || (label >= 19 && label <= 22));
+ 
+ /** Anterolateral shoulder and posterolateral roof in the fitted end-diastolic Rodero volume.
+  * Only an exact reference material field can receive its sparse changes.
+--- a/src/simulator/anatomy/volumeHeart.ts
++++ b/src/simulator/anatomy/volumeHeart.ts
+@@ -383,6 +383,7 @@
+     // Backscatter follows the fitted shared wall and its insertion into the
+     // roof. The raw septum is still used to anchor the atrial volume fit.
+     const fittedSeptum = ctAtrialSeptumDistance(h0, label);
++    const pulmonaryBlood = edt(h0.dims, (v) => label[v]! >= 12 && label[v]! <= 15);
+     const [sx, sy] = h0.dims;
+     for (let v = 0; v < label.length; v++) {
+       if (label[v] !== 3) continue;
+@@ -394,8 +395,18 @@
+       ];
+       const fromHinge = smoothstep(4, 16, -dot(offset, M.ez));
+       const nearInsertion = 1 - smoothstep(3, 21, fittedSeptum[v]! * h0.voxelMm);
++      // Terminal atrial muscle bordering a venous inlet also scatters at
++      // grazing incidence. Leave the ostial blood and the vessel wall unchanged.
++      const inletMm = pulmonaryBlood[v]! * h0.voxelMm;
++      const nearInlet = smoothstep(1.5, 4, inletMm) * (1 - smoothstep(7, 14, inletMm));
++      const junction = 1 - smoothstep(11, 27, fittedSeptum[v]! * h0.voxelMm);
++      const distalMuscle = fromHinge * nearInlet * junction;
++      const depthMm = -dot(offset, M.ez);
++      const septalArc = smoothstep(24, 31, depthMm) * (1 - smoothstep(39, 51, depthMm));
++      const mural = (1 - smoothstep(4, 17, fittedSeptum[v]! * h0.voxelMm)) *
++        smoothstep(2, 8, inletMm) * septalArc;
+       const native = nearSharedWall * nearSharedWall * (3 - 2 * nearSharedWall);
+-      ctSeptalWeight[v] = Math.round(255 * (native + 3.35 * fromHinge * nearInsertion));
++      ctSeptalWeight[v] = Math.round(255 * (native + 3.35 * fromHinge * nearInsertion + 2.5 * distalMuscle + 6 * mural));
+     }
+   });
+   const annularCalcium = MITRAL_ANNULUS_CALCIUM_SHARE * heart.anatomy.mitral.calcification;
