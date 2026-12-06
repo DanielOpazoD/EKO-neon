@@ -51,3 +51,5 @@ La segunda ronda examina por qué el techo de la AI se afila al inclinar la apic
 La tercera ronda parte del hombro posterior elegido y sigue la unión del tabique con el techo. El cuadro de apertura pertenece a la insuficiencia aórtica severa de Rodero a −4°. [Reproducir el estudio de la unión septal](union-septal.md)
 
 El revisor delimitó después la luz sanguínea esperada al final del mismo latido. La comparación distingue el resultado de la variante B del que da la consola habitual. [Reconstrucción de la luz de la AI en el cuadro 113](luz-auricular.md)
+
+El cuadro 113 motiva una comparación de tres uniones septo–techo desde la consola habitual. [Reproducir la ronda de la esquina auricular](esquina-113/README.md)
