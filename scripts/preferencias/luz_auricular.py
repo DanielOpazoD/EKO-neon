@@ -9,7 +9,7 @@ import numpy as np
 from scipy import ndimage as ndi
 from scipy.interpolate import PchipInterpolator
 
-from superficies_ai import main_lumen, ramp, verify_junctions
+from superficies_ai import PROTECTED_JUNCTIONS, main_lumen, ramp, verify_junctions
 from techo_posterior import apply_delta, delta, fit_volume
 from union_septal import MATERIALS
 
@@ -58,7 +58,16 @@ def rebuild(meta, reference, prior):
     # The anterolateral shoulder close to the annulus was fitted separately.
     # Compensate in the chamber body without retracting this accepted surface.
     counter *= 1 - ramp((side - .24) / .18) * ramp((.68 - level) / .19)
-    candidate = fit_volume(signed, expansion, counter, free, int(blood.sum()))
+    # A thin tangential tongue at the lateral atrioventricular groove can extend
+    # beyond the chamber. Limit its reach with a rounded cap while retaining
+    # the full native attachments of the annulus, appendage and veins.
+    inlet_clearance = ndi.distance_transform_edt(~np.isin(labels, PROTECTED_JUNCTIONS)) * spacing
+    reach = .600 + .010 * np.exp(-((level - .17) / .075) ** 2) - .075 * (level - .18)
+    lateral = ramp((side - .54) / .06) * (1 - ramp((np.abs(across) - .065) / .16))
+    lateral *= ramp((level + .025) / .11) * (1 - ramp((level - .32) / .16))
+    lateral *= ramp((inlet_clearance - 1.65) / 2.8)
+    retraction = np.maximum((side - reach) * width - signed, 0) * lateral
+    candidate = fit_volume(signed, expansion + retraction, counter, free, int(blood.sum()))
 
     # Round one-voxel re-entrants on the atrial side of the hinge, only where
     # adjacent blood supports the change and there is space for a tissue shell.
@@ -76,6 +85,7 @@ def rebuild(meta, reference, prior):
     part = labels.copy()
     part[around & ~candidate] = 0
     part[around & ~candidate & (distance_to_lumen <= 2.15)] = 3
+    part[blood & ~candidate & (clearance <= 1.65)] = 3
     part[candidate & free] = 33
     prior_exposure = blood & ndi.binary_dilation(labels == 0)
     exposed = (part == 33) & ndi.binary_dilation(part == 0) & ~prior_exposure

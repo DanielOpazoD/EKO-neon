@@ -182,6 +182,10 @@ test('the oblique A4C atrial roof separates blood from the exterior in severe ao
   assert.deepEqual([at(68, 99, 76), at(67, 100, 77), at(65, 103, 80)], [33, 33, 3]);
   assert.ok([0, 254].includes(at(60, 102, 79)!));
   assert.ok([0, 254].includes(at(64, 104, 80)!));
+
+  // Follow the lateral limit in the plane of the atrioventricular groove.
+  assert.deepEqual([at(86, 96, 75), at(88, 97, 76)], [33, 3]);
+  assert.ok([0, 254].includes(at(94, 99, 78)!));
 });
 
 test('the native diaphragm supports the dilated right heart and recedes at the left costal margin', async () => {

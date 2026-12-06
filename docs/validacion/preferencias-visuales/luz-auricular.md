@@ -6,6 +6,8 @@ El corte de tejidos mostraba pared en la parte posterolateral del interior marca
 
 La marca se digitalizó sobre la captura y se registró con el sector original. En el interior se ponderó cada muestra según la fracción de su superficie incluida. La coincidencia de imagen al registrar el cuadro fue 0,9994. En la variante B, la fracción de sangre en el mapa subió de 91,06 % a 99,98 %. En el interior situado a más de 1,5 mm del trazo quedó únicamente sangre. El brillo del modo B se conserva como medida distinta de la identidad del tejido. El corte y el render proceden de la misma anatomía.
 
+La distancia del borde completo del modelo a la línea digitalizada reveló además una prolongación estrecha hacia el surco auriculoventricular lateral. Se acotó el alcance de la cavidad en esa zona conservando las caras nativas de la inserción mitral y de la orejuela. En la variante B el percentil 95 de esa distancia disminuyó de 6,3 a 2,0 mm, y el máximo de 9,6 a 3,2 mm.
+
 ## Reproducir la corrección
 
 Usar los volúmenes de 1 mm y el hombro anterolateral generados por el protocolo de la primera ronda. El generador obtiene la curva de techo según las dimensiones auriculares de cada caso. Requiere Python, NumPy y SciPy.
