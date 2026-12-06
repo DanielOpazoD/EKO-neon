@@ -4,7 +4,7 @@ import type { LabelVolumeHeader } from './volumeFields';
 const surfacesByVolume: Record<string, string> = surfaces;
 const atrialMaterial = (label: number): boolean => label === 0 || label === 3 || label === 33;
 
-/** Selected anterolateral wall in the fitted, end-diastolic Rodero volume.
+/** Anterolateral shoulder and posterolateral roof in the fitted end-diastolic Rodero volume.
  * Only an exact reference material field can receive its sparse changes.
  * Returns the pre-fit material labels for the native motion landmarks.
  */

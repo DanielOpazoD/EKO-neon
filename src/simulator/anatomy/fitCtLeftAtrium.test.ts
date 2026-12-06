@@ -170,6 +170,24 @@ test('the selected Rodero shoulder joins blood to muscle at the lateral recess a
   assert.ok(different.every(value => value === 3));
 });
 
+test('the oblique A4C atrial roof separates blood from the exterior in severe aortic regurgitation', async () => {
+  const source = await loadRoderoVolume(async path =>
+    Uint8Array.from(await readFile(new URL('../../../public/' + path, import.meta.url))).buffer);
+  const { heart, tables } = buildCaseModels(loadCaseById('aortic-regurgitation-severe'), REST_PATIENT);
+  const { dims, labels } = volumeHeart(source, heart, computeHeartPose(heart, cycleStateAt(tables, 0))).gpu();
+  const at = (x: number, y: number, z: number) => labels[x + dims[0] * (y + dims[1] * z)];
+  // Independent material samples on two rays of the registered A4C plane at −4°.
+  // Read both sides of the endocardium: filling the entire sector would also fail.
+  assert.deepEqual([at(64, 98, 74), at(63, 99, 76), at(61, 101, 78)], [33, 33, 3]);
+  assert.deepEqual([at(68, 99, 76), at(67, 100, 77), at(65, 103, 80)], [33, 33, 3]);
+  assert.ok([0, 254].includes(at(60, 102, 79)!));
+  assert.ok([0, 254].includes(at(64, 104, 80)!));
+
+  // Follow the lateral limit in the plane of the atrioventricular groove.
+  assert.deepEqual([at(86, 96, 75), at(88, 97, 76)], [33, 3]);
+  assert.ok([0, 254].includes(at(94, 99, 78)!));
+});
+
 test('the native diaphragm supports the dilated right heart and recedes at the left costal margin', async () => {
   const { heart, thorax, tables } = buildCaseModels(
     loadCaseById('pulmonary-hypertension-rv'),
